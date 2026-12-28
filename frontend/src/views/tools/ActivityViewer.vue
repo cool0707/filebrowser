@@ -281,10 +281,7 @@
       </div>
 
       <div v-else-if="viewType !== 'table' && !loading" class="results-empty">
-        <h2 class="message lonely-message">
-          <i class="material-symbols-outlined">sentiment_dissatisfied</i>
-          <span>{{ $t("files.lonely") }}</span>
-        </h2>
+        <StatusMessage class="lonely-message" />
         <p class="results-empty-hint">{{ $t("files.lonely") }}</p>
       </div>
     </section>
@@ -355,6 +352,7 @@ import {
   formatActivityViewerQueryString,
   normalizeEventTypeQueryValue,
 } from "@/utils/activityViewerQuery.js";
+import StatusMessage from "@/components/StatusMessage.vue";
 
 function queryValuePresent(value) {
   return value !== undefined && value !== null;
@@ -579,6 +577,7 @@ const ACTIVITY_QUERY_KEYS = [
 export default {
   name: "ActivityViewer",
   components: {
+    StatusMessage,
     SettingsTable,
     ActivityTableValueCell,
     Errors,

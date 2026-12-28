@@ -50,7 +50,7 @@
       <template v-if="mode === 'links'">
         <!-- Share Info section - shown when viewing a share -->
         <div v-if="isShare && !disableShareCard" class="share-info-section">
-          <ShareInfo :hash="hash" :token="token" :sub-path="subPath" />
+          <ShareInfo />
         </div>
         <transition-group :css="false" tag="div" class="inner-card" @enter="slideEnter" @leave="slideLeave">
           <template v-for="(link, index) in sidebarLinksToDisplay" :key="`link-${index}-${link.category}`">
@@ -237,15 +237,6 @@ export default {
     // Share info card props
     disableShareCard() {
       return state.shareInfo?.disableShareCard;
-    },
-    hash() {
-      return state.shareInfo?.hash || this.$route.params.hash || "";
-    },
-    token() {
-      return state.shareInfo?.token || this.$route.query.token || "";
-    },
-    subPath() {
-      return state.shareInfo?.path || "/";
     },
     sidebarLinksToDisplay() {
       // If viewing a share, use share's links

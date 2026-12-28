@@ -64,18 +64,13 @@
       />
     </div>
   </div>
-  <div class="card-actions">
-    <button
-      type="button"
-      class="button button--flat button--red"
-      :disabled="clearing"
-      :aria-label="$t('notifications.clearAll')"
-      :title="$t('notifications.clearAll')"
-      @click="clearAll"
-    >
-      {{ $t("notifications.clearAll") }}
-    </button>
-  </div>
+  <DialogActions
+    no-cancel
+    :confirm-label="$t('notifications.clearAll')"
+    :confirm-disabled="clearing"
+    danger
+    @confirm="clearAll"
+  />
 </template>
 
 <script>
@@ -89,6 +84,7 @@ import {
   getShadowIncompatible,
   clearShadowRegressions,
 } from "@/api/settings.js";
+import DialogActions from "@/components/DialogActions.vue";
 
 // Thresholds for the spotlight colours. Timing uses the same 2x ratio as the
 // backend's timeRegressionRatio, so a red timing card matches a recorded regression.
@@ -163,6 +159,7 @@ function summarise(key, title, s) {
 export default {
   name: "ShadowRegressions",
   components: {
+    DialogActions,
     Editor: createAsyncComponent(() => import("@/views/files/Editor.vue")),
   },
   props: {

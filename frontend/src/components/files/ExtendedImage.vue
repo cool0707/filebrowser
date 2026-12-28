@@ -501,60 +501,23 @@ export default {
       }
     },
     applyEdgeVisuals() {
-      if (!this.edgeKind) {
-        const ax = Math.abs(this.edgeDx);
-        const ay = Math.abs(this.edgeDy);
-        if (ax <= 8 && ay <= 8) {
-          this.dragOffsetX = 0;
-          this.dragOffsetY = 0;
-          this.showNavHint = false;
-          this.showDismissHint = false;
-          this.applyImgTransform();
-          this.syncNavigationGestureHintToStore();
-          return;
-        }
-        if (ax > ay) {
-          this.dragOffsetX = this.rubberband(this.edgeDx, this.edgeRubberMax);
-          this.dragOffsetY = 0;
-          this.showNavHint = ax >= this.edgeHintPx;
-          this.navHintDir = this.edgeDx > 0 ? 'prev' : 'next';
-          if (this.navHintDir === 'prev' && !this.hasImagePrevious) {
-            this.showNavHint = false;
-          }
-          if (this.navHintDir === 'next' && !this.hasImageNext) {
-            this.showNavHint = false;
-          }
-          this.showDismissHint = false;
-        } else {
-          this.dragOffsetX = 0;
-          const downward = Math.max(this.edgeDy, 0);
-          this.dragOffsetY = this.rubberband(downward, this.edgeRubberMax);
-          this.showDismissHint = this.edgeDy >= this.edgeHintPx;
-          this.showNavHint = false;
-        }
-        this.applyImgTransform();
-        this.syncNavigationGestureHintToStore();
-        return;
-      }
-      if (this.edgeKind === 'horizontal') {
+      const ax = Math.abs(this.edgeDx);
+      const ay = Math.abs(this.edgeDy);
+      this.dragOffsetX = 0;
+      this.dragOffsetY = 0;
+      this.showNavHint = false;
+      this.showDismissHint = false;
+      // Until the direction is decided, follow the one the pointer went furthest in
+      const horizontal = this.edgeKind ? this.edgeKind === 'horizontal' : ax > ay;
+      const moved = this.edgeKind || ax > 8 || ay > 8;
+      if (moved && horizontal) {
         this.dragOffsetX = this.rubberband(this.edgeDx, this.edgeRubberMax);
-        this.dragOffsetY = 0;
-        const adx = Math.abs(this.edgeDx);
-        this.showNavHint = adx >= this.edgeHintPx;
         this.navHintDir = this.edgeDx > 0 ? 'prev' : 'next';
-        if (this.navHintDir === 'prev' && !this.hasImagePrevious) {
-          this.showNavHint = false;
-        }
-        if (this.navHintDir === 'next' && !this.hasImageNext) {
-          this.showNavHint = false;
-        }
-        this.showDismissHint = false;
-      } else {
-        this.dragOffsetX = 0;
-        const downward = Math.max(this.edgeDy, 0);
-        this.dragOffsetY = this.rubberband(downward, this.edgeRubberMax);
+        const canGo = this.navHintDir === 'prev' ? this.hasImagePrevious : this.hasImageNext;
+        this.showNavHint = canGo && ax >= this.edgeHintPx;
+      } else if (moved) {
+        this.dragOffsetY = this.rubberband(Math.max(this.edgeDy, 0), this.edgeRubberMax);
         this.showDismissHint = this.edgeDy >= this.edgeHintPx;
-        this.showNavHint = false;
       }
       this.applyImgTransform();
       this.syncNavigationGestureHintToStore();

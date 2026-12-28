@@ -15,19 +15,13 @@
       :archivePath="archivePath"
       :canDownload="canDownload"
     />
-    <h2 v-else-if="loading" class="message delayed">
-      <LoadingSpinner size="medium" />
-      <span>{{ t("general.loading", { suffix: "..." }) }}</span>
-    </h2>
+    <StatusMessage v-else-if="loading" loading />
     <div v-else-if="error" class="archive-error">
       <i class="material-symbols">feedback</i>
       <p>{{ error }}</p>
       <a v-if="canDownload" class="button button--flat" :href="archiveUrl" target="_blank">{{ t("general.download", { suffix: "" }) }}</a>
     </div>
-    <h2 v-else-if="items.length === 0" class="message">
-      <i class="material-symbols-outlined">sentiment_dissatisfied</i>
-      <span>{{ t("files.lonely") }}</span>
-    </h2>
+    <StatusMessage v-else-if="items.length === 0" />
 
     <template v-else>
       <p v-if="truncated" class="archive-note">{{ t("files.archiveTruncated", { count: entries.length }) }}</p>
@@ -80,7 +74,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from "vue";
 import { resourcesApi } from "@/api/index.js";
-import LoadingSpinner from "@/components/LoadingSpinner.vue";
 import ArchiveFile from "@/components/files/ArchiveFile.vue";
 import ListingHeader from "@/components/files/ListingHeader.vue";
 import SortBar from "@/components/files/SortBar.vue";
@@ -97,6 +90,7 @@ import {
 import { getHumanReadableFilesize } from "@/utils/filesizes.js";
 import { getTypeInfo, getTypeInfoFromExt } from "@/utils/mimetype.js";
 import { sortedItems } from "@/utils/sort.ts";
+import StatusMessage from "@/components/StatusMessage.vue";
 
 defineOptions({ name: "archiveViewer", inheritAttrs: false });
 

@@ -1,22 +1,13 @@
 <template>
   <div class="card-content slideshow-options-content settings-items">
-    <div class="settings-number-input item">
-      <div class="no-padding">
-        <label for="slideshow-duration">{{ $t("slideshow.duration") }}</label>
-        <HelpTooltipIcon :text="$t('slideshow.durationDescription')" />
-      </div>
-      <div class="no-padding">
-        <input
-          id="slideshow-duration"
-          v-model.number="form.duration"
-          class="sizeInput input"
-          type="number"
-          min="1"
-          max="3600"
-          :placeholder="$t('general.number')"
-        />
-      </div>
-    </div>
+    <SettingsNumberInput
+      v-model="form.duration"
+      input-id="slideshow-duration"
+      :label="$t('slideshow.duration')"
+      :help="$t('slideshow.durationDescription')"
+      :min="1"
+      :max="3600"
+    />
 
     <ToggleSwitch class="item" v-model="form.fade" :name="$t('slideshow.fadeTransition')" />
 
@@ -62,18 +53,14 @@
     </template>
 
   </div>
-  <div class="card-actions">
-    <button type="button" class="button button--flat" @click="startSlideshow"
-      :aria-label="$t('slideshow.start')" :title="$t('slideshow.start')">
-      {{ $t("slideshow.start") }}
-    </button>
-  </div>
+  <DialogActions no-cancel :confirm-label="$t('slideshow.start')" @confirm="startSlideshow" />
 </template>
 
 <script>
 import { getters, mutations, state } from "@/store/index.ts";
 import { router } from "@/router/index.ts";
 import { removeLastDir } from "@/utils/url.js";
+import SettingsNumberInput from "@/components/settings/SettingsNumberInput.vue";
 import ToggleSwitch from "@/components/settings/ToggleSwitch.vue";
 import HelpTooltipIcon from "@/components/HelpTooltipIcon.vue";
 import {
@@ -83,10 +70,11 @@ import {
   effectiveMaxItemsCap,
 } from "@/utils/slideshowConfig.ts";
 import { globalVars } from "@/utils/constants.ts";
+import DialogActions from "@/components/DialogActions.vue";
 
 export default {
   name: "SlideshowOptions",
-  components: { ToggleSwitch, HelpTooltipIcon },
+  components: { DialogActions, SettingsNumberInput, ToggleSwitch, HelpTooltipIcon },
   props: {
     promptId: { type: [String, Number], default: undefined },
     // Name of the image the user opened, so the slideshow starts there.
@@ -138,18 +126,6 @@ export default {
 <style scoped>
 .slideshow-options-content {
   min-width: 18em;
-}
-
-/* Two-column number row, matching the settings-number-input layout in FileLoading.vue. */
-
-.settings-number-input > div {
-  display: flex;
-  align-items: center;
-  padding: var(--space-2);
-}
-
-.no-padding {
-  padding: 0 !important;
 }
 
 .sizeInput {

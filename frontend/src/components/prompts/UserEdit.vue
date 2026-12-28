@@ -1,10 +1,7 @@
 <template>
   <div class="card-content">
     <errors v-if="error" :errorCode="error.status" />
-    <h2 class="message" v-if="user.loginMethod !== 'password' && !stateUser.permissions.admin">
-      <i class="material-symbols-outlined">sentiment_dissatisfied</i>
-      <span>{{ $t("files.lonely") }}</span>
-    </h2>
+    <StatusMessage v-if="user.loginMethod !== 'password' && !stateUser.permissions.admin" />
     <div v-if="showPasswordChangeSection">
       <label for="password">{{ $t("general.password") }}</label>
       <div class="form-flex-group">
@@ -206,19 +203,12 @@
     </div>
   </div>
 
-  <div class="card-actions">
-    <button type="button" class="button button--flat button--grey" @click="closeTopPrompt" :aria-label="$t('general.cancel')"
-      :title="$t('general.cancel')">
-      {{ $t("general.cancel") }}
-    </button>
+  <DialogActions @confirm="save">
     <button v-if="!isNew" @click.prevent="deletePrompt" type="button" class="button button--flat button--red"
       aria-label="Delete User" :title="$t('general.delete')">
       {{ $t("general.delete") }}
     </button>
-    <button @click="save" type="button" class="button button--flat" :aria-label="$t('general.save')" :title="$t('general.save')">
-      {{ $t("general.save") }}
-    </button>
-  </div>
+  </DialogActions>
 </template>
 
 <script>
@@ -257,7 +247,10 @@ import {
   getUserEditSession,
   subscribeUserEditSession,
   updateUserEditSession,
+  setAccountField,
 } from "@/utils/userEditSession.js";
+import DialogActions from "@/components/DialogActions.vue";
+import StatusMessage from "@/components/StatusMessage.vue";
 
 /** Flat user fields editable via admin user edit (matches profile PATCH surface). */
 const PROFILE_SNAPSHOT_FIELDS = [
@@ -299,6 +292,8 @@ const PROFILE_SNAPSHOT_FIELDS = [
 export default {
   name: "user-edit",
   components: {
+    StatusMessage,
+    DialogActions,
     ExpandDropdown,
     SourceFilePermissions,
     SettingsItem,
@@ -828,18 +823,6 @@ export default {
           const defaults = response?.values ?? response;
           this.user = this.normalizeFormUser(defaults, { fromDefaultsTemplate: true });
           this.user.password = "";
-          // Ensure loginMethod is valid, set to first available method if not set or invalid
-          const validMethods = [];
-          if (this.globalVars.passwordAvailable) validMethods.push("password");
-          if (this.globalVars.oidcAvailable) validMethods.push("oidc");
-          if (this.globalVars.proxyAvailable) validMethods.push("proxy");
-          if (this.globalVars.ldapAvailable) validMethods.push("ldap");
-          if (this.globalVars.jwtAvailable) validMethods.push("jwt");
-
-          if (!this.user.loginMethod || !validMethods.includes(this.user.loginMethod)) {
-            this.user.loginMethod = this.firstAvailableLoginMethod;
-          }
-          this.syncProfileUserFromFormUser();
         } else {
           const uname = this.targetUsername;
           if (!uname) {
@@ -851,25 +834,29 @@ export default {
           if (this.user.scopes && Array.isArray(this.user.scopes)) {
             this.user.scopes = this.normalizeScopesForForm(this.user.scopes);
           }
-          // Ensure loginMethod is valid, set to first available method if not set or invalid
-          const validMethods = [];
-          if (this.globalVars.passwordAvailable) validMethods.push("password");
-          if (this.globalVars.oidcAvailable) validMethods.push("oidc");
-          if (this.globalVars.proxyAvailable) validMethods.push("proxy");
-          if (this.globalVars.ldapAvailable) validMethods.push("ldap");
-          if (this.globalVars.jwtAvailable) validMethods.push("jwt");
-
-          if (!this.user.loginMethod || !validMethods.includes(this.user.loginMethod)) {
-            this.user.loginMethod = this.firstAvailableLoginMethod;
-          }
-          this.syncProfileUserFromFormUser();
         }
+        this.ensureValidLoginMethod();
+        this.syncProfileUserFromFormUser();
       } catch (e) {
         this.error = e;
       } finally {
         mutations.setLoading("users", false);
         // Update prompt name after user data is loaded
         this.updatePromptTitle();
+      }
+    },
+    /** Falls back to the first login method when the one of the user is not set or turned off. */
+    ensureValidLoginMethod() {
+      const { passwordAvailable, oidcAvailable, proxyAvailable, ldapAvailable, jwtAvailable } = this.globalVars;
+      const available = {
+        password: passwordAvailable,
+        oidc: oidcAvailable,
+        proxy: proxyAvailable,
+        ldap: ldapAvailable,
+        jwt: jwtAvailable,
+      };
+      if (!available[this.user.loginMethod]) {
+        this.user.loginMethod = this.firstAvailableLoginMethod;
       }
     },
     async initializeForm() {
@@ -1152,22 +1139,8 @@ export default {
       this.user.permissions.api = this.editAccount.permissions.api;
       this.user.permissions.realtime = this.editAccount.permissions.realtime;
     },
-    applyEditAccountField(field, value) {
-      const fieldStr = String(field ?? "");
-      if (!fieldStr) {
-        return;
-      }
-      if (fieldStr.startsWith("permissions.")) {
-        this.editAccount.permissions = {
-          ...this.editAccount.permissions,
-          [fieldStr.slice("permissions.".length)]: value,
-        };
-        return;
-      }
-      this.editAccount[fieldStr] = value;
-    },
     onEditAccountChange(field, value) {
-      this.applyEditAccountField(field, value);
+      setAccountField(this.editAccount, field, value);
       this.applyEditAccountToUser();
       this.emitUpdate();
       this.syncSessionState();

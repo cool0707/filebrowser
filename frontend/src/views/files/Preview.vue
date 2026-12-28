@@ -162,6 +162,7 @@ import { isPdfFile } from "@/utils/mediaFile.js";
 import { shouldUsePdfPreviewFallback } from "@/utils/pdfPreview.js";
 import { TranscodePlaybackController } from "@/plyr/transcodePlaybackController.js";
 import { isTranscodeAvailable } from "@/plyr/transcodeMode.js";
+import { openFileViewURL, selectOpenFile } from "@/utils/openFile.ts";
 export default {
   name: "preview",
   components: {
@@ -256,7 +257,6 @@ export default {
     },
     raw() {
       const viewToken = state.req.viewToken;
-      const typeHint = state.req.type || state.req.name;
       const isHeicOrHeif = state.req.type === "image/heic" || state.req.type === "image/heif";
 
       const getRawPreview = isRawImageMimeType(state.req.type);
@@ -275,20 +275,7 @@ export default {
           )}&size=original`
         );
       }
-      if (getters.isShare()) {
-        return resourcesApi.getViewURL(
-          state.req.source,
-          state.req.path,
-        viewToken,
-          {
-            path: state.shareInfo.subPath,
-            hash: state.shareInfo.hash,
-          },
-          false,
-          typeHint,
-        );
-      }
-      return resourcesApi.getViewURL(state.req.source, state.req.path, viewToken, null, false, typeHint);
+      return openFileViewURL(viewToken);
     },
     isDarkMode() {
       return getters.isDarkMode();
@@ -506,17 +493,7 @@ export default {
           this.lyrics = [];
         }
       }
-      mutations.resetSelected();
-      mutations.addSelected({
-        name: state.req.name,
-        path: state.req.path,
-        size: state.req.size,
-        type: state.req.type,
-        source: state.req.source,
-        modified: state.req.modified,
-        created: state.req.created,
-        hasPreview: state.req.hasPreview,
-      });
+      selectOpenFile();
     },
     /** GET /api/media/metadata?albumArt=true — subtitles, duration, embedded cover for plyr. */
     async enrichAvFromMediaApi(expectedPath) {

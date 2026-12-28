@@ -228,14 +228,14 @@ export default {
       };
     },
     async onSourceAccessEnforcedChange(flag, value) {
-      if (!this.canSaveSourceDefaults()) {
-        return;
+      if (this.canSaveSourceDefaults()) {
+        await this.patchDefaults({ enforcedPermissions: { [flag]: value } });
       }
+    },
+    async patchDefaults(patch) {
       this.savingDefaults = true;
       try {
-        const settings = await patchSourceSettings({
-          enforcedPermissions: { [flag]: value },
-        });
+        const settings = await patchSourceSettings(patch);
         this.hydratingDefaults = true;
         this.applySourceSettingsResponse(settings);
         notify.showSuccessToast(this.$t("settings.settingsUpdated"));
@@ -280,25 +280,8 @@ export default {
       }
       this.sourceAccessDefaults = { ...this.sourceAccessDefaults, [flag]: value };
       const patch = this.sourceDefaultPermissionsPatch(flag);
-      if (!patch) {
-        return;
-      }
-      this.savingDefaults = true;
-      try {
-        const settings = await patchSourceSettings(patch);
-        this.hydratingDefaults = true;
-        this.applySourceSettingsResponse(settings);
-        notify.showSuccessToast(this.$t("settings.settingsUpdated"));
-      } catch (e) {
-        console.error(e);
-        if (e?.message) {
-          notify.showError(e.message);
-        }
-        await this.loadSourceAccessDefaults();
-      } finally {
-        this.savingDefaults = false;
-        await this.$nextTick();
-        this.hydratingDefaults = false;
+      if (patch) {
+        await this.patchDefaults(patch);
       }
     },
     async fetchRules() {

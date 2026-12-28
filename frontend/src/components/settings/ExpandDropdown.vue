@@ -449,6 +449,12 @@ export default {
       if (this.disabled) {
         return;
       }
+      if (this.open && !this.isExpanded) {
+        // Clicked while it closes: open it again
+        this.isExpanded = true;
+        this.panelOpen = true;
+        return;
+      }
       if (this.open) {
         this.close();
         return;

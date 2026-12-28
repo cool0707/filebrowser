@@ -4,10 +4,7 @@
     <errors v-if="error" :errorCode="error.status" />
     <component v-else-if="currentViewLoaded" :is="currentView" :fbdata="req"></component>
     <div v-else>
-      <h2 class="message delayed">
-        <LoadingSpinner size="medium" />
-        <span>{{ $t("general.loading", { suffix: "..." }) }}</span>
-      </h2>
+      <StatusMessage loading />
     </div>
   </div>
 </template>
@@ -23,7 +20,6 @@ import { router } from "@/router/index.ts";
 import { handleUnauthorizedError } from "@/utils/auth.js";
 import { extractSourceFromPath, removeLastDir, removeTrailingSlash, pathsMatch } from "@/utils/url.js";
 import { selectAndScrollToIndex } from "@/utils/listing/selectAndScroll.ts";
-import LoadingSpinner from "@/components/LoadingSpinner.vue";
 import { globalVars } from "@/utils/constants.ts";
 import { syncEventTheme } from "@/utils/theme.js";
 import { isRichTextPreviewMimeType } from "@/utils/mimetype.js";
@@ -33,6 +29,8 @@ import { markRaw, toRaw } from "vue";
 import { listingCacheKey, getCachedListing, cacheListing, deleteCachedListing, clearListingCache } from "@/utils/cache/listingCache.ts";
 import { sameArchivePlace } from "@/utils/archiveTree.ts";
 import { showShareDownloadPrompt as openShareDownloadPrompt } from "@/utils/download.js";
+import StatusMessage from "@/components/StatusMessage.vue";
+import { showHalloweenNotice } from "@/utils/halloweenNotice.ts";
 
 function directoryListingHasMediaChildren(req) {
   return (
@@ -163,10 +161,10 @@ async function fetchAuthItemWithParent(fetchSource, fetchPath, canReuseParent = 
 export default {
   name: "files",
   components: {
+    StatusMessage,
     Errors,
     Preview,
     ListingView,
-    LoadingSpinner,
     Editor: createAsyncComponent(() => import('@/views/files/Editor.vue')),
     OnlyOfficeEditor: createAsyncComponent(() => import('@/views/files/OnlyOfficeEditor.vue')),
     WopiEditor: createAsyncComponent(() => import('@/views/files/WopiEditor.vue')),
@@ -222,36 +220,8 @@ export default {
     },
   },
   created() {
-    const isHalloween = getters.eventTheme() === "halloween";
-    syncEventTheme(isHalloween);
-    if (isHalloween && !localStorage.getItem("seenHalloweenMessage")) {
-      mutations.showPrompt({
-        name: "generic",
-        pinned: true,
-        props: {
-          title: this.$t("prompts.halloweenTitle"),
-          body: this.$t("prompts.halloweenBody"),
-          buttons: [
-            {
-              label: this.$t("general.close"),
-              action: () => {
-                localStorage.setItem("seenHalloweenMessage", "true");
-                mutations.closeTopPrompt();
-              },
-            },
-            {
-              label: this.$t("general.disable"),
-              action: () => {
-                mutations.disableEventThemes();
-                localStorage.setItem("seenHalloweenMessage", "true");
-                mutations.closeTopPrompt();
-              },
-              primary: true,
-            },
-          ],
-        },
-      });
-    }
+    syncEventTheme(getters.eventTheme() === "halloween");
+    showHalloweenNotice();
     this.fetchData();
   },
   watch: {

@@ -26,9 +26,7 @@
     <!-- Existing Links List - only show when not in edit/add mode -->
     <div v-if="!showAddForm && !isSelectingPath" class="links-list">
       <h3>{{ $t('sidebar.currentLinks') }}</h3>
-      <div v-if="displayEntries.length === 0" class="empty-state">
-        <p>{{ $t('files.lonely') }}</p>
-      </div>
+      <EmptyState v-if="displayEntries.length === 0" :text="$t('files.lonely')" />
       <div class="links-container">
         <div v-for="(entry, index) in displayEntries" :key="index" :ref="el => dragReorder.itemRefs[index] = el"
           class="link-item input no-select" :class="{ 'dragging': dragReorder.draggingIndex === index }">
@@ -436,10 +434,12 @@ import {
   isSourceSidebarCategory,
   withRootOnlySuffix,
 } from "@/utils/sidebarCategory.ts";
+import EmptyState from "@/components/EmptyState.vue";
 
 export default {
   name: "SidebarLinksEditor",
   components: {
+    EmptyState,
     FileList,
     ToggleSwitch,
     ExpandDropdown,

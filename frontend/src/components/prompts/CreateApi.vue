@@ -1,10 +1,7 @@
 <template>
   <div class="card-content">
     <!-- Loading spinner overlay -->
-    <div v-show="creating" class="loading-content">
-      <LoadingSpinner size="small" />
-      <p class="loading-text">{{ $t("prompts.operationInProgress") }}</p>
-    </div>
+    <OperationProgress v-show="creating" />
     <div v-show="!creating">
       <!-- API Key Name Input -->
       <p>{{ $t('general.name') }}</p>
@@ -50,15 +47,7 @@
     </div>
   </div>
 
-  <div class="card-actions">
-    <button
-      type="button"
-      class="button button--flat button--blue"
-      @click="createAPIKey"
-      :title="$t('general.create')">
-      {{ $t("general.create") }}
-    </button>
-  </div>
+  <DialogActions no-cancel :confirm-label="$t('general.create')" @confirm="createAPIKey" />
 </template>
 
 <script>
@@ -68,7 +57,8 @@ import { authApi } from "@/api/index.js";
 import ToggleSwitch from "@/components/settings/ToggleSwitch.vue";
 import ExpandDropdown from "@/components/settings/ExpandDropdown.vue";
 import { eventBus } from "@/store/eventBus.ts";
-import LoadingSpinner from "@/components/LoadingSpinner.vue";
+import DialogActions from "@/components/DialogActions.vue";
+import OperationProgress from "@/components/OperationProgress.vue";
 
 export default {
   name: "CreateAPI",
@@ -83,8 +73,9 @@ export default {
     };
   },
   components: {
+    OperationProgress,
+    DialogActions,
     ToggleSwitch,
-    LoadingSpinner,
     ExpandDropdown,
   },
   props: {

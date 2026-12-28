@@ -1,10 +1,7 @@
 <template>
     <div class="card-content">
       <!-- Loading spinner overlay -->
-      <div v-show="deleting" class="loading-content">
-        <LoadingSpinner size="small" />
-        <p class="loading-text">{{ t("prompts.operationInProgress") }}</p>
-      </div>
+      <OperationProgress v-show="deleting" />
       <div v-show="!deleting">
         <p class="card-message" v-if="itemsToDelete.length === 1">
           {{ t("prompts.deleteMessageSingle") }}
@@ -46,26 +43,14 @@
         </div>
       </div>
     </div>
-    <div class="card-actions">
-      <button
-        type="button"
-        @click="closeTopPrompt"
-        class="button button--flat button--grey"
-        :disabled="deleting"
-        :aria-label="t('general.cancel')"
-        :title="t('general.cancel')">
-        {{ t("general.cancel") }}
-      </button>
-      <button
-        type="button"
-        @click="submit"
-        class="button button--flat button--red"
-        :disabled="deleting"
-        aria-label="Confirm-Delete"
-        :title="t('general.delete')">
-        {{ t("general.delete") }}
-      </button>
-    </div>
+    <DialogActions
+      :cancel-disabled="deleting"
+      :confirm-label="t('general.delete')"
+      confirm-aria-label="Confirm-Delete"
+      :confirm-disabled="deleting"
+      danger
+      @confirm="submit"
+    />
 </template>
 
 <script setup lang="ts">
@@ -78,10 +63,11 @@ import type { FileListItem } from "@/store/types.ts";
 import { notify } from "@/notify/index.ts";
 import ListingItem from "@/components/files/ListingItem.vue";
 import { eventBus } from "@/store/eventBus.ts";
-import LoadingSpinner from "@/components/LoadingSpinner.vue";
 import { useListingVirtualization } from "@/composables/useListingVirtualization.ts";
 import url from "@/utils/url.js";
 import { removeFromFolderLists } from "@/utils/cache/listingCache.ts";
+import DialogActions from "@/components/DialogActions.vue";
+import OperationProgress from "@/components/OperationProgress.vue";
 
 export interface DeleteItem {
   source?: string;
@@ -176,10 +162,6 @@ function preventInteraction(event?: Event) {
     event.stopPropagation();
   }
   return false;
-}
-
-function closeTopPrompt() {
-  mutations.closeTopPrompt();
 }
 
 function getItemName(path: string) {

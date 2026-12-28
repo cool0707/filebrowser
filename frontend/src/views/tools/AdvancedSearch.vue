@@ -81,20 +81,16 @@
             <div v-if="!disableSearchOptions" class="advanced-search-options-section">
               <SearchFilters v-model:expanded="filtersExpanded" :filters="filters">
                 <template #extra-settings>
-                  <div class="settings-number-input item">
-                    <label for="advanced-search-limit">{{ t('tools.advancedSearch.resultLimit') }}</label>
-                    <div>
-                      <input
-                        id="advanced-search-limit"
-                        v-model.number="resultLimit"
-                        type="range"
-                        min="1"
-                        :max="maxSearchResults"
-                        :disabled="loading"
-                      />
-                      <output for="advanced-search-limit" class="range-value">{{ resultLimit }}</output>
-                    </div>
-                  </div>
+                  <SettingsNumberInput
+                    :model-value="resultLimit"
+                    @update:model-value="resultLimit = $event ?? 1"
+                    input-id="advanced-search-limit"
+                    :label="t('tools.advancedSearch.resultLimit')"
+                    range
+                    :min="1"
+                    :max="maxSearchResults"
+                    :disabled="loading"
+                  />
                 </template>
               </SearchFilters>
             </div>
@@ -111,10 +107,7 @@
     </div>
 
     <div v-if="searchExecuted" class="advanced-search-results-plane">
-      <h2 v-if="loading" class="message delayed">
-        <LoadingSpinner size="medium" />
-        <span>{{ t("general.loading", { suffix: "..." }) }}</span>
-      </h2>
+      <StatusMessage v-if="loading" loading />
       <template v-else>
         <div v-if="error" class="error-message padded-message">
           {{ error }}
@@ -192,10 +185,10 @@ import { router } from "@/router/index.ts";
 import { state, getters, mutations } from "@/store/index.ts";
 import { eventBus } from "@/store/eventBus.ts";
 import { globalVars } from "@/utils/constants.ts";
+import SettingsNumberInput from "@/components/settings/SettingsNumberInput.vue";
 import ToggleSwitch from "@/components/settings/ToggleSwitch.vue";
 import ExpandDropdown from "@/components/settings/ExpandDropdown.vue";
 import PathPickerButton from "@/components/files/PathPickerButton.vue";
-import LoadingSpinner from "@/components/LoadingSpinner.vue";
 import Item from "@/components/files/ListingItem.vue";
 import { removeTrailingSlash, removeLeadingSlash, isSameItem, goToItem } from "@/utils/url.js";
 import { selectAndScrollToIndex } from "@/utils/listing/selectAndScroll.ts";
@@ -209,6 +202,7 @@ import { useListingVirtualization } from "@/composables/useListingVirtualization
 import { useMouseSelection } from "@/composables/useRectangleSelection.ts";
 import { useListingContextMenu } from "@/composables/useListingContextMenu.ts";
 import { getObjectProperty, setObjectProperty } from '@/utils/object.js';
+import StatusMessage from "@/components/StatusMessage.vue";
 
 type QueryRecord = Record<string, unknown>;
 type NormalizedQuery = Record<string, string | string[]>;
@@ -1167,22 +1161,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.settings-number-input,
-.settings-number-input > div {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.settings-number-input {
-  flex-wrap: wrap;
-}
-
-.range-value {
-  min-width: 4ch;
-  text-align: center;
-}
-
 .advanced-search-root {
   display: flex;
   flex-direction: column;

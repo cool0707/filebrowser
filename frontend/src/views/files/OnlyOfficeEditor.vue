@@ -5,18 +5,7 @@
   <div v-else>
     <p>{{ $t("general.loading", { suffix: "..." }) }}</p>
   </div>
-  <FloatingActionButton
-    icon="close"
-    icon-size="1em"
-    size="small"
-    position="top-center"
-    :slide-in="floatIn"
-    :offset="{ top: '6px' }"
-    interactive-zone
-    :auto-hide="false"
-    :label="$t('general.close', { suffix: '' })"
-    @press="close"
-  />
+  <EditorCloseButton :slide-in="floatIn" @press="close" />
 </template>
 
 <script>
@@ -27,14 +16,14 @@ import { state, mutations, getters } from "@/store/index.ts";
 import { removeLastDir } from "@/utils/url.js";
 import { officeApi } from "@/api/index.js";
 import { toStandardLocale } from "@/i18n/index.ts";
-import FloatingActionButton from "@/components/settings/FloatingActionButton.vue";
+import EditorCloseButton from "@/components/files/EditorCloseButton.vue";
 
 export default {
   name: "onlyOfficeEditor",
   inheritAttrs: false,
   components: {
     DocumentEditor,
-    FloatingActionButton,
+    EditorCloseButton,
   },
   data() {
     return {

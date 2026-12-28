@@ -19,34 +19,25 @@
       </div>
     </div>
   </div>
-  <div v-if="showPromptActions" class="card-actions">
-    <button
-      type="button"
-      class="button button--flat"
-      :disabled="disabled"
-      @click="$emit('cancel')"
-    >
-      {{ $t("general.cancel") }}
-    </button>
-    <button
-      type="button"
-      class="button button--flat button--blue"
-      :disabled="disabled"
-      @click="$emit('save')"
-    >
-      {{ $t("general.save") }}
-    </button>
-  </div>
+  <DialogActions
+    v-if="showPromptActions"
+    :cancel-disabled="disabled"
+    @cancel="$emit('cancel')"
+    :confirm-disabled="disabled"
+    @confirm="$emit('save')"
+  />
 </template>
 
 <script>
 import ToggleSwitch from "@/components/settings/ToggleSwitch.vue";
 import { tools } from "@/utils/constants.ts";
 import { normalizeUserToolAccess } from "@/utils/toolAccess.js";
+import DialogActions from "@/components/DialogActions.vue";
 
 export default {
   name: "ToolsAccessEditor",
   components: {
+    DialogActions,
     ToggleSwitch,
   },
   props: {

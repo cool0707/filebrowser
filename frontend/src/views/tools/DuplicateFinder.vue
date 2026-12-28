@@ -102,21 +102,12 @@
           </div>
         </div>
       </div>
-      <div v-else-if="!loading" class="empty-state">
-        <template v-if="showNoDuplicateResults">
-          <i v-if="isIncomplete" class="material-symbols-outlined">warning</i>
-          <i v-else class="material-symbols-outlined">check_circle</i>
-          <template v-if="isIncomplete">
-            <p><strong>{{ t('fileSizeAnalyzer.incompleteResults') }}</strong></p>
-            <p v-if="incompleteReason">{{ incompleteReason }}</p>
-          </template>
-          <p v-else>{{ t('duplicateFinder.noResults') }}</p>
-        </template>
-        <template v-else>
-          <i class="material-symbols-outlined">content_copy</i>
-          <p>{{ t('duplicateFinder.emptyState') }}</p>
-        </template>
-      </div>
+      <EmptyState v-else-if="!loading && !showNoDuplicateResults" icon="content_copy" :text="t('duplicateFinder.emptyState')" />
+      <EmptyState v-else-if="!loading && isIncomplete" icon="warning">
+        <p><strong>{{ t('fileSizeAnalyzer.incompleteResults') }}</strong></p>
+        <p v-if="incompleteReason">{{ incompleteReason }}</p>
+      </EmptyState>
+      <EmptyState v-else-if="!loading" icon="check_circle" :text="t('duplicateFinder.noResults')" />
     </div>
   </div>
 </template>
@@ -130,6 +121,7 @@ import { router } from "@/router/index.ts";
 import { state, mutations } from "@/store/index.ts";
 import { getHumanReadableFilesize } from "@/utils/filesizes.js";
 import { eventBus } from "@/store/eventBus.ts";
+import EmptyState from "@/components/EmptyState.vue";
 import ListingItem from "@/components/files/ListingItem.vue";
 import PathPickerButton from "@/components/files/PathPickerButton.vue";
 import { useListingVirtualization } from "@/composables/useListingVirtualization.ts";

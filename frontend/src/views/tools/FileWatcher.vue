@@ -82,10 +82,7 @@
           <div v-for="(line, index) in outputLines" :key="index" class="terminal-line">
             <span class="terminal-text">{{ line.text }}</span>
           </div>
-          <div v-if="outputLines.length === 0 && !watching" class="empty-state">
-            <i class="material-symbols">terminal</i>
-            <p>{{ $t('tools.fileWatcher.emptyState') }}</p>
-          </div>
+          <EmptyState v-if="outputLines.length === 0 && !watching" icon="terminal" :text="$t('tools.fileWatcher.emptyState')" />
         </div>
       </div>
     </div>
@@ -101,10 +98,13 @@ import { notify } from "@/notify/index.ts";
 import PathPickerButton from "@/components/files/PathPickerButton.vue";
 import ExpandDropdown from "@/components/settings/ExpandDropdown.vue";
 import { globalVars } from "@/utils/constants.ts";
+import EmptyState from "@/components/EmptyState.vue";
+import { replaceQuery } from "@/utils/url.js";
 
 export default {
   name: "FileWatcher",
   components: {
+    EmptyState,
     PathPickerButton,
     ExpandDropdown,
   },
@@ -336,19 +336,7 @@ export default {
         query.lines = String(this.selectedLines);
       }
 
-      const newQueryString = new URLSearchParams(query).toString();
-      const currentQuery = this.$route.query || {};
-      const filteredEntries = Object.entries(currentQuery)
-        .filter(([_, value]) => value !== null && value !== undefined)
-        .map(([key, value]) => [key, String(value)]);
-      const currentQueryString = new URLSearchParams(Object.fromEntries(filteredEntries)).toString();
-
-      if (newQueryString !== currentQueryString) {
-        this.$router.replace({
-          path: this.$route.path,
-          query: Object.keys(query).length > 0 ? query : undefined,
-        }).catch(() => {});
-      }
+      replaceQuery(query);
     },
     async toggleWatch() {
       if (this.watching) {

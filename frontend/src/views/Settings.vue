@@ -12,10 +12,7 @@
       </div>
     </div>
     <div v-if="loading">
-      <h2 class="message delayed">
-        <LoadingSpinner size="medium" />
-        <span>{{ $t("general.loading", { suffix: "..." }) }}</span>
-      </h2>
+      <StatusMessage loading />
     </div>
   </div>
 </template>
@@ -36,11 +33,12 @@ import ApiKeys from "@/views/settings/Api.vue";
 import SystemAdmin from "@/views/settings/SystemAdmin.vue";
 import MediaSettings from "@/views/settings/Media.vue";
 import NotificationsSettings from "@/views/settings/Notifications.vue";
-import LoadingSpinner from "@/components/LoadingSpinner.vue";
+import StatusMessage from "@/components/StatusMessage.vue";
 
 export default {
   name: "settings",
   components: {
+    StatusMessage,
     SettingsNav,
     UserManagement,
     ProfileSettings,
@@ -54,7 +52,6 @@ export default {
     SystemAdmin,
     MediaSettings,
     NotificationsSettings,
-    LoadingSpinner,
   },
   computed: {
     loading: () => getters.isLoading(),

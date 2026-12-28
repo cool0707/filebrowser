@@ -15,6 +15,7 @@ import { state, mutations, getters } from "@/store/index.ts";
 import { sanitizeDocxHtml } from "@/utils/docxPreview.ts";
 import { removeLastDir } from "@/utils/url.js";
 import { useI18n } from "@/i18n/index.ts";
+import { openFileViewURL, selectOpenFile } from "@/utils/openFile.ts";
 
 const { t } = useI18n();
 
@@ -99,26 +100,7 @@ async function loadFile() {
       console.warn("Failed to refresh view token for DOCX preview:", err);
     }
 
-    const downloadUrl = getters.isShare()
-      ? resourcesApi.getViewURL(
-          state.req.source,
-          state.req.path,
-          viewToken,
-          {
-            path: state.shareInfo.subPath,
-            hash: state.shareInfo.hash,
-          },
-          false,
-          state.req.type || state.req.name,
-        )
-      : resourcesApi.getViewURL(
-          state.req.source,
-          state.req.path,
-          viewToken,
-          null,
-          false,
-          state.req.type || state.req.name,
-        );
+    const downloadUrl = openFileViewURL(viewToken);
 
     if (!downloadUrl) {
       throw new Error("Could not retrieve a valid download URL from the API.");
@@ -133,26 +115,7 @@ async function loadFile() {
         if (requestViewIdentity(state.req) === viewIdentity) {
           mutations.setRequestViewToken(viewToken);
         }
-        const retryUrl = getters.isShare()
-          ? resourcesApi.getViewURL(
-              state.req.source,
-              state.req.path,
-              viewToken,
-              {
-                path: state.shareInfo.subPath,
-                hash: state.shareInfo.hash,
-              },
-              false,
-              state.req.type || state.req.name,
-            )
-          : resourcesApi.getViewURL(
-              state.req.source,
-              state.req.path,
-              viewToken,
-              null,
-              false,
-              state.req.type || state.req.name,
-            );
+        const retryUrl = openFileViewURL(viewToken);
         if (retryUrl) {
           response = await fetch(retryUrl);
         }
@@ -203,32 +166,12 @@ watch(() => state.req, (newReq) => {
       void updateNavigationForCurrentItem();
       navigationUpdateTimeout = null;
     }, 50);
-    mutations.resetSelected();
-    mutations.addSelected({
-      name: newReq.name,
-      path: newReq.path,
-      size: newReq.size,
-      type: newReq.type,
-      source: newReq.source,
-      modified: newReq.modified,
-      created: newReq.created,
-      hasPreview: newReq.hasPreview,
-    });
+    selectOpenFile(newReq);
   }
 }, { immediate: true });
 
 onMounted(() => {
-  mutations.resetSelected();
-  mutations.addSelected({
-    name: state.req.name ?? "",
-    path: state.req.path ?? "",
-    size: state.req.size,
-    type: state.req.type,
-    source: state.req.source,
-    modified: state.req.modified,
-    created: state.req.created,
-    hasPreview: state.req.hasPreview,
-  });
+  selectOpenFile();
 });
 
 onBeforeUnmount(() => {

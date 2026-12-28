@@ -1,291 +1,80 @@
 <template>
-  <div class="card-content">
-    <!-- Loading spinner overlay -->
-    <div v-show="creating" class="loading-content">
-      <LoadingSpinner size="small" />
-      <p class="loading-text">{{ $t("prompts.operationInProgress") }}</p>
-    </div>
-    <div v-show="!creating">
-      <p>{{ $t("prompts.newFileMessage") }}</p>
-      <div v-if="usesTemplate" class="filename-inputs">
-        <i class="file-type-icon" :class="typeInfo.classes" aria-hidden="true">{{ typeInfo.materialSymbol }}</i>
-        <input ref="filenameInput" class="input" aria-label="FileName Field" v-focus type="text" @keyup.enter="submit"
-          v-model.trim="fileName" @input="updateFullName" />
-        <template v-if="fileExtension">
-          <span class="extension-separator">.</span>
-          <input
-            class="input extension-input"
-            type="text"
-            :aria-label="$t('prompts.newFileMessage')"
-            @keyup.enter="submit"
-            v-model.trim="fileExtension"
-            @input="updateFullName"
-          />
-        </template>
-      </div>
-      <div v-else class="new-file-input-row">
-        <i class="file-type-icon" :class="typeInfo.classes" aria-hidden="true">{{ typeInfo.materialSymbol }}</i>
-        <input class="input" aria-label="FileName Field" v-focus type="text" @keyup.enter="submit"
-          v-model.trim="name" />
-      </div>
-    </div>
-  </div>
-
-  <div class="card-actions">
-    <button
-      type="button"
-      class="button button--flat button--grey"
-      @click="closeTopPrompt"
-      :aria-label="$t('general.cancel')"
-      :title="$t('general.cancel')"
-    >
-      {{ $t("general.cancel") }}
-    </button>
-    <button
-      type="button"
-      class="button button--flat"
-      :disabled="creating"
-      @click="submit" :aria-label="$t('general.create')"
-      :title="$t('general.create')">
-      {{ $t("general.create") }}
-    </button>
-  </div>
+  <CreateItemDialog :message="t('prompts.newFileMessage')" :busy="creating" @create="submit">
+    <i class="file-type-icon" :class="typeInfo.classes" aria-hidden="true">{{ typeInfo.materialSymbol }}</i>
+    <template v-if="extension !== null">
+      <input
+        ref="stemInput"
+        v-model.trim="stem"
+        v-focus
+        class="input"
+        aria-label="FileName Field"
+        type="text"
+        @keyup.enter="submit"
+      />
+      <span class="extension-separator">.</span>
+      <input
+        v-model.trim="extension"
+        class="input extension-input"
+        type="text"
+        :aria-label="t('prompts.newFileMessage')"
+        @keyup.enter="submit"
+      />
+    </template>
+    <input
+      v-else
+      ref="stemInput"
+      v-model.trim="name"
+      v-focus
+      class="input"
+      aria-label="FileName Field"
+      type="text"
+      @keyup.enter="submit"
+    />
+  </CreateItemDialog>
 </template>
-<script>
-import { state } from "@/store/index.ts";
-import { resourcesApi } from "@/api/index.js";
-import { getters, mutations } from "@/store/index.ts"; // Import your custom store
-import { notify } from "@/notify/index.ts";
-import { url } from "@/utils/index.ts";
-import { goToItemNotificationButton } from "@/utils/notificationActions.js";
+
+<script setup lang="ts">
+import { useI18n } from "@/i18n/index.ts";
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
+import CreateItemDialog from "@/components/prompts/CreateItemDialog.vue";
+import { useCreateItem, type CreateBase } from "@/composables/useCreateItem.ts";
+import { getFileExtension } from "@/utils/files.js";
 import { getTypeInfoFromExt } from "@/utils/mimetype.js";
-import { getFileExtension, removePrefix } from '@/utils/files.js';
-import LoadingSpinner from "@/components/LoadingSpinner.vue";
-export default {
-  name: "new-file",
-  components: {
-    LoadingSpinner,
-  },
-  props: {
-    promptId: {
-      type: [String, Number],
-      default: null,
-    },
-    base: {
-      type: [String, Object, null],
-      default: null,
-    },
-    initialName: {
-      type: String,
-      default: "",
-    },
-  },
-  data() {
-    const usesTemplate = !!(this.initialName && this.initialName.trim() !== "");
-    let fileName = "";
-    let fileExtension = "";
-    if (usesTemplate) {
-      const ext = getFileExtension(this.initialName);
-      fileName = this.initialName.slice(0, this.initialName.length - ext.length);
-      fileExtension = removePrefix(ext, ".");
-    }
-    return {
-      usesTemplate,
-      fileName,
-      fileExtension,
-      name: this.initialName || "",
-      creating: false,
-    };
-  },
-  computed: {
-    isFiles() {
-      return getters.isFiles();
-    },
-    isListing() {
-      return getters.isListing();
-    },
-    closeTopPrompt() {
-      return mutations.closeTopPrompt();
-    },
-    // Determine parent path and source based on prop
-    parentInfo() {
-      if (this.base) {
-        if (typeof this.base === 'string') {
-          return {
-            path: this.base,
-            source: state.req?.source || null,
-          };
-        } else if (typeof this.base === 'object' && this.base.path) {
-          return {
-            path: this.base.path,
-            source: this.base.source || state.req?.source || null,
-          };
-        }
-      }
-      // Fallback to current path
-      return {
-        path: state.req?.path || '/',
-        source: state.req?.source || null,
-      };
-    },
-    currentPromptName() {
-      return getters.currentPromptName();
-    },
-    typeInfo() {
-      return getTypeInfoFromExt(this.name);
-    },
-  },
-  watch: {
-    currentPromptName(newName, oldName) {
-      if (this.creating && oldName === "replace-rename" && newName !== "new-file") {
-        this.creating = false;
-      }
-    },
-  },
-  async mounted() {
-    if (this.usesTemplate) {
-      await this.$nextTick();
-      this.$refs.filenameInput?.select();
-    }
-  },
-  methods: {
-    updateFullName() {
-      if (this.usesTemplate) {
-        this.name = this.fileExtension
-          ? `${this.fileName}.${this.fileExtension}`
-          : this.fileName;
-      }
-    },
-    async submit(event) {
-      try {
-        event.preventDefault();
-        // Guard here (not in createFile) so the replace-rename
-        // overwrite retry, which calls createFile directly, still works.
-        if (this.creating || this.name === "") return;
-        await this.createFile(false);
-      } catch (error) {
-        console.error(error);
-      }
-    },
 
-    showNotification(source, newPath) {
-      const buttonProps = {
-        icon: "insert_drive_file",
-        buttons: [
-          goToItemNotificationButton(
-            this.$t("buttons.goToItem"),
-            source,
-            newPath,
-            getters.isShare()
-          ),
-        ],
-      };
-      notify.showSuccess(this.$t("prompts.newFileSuccess"), buttonProps);
-    },
+const props = withDefaults(
+  defineProps<{
+    promptId?: string | number;
+    base?: CreateBase;
+    /** Name to start with, e.g. from a template. Its extension gets a field of its own. */
+    initialName?: string;
+  }>(),
+  { promptId: undefined, base: null, initialName: "" },
+);
+defineOptions({ name: "new-file" });
 
-    async createFile(overwrite = false) {
-      this.creating = true;
-      try {
-        const parentPath = this.parentInfo.path;
-        const source = this.parentInfo.source;
-        const newPath = url.joinPath(parentPath, this.name);
+const { t } = useI18n();
 
-        if (getters.isShare()) {
-          await resourcesApi.postPublic(state.shareInfo?.hash, newPath, "", overwrite);
-          state.pendingHighlight = { path: newPath, source: state.shareInfo?.hash };
-          mutations.setReload(true);
-          mutations.closeTopPrompt();
-          this.creating = false;
-          // Show notification for shares
-          this.showNotification(state.shareInfo?.hash, newPath);
-          return;
-        }
-        await resourcesApi.post(source, newPath, "", overwrite);
-        state.pendingHighlight = { path: newPath, source };
-        mutations.setReload(true);
-        mutations.closeTopPrompt();
+const { name, creating, submit } = useCreateItem({
+  prompt: "new-file",
+  base: () => props.base,
+  initialName: props.initialName.trim(),
+});
+const typeInfo = computed(() => getTypeInfoFromExt(name.value));
 
-        // Show notification
-        this.showNotification(source, newPath);
-        this.creating = false;
-      } catch (error) {
-        if (error.message === "conflict") {
-          // Show replace-rename prompt for file/folder conflicts
-          mutations.showPrompt({
-            name: "replace-rename",
-            pinned: true,
-            confirm: async (event, option) => {
-              event.preventDefault();
-              try {
-                if (option === "overwrite") {
-                  await this.createFile(true); // Retry with overwrite
-                } else if (option === "rename") {
-                  // Add a suffix to make the name unique (max 100 attempts)
-                  const originalName = this.name;
-                  const maxAttempts = 100;
-                  let success = false;
-                  for (let counter = 1; counter <= maxAttempts && !success; counter++) {
-                    try {
-                      const newName = counter === 1 ? `${originalName} (1)` : `${originalName} (${counter})`;
-                      const parentPath = this.parentInfo.path;
-                      const source = this.parentInfo.source;
-                      const newPath = url.joinPath(parentPath, newName);
+const suffix = getFileExtension(name.value);
+const stem = ref(name.value.slice(0, name.value.length - suffix.length));
+/** Without the dot. Null when the whole name is in one field. */
+const extension = ref(suffix ? suffix.replace(/^\./, "") : null);
+watch([stem, extension], () => {
+  name.value = extension.value ? `${stem.value}.${extension.value}` : stem.value;
+});
 
-                      if (getters.isShare()) {
-                        await resourcesApi.postPublic(state.shareInfo?.hash, newPath, "", false);
-                        state.pendingHighlight = { path: newPath, source: state.shareInfo?.hash };
-                        mutations.setReload(true);
-                        mutations.closeTopPrompt(); // close conflict prompt
-                        mutations.closeTopPrompt(); // close new file prompt
-                        success = true;
-                        // Show notification for shares after rename
-                        this.showNotification(state.shareInfo?.hash, newPath);
-                        return;
-                      }
-                      await resourcesApi.post(source, newPath, "", false);
-                      state.pendingHighlight = { path: newPath, source };
-                      mutations.setReload(true);
-                      mutations.closeTopPrompt(); // close conflict prompt
-                      mutations.closeTopPrompt(); // close new file prompt
-                      success = true;
+const stemInput = useTemplateRef<HTMLInputElement>("stemInput");
+onMounted(async () => {
+  if (!props.initialName) return;
+  await nextTick();
+  stemInput.value?.select();
+});
 
-                      // Show notification
-                      this.showNotification(source, newPath);
-                    } catch (renameError) {
-                      if (renameError.message !== "conflict") {
-                        throw renameError;
-                      }
-                    }
-                  }
-                  if (!success) {
-                    throw new Error(`Could not find a unique name after ${maxAttempts} attempts`);
-                  }
-                }
-              } catch (retryError) {
-                notify.showError(retryError);
-              } finally {
-                this.creating = false;
-              }
-            },
-          });
-        } else {
-          this.creating = false;
-          throw error;
-        }
-      }
-    },
-  },
-};
+defineExpose({ name, creating, submit });
 </script>
-
-<style scoped>
-.new-file-input-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.new-file-input-row .input {
-  flex: 1;
-}
-</style>

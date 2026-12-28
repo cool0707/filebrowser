@@ -1,140 +1,32 @@
 <template>
   <div class="tool">
     <div class="card-title">
-      <p>{{ $t('tools.materialIconPicker.description') }}</p>
+      <p>{{ t('tools.materialIconPicker.description') }}</p>
 
       <!-- External Link Banner -->
       <a class="button" href="https://fonts.google.com/icons" target="_blank" rel="noopener noreferrer">
         <i class="material-symbols">open_in_new</i>
-        <span>{{ $t('tools.materialIconPicker.browseFullLibrary') }}</span>
+        <span>{{ t('tools.materialIconPicker.browseFullLibrary') }}</span>
       </a>
     </div>
 
-    <!-- Search Controls -->
-    <div class="controls">
-      <div class="search-box">
-        <i class="material-symbols search-icon">search</i>
-        <input v-model="searchQuery" type="text" :placeholder="$t('tools.materialIconPicker.searchPlaceholder')"
-          class="input" style="padding-left: 2.5em;" />
-        <button
-          type="button"
-          v-if="searchQuery"
-          @click="searchQuery = ''"
-          class="button button--flat clear-button"
-        >
-          <i class="material-symbols">close</i>
-        </button>
-      </div>
-    </div>
-
-    <!-- Results count -->
-    <div class="results-info">
-      <span v-if="searchQuery">
-        {{ $t('tools.materialIconPicker.showingResults', { count: visibleIcons.length }) }}
-      </span>
-      <span v-else>
-        {{ $t('tools.materialIconPicker.popularIcons', { count: materialSymbols.length }) }}
-      </span>
-    </div>
-
-    <!-- Icon Grid -->
-    <div class="icon-grid" :key="searchQueryKey">
-      <!-- Custom Icon Preview (if searching and doesn't exactly match existing) -->
-      <div v-if="showCustomPreview" class="icon-card clickable custom-icon" @click="copyIconName(searchQuery.trim())"
-        :title="$t('tools.materialIconPicker.useCustomIcon', { name: searchQuery.trim() })">
-        <div class="icon-display">
-          <i :class="getIconClass(searchQuery.trim())">{{ searchQuery.trim() }}</i>
-        </div>
-        <div class="icon-name">{{ searchQuery.trim() }}</div>
-        <div class="custom-badge">{{ $t('tools.materialIconPicker.custom') }}</div>
-      </div>
-
-      <!-- Popular Icons -->
-      <div v-for="(iconName, index) in visibleIcons" :key="`${searchQueryKey}-${iconName}-${index}`"
-        class="icon-card clickable" @click="copyIconName(iconName)" :title="iconName">
-        <div class="icon-display">
-          <i :class="getIconClass(iconName)">{{ iconName }}</i>
-        </div>
-        <div class="icon-name">{{ iconName }}</div>
-      </div>
-    </div>
-
-    <!-- Empty State -->
-    <div v-if="!showCustomPreview && visibleIcons.length === 0" class="empty-state">
-      <i class="material-symbols">search_off</i>
-      <p>{{ $t('tools.materialIconPicker.noResults') }}</p>
-      <p class="empty-hint">{{ $t('tools.materialIconPicker.tryDifferentSearch') }}</p>
-    </div>
-
+    <IconGrid @pick="copyToClipboard" />
   </div>
 </template>
 
-<script>
-import { materialSymbols, getIconClass } from "@/utils/material-symbols.js";
+<script setup lang="ts">
+import { onMounted } from "vue";
+import IconGrid from "@/components/IconGrid.vue";
+import { useI18n } from "@/i18n/index.ts";
 import { copyToClipboard } from "@/utils/clipboard.js";
 import { globalVars } from "@/utils/constants.ts";
 
-export default {
-  name: "MaterialIconPicker",
-  data() {
-    return {
-      searchQuery: "",
-    };
-  },
-  mounted() {
-    document.title = `${globalVars.name} - ${this.$t('tools.title')} - ${this.$t('tools.materialIconPicker.name')}`;
-  },
-  computed: {
-    materialSymbols() {
-      // Return the icon list as a computed property to avoid reactivity issues
-      return materialSymbols;
-    },
-    searchQueryKey() {
-      // Create a unique key based on search query to force re-render when search changes
-      return this.searchQuery.trim();
-    },
-    filteredIcons() {
-      // Apply search filter - always return a new array to avoid caching issues
-      const query = this.searchQuery.trim().toLowerCase();
-      if (!query) {
-        return [...this.materialSymbols];
-      }
+defineOptions({ name: "MaterialIconPicker" });
+const { t } = useI18n();
 
-      // Create a fresh filtered array
-      const filtered = [];
-      for (const icon of this.materialSymbols) {
-        if (icon.toLowerCase().includes(query)) {
-          filtered.push(icon);
-        }
-      }
-      return filtered;
-    },
-    showCustomPreview() {
-      // Show custom preview if:
-      // 1. User is searching
-      // 2. The search term doesn't exactly match any existing icon
-      const trimmed = this.searchQuery.trim();
-      if (!trimmed) return false;
-
-      // Check if it's an exact match
-      const exactMatch = this.materialSymbols.some(
-        (icon) => icon.toLowerCase() === trimmed.toLowerCase()
-      );
-
-      return !exactMatch;
-    },
-    visibleIcons() {
-      // Always return the filtered icons array
-      return this.filteredIcons;
-    },
-  },
-  methods: {
-    getIconClass,
-    async copyIconName(iconName) {
-      await copyToClipboard(iconName);
-    },
-  },
-};
+onMounted(() => {
+  document.title = `${globalVars.name} - ${t("tools.title")} - ${t("tools.materialIconPicker.name")}`;
+});
 </script>
 
 <style scoped>
@@ -142,126 +34,9 @@ export default {
 a.button {
   display: flex;
   align-items: center;
-  margin: auto;
+  justify-content: center;
   width: 500px;
   max-width: 100%;
-  justify-content: center;
-}
-
-/* Controls - uses .input class from _inputs.css */
-.controls {
-  margin: var(--space-6);
-}
-
-.search-box {
-  position: relative;
-  margin-bottom: var(--space-4);
-}
-
-.search-box .search-icon {
-  position: absolute;
-  left: 0.5em;
-  top: 0.25em;
-}
-
-.clear-button {
-  position: absolute;
-  right: 0.5em;
-  top: 50%;
-  transform: translateY(-50%);
-  min-width: auto !important;
-  padding: var(--space-1) !important;
-}
-
-/* Results Info */
-.results-info {
-  margin-bottom: var(--space-4);
-  color: var(--textSecondary);
-  font-size: var(--text-sm);
-}
-
-/* Icon Grid */
-.icon-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-  gap: var(--space-3);
-  margin-bottom: var(--space-8);
-}
-
-/* Uses .clickable hover effect from styles.css */
-.icon-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: var(--space-4) var(--space-2);
-  background: var(--surfaceSecondary);
-  border: 1px solid var(--divider);
-  border-radius: var(--radius-md);
-}
-
-/* Custom Icon Styling */
-.icon-card.custom-icon {
-  border-color: var(--primaryColor);
-  border-style: dashed;
-}
-
-.icon-display {
-  font-size: var(--symbol-xl);
-  color: var(--primaryColor);
-  margin-bottom: var(--space-2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 1em;
-}
-
-.icon-name {
-  font-size: var(--text-xs);
-  color: var(--textSecondary);
-  text-align: center;
-  overflow-wrap: break-word;
-  line-height: 1.2;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.custom-badge {
-  position: absolute;
-  top: 0.5em;
-  right: 0.5em;
-  background: var(--primaryColor);
-  color: var(--onColor);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-md);
-  /* Smaller rounded corners consistent with design */
-  font-size: var(--text-xs);
-  font-weight: var(--weight-normal);
-  text-transform: uppercase;
-}
-
-/* Empty State */
-
-.empty-hint {
-  font-size: var(--text-sm);
-  opacity: 0.7;
-}
-
-/* Responsive */
-@media (width <= 768px) {
-  #tool-material-icon-picker {
-    padding: var(--space-4);
-  }
-  .icon-grid {
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-    gap: var(--space-3);
-  }
-  .icon-card {
-    padding: var(--space-4) var(--space-2);
-  }
-  .icon-display {
-    font-size: var(--symbol-xl);
-  }
+  margin: auto;
 }
 </style>

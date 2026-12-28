@@ -30,36 +30,19 @@
       </div>
     </div>
   </div>
-  <div class="card-actions">
-    <button
-      type="button"
-      class="button button--flat button--grey"
-      @click="cancel"
-      :title="$t('general.cancel')"
-      :aria-label="$t('general.cancel')"
-    >
-      {{ $t('general.cancel') }}
-    </button>
-    <button
-      type="button"
-      class="button button--flat"
-      @click="save"
-      :title="$t('general.save')"
-      :aria-label="$t('general.save')"
-    >
-      {{ $t('general.save') }}
-    </button>
-  </div>
+  <DialogActions @confirm="save" />
 </template>
 
 <script>
 import { getters, mutations } from "@/store/index.ts";
 import ExpandDropdown from "@/components/settings/ExpandDropdown.vue";
 import HelpTooltipIcon from "@/components/HelpTooltipIcon.vue";
+import DialogActions from "@/components/DialogActions.vue";
 
 export default {
   name: "default-view-prefs",
   components: {
+    DialogActions,
     ExpandDropdown,
     HelpTooltipIcon,
   },
@@ -101,9 +84,6 @@ export default {
     },
   },
   methods: {
-    cancel() {
-      mutations.closeTopPrompt();
-    },
     save() {
       const confirm = getters.currentPrompt()?.confirm;
       const parsedSize = Number(this.localGallerySize);

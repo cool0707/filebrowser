@@ -60,16 +60,12 @@
     </div>
   </div>
 
-  <div class="card-actions">
-    <button
-      type="button"
-      class="button button--flat button--red"
-      @click="deleteApi"
-      :title="$t('general.delete')"
-    >
-      {{ $t('general.delete') }}
-    </button>
-  </div>
+  <DialogActions
+    no-cancel
+    :confirm-label="$t('general.delete')"
+    danger
+    @confirm="deleteApi"
+  />
 </template>
 
 <script>
@@ -78,9 +74,11 @@ import { notify } from "@/notify/index.ts";
 import { authApi } from "@/api/index.js";
 import { eventBus } from "@/store/eventBus.ts";
 import { copyToClipboard } from "@/utils/clipboard.js";
+import DialogActions from "@/components/DialogActions.vue";
 
 export default {
   name: "ActionApi",
+  components: { DialogActions },
   props: {
     promptId: {
       type: [String, Number],

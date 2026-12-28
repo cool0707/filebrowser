@@ -94,24 +94,21 @@
       </div>
     </template>
   </div>
-  <div class="card-actions" :class="{ 'embedded-actions': embedded }">
-    <template v-if="isEditingPath">
-      <button type="button" class="button button--flat button--grey" @click="cancelPathChange" :aria-label="t('general.cancel')" :title="t('general.cancel')">
-        {{ t("general.cancel") }}
-      </button>
-      <button type="button" class="button button--flat" @click="confirmPathChange" :aria-label="t('general.ok')" :title="t('general.ok')">
-        {{ t("general.ok") }}
-      </button>
-    </template>
-    <template v-else>
-      <button v-if="!embedded" type="button" class="button button--flat button--grey" @click="cancelChanges" :aria-label="t('general.cancel')" :title="t('general.cancel')">
-        {{ t("general.cancel") }}
-      </button>
-      <button type="button" class="button button--flat" :disabled="!dirty || saving" @click="saveChanges" :aria-label="t('general.save')" :title="t('general.save')">
-        {{ t("general.save") }}
-      </button>
-    </template>
-  </div>
+  <DialogActions
+    v-if="isEditingPath"
+    :class="{ 'embedded-actions': embedded }"
+    :confirm-label="t('general.ok')"
+    @cancel="cancelPathChange"
+    @confirm="confirmPathChange"
+  />
+  <DialogActions
+    v-else
+    :class="{ 'embedded-actions': embedded }"
+    :no-cancel="embedded"
+    :confirm-disabled="!dirty || saving"
+    @cancel="cancelChanges"
+    @confirm="saveChanges"
+  />
 </template>
 
 <script setup lang="ts">
@@ -133,6 +130,7 @@ import EntityPickerButton from "@/components/settings/EntityPickerButton.vue";
 import { activityViewerPresets } from "@/utils/activityViewerLink.js";
 import { eventBus } from "@/store/eventBus.ts";
 import type { AccessRule, AccessRuleCategory } from "@/store/types.ts";
+import DialogActions from "@/components/DialogActions.vue";
 
 type AccessListType = "allow" | "deny";
 

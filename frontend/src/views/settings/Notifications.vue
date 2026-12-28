@@ -39,36 +39,13 @@
         </span>
       </div>
 
-      <div v-if="sortedNotifications.length === 0" class="empty-state">
-        <i class="material-symbols empty-icon">notifications_none</i>
-        <p>{{ $t("notifications.empty") }}</p>
-      </div>
+      <EmptyState v-if="sortedNotifications.length === 0" icon="notifications_none" :text="$t('notifications.empty')" />
 
       <div v-else class="notifications-scroll-container">
         <div class="notifications-list">
           <div v-for="notification in sortedNotifications" :key="notification.id" class="notification-wrapper">
             <div :class="['notification-item', notification.type]">
-              <div class="notification-content-wrapper">
-                <div class="notification-header">
-                  <i v-if="notification.icon" class="material-symbols notification-icon">
-                    {{ notification.icon }}
-                  </i>
-                  <div class="notification-message">{{ notification.message }}</div>
-                </div>
-                <div v-if="notification.buttons && notification.buttons.length > 0" class="notification-buttons">
-                  <button
-                    type="button"
-                    v-for="(button, btnIndex) in notification.buttons"
-                    :key="btnIndex"
-                    :class="['button', button.className]"
-                    @click="handleButtonClick(button)"
-                    :aria-label="button.label"
-                    :title="button.label"
-                  >
-                    {{ button.label }}
-                  </button>
-                </div>
-              </div>
+              <NotificationContent :notification="notification" @action="handleButtonClick" />
             </div>
 
             <div class="notification-metadata">
@@ -96,10 +73,14 @@ import {
   setAppNotificationsEnabled,
 } from "@/utils/appNotifications.js";
 import { restoreNotificationButtonAction } from "@/utils/notificationActions.js";
+import EmptyState from "@/components/EmptyState.vue";
+import NotificationContent from "@/components/NotificationContent.vue";
 
 export default {
   name: "Notifications",
   components: {
+    EmptyState,
+    NotificationContent,
     ToggleSwitch,
   },
   data() {
@@ -186,12 +167,6 @@ export default {
   padding: 0;
 }
 
-.card-title h2 {
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-bold);
-  margin-bottom: var(--space-4);
-}
-
 .app-notifications-settings {
   margin-bottom: var(--space-6);
 }
@@ -227,12 +202,6 @@ export default {
   margin-bottom: var(--space-4);
 }
 
-.empty-icon {
-  font-size: var(--symbol-2xl);
-  opacity: 0.5;
-  margin-bottom: var(--space-2);
-}
-
 .notifications-scroll-container {
   flex: 1;
   overflow-y: auto;
@@ -263,15 +232,6 @@ export default {
   padding: var(--space-2);
   align-items: center;
   z-index: 7;
-}
-
-.notification-message {
-  color: var(--onColor);
-  padding: var(--space-4);
-  flex: 1;
-  overflow-wrap: break-word;
-  user-select: text;
-  cursor: text;
 }
 
 .notification-metadata {

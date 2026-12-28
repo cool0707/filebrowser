@@ -172,19 +172,16 @@
     </div>
   </div>
 
-  <div class="card-actions">
-    <button type="submit" @click="closeTopPrompt" class="button button--flat" :aria-label="$t('general.ok')"
-      :title="$t('general.ok')">
-      {{ $t("general.ok") }}
-    </button>
-  </div>
+  <DialogActions no-cancel :confirm-label="$t('general.ok')" @confirm="closeTopPrompt" />
 </template>
 
 <script>
 import { mutations } from "@/store/index.ts"; // Import the mutations
+import DialogActions from "@/components/DialogActions.vue";
 
 export default {
   name: "help",
+  components: { DialogActions },
   props: {
     promptId: {
       type: [String, Number],

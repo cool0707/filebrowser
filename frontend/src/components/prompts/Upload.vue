@@ -125,25 +125,24 @@
       <SettingsItem :title="t('fileLoading.uploadSettings')" :collapsable="true" :start-collapsed="true">
         <p class="upload-settings-summary">{{ uploadSettingsDescription }}</p>
         <div class="settings-items upload-settings">
-          <div class="settings-number-input item">
-            <div class="no-padding">
-              <label for="maxConcurrentUpload">{{ t("fileLoading.maxConcurrentUpload") }}</label>
-              <HelpTooltipIcon :text="t('fileLoading.maxConcurrentUploadHelp')" />
-            </div>
-            <div>
-              <input v-model.number="maxConcurrentUpload" type="range" min="1" max="10" @change="updateUploadSettings" />
-              <span class="range-value">{{ maxConcurrentUpload }}</span>
-            </div>
-          </div>
-          <div class="settings-number-input item">
-            <div class="no-padding">
-              <label for="uploadChunkSizeMb">{{ t("fileLoading.uploadChunkSizeMb") }}</label>
-              <HelpTooltipIcon :text="t('fileLoading.uploadChunkSizeMbHelp')" />
-            </div>
-            <div class="no-padding">
-              <input class="sizeInput input" v-model.number="uploadChunkSizeMb" type="number" min="0" @change="updateUploadSettings" />
-            </div>
-          </div>
+          <SettingsNumberInput
+            v-model="maxConcurrentUpload"
+            input-id="maxConcurrentUpload"
+            :label="t('fileLoading.maxConcurrentUpload')"
+            :help="t('fileLoading.maxConcurrentUploadHelp')"
+            range
+            :min="1"
+            :max="10"
+            @change="updateUploadSettings"
+          />
+          <SettingsNumberInput
+            v-model="uploadChunkSizeMb"
+            input-id="uploadChunkSizeMb"
+            :label="t('fileLoading.uploadChunkSizeMb')"
+            :help="t('fileLoading.uploadChunkSizeMbHelp')"
+            :min="0"
+            @change="updateUploadSettings"
+          />
           <ToggleSwitch class="item" v-model="clearAll" @change="updateUploadSettings"
             :name="t('fileLoading.clearAll')"
             :description="t('fileLoading.clearAllDescription')" />
@@ -212,9 +211,9 @@ import { getters, mutations, state } from "@/store/index.ts";
 import { notify } from "@/notify/index.ts";
 import { getClipboardFiles } from "@/utils/clipboardFiles.ts";
 import { isTouchPrimary } from "@/utils/viewport.js";
-import HelpTooltipIcon from "@/components/HelpTooltipIcon.vue";
 import ProgressBar from "@/components/ProgressBar.vue";
 import SettingsItem from "@/components/settings/SettingsItem.vue";
+import SettingsNumberInput from "@/components/settings/SettingsNumberInput.vue";
 import ToggleSwitch from "@/components/settings/ToggleSwitch.vue";
 import { findScrollParents, useListingVirtualization } from "@/composables/useListingVirtualization.ts";
 
@@ -834,25 +833,6 @@ function getHelpText(file: UploadItem): string {
 
 .upload-settings {
   margin: 0 var(--space-4);
-}
-
-.settings-number-input {
-  padding: var(--space-2) 0;
-}
-
-.settings-number-input div {
-  padding: var(--space-1);
-}
-
-.range-value {
-  margin-left: var(--space-4);
-  min-width: 2ch;
-  text-align: center;
-  font-weight: var(--weight-normal);
-}
-
-.sizeInput {
-  max-width: 100px;
 }
 
 .card-actions {

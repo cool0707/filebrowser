@@ -41,16 +41,7 @@
       </div>
     </div>
   </div>
-  <div class="card-actions">
-    <button
-      type="button"
-      class="button button--flat button--grey"
-      :aria-label="t('general.cancel')"
-      :title="t('general.cancel')"
-      @click="close"
-    >
-      {{ t("general.cancel") }}
-    </button>
+  <DialogActions :confirm-disabled="!dirty" @confirm="save">
     <button
       v-if="quotaExists"
       type="button"
@@ -61,17 +52,7 @@
     >
       {{ t("general.remove") }}
     </button>
-    <button
-      type="button"
-      class="button button--flat button--blue"
-      :disabled="!dirty"
-      :aria-label="t('general.save')"
-      :title="t('general.save')"
-      @click="save"
-    >
-      {{ t("general.save") }}
-    </button>
-  </div>
+  </DialogActions>
 </template>
 
 <script setup lang="ts">
@@ -88,6 +69,7 @@ import { activityViewerPresets } from "@/utils/activityViewerLink.js";
 import { notify } from "@/notify/index.ts";
 import { bytesFromCustomAmount, customAmountFromBytes } from "@/utils/quotaUnits.js";
 import type { FileListItem, FolderQuota, QuotaMeter, QuotaSnapshot, QuotaUnit } from "@/store/types.ts";
+import DialogActions from "@/components/DialogActions.vue";
 
 type QuotaResponse = FolderQuota | FolderQuota[];
 

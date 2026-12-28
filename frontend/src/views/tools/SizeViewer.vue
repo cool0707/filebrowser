@@ -156,10 +156,7 @@
         </div>
       </div>
 
-      <div v-else-if="!loading" class="empty-state">
-        <i class="material-symbols">analytics</i>
-        <p>{{ $t('fileSizeAnalyzer.emptyState') }}</p>
-      </div>
+      <EmptyState v-else-if="!loading" icon="analytics" :text="$t('fileSizeAnalyzer.emptyState')" />
     </div>
   </div>
 </template>
@@ -176,10 +173,13 @@ import { getTypeInfo } from "@/utils/mimetype.js";
 import { globalVars } from "@/utils/constants.ts";
 import ToggleSwitch from "@/components/settings/ToggleSwitch.vue";
 import PathPickerButton from "@/components/files/PathPickerButton.vue";
+import EmptyState from "@/components/EmptyState.vue";
+import { replaceQuery } from "@/utils/url.js";
 
 export default {
   name: "SizeViewer",
   components: {
+    EmptyState,
     ToggleSwitch,
     PathPickerButton,
   },
@@ -376,22 +376,7 @@ export default {
         query.includeFolders = 'true';
       }
 
-      // Build query string for comparison
-      const newQueryString = new URLSearchParams(query).toString();
-      const currentQuery = this.$route.query || {};
-      const filteredEntries = Object.entries(currentQuery)
-        .filter(([_, value]) => value !== null && value !== undefined)
-        .map(([key, value]) => [key, String(value)]);
-      const currentQueryString = new URLSearchParams(Object.fromEntries(filteredEntries)).toString();
-
-      if (newQueryString !== currentQueryString) {
-        this.$router.replace({
-          path: this.$route.path,
-          query: Object.keys(query).length > 0 ? query : undefined,
-        }).catch(() => {
-          // Ignore navigation errors (e.g., if navigating to same route)
-        });
-      }
+      replaceQuery(query);
     },
     isSmallItem(item) {
       // Calculate if item is too small to display text
@@ -944,15 +929,15 @@ export default {
 }
 
 .type-image {
-  background: var(--icon-coral);
+  background: var(--icon-orange);
 }
 
 .type-audio {
-  background: var(--icon-plum)
+  background: var(--icon-violet)
 }
 
 .type-archive {
-  background: var(--icon-tan)
+  background: var(--icon-green)
 }
 
 .type-document {

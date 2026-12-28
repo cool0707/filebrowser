@@ -69,6 +69,8 @@ test("config-locked source defaults show lock help and skip patch", async ({ pag
     const valueSwitch = modifyRow.locator(".toggle-row--value label.switch");
     expect(await valueInput.isChecked()).toBe(false);
     await expect(valueInput).toBeDisabled();
+    // Away from the floating "New" button, which a forced click could hit instead
+    await valueSwitch.evaluate((el) => el.scrollIntoView({ block: "center" }));
     await valueSwitch.click({ force: true });
     await expect.poll(() => patchCount).toBe(0);
     expect(await valueInput.isChecked()).toBe(false);

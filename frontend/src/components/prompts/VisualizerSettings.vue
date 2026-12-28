@@ -99,24 +99,12 @@
       v-model="showPeaks"
     />
   </div>
-  <div class="card-actions">
-    <button
-      type="button"
-      class="button button--flat button--grey"
-      @click="resetVisualizerConfig"
-      :aria-label="$t('player.visualizer.resetDefaults')"
-      :title="$t('player.visualizer.resetDefaults')"
-    > {{ $t("player.visualizer.resetDefaults") }}
-    </button>
-    <button
-      type="button"
-      class="button button--flat"
-      @click="closeTopPrompt"
-      :aria-label="$t('general.ok')"
-      :title="$t('general.ok')"
-    > {{ $t("general.ok") }}
-    </button>
-  </div>
+  <DialogActions
+    :cancel-label="$t('player.visualizer.resetDefaults')"
+    @cancel="resetVisualizerConfig"
+    :confirm-label="$t('general.ok')"
+    @confirm="closeTopPrompt"
+  />
 </template>
 
 <script>
@@ -125,6 +113,7 @@ import { mutations } from "@/store/index.ts";
 import { visualizerConfig, saveVisualizerConfig, resetVisualizerConfig } from "@/utils/visualizerConfig.js";
 import ExpandDropdown from "@/components/settings/ExpandDropdown.vue";
 import ToggleSwitch from "@/components/settings/ToggleSwitch.vue";
+import DialogActions from "@/components/DialogActions.vue";
 
 function freqOptions(values) {
   return values.map((value) => ({ value, label: `${value} Hz` }));
@@ -132,7 +121,7 @@ function freqOptions(values) {
 
 export default {
   name: "VisualizerSettings",
-  components: { HelpTooltipIcon, ExpandDropdown, ToggleSwitch },
+  components: { DialogActions, HelpTooltipIcon, ExpandDropdown, ToggleSwitch },
   props: {
     promptId: { type: [String, Number], default: null },
   },

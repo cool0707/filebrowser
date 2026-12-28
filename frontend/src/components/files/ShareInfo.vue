@@ -32,24 +32,9 @@
 <script>
 import { state, getters } from "@/store/index.ts";
 import { getHumanReadableFilesize } from "@/utils/filesizes.js";
-import { getTypeInfo } from "@/utils/mimetype.js";
 
 export default {
   name: "ShareInfo",
-  props: {
-    hash: {
-      type: String,
-      required: true,
-    },
-    token: {
-      type: String,
-      required: true,
-    },
-    subPath: {
-      type: String,
-      default: "/",
-    },
-  },
   computed: {
     showShareInfo() {
       // Don't show file/folder info if req is not loaded or empty
@@ -85,18 +70,6 @@ export default {
       if (!state.req?.modified) return "";
       return new Date(Date.parse(state.req.modified)).toLocaleString();
     },
-    isImage() {
-      return state.req.type ? getTypeInfo(state.req.type).simpleType === "image" : false;
-    },
-    isMedia() {
-      if (!state.req.type) return false;
-      return (
-        getTypeInfo(state.req.type).simpleType === "video" ||
-        getTypeInfo(state.req.type).simpleType === "audio"
-      );
-    },
-  },
-  methods: {
   },
 };
 </script>
@@ -121,24 +94,5 @@ export default {
 
 .share-info__box__element {
   margin: var(--space-2) 0;
-}
-
-.share-info__box__element canvas {
-  border: var(--borderWidth) solid var(--divider);
-}
-
-.button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: var(--space-1);
-}
-
-.button i {
-  font-size: var(--symbol-md);
-}
-
-.card h3 {
-  margin: 0;
 }
 </style>

@@ -16,27 +16,7 @@
       >
         <!-- Close button - always present on every notification, separate from optional buttons array -->
         <i class="material-symbols" @click="closeNotification(notification.id)">close</i>
-        <div class="notification-content-wrapper">
-          <div class="notification-header">
-            <i v-if="notification.icon" class="material-symbols notification-icon">
-              {{ notification.icon }}
-            </i>
-            <div class="notification-message">{{ notification.message }}</div>
-          </div>
-          <div v-if="notification.buttons && notification.buttons.length > 0" class="notification-buttons">
-            <button
-              type="button"
-              v-for="(button, btnIndex) in notification.buttons"
-              :key="btnIndex"
-              :class="['button', button.className]"
-              @click="handleButtonClick(button, notification.id)"
-              :aria-label="button.label"
-              :title="button.label"
-            >
-              {{ button.label }}
-            </button>
-          </div>
-        </div>
+        <NotificationContent :notification="notification" @action="handleButtonClick" />
         <!-- Progress bar for the notifications timeout-->
         <div
           v-if="notification.autoclose && !notification.persistent"
@@ -55,10 +35,12 @@
 </template>
 
 <script>
+import NotificationContent from "@/components/NotificationContent.vue";
 import { notify } from "@/notify/index.ts";
 
 export default {
   name: "notifications",
+  components: { NotificationContent },
   data: () => ({
     notifications: [],
     swipe: new Map(),
@@ -292,50 +274,6 @@ export default {
 .notification-item ::selection {
   background: color-mix(in srgb, var(--onColor) 80%, transparent);
   color: var(--textPrimary);
-}
-
-.notification-content-wrapper {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.notification-header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.notification-message {
-  color: var(--onColor);
-  padding: var(--space-4);
-  flex: 1;
-  overflow-wrap: break-word;
-}
-
-.notification-icon {
-  font-size: var(--symbol-lg);
-  opacity: 0.9;
-  flex-shrink: 0;
-}
-
-.notification-buttons {
-  display: flex;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-  margin-top: var(--space-1);
-}
-
-/* Override button colors for notifications - buttons should be white on colored backgrounds */
-.notification-buttons .button {
-  color: var(--onColor) !important;
-  border-color: color-mix(in srgb, var(--onColor) 30%, transparent);
-}
-
-.notification-buttons .button:hover {
-  background: color-mix(in srgb, var(--onColor) 10%, transparent);
-  border-color: color-mix(in srgb, var(--onColor) 50%, transparent);
 }
 
 .notification-item > .material-symbols:first-child {

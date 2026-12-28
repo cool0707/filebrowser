@@ -1,10 +1,7 @@
 <template>
   <div class="archive-file">
     <p class="file-name">{{ item.name }}</p>
-    <h2 v-if="loading" class="message delayed">
-      <LoadingSpinner size="medium" />
-      <span>{{ t("general.loading", { suffix: "..." }) }}</span>
-    </h2>
+    <StatusMessage v-if="loading" loading />
     <img v-else-if="kind === 'image'" :src="blobUrl" :alt="item.name" @error="fail" />
     <audio v-else-if="kind === 'audio'" :src="blobUrl" controls @error="fail"></audio>
     <video v-else-if="kind === 'video'" :src="blobUrl" controls playsinline @error="fail"></video>
@@ -23,11 +20,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { resourcesApi } from "@/api/index.js";
-import LoadingSpinner from "@/components/LoadingSpinner.vue";
 import { useI18n } from "@/i18n/index.ts";
 import { state } from "@/store/index.ts";
 import { type ArchiveItem, decodeText, looksBinary } from "@/utils/archiveTree.ts";
 import { shouldUsePdfPreviewFallback } from "@/utils/pdfPreview.js";
+import StatusMessage from "@/components/StatusMessage.vue";
 
 const props = defineProps<{
   item: ArchiveItem;

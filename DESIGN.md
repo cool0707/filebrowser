@@ -246,16 +246,22 @@ hover. Movement is for things that come and go, such as the sidebar and dialogs.
 - **Card**: `.card`, a border and no shadow. No card inside a card.
 - **Dialog and menu**: `.floating-window`. The close button is neutral, red is
   only for destructive actions. The buttons at the bottom are all `.button--flat`,
-  on a solid bar with a line above it.
+  on a solid bar with a line above it: `DialogActions`, cancel first and the main
+  action last. `FolderActions` when the dialog picks a folder.
+- **Number in the settings**: `SettingsNumberInput`, a field or a slider in a row.
 - **List row**: transparent, no stripes and no lines. The selected row is a rounded
   `--selectedBackground`.
 - **File symbols**: outlined, without a plate. Only previews have one.
 - **Notices**: `.warning-banner`, `.warning-message`, `.success-message`, `.error-banner`.
-- **Loading and empty**: `.loading-content`, `.empty-state`.
+- **Loading and empty**: `StatusMessage` for a whole view, `EmptyState` for a panel or
+  list, `OperationProgress` while a dialog works.
 
 Shared rules are in `frontend/src/css`: `_buttons`, `_inputs`, `_banners`, `_patterns`
 (dialogs, settings, tools), `listing`, `dashboard` (cards, overlay), `_previewer`.
 A component adds only what differs.
+
+Before writing a dialog or a row by hand, look for the component that does it. Logic
+that two dialogs share goes in `frontend/src/composables`.
 
 ## Do's and Don'ts
 

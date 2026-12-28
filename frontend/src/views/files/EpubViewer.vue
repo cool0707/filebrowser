@@ -17,9 +17,9 @@
 import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
 import type { Book, Rendition } from "@likecoin/epub-ts";
 import { state, mutations, getters } from "@/store/index.ts";
-import { resourcesApi } from "@/api/index.js";
 import { ensureViewToken, requestViewIdentity, getCachedViewToken, getRequestViewToken } from "@/api/viewToken.js";
 import { useI18n } from "@/i18n/index.ts";
+import { openFileViewURL, selectOpenFile } from "@/utils/openFile.ts";
 
 const { t } = useI18n();
 
@@ -94,17 +94,7 @@ function onLoadComponentError(error: unknown) {
 watch(() => getters.isDarkMode(), () => { applyTheme() }, { flush: "post" });
 
 onMounted(async () => {
-  mutations.resetSelected();
-  mutations.addSelected({
-    name: state.req.name ?? "",
-    path: state.req.path ?? "",
-    size: state.req.size,
-    type: state.req.type,
-    source: state.req.source,
-    modified: state.req.modified,
-    created: state.req.created,
-    hasPreview: state.req.hasPreview,
-  });
+  selectOpenFile();
   try {
     const viewIdentity = requestViewIdentity(state.req);
     let viewToken: string | undefined =
@@ -121,26 +111,7 @@ onMounted(async () => {
       console.warn("Failed to refresh view token for EPUB preview:", err);
     }
 
-    const epubUrl = getters.isShare()
-      ? resourcesApi.getViewURL(
-          state.req.source,
-          state.req.path,
-          viewToken,
-          {
-            path: state.shareInfo.subPath,
-            hash: state.shareInfo.hash,
-          },
-          false,
-          state.req.type || state.req.name,
-        )
-      : resourcesApi.getViewURL(
-          state.req.source,
-          state.req.path,
-          viewToken,
-          null,
-          false,
-          state.req.type || state.req.name,
-        );
+    const epubUrl = openFileViewURL(viewToken);
 
     // Initialize the EPUB book (async)
     const { default: ePub } = await import("@likecoin/epub-ts");

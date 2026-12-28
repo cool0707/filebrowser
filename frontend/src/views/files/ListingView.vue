@@ -2,10 +2,7 @@
   <div v-if="shareInfo.shareType !== 'upload'" ref="rootEl" class="listing-view-root no-select" :style="containerStyles">
     <!-- Show loading spinner while loading OR if we haven't loaded any data yet -->
     <div v-if="loading">
-      <h2 class="message delayed">
-        <LoadingSpinner size="medium" />
-        <span>{{ t("general.loading", { suffix: "..." }) }}</span>
-      </h2>
+      <StatusMessage loading />
     </div>
 
     <!-- listing container -->
@@ -36,25 +33,7 @@
 
       <!-- Empty state -->
       <template v-if="numDirs + numFiles + numPinned === 0">
-        <h2 class="message font-size-large">
-          <i class="material-symbols-outlined">sentiment_dissatisfied</i>
-          <span>{{ t("files.lonely") }}</span>
-        </h2>
-        <input
-          style="display: none"
-          type="file"
-          id="upload-input"
-          @change="uploadInput($event)"
-          multiple
-        />
-        <input
-          style="display: none"
-          type="file"
-          id="upload-folder-input"
-          @change="uploadInput($event)"
-          webkitdirectory
-          multiple
-        />
+        <StatusMessage class="font-size-large" />
       </template>
 
       <template v-else>
@@ -94,23 +73,23 @@
             </div>
           </template>
         </template>
-
-        <input
-          style="display: none"
-          type="file"
-          id="upload-input"
-          @change="uploadInput($event)"
-          multiple
-        />
-        <input
-          style="display: none"
-          type="file"
-          id="upload-folder-input"
-          @change="uploadInput($event)"
-          webkitdirectory
-          multiple
-        />
       </template>
+
+      <input
+        style="display: none"
+        type="file"
+        id="upload-input"
+        @change="uploadInput($event)"
+        multiple
+      />
+      <input
+        style="display: none"
+        type="file"
+        id="upload-folder-input"
+        @change="uploadInput($event)"
+        webkitdirectory
+        multiple
+      />
     </div>
   </div>
 
@@ -129,13 +108,13 @@ import { state, mutations, getters } from "@/store/index.ts";
 import { eventBus } from "@/store/eventBus.ts";
 import Item from "@/components/files/ListingItem.vue";
 import Upload from "@/components/prompts/Upload.vue";
-import LoadingSpinner from "@/components/LoadingSpinner.vue";
 import { useListingClipboard } from "@/composables/useListingClipboard.ts";
 import { useListingKeyboard } from "@/composables/useListingKeyboard.ts";
 import { useListingLayout } from "@/composables/useListingLayout.ts";
 import { useListingVirtualization } from "@/composables/useListingVirtualization.ts";
 import { useMouseSelection } from "@/composables/useRectangleSelection.ts";
 import { useListingContextMenu } from "@/composables/useListingContextMenu.ts";
+import StatusMessage from "@/components/StatusMessage.vue";
 
 defineOptions({ name: "listingView" });
 

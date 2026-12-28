@@ -31,6 +31,7 @@ const { shareApiMock, storeMock } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/store/index.ts", () => storeMock);
+vi.mock("@/i18n/index.ts", () => ({ default: { global: { t: (key) => key } }, useI18n: () => ({ t: (key) => key }) }));
 vi.mock("@/api/index.js", () => ({ shareApi: shareApiMock }));
 vi.mock("@/notify/index.ts", () => ({
   notify: { showError: vi.fn(), showSuccessToast: vi.fn() },

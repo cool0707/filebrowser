@@ -1,4 +1,4 @@
-import { createApp } from "vue";
+import { createApp, nextTick } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { post, postPublic, mutations, state } = vi.hoisted(() => ({
@@ -12,6 +12,7 @@ const { post, postPublic, mutations, state } = vi.hoisted(() => ({
   },
 }));
 
+vi.mock("@/i18n/index.ts", () => ({ default: { global: { t: (key) => key } }, useI18n: () => ({ t: (key) => key }) }));
 vi.mock("@/api/index.js", () => ({ resourcesApi: { post, postPublic } }));
 vi.mock("@/store/index.ts", () => ({
   state,
@@ -96,25 +97,49 @@ describe("NewDir/NewFile double-submit guard (#3602)", () => {
     expect(post.mock.calls[0][1]).toBe("/Example/notes.txt");
   });
 
-  it("still allows the replace-rename overwrite retry, which calls create directly while creating", async () => {
-    post.mockResolvedValue({});
-    const dir = mount(NewDir);
-    dir.name = "Photos";
-    dir.creating = true;
-    await dir.createDirectory(true);
-    expect(post).toHaveBeenCalledTimes(1);
-    expect(post.mock.calls[0][3]).toBe(true);
-    app.unmount();
-    root.remove();
+  it.each([
+    ["NewDir", NewDir, "Photos", "/Example/Photos/"],
+    ["NewFile", NewFile, "notes.txt", "/Example/notes.txt"],
+  ])("%s overwrites after the conflict question and closes both dialogs", async (_label, component, name, path) => {
+    post.mockRejectedValueOnce(new Error("conflict")).mockResolvedValueOnce({});
+    const vm = mount(component);
+    vm.name = name;
+    await vm.submit(event);
+    expect(vm.creating).toBe(true);
+    expect(mutations.closeTopPrompt).not.toHaveBeenCalled();
 
-    post.mockClear();
+    await mutations.showPrompt.mock.calls[0][0].confirm(event, "overwrite");
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(post.mock.calls[1][1]).toBe(path);
+    expect(post.mock.calls[1][3]).toBe(true);
+    expect(mutations.closeTopPrompt).toHaveBeenCalledTimes(2);
+    expect(vm.creating).toBe(false);
+  });
+
+  it("numbers the name until it is free", async () => {
+    const taken = new Error("conflict");
+    post.mockRejectedValueOnce(taken).mockRejectedValueOnce(taken).mockResolvedValueOnce({});
+    const vm = mount(NewDir);
+    vm.name = "Photos";
+    await vm.submit(event);
+    await mutations.showPrompt.mock.calls[0][0].confirm(event, "rename");
+    expect(post.mock.calls.map((call) => call[1])).toEqual([
+      "/Example/Photos/",
+      "/Example/Photos (1)/",
+      "/Example/Photos (2)/",
+    ]);
+  });
+
+  it("splits the name of a template into name and extension", async () => {
     post.mockResolvedValue({});
-    const file = mount(NewFile);
-    file.name = "notes.txt";
-    file.creating = true;
-    await file.createFile(true);
-    expect(post).toHaveBeenCalledTimes(1);
-    expect(post.mock.calls[0][3]).toBe(true);
+    const vm = mount(NewFile, { initialName: "report.md" });
+    const [stem, extension] = root.querySelectorAll("input");
+    expect([stem.value, extension.value]).toEqual(["report", "md"]);
+    extension.value = "txt";
+    extension.dispatchEvent(new Event("input"));
+    await nextTick();
+    await vm.submit(event);
+    expect(post.mock.calls[0][1]).toBe("/Example/report.txt");
   });
 
   it("does not create when the name is empty", async () => {

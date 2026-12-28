@@ -38,7 +38,7 @@ test("open from search", async({ page, checkForErrors }) => {
   await expect(page.locator('#result-list ul li.search-entry')).toHaveCount(1);
   await page.locator('li[aria-label="file.tar.gz"]').click();
   await expect(page).toHaveTitle("Graham's Filebrowser - Files - file.tar.gz");
-  await expect(page.locator('#previewer')).toContainText('Preview is not available for this file.');
+  await expect(page.locator('.archive-view')).toBeVisible();
   checkForErrors();
 })
 

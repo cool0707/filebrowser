@@ -23,32 +23,20 @@
     </div>
   </div>
 
-  <div class="card-actions">
-    <button
-      type="button"
-      @click="closeTopPrompt"
-      class="button button--flat button--grey"
-      :aria-label="$t('general.cancel')"
-      :title="$t('general.cancel')">
-      {{ $t("general.cancel") }}
-    </button>
-    <button
-      type="button"
-      @click="confirm"
-      class="button button--flat"
-      :aria-label="operation === 'copy' ? $t('general.copy') : $t('general.move')"
-      :title="operation === 'copy' ? $t('general.copy') : $t('general.move')">
-      {{ operation === 'copy' ? $t('general.copy') : $t('general.move') }}
-    </button>
-  </div>
+  <DialogActions
+    :confirm-label="operation === 'copy' ? $t('general.copy') : $t('general.move')"
+    @confirm="confirm"
+  />
 </template>
 
 <script>
 import { mutations } from "@/store/index.ts";
 import { notifyMoveCopyFailure } from "@/utils/appNotifications.js";
+import DialogActions from "@/components/DialogActions.vue";
 
 export default {
   name: "copy-paste-confirm",
+  components: { DialogActions },
   props: {
     promptId: {
       type: [String, Number],

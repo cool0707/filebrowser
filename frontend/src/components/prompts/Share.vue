@@ -15,26 +15,7 @@
 
     <div v-if="isEditingPath">
       <file-list @update:selected="updateTempPath" :browse-source="displaySource"></file-list>
-      <div class="card-actions">
-        <button
-          type="button"
-          class="button button--flat"
-          @click="cancelPathChange"
-          :aria-label="$t('general.cancel')"
-          :title="$t('general.cancel')"
-        >
-          {{ $t("general.cancel") }}
-        </button>
-        <button
-          type="button"
-          class="button button--flat button--blue"
-          @click="confirmPathChange"
-          :aria-label="$t('general.ok')"
-          :title="$t('general.ok')"
-        >
-          {{ $t("general.ok") }}
-        </button>
-      </div>
+      <DialogActions @cancel="cancelPathChange" :confirm-label="$t('general.ok')" @confirm="confirmPathChange" />
     </div>
 
     <div v-else>
@@ -194,28 +175,13 @@
     </div>
   </div>
 
-  <div v-if="!isEditingPath" class="card-actions">
-    <button
-      type="button"
-      v-if="listing"
-      class="button button--flat button--blue"
-      @click="() => switchListing()"
-      :aria-label="$t('general.new')"
-      :title="$t('general.new')"
-    >
-      {{ $t("general.new") }}
-    </button>
-    <button
-      type="button"
-      v-if="!listing"
-      class="button button--flat button--blue"
-      @click="submit"
-      aria-label="Share-Confirm"
-      :title="$t('general.share')"
-    >
-      {{ $t("general.share") }}
-    </button>
-  </div>
+  <DialogActions
+    v-if="!isEditingPath"
+    no-cancel
+    :confirm-label="listing ? $t('general.new') : $t('general.share')"
+    :confirm-aria-label="listing ? $t('general.new') : 'Share-Confirm'"
+    @confirm="listing ? switchListing() : submit()"
+  />
 </template>
 <script>
 import { notify } from "@/notify/index.ts";
@@ -237,11 +203,13 @@ import {
 } from "@/utils/quotaUnits.js";
 import { applyShareDefaultsToForm } from "@/utils/shareDefaultsForm.js";
 import ExpandDropdown from "@/components/settings/ExpandDropdown.vue";
+import DialogActions from "@/components/DialogActions.vue";
 //import ViewMode from "@/components/settings/ViewMode.vue";
 
 export default {
   name: "share",
   components: {
+    DialogActions,
     HelpTooltipIcon,
     SettingsTable,
     FileList,

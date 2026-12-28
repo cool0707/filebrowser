@@ -41,6 +41,7 @@ import EditorToolbar from "@/components/files/EditorToolbar.vue";
 import MarkdownSplitView from "@/components/files/MarkdownSplitView.vue";
 import { editorConfig, type EditorConfig } from "@/utils/editorConfig.ts";
 import { rejectPutIfQuotaExceeded } from "@/utils/uploadQuota.js";
+import { selectOpenFile } from "@/utils/openFile.ts";
 
 type Req = typeof state.req;
 interface AceRendererInternal { $gutterLayer: { $renderer: unknown } }
@@ -303,17 +304,7 @@ function initializeNavigation() {
     return;
   }
 
-  mutations.resetSelected();
-  mutations.addSelected({
-    name: req.value.name ?? "",
-    path: req.value.path ?? "",
-    size: req.value.size,
-    type: req.value.type,
-    source: req.value.source,
-    modified: req.value.modified,
-    created: req.value.created,
-    hasPreview: req.value.hasPreview,
-  });
+  selectOpenFile(req.value);
 
   void updateNavigationForCurrentItem();
 }

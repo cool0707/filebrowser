@@ -27,25 +27,7 @@
     />
   </div>
 
-  <div class="card-actions">
-    <button
-      type="button"
-      class="button button--flat button--grey"
-      @click="closeTopPrompt"
-      :aria-label="$t('general.cancel')"
-    >
-      {{ $t("general.cancel") }}
-    </button>
-    <button
-      type="button"
-      class="button button--flat"
-      :disabled="!name || saving"
-      @click="submit"
-      :aria-label="$t('general.save')"
-    >
-      {{ $t("general.save") }}
-    </button>
-  </div>
+  <DialogActions @cancel="closeTopPrompt" :confirm-disabled="!name || saving" @confirm="submit" />
 </template>
 
 <script>
@@ -55,10 +37,11 @@ import { notify } from "@/notify/index.ts";
 import { eventBus } from "@/store/eventBus.ts";
 import EntityPickerList from "./EntityPickerList.vue";
 import { groupNameErrorText } from "@/utils/groups.js";
+import DialogActions from "@/components/DialogActions.vue";
 
 export default {
   name: "group-edit",
-  components: { EntityPickerList },
+  components: { DialogActions, EntityPickerList },
   props: {
     promptId: { type: [String, Number], default: null },
     group: { type: String, default: "" },

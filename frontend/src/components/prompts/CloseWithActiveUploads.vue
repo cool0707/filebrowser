@@ -3,31 +3,22 @@
     <p>{{ $t("prompts.closeWithActiveUploadsMessage") }}</p>
   </div>
 
-  <div class="card-actions">
-    <button
-      type="button"
-      class="button button--flat button--grey"
-      @click="stayOnPrompt"
-      :aria-label="$t('general.stay')"
-      :title="$t('general.stay')">
-      {{ $t("general.stay") }}
-    </button>
-    <button
-      type="button"
-      class="button button--flat button--red"
-      @click="closeAnyway"
-      :aria-label="$t('buttons.closeAnyway')"
-      :title="$t('buttons.closeAnyway')">
-      {{ $t("buttons.closeAnyway") }}
-    </button>
-  </div>
+  <DialogActions
+    :cancel-label="$t('general.stay')"
+    @cancel="stayOnPrompt"
+    :confirm-label="$t('buttons.closeAnyway')"
+    danger
+    @confirm="closeAnyway"
+  />
 </template>
 
 <script>
 import { getters } from "@/store/index.ts";
+import DialogActions from "@/components/DialogActions.vue";
 
 export default {
   name: "closeWithActiveUploads",
+  components: { DialogActions },
   props: {
     promptId: {
       type: [String, Number],

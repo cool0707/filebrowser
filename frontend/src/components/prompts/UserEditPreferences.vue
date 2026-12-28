@@ -21,17 +21,7 @@
       @changed="onPreferenceChange"
     />
   </div>
-  <div class="card-actions">
-    <button
-      type="button"
-      class="button button--flat"
-      :aria-label="$t('general.close')"
-      :title="$t('general.close')"
-      @click="closeTopPrompt"
-    >
-      {{ $t("general.close") }}
-    </button>
-  </div>
+  <DialogActions no-cancel :confirm-label="$t('general.close')" @confirm="closeTopPrompt" />
 </template>
 
 <script>
@@ -43,15 +33,18 @@ import {
   subscribeUserEditSession,
   updateUserEditSession,
   cloneUserEditSessionValue,
+  setAccountField,
 } from "@/utils/userEditSession.js";
 import {
   sectionsFromFlatUser,
   applySectionsToFlatUser,
 } from "@/utils/userProfileSections.js";
+import DialogActions from "@/components/DialogActions.vue";
 
 export default {
   name: "user-edit-preferences",
   components: {
+    DialogActions,
     UserDefaultsAccountSection,
     UserProfilePreferences,
   },
@@ -155,22 +148,8 @@ export default {
       applySectionsToFlatUser(profileUser, sections);
       updateUserEditSession({ user, profileUser });
     },
-    applyEditAccountField(field, value) {
-      const fieldStr = String(field ?? "");
-      if (!fieldStr) {
-        return;
-      }
-      if (fieldStr.startsWith("permissions.")) {
-        this.editAccount.permissions = {
-          ...this.editAccount.permissions,
-          [fieldStr.slice("permissions.".length)]: value,
-        };
-        return;
-      }
-      this.editAccount[fieldStr] = value;
-    },
     onEditAccountChange(field, value) {
-      this.applyEditAccountField(field, value);
+      setAccountField(this.editAccount, field, value);
       this.persistAccountEdits();
     },
     onPreferenceChange() {

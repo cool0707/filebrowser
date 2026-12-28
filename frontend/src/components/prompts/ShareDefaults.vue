@@ -13,28 +13,7 @@
     />
   </div>
 
-  <div class="card-actions">
-    <button
-      type="button"
-      class="button button--flat button--grey"
-      :disabled="saving"
-      @click="close"
-      :aria-label="$t('general.cancel')"
-      :title="$t('general.cancel')"
-    >
-      {{ $t("general.cancel") }}
-    </button>
-    <button
-      type="button"
-      class="button button--flat button--blue"
-      :disabled="saving || loading"
-      @click="save"
-      :aria-label="$t('general.save')"
-      :title="$t('general.save')"
-    >
-      {{ $t("general.save") }}
-    </button>
-  </div>
+  <DialogActions :cancel-disabled="saving" :confirm-disabled="saving || loading" @confirm="save" />
 </template>
 
 <script>
@@ -49,10 +28,12 @@ import {
   shareDefaultsFromApi,
   shareDefaultsToApiPayload,
 } from "@/utils/shareDefaultsForm.js";
+import DialogActions from "@/components/DialogActions.vue";
 
 export default {
   name: "share-defaults",
   components: {
+    DialogActions,
     ShareOptionsForm,
   },
   props: {

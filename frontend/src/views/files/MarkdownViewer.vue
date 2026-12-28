@@ -46,6 +46,7 @@ import { globalVars } from "@/utils/constants.ts";
 import { isHtmlMimeType } from "@/utils/mimetype.js";
 import { createHtmlPreviewLoader } from "@/utils/htmlPreviewLoader.ts";
 import FloatingActionButton from "@/components/settings/FloatingActionButton.vue";
+import { selectOpenFile } from "@/utils/openFile.ts";
 import {
   HTML_PREVIEW_SANDBOX,
   buildHtmlPreview,
@@ -750,17 +751,7 @@ function updateEditorStats() {
 
 function reinit() {
   mutations.resetEditorScrollRatio(state.req.path ?? "");
-  mutations.resetSelected();
-  mutations.addSelected({
-    name: state.req.name ?? "",
-    path: state.req.path ?? "",
-    size: state.req.size,
-    type: state.req.type,
-    source: state.req.source,
-    modified: state.req.modified,
-    created: state.req.created,
-    hasPreview: state.req.hasPreview,
-  });
+  selectOpenFile();
   // Set initial content. The `watch` will trigger the first highlight.
   // In split mode, prefer the editor live buffer over the file.
   const fileContent = state.req.content === "empty-file-x6OlSil" ? "" : state.req.content || "";

@@ -75,10 +75,7 @@
               class="settings-table__empty settings-table__empty-cell"
             >
               <slot name="empty">
-                <h2 class="message settings-table__lonely">
-                  <i class="material-symbols-outlined" aria-hidden="true">sentiment_dissatisfied</i>
-                  <span>{{ lonelyCaption }}</span>
-                </h2>
+                <StatusMessage class="settings-table__lonely" :text="lonelyCaption" />
               </slot>
             </td>
           </tr>
@@ -91,6 +88,7 @@
 <script>
 import LoadingSpinner from "@/components/LoadingSpinner.vue";
 import { getObjectProperty } from "@/utils/object.js";
+import StatusMessage from "@/components/StatusMessage.vue";
 
 function defaultCompare(av, bv) {
   if (av === bv) {
@@ -127,6 +125,7 @@ export default {
   name: "SettingsTable",
 
   components: {
+    StatusMessage,
     LoadingSpinner,
   },
 

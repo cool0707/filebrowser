@@ -10,22 +10,7 @@
       @update:user-tool-access="onToolAccessChange"
     />
   </div>
-  <div class="card-actions">
-    <button
-      type="button"
-      class="button button--flat button--grey"
-      @click="closeTopPrompt"
-    >
-      {{ $t("general.cancel") }}
-    </button>
-    <button
-      type="button"
-      class="button button--flat button--blue"
-      @click="save"
-    >
-      {{ $t("general.save") }}
-    </button>
-  </div>
+  <DialogActions @confirm="save" />
 </template>
 
 <script>
@@ -38,10 +23,12 @@ import {
   updateUserEditSession,
 } from "@/utils/userEditSession.js";
 import { normalizeUserToolAccess } from "@/utils/toolAccess.js";
+import DialogActions from "@/components/DialogActions.vue";
 
 export default {
   name: "user-edit-tools",
   components: {
+    DialogActions,
     ToolsAccessEditor,
   },
   data() {
