@@ -399,7 +399,8 @@ export const getters = {
     return hasPrompt || showForSidebar || state.isSearchActive
   },
   showBreadCrumbs: () => {
-    return getters.currentView() === 'listingView'
+    // The top bar has the folder name on phones
+    return getters.currentView() === 'listingView' && !getters.isMobile()
   },
   routePath: (trimModifier = '') => {
     return removePrefix(state.route.path, trimModifier)

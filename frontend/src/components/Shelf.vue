@@ -7,7 +7,8 @@
       :style="moveWithSidebar"
     >
       <Breadcrumbs v-if="showBreadcrumbs" />
-      <ListingHeader v-if="showListingHeader" :hasDuration="hasDuration" />
+      <SortBar v-if="showListingHeader && isMobile" :hasDuration="hasDuration" />
+      <ListingHeader v-else-if="showListingHeader" :hasDuration="hasDuration" />
       <DuplicateFinderActions
         v-if="showDuplicateFinderActions"
         :selectedCount="duplicateFinderSelectedCount"
@@ -24,6 +25,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useRoute } from "vue-router";
 import Breadcrumbs from "@/components/files/Breadcrumbs.vue";
 import ListingHeader from "@/components/files/ListingHeader.vue";
+import SortBar from "@/components/files/SortBar.vue";
 import DuplicateFinderActions from "@/components/tools/DuplicateFinderActions.vue";
 import { getters, state } from "@/store/index.ts";
 import { eventBus } from "@/store/eventBus.ts";
@@ -39,6 +41,7 @@ let scrollElement: Element | null = null;
 let scrollFrame: number | null = null;
 
 const addPadding = computed(() => getters.isStickySidebar() || getters.isShare());
+const isMobile = computed(() => getters.isMobile());
 const showBreadcrumbs = computed(() => getters.showBreadCrumbs());
 const showListingHeader = computed(() => {
   if ((state.route.path || "") === "/tools/advancedSearch") return false;

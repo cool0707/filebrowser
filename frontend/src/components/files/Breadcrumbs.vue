@@ -39,7 +39,8 @@ import { useI18n } from "@/i18n/index.ts";
 import { resourcesApi } from "@/api/index.js";
 import { notify } from "@/notify/index.ts";
 import { getters, mutations, state } from "@/store/index.ts";
-import { encodedPath, joinPath } from "@/utils/url.js";
+import { folderLinks } from "@/utils/folderLinks.ts";
+import { joinPath } from "@/utils/url.js";
 import { goToItemNotificationButton } from "@/utils/notificationActions.js";
 import { notifyMoveCopyFailure } from "@/utils/appNotifications.js";
 
@@ -71,33 +72,10 @@ const homeLink = computed<BreadcrumbLink>(() => ({
 }));
 
 const items = computed<BreadcrumbLink[]>(() => {
-  const req = state.req;
-  if (!req.path) return [];
-  const originalParts = req.path.split("/");
-  const encodedParts = encodedPath(req.path).split("/");
-  // Remove empty strings from both arrays
-  if (originalParts[0] === "") {
-    originalParts.shift();
-    encodedParts.shift();
-  }
-  if (originalParts.at(-1) === "") {
-    originalParts.pop();
-    encodedParts.pop();
-  }
-  const breadcrumbs: BreadcrumbLink[] = [];
-  let buildRef = base.value;
-  let accumulatedPath = "";
-
-  for (const [i, origPart] of originalParts.entries()) {
-    buildRef = `${buildRef + (encodedParts.at(i) ?? "")}/`;
-    accumulatedPath = accumulatedPath ? `${accumulatedPath}/${origPart}` : origPart;
-    breadcrumbs.push({
-      name: origPart,
-      url: buildRef,
-      path: `/${accumulatedPath}`,
-      type: "normal",
-    });
-  }
+  const breadcrumbs: BreadcrumbLink[] = folderLinks(state.req.path ?? "", base.value).map((link) => ({
+    ...link,
+    type: "normal",
+  }));
   if (breadcrumbs.length > 3) {
     breadcrumbs.splice(0, breadcrumbs.length - 4);
     const [first] = breadcrumbs;

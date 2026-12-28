@@ -208,6 +208,8 @@ const containerStyles = computed(() => {
   const isRootPath = state.req.path === "/" || !state.req.path;
   if (isEmpty) {
     return { "padding-top": "4.1em" }; // Empty - no files or folders
+  } else if (getters.isMobile()) {
+    return { "padding-top": "3.4em" }; // Sort bar only
   } else if (isRootPath) {
     return { "padding-top": "4.29em" }; // Root - no breadcrumbs showing
   } else {

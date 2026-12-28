@@ -241,6 +241,11 @@ export interface MessageParams {
   "files.sortByType": never;
   "files.sortByDuration": never;
   "files.sortByCreationTime": never;
+  "files.sortTitle": never;
+  "files.sortNewest": never;
+  "files.sortOldest": never;
+  "files.sortAscending": never;
+  "files.sortDescending": never;
   "files.creationTime": never;
   "files.noPreview": never;
   "files.mobilePdfPreviewHint": never;
