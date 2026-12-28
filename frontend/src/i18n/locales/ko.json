@@ -499,6 +499,8 @@
     "conflictsDetected": "충돌 발견",
     "uploadMissing": "이미 올라간 파일 건너뛰기",
     "optionLabel": "{name}:",
+    "saveShared": "공유된 파일 저장",
+    "shareReceiveFailed": "공유된 파일을 받지 못했습니다. 다시 공유해 주세요.",
     "uploadConflictTitle": "같은 이름의 파일이 있음",
     "uploadConflictMessage": "이 폴더에 같은 이름의 파일이 있습니다. 어떻게 처리하시겠습니까?",
     "uploadMissingInfo": "크기가 같은 파일은 다시 업로드하지 않습니다. 빈 파일은 덮어쓰고, 크기가 다른 파일은 이름 끝에 _01, _02...를 붙여 저장합니다. 파일을 삭제하지 않습니다.",

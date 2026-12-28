@@ -499,6 +499,8 @@
     "conflictsDetected": "Zjištěny konflikty",
     "uploadMissing": "Nahrát jen to, co chybí",
     "optionLabel": "{name}:",
+    "saveShared": "Uložit sdílené soubory",
+    "shareReceiveFailed": "Sdílené soubory se nepodařilo přijmout. Nasdílejte je prosím znovu.",
     "uploadConflictTitle": "Soubory již existují",
     "uploadConflictMessage": "Některé z těchto souborů již v této složce existují. Co chcete udělat?",
     "uploadMissingInfo": "Soubory, které jsou již kompletní (stejná velikost), se znovu nenahrávají, prázdné se nahradí a soubory s jinou velikostí se uloží s příponou _01, _02... Nic se nemaže.",

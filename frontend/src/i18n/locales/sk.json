@@ -499,6 +499,8 @@
     "conflictsDetected": "Zistené konflikty",
     "uploadMissing": "Nahrať len to, čo chýba",
     "optionLabel": "{name}:",
+    "saveShared": "Uložiť zdieľané súbory",
+    "shareReceiveFailed": "Zdieľané súbory sa nepodarilo prijať. Zdieľajte ich znova.",
     "uploadConflictTitle": "Súbory už existujú",
     "uploadConflictMessage": "Niektoré z týchto súborov už v tomto priečinku existujú. Čo chcete urobiť?",
     "uploadMissingInfo": "Súbory, ktoré sú už kompletné (rovnaká veľkosť), sa znova nenahrávajú, prázdne súbory sa nahradia a súbory s inou veľkosťou sa uložia s príponou _01, _02... Nič sa nevymaže.",

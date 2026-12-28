@@ -499,6 +499,8 @@
     "conflictsDetected": "Se detectaron conflictos",
     "uploadMissing": "Subir solo lo que falta",
     "optionLabel": "{name}:",
+    "saveShared": "Guardar archivos compartidos",
+    "shareReceiveFailed": "No se pudieron recibir los archivos compartidos. Vuelve a compartirlos.",
     "uploadConflictTitle": "Ya existen archivos",
     "uploadConflictMessage": "Algunos de estos archivos ya existen en la carpeta. ¿Qué quieres hacer?",
     "uploadMissingInfo": "No vuelve a subir los archivos que ya están completos (mismo tamaño), reemplaza los que están vacíos y guarda con sufijo _01, _02... los que tienen otro tamaño. No se borra nada.",

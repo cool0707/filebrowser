@@ -499,6 +499,8 @@
     "conflictsDetected": "Wykryte konflikty",
     "uploadMissing": "Prześlij tylko brakujące",
     "optionLabel": "{name}:",
+    "saveShared": "Zapisz udostępnione pliki",
+    "shareReceiveFailed": "Nie udało się odebrać udostępnionych plików. Udostępnij je ponownie.",
     "uploadConflictTitle": "Pliki już istnieją",
     "uploadConflictMessage": "Niektóre z tych plików już istnieją w tym folderze. Co chcesz zrobić?",
     "uploadMissingInfo": "Pliki, które są już kompletne (ten sam rozmiar), nie są przesyłane ponownie, puste pliki są zastępowane, a pliki o innym rozmiarze są zapisywane z sufiksem _01, _02... Nic nie jest usuwane.",

@@ -499,6 +499,8 @@
     "conflictsDetected": "Feltárt konfliktusok",
     "uploadMissing": "Csak a hiányzók feltöltése",
     "optionLabel": "{name}:",
+    "saveShared": "Megosztott fájlok mentése",
+    "shareReceiveFailed": "A megosztott fájlokat nem sikerült fogadni. Ossza meg őket újra.",
     "uploadConflictTitle": "A fájlok már léteznek",
     "uploadConflictMessage": "Ezek közül a fájlok közül néhány már létezik ebben a mappában. Mit szeretne tenni?",
     "uploadMissingInfo": "A már teljes fájlok (azonos méret) nem kerülnek újra feltöltésre, az üres fájlok lecserélődnek, a más méretű fájlok pedig _01, _02... utótaggal kerülnek mentésre. Semmi sem törlődik.",

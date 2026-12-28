@@ -499,6 +499,8 @@
     "conflictsDetected": "Ristiriitoja havaittu",
     "uploadMissing": "Lähetä vain puuttuvat",
     "optionLabel": "{name}:",
+    "saveShared": "Tallenna jaetut tiedostot",
+    "shareReceiveFailed": "Jaettuja tiedostoja ei voitu vastaanottaa. Jaa ne uudelleen.",
     "uploadConflictTitle": "Tiedostot ovat jo olemassa",
     "uploadConflictMessage": "Osa näistä tiedostoista on jo olemassa tässä kansiossa. Mitä haluat tehdä?",
     "uploadMissingInfo": "Samankokoisia, valmiiksi siirrettyjä tiedostoja ei lähetetä uudelleen. Tyhjät tiedostot korvataan. Erikokoiset tiedostot tallennetaan uudella nimellä lisäämällä loppuun _01, _02... Mitään ei poisteta.",

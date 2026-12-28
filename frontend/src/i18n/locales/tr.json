@@ -499,6 +499,8 @@
     "conflictsDetected": "Çakışmalar tespit edildi",
     "uploadMissing": "Yalnızca eksik olanları yükle",
     "optionLabel": "{name}:",
+    "saveShared": "Paylaşılan dosyaları kaydet",
+    "shareReceiveFailed": "Paylaşılan dosyalar alınamadı. Lütfen yeniden paylaşın.",
     "uploadConflictTitle": "Dosyalar zaten var",
     "uploadConflictMessage": "Bu dosyalardan bazıları bu klasörde zaten var. Ne yapmak istersiniz?",
     "uploadMissingInfo": "Zaten tamamlanmış dosyalar (aynı boyut) tekrar yüklenmez, boş dosyalar değiştirilir ve farklı boyuttaki dosyalar _01, _02... son ekiyle kaydedilir. Hiçbir şey silinmez.",

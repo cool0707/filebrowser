@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
+	"io"
 	"io/fs"
 	"net/http"
 	"net/url"
@@ -73,7 +74,8 @@ func recaptchaSettings(pwd settings.PasswordAuthConfig) (enabled bool, host, key
 
 // spaContentSecurityPolicy restricts only scripts. srcdoc preview frames inherit
 // this header, blocking inline scripts without limiting frames, images, or API calls.
-// worker-src blob: is required for Ace editor web workers (analytics/config preview).
+// worker-src blob: is required for Ace editor web workers (analytics/config preview),
+// and 'self' for the service worker of the share target.
 func spaContentSecurityPolicy(nonce string) string {
 	policy := fmt.Sprintf(
 		"script-src 'self' 'nonce-%s' https://cdn.jsdelivr.net https://www.google.com https://www.gstatic.com",
@@ -82,7 +84,7 @@ func spaContentSecurityPolicy(nonce string) string {
 	for _, origin := range onlyOfficeScriptSrcOrigins() {
 		policy += " " + origin
 	}
-	policy += "; worker-src blob:"
+	policy += "; worker-src 'self' blob:"
 	return policy
 }
 
@@ -416,6 +418,18 @@ func manifestHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// shareTargetHandler gets the files shared from another app only while the browser lost the
+// service worker that takes them. The app says so, and registers the worker again.
+func shareTargetHandler(w http.ResponseWriter, r *http.Request) {
+	// Browsers report a broken connection when the answer comes before they sent everything
+	const maxDrain = 64 << 20
+	if _, err := io.Copy(io.Discard, io.LimitReader(r.Body, maxDrain)); err != nil {
+		http.Error(w, "Failed to read the shared files", http.StatusBadRequest)
+		return
+	}
+	http.Redirect(w, r, settings.Config.Http.BaseURL+"receive", http.StatusSeeOther)
+}
+
 // rootFontHandler serves /fonts/* for Vite dev CSS that references absolute font URLs.
 func rootFontHandler(w http.ResponseWriter, r *http.Request) {
 	const maxAge = 86400
@@ -454,6 +468,10 @@ func staticAssetHandler(w http.ResponseWriter, r *http.Request) {
 	case "site.webmanifest":
 		manifestHandler(w, r)
 		return
+	case "share-target-sw.js":
+		// The scope is outside of the folder of the script
+		w.Header().Set("Service-Worker-Allowed", settings.Config.Http.BaseURL+"share-target")
+		assetPath = path
 	case "favicon.svg":
 		// For custom SVG favicons, serve the SVG directly
 		if settings.Env.FaviconIsCustom && strings.ToLower(filepath.Ext(settings.Env.FaviconPath)) == ".svg" {

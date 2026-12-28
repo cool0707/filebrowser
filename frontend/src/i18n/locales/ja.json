@@ -499,6 +499,8 @@
     "conflictsDetected": "競合が検出されました",
     "uploadMissing": "不足分のみアップロード",
     "optionLabel": "{name}：",
+    "saveShared": "共有されたファイルを保存",
+    "shareReceiveFailed": "共有されたファイルを受け取れませんでした。もう一度共有してください。",
     "uploadConflictTitle": "ファイルは既に存在します",
     "uploadConflictMessage": "これらのファイルの一部は、このフォルダーに既に存在します。どうしますか？",
     "uploadMissingInfo": "既に完全なファイル（同じサイズ）は再アップロードされず、空のファイルは置き換えられ、サイズが異なるファイルは接尾辞 _01、_02... を付けて保存されます。何も削除されません。",

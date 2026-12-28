@@ -478,6 +478,8 @@ export interface MessageParams {
   "prompts.conflictsDetected": never;
   "prompts.uploadMissing": never;
   "prompts.optionLabel": "name";
+  "prompts.saveShared": never;
+  "prompts.shareReceiveFailed": never;
   "prompts.uploadConflictTitle": never;
   "prompts.uploadConflictMessage": never;
   "prompts.uploadMissingInfo": never;
