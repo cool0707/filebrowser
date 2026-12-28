@@ -4,11 +4,7 @@ import type { Page } from '@playwright/test';
 async function openSystemAdminSettings(page: Page) {
   await page.locator("#sidebar").getByRole("link", { name: "Settings", exact: true }).click();
   await expect(page).toHaveTitle("Graham's Filebrowser - Settings");
-  const analyticsResponse = page.waitForResponse(
-    (response) => response.url().includes("/api/settings/analytics") && response.ok(),
-  );
   await page.locator('#systemAdmin-main-sidebar').click();
-  await analyticsResponse;
 }
 
 test("adjusting theme colors", async({ page, checkForErrors }) => {
@@ -21,7 +17,7 @@ test("adjusting theme colors", async({ page, checkForErrors }) => {
   // Verify the page title
   await expect(page).toHaveTitle("Graham's Filebrowser - Files - playwright-files");
   await openProfileSettings(page);
-  await page.locator('button', { hasText: 'violet' }).click();
+  await page.getByRole('button', { name: 'violet' }).click();
   await checkForNotification(page, 'Settings updated!');
   const newPrimaryColor = await page.evaluate(() => {
     return getComputedStyle(document.documentElement).getPropertyValue('--primaryColor').trim();
@@ -81,26 +77,15 @@ test("view config", async({ page, checkForErrors }) => {
   checkForErrors();
 });
 
-test("view analytics diagnostic", async({ page, checkForErrors }) => {
+test("view logs", async({ page, checkForErrors }) => {
   await page.goto("/files/playwright%20+%20files/");
   await expect(page).toHaveTitle("Graham's Filebrowser - Files - playwright-files");
-  await openSystemAdminSettings(page);
+  await page.locator("#sidebar").getByRole("link", { name: "Settings", exact: true }).click();
+  await page.locator("#logs-main-sidebar").click();
 
-  await expect(page.locator(".toggle-name", { hasText: "Send deployment analytics" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "View analytics" })).toBeVisible();
-
-  const previewResponsePromise = page.waitForResponse(
-    (response) => response.url().includes("/api/settings/analytics/preview") && response.ok(),
-  );
-  await page.getByRole("button", { name: "View analytics" }).click();
-  const previewResponse = await previewResponsePromise;
-  const preview = await previewResponse.json();
-
-  expect(preview.schema_version).toBe("1");
-  expect(preview.event_type).toBe("deployment_snapshot");
-  expect(typeof preview.installation_id).toBe("string");
-  expect(preview.installation_id.length).toBeGreaterThan(0);
-
-  await expect(page.locator(".ace_text-layer")).toContainText("deployment_snapshot");
+  const entries = page.locator(".log-entry");
+  await expect(entries.filter({ hasText: "Running at" })).toBeVisible();
+  await page.getByRole("searchbox").fill("no such entry");
+  await expect(entries).toHaveCount(0);
   checkForErrors();
 });

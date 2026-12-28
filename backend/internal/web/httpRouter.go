@@ -127,10 +127,7 @@ func configureHTTPRouter(router, api, publicRoutes, publicApi *http.ServeMux) {
 	// ========================================
 	api.HandleFunc("GET /settings", withAdmin(settingsGetHandler))
 	api.HandleFunc("GET /settings/config", withAdmin(settingsConfigHandler))
-	api.HandleFunc("GET /settings/analytics", withTimeout(time5s, withAdminHelper(settingsAnalyticsGetHandler)))
-	api.HandleFunc("PUT /settings/analytics", withTimeout(time5s, withAdminHelper(settingsAnalyticsUpdateHandler)))
-	api.HandleFunc("PATCH /settings/analytics", withTimeout(time5s, withAdminHelper(settingsAnalyticsUpdateHandler)))
-	api.HandleFunc("GET /settings/analytics/preview", withTimeout(time30s, withAdminHelper(settingsAnalyticsPreviewHandler)))
+	api.HandleFunc("GET /settings/logs", withTimeout(time5s, withAdminHelper(settingsLogsHandler)))
 	api.HandleFunc("GET /settings/shadow-regressions", withTimeout(time5s, withAdminHelper(settingsShadowRegressionsGetHandler)))
 	api.HandleFunc("GET /settings/shadow-regressions/stats", withTimeout(time5s, withAdminHelper(settingsShadowRegressionStatsHandler)))
 	api.HandleFunc("GET /settings/shadow-incompatible", withTimeout(time5s, withAdminHelper(settingsShadowIncompatibleGetHandler)))

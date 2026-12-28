@@ -3,8 +3,6 @@ import { getApiPath, getPublicApiPath } from "@/utils/url.js";
 import { normalizeSharedMediaSettings } from "@/utils/mediaSettings.js";
 import { fetchJSON, fetchURL, requestTimeoutSignal } from "./utils.ts";
 
-const analyticsRequestTimeoutMs = 5000;
-
 export function get(property="") {
   const path = getApiPath("settings", { property });
   return fetchJSON(path);
@@ -41,22 +39,14 @@ export async function sources() {
   }
 }
 
-export function getAnalytics() {
-  return fetchJSON(getApiPath("settings/analytics"), {
-    signal: requestTimeoutSignal(analyticsRequestTimeoutMs),
+/**
+ * The latest log lines of the server, oldest first. With an id only those after it.
+ * @returns {Promise<import("@/utils/serverLogs.ts").LogEntry[]>}
+ */
+export function getLogs(after = 0) {
+  return fetchJSON(getApiPath("settings/logs", after ? { after } : {}), {
+    signal: requestTimeoutSignal(5000),
   });
-}
-
-export async function updateAnalytics({ enabled }) {
-  return fetchJSON(getApiPath("settings/analytics"), {
-    method: "PUT",
-    body: JSON.stringify({ enabled }),
-    signal: requestTimeoutSignal(analyticsRequestTimeoutMs),
-  });
-}
-
-export function getAnalyticsPreview() {
-  return fetchJSON(getApiPath("settings/analytics/preview"));
 }
 
 export function getShadowRegressions() {

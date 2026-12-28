@@ -218,10 +218,6 @@ func initialize(dbPath string) (bool, error) {
 
 	logger.Debugf("State management system initialized successfully")
 
-	if err := InitAnalyticsSettings(); err != nil {
-		return existingDb, fmt.Errorf("failed to initialize analytics settings: %w", err)
-	}
-
 	InitActivityRecorder(settings.Config.Server.DatabaseV2)
 
 	if err := InitQuotas(settings.Config.Server.DatabaseV2); err != nil {
