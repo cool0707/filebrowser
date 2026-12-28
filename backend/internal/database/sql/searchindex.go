@@ -17,6 +17,9 @@ import (
 // database connection. SQLite stays the durable copy: the mirror is loaded from it on
 // startup and every write to index_items updates both. The methods that write accept a nil
 // receiver, which stands for searching the table because memory is short.
+//
+// It is nil while memory is too short for it and searches read the table instead, so the
+// methods that write accept a nil receiver.
 type searchIndex struct {
 	mu sync.RWMutex
 	// source -> parent path ("/a/b/", "" for the source root itself) -> children
