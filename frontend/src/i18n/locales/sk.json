@@ -90,6 +90,7 @@
     "create": "Vytvoriť stránku{suffix}",
     "delete": "Odstrániť{suffix}",
     "download": "Stiahnite si{suffix}",
+    "dragDownloadStarted": "Sťahovanie sa začalo: {name}",
     "file": "Súbor{suffix}",
     "folder": "Priečinok{suffix}",
     "camera": "Fotoaparát{suffix}",

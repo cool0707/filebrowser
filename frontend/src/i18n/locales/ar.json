@@ -90,6 +90,7 @@
     "create": "إنشاء{suffix}",
     "delete": "حذف{suffix}",
     "download": "تنزيل{suffix}",
+    "dragDownloadStarted": "بدأ التنزيل: {name}",
     "file": "ملف{suffix}",
     "folder": "المجلد{suffix}",
     "camera": "الكاميرا{suffix}",

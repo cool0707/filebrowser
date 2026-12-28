@@ -90,6 +90,7 @@
     "create": "Создать{suffix}",
     "delete": "Удалить{suffix}",
     "download": "Скачать{suffix}",
+    "dragDownloadStarted": "Скачивание начато: {name}",
     "file": "Файл{suffix}",
     "folder": "Папка{suffix}",
     "camera": "Камера{suffix}",

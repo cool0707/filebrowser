@@ -90,6 +90,7 @@
     "create": "Hozzon létre{suffix}",
     "delete": "Törölje a  címet.{suffix}",
     "download": "Letöltés{suffix}",
+    "dragDownloadStarted": "A letöltés elindult: {name}",
     "file": "Fájl{suffix}",
     "folder": "Mappa{suffix}",
     "camera": "Fényképezőgép{suffix}",

@@ -90,6 +90,7 @@
     "create": "Luo{suffix}",
     "delete": "Poista{suffix}",
     "download": "Lataa{suffix}",
+    "dragDownloadStarted": "Lataus aloitettu: {name}",
     "file": "Tiedosto{suffix}",
     "folder": "Kansio{suffix}",
     "camera": "Kamera{suffix}",

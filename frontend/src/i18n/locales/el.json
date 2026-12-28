@@ -90,6 +90,7 @@
     "create": "Δημιουργία{suffix}",
     "delete": "Διαγραφή{suffix}",
     "download": "Λήψη{suffix}",
+    "dragDownloadStarted": "Η λήψη ξεκίνησε: {name}",
     "file": "Αρχείο{suffix}",
     "folder": "Φάκελος{suffix}",
     "camera": "Κάμερα{suffix}",

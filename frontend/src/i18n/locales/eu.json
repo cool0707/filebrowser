@@ -90,6 +90,7 @@
     "create": "Sortu{suffix}",
     "delete": "Ezabatu{suffix}",
     "download": "Deskargatu{suffix}",
+    "dragDownloadStarted": "Deskarga hasi da: {name}",
     "file": "Fitxategia{suffix}",
     "folder": "Karpeta{suffix}",
     "camera": "Kamera{suffix}",

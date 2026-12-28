@@ -90,6 +90,7 @@
     "create": "Oluştur{suffix}",
     "delete": "Sil{suffix}",
     "download": "İndir{suffix}",
+    "dragDownloadStarted": "İndirme başladı: {name}",
     "file": "Dosya{suffix}",
     "folder": "Klasör{suffix}",
     "camera": "Kamera{suffix}",

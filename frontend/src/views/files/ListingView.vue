@@ -492,14 +492,21 @@ async function handlePaste(event: ClipboardEvent) {
   }
 }
 
+/** Whether the drag started on a listing item (to move it or to download it), so it is not an upload */
+function isListingItemDrag(event: DragEvent) {
+  const dragTypes = Array.from(event.dataTransfer?.types ?? []);
+  return (
+    dragTypes.includes("application/x-filebrowser-internal-drag") ||
+    dragTypes.includes("application/x-filebrowser-download-drag")
+  );
+}
+
 function dragEnter(event: DragEvent) {
   // If in upload share mode, let the embedded Upload component handle it
   if (state.shareInfo?.shareType === "upload") {
     return;
   }
-  const isInternal = Array.from(event.dataTransfer?.types ?? []).includes(
-    "application/x-filebrowser-internal-drag"
-  );
+  const isInternal = isListingItemDrag(event);
   if (isInternal) return;
   if (!getters.sourcePermissions().create) return;
 
@@ -514,9 +521,7 @@ function dragLeave(event: DragEvent) {
   if (state.shareInfo?.shareType === "upload") {
     return;
   }
-  const isInternal = Array.from(event.dataTransfer?.types ?? []).includes(
-    "application/x-filebrowser-internal-drag"
-  );
+  const isInternal = isListingItemDrag(event);
   if (isInternal) return;
 
   const el = rootEl.value;
@@ -534,9 +539,7 @@ async function drop(event: DragEvent) {
     dragTargets.clear();
     return;
   }
-  const isInternal = Array.from(event.dataTransfer?.types ?? []).includes(
-    "application/x-filebrowser-internal-drag"
-  );
+  const isInternal = isListingItemDrag(event);
 
   if (isInternal) {
     return;

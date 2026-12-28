@@ -91,6 +91,7 @@ export interface MessageParams {
   "general.create": "suffix";
   "general.delete": "suffix";
   "general.download": "suffix";
+  "general.dragDownloadStarted": "name";
   "general.file": "suffix";
   "general.folder": "suffix";
   "general.camera": "suffix";

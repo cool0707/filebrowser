@@ -90,6 +90,7 @@
     "create": "Skapa{suffix}",
     "delete": "Ta bort{suffix}",
     "download": "Ladda ner{suffix}",
+    "dragDownloadStarted": "Nedladdning startad: {name}",
     "file": "Fil{suffix}",
     "folder": "Mapp{suffix}",
     "camera": "Kamera{suffix}",

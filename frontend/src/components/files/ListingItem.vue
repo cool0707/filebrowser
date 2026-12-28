@@ -18,6 +18,7 @@
     @dragleave="clickable && dragLeave($event)"
     @dragover="clickable && dragOver($event)"
     @drop="clickable && drop($event)"
+    @dragend="clickable && onDragEnd($event)"
     :data-dir="isDir"
     :data-type="type"
     :data-name="name"
@@ -106,6 +107,7 @@ import { resourcesApi } from "@/api/index.js";
 import { checkConflict } from "@/utils/upload.ts";
 import { state, getters, mutations } from "@/store/index.ts"; // Import your custom store
 import { url } from "@/utils/index.ts";
+import { isTouchPrimary } from "@/utils/viewport.js";
 import { formatTimestamp, fromNow } from "@/utils/moment.ts";
 import { notify } from "@/notify/index.ts";
 import { goToItemNotificationButton } from "@/utils/notificationActions.js";
@@ -123,6 +125,9 @@ const selectedIndexSet = computed(() => {
   }
   return set;
 });
+
+// Touch devices cannot drag to a desktop, and a draggable item would get in the way of the long-press menu.
+const touchPrimary = isTouchPrimary();
 
 const viewModeValue = computed(() => getters.viewMode());
 const isListModeValue = computed(() => viewModeValue.value === "list" || viewModeValue.value === "compact");
@@ -202,6 +207,7 @@ export default {
       isThumbnailInView: hasCachedThumbnail(this),
       isDraggedOver: false,
       localSelected: false,
+      desktopDownloadDrag: false,
     };
   },
   emits: {
@@ -330,11 +336,21 @@ export default {
       }
       return selectedIndexSet.value.has(Number(this.index));
     },
-    isDraggable() {
+    canMoveByDrag() {
       return (
         (this.readOnly === undefined && getters.sourcePermissions(this.source).modify)
         || state.shareInfo.allowCreate
       );
+    },
+    canDragToDesktop() {
+      // Chromium (Chrome/Edge) supports dragging an item out of the page to
+      // download it via the non-standard "DownloadURL" data type. Folders are
+      // downloaded as a zip archive streamed by the server.
+      if (touchPrimary || getters.isShare()) return false;
+      return !!getters.sourcePermissions(this.source || state.req?.source).download;
+    },
+    isDraggable() {
+      return this.canMoveByDrag || this.canDragToDesktop;
     },
     canDrop() {
       if (!this.isDir) return false;
@@ -622,11 +638,61 @@ export default {
         }
       }
       if (event.dataTransfer) {
-        event.dataTransfer.setData(
-          "application/x-filebrowser-internal-drag",
-          "true"
-        );
+        // Only mark as an internal (move) drag when moving is allowed, so
+        // read-only users cannot trigger move attempts on drop.
+        if (this.canMoveByDrag) {
+          event.dataTransfer.setData(
+            "application/x-filebrowser-internal-drag",
+            "true"
+          );
+        }
+        this.desktopDownloadDrag = this.canDragToDesktop && this.setDesktopDownloadData(event.dataTransfer);
       }
+    },
+    /** @param {DataTransfer} dataTransfer */
+    setDesktopDownloadData(dataTransfer) {
+      try {
+        const source = this.source || state.req?.source;
+        let filePath = this.path;
+        if (!filePath && state.req?.path && this.name) {
+          filePath = url.joinPath(state.req.path, this.name);
+        }
+        if (!source || !filePath) return false;
+        // Folders: the download endpoint returns a zip (default algo) for directories.
+        const downloadUrl = resourcesApi.getDownloadURL(source, filePath, false, false);
+        const mime = this.isDir
+          ? "application/zip"
+          : this.type?.includes("/") ? this.type : "application/octet-stream";
+        // Format: "<mime>:<filename>:<absolute url>" (Chromium only), so the name itself cannot hold a colon.
+        const fileName = this.downloadDragName().replaceAll(":", "_");
+        dataTransfer.setData("DownloadURL", `${mime}:${fileName}:${downloadUrl}`);
+        // Marker so the listing's upload drop zone ignores this drag.
+        dataTransfer.setData("application/x-filebrowser-download-drag", "true");
+        dataTransfer.effectAllowed = this.canMoveByDrag ? "copyMove" : "copy";
+        return true;
+      } catch (_err) {
+        // Dragging to the desktop is a convenience; never break the drag itself.
+        return false;
+      }
+    },
+    downloadDragName() {
+      return this.isDir ? `${this.name}.zip` : this.name;
+    },
+    /** @param {DragEvent} event */
+    onDragEnd(event) {
+      if (!this.desktopDownloadDrag) return;
+      this.desktopDownloadDrag = false;
+      const dt = event.dataTransfer;
+      if (!dt || dt.dropEffect === "none") return;
+      // Only report drops that landed outside the browser window (desktop / Explorer).
+      const outside =
+        event.clientX <= 0 || event.clientY <= 0 ||
+        event.clientX >= window.innerWidth || event.clientY >= window.innerHeight;
+      if (!outside) return;
+      notify.showInfoToast(this.$t("general.dragDownloadStarted", { name: this.downloadDragName() }), {
+        icon: "download",
+        duration: 4000,
+      });
     },
     /** @param {DragEvent} event */
     dragOver(event) {

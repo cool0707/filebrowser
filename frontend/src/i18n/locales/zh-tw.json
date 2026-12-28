@@ -90,6 +90,7 @@
     "create": "建立{suffix}",
     "delete": "刪除{suffix}",
     "download": "下載{suffix}",
+    "dragDownloadStarted": "已開始下載：{name}",
     "file": "檔案{suffix}",
     "folder": "資料夾{suffix}",
     "camera": "相機{suffix}",

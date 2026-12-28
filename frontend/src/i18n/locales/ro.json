@@ -90,6 +90,7 @@
     "create": "Creați{suffix}",
     "delete": "Ștergeți{suffix}",
     "download": "Descărcare{suffix}",
+    "dragDownloadStarted": "Descărcare începută: {name}",
     "file": "Fișier{suffix}",
     "folder": "Dosar{suffix}",
     "camera": "Cameră foto{suffix}",

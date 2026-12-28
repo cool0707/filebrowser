@@ -90,6 +90,7 @@
     "create": "Vytvořit{suffix}",
     "delete": "Smazat{suffix}",
     "download": "Stáhnout{suffix}",
+    "dragDownloadStarted": "Stahování zahájeno: {name}",
     "file": "Soubor{suffix}",
     "folder": "Složka{suffix}",
     "camera": "Fotografie{suffix}",

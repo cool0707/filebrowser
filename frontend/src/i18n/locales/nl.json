@@ -90,6 +90,7 @@
     "create": "Aanmaken{suffix}",
     "delete": "Verwijderen{suffix}",
     "download": "Downloaden{suffix}",
+    "dragDownloadStarted": "Download gestart: {name}",
     "file": "Bestand{suffix}",
     "folder": "Map{suffix}",
     "camera": "Camera{suffix}",

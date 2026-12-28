@@ -90,6 +90,7 @@
     "create": "만들기{suffix}",
     "delete": "삭제{suffix}",
     "download": "다운로드{suffix}",
+    "dragDownloadStarted": "다운로드 시작됨: {name}",
     "file": "파일{suffix}",
     "folder": "폴더{suffix}",
     "camera": "카메라{suffix}",

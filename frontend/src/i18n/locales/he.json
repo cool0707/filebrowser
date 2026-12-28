@@ -90,6 +90,7 @@
     "create": "צור{suffix}",
     "delete": "מחק{suffix}",
     "download": "הורדה{suffix}",
+    "dragDownloadStarted": "ההורדה החלה: {name}",
     "file": "קובץ{suffix}",
     "folder": "תיקייה{suffix}",
     "camera": "מצלמה{suffix}",
