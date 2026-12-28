@@ -25,6 +25,7 @@
   <Notifications />
   <Toast :toasts="toasts" />
   <StatusBar :class="{ moveWithSidebar: moveWithSidebar.shouldMove }" />
+  <CreateMenu v-if="!invalidShare" />
   <ContextMenu v-bind="contextMenuProps"></ContextMenu>
   <Tooltip />
   <NextPrevious />
@@ -36,6 +37,7 @@ import defaultBar from "./bars/Default.vue";
 import Prompts from "@/components/prompts/Prompts.vue";
 import Sidebar from "@/components/sidebar/Sidebar.vue";
 import ContextMenu from "@/components/ContextMenu.vue";
+import CreateMenu from "@/components/files/CreateMenu.vue";
 import Notifications from "@/components/Notifications.vue";
 import Toast from "@/components/Toast.vue";
 import StatusBar from "@/components/StatusBar.vue";
@@ -56,6 +58,7 @@ export default {
   name: "layout",
   components: {
     ContextMenu,
+    CreateMenu,
     Notifications,
     Toast,
     StatusBar,
@@ -287,6 +290,11 @@ export default {
       });
     },
     resetItems() {
+      // On phones a row is only selected while its menu is open
+      if (getters.isMobile() && !state.multiple && getters.currentPromptName() === "ContextMenu" &&
+        getters.currentView() === "listingView") {
+        mutations.resetSelected();
+      }
       mutations.closeSidebar();
       mutations.closeHovers();
       mutations.setSearch(false);

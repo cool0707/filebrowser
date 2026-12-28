@@ -75,7 +75,7 @@ function groupSlice<T extends VirtualItem>(group: VirtualGroupInput<T>, start: n
 export interface VisibleGroup<T extends VirtualItem = fileListItemIndex> {
   /** The part of the group that has to be rendered */
   items: T[];
-  /** Position of items in all the groups one after another (for things like the zebra style in list/compact) */
+  /** Position of items in all the groups one after another */
   position: number;
   /** Space standing in for the rows that are not rendered */
   style: CSSProperties | undefined;

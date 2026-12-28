@@ -155,7 +155,8 @@ export default {
       return state.sidebar?.width || 20;
     },
     enabled() {
-      return state.navigation.enabled && getters.currentPrompt() === null;
+      // An open archive is a folder, its neighbors are no concern there
+      return state.navigation.enabled && getters.currentPrompt() === null && getters.currentView() !== "archiveViewer";
     },
     showNav() {
       return state.navigation.show || this.hoverNav || !!state.navigation.gestureHint;

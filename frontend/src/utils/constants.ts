@@ -79,7 +79,8 @@ const previewViews = [
   'wopiEditor',
   'editor',
   'loading',
-  'threeJsViewer'
+  'threeJsViewer',
+  'archiveViewer'
 ];
 
 export interface Tool {

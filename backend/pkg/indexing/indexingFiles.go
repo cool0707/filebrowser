@@ -908,7 +908,7 @@ func (idx *Index) processDirectoryItem(file os.FileInfo, indexPath string, subdi
 		Name:    file.Name(),
 		Created: getCreatedTime(file, utils.JoinPathAsUnix(idx.Path, indexPath, file.Name())),
 		ModTime: file.ModTime(),
-		Hidden:  IsHidden(utils.JoinPathAsUnix(idx.Path, indexPath, file.Name())),
+		Hidden:  IsHiddenFromInfo(file, utils.JoinPathAsUnix(idx.Path, indexPath, file.Name())),
 		Type:    "directory",
 	}
 
@@ -952,7 +952,7 @@ func (idx *Index) processFileItem(file os.FileInfo, indexPath string, opts Optio
 		Name:    file.Name(),
 		Created: getCreatedTime(file, fullCombined),
 		ModTime: file.ModTime(),
-		Hidden:  IsHidden(fullCombined),
+		Hidden:  IsHiddenFromInfo(file, fullCombined),
 	}
 
 	// For API calls (non-recursive, no scanner), use appropriate size calculation
@@ -1053,7 +1053,7 @@ func (idx *Index) GetDirInfoCore(dirInfo *os.File, stat os.FileInfo, indexPath s
 		if isDir {
 			fullCombined = fullCombined + "/"
 		}
-		hidden := IsHidden(utils.JoinPathAsUnix(idx.Path, indexPath, subfileBaseName))
+		hidden := IsHiddenFromInfo(file, utils.JoinPathAsUnix(idx.Path, indexPath, subfileBaseName))
 		isSymlink := file.Mode()&os.ModeSymlink != 0
 
 		// Check if item should be skipped
@@ -1642,6 +1642,25 @@ func IsHidden(realPath string) bool {
 	}
 	// Default behavior for non-Windows systems
 	return false
+}
+
+// IsHiddenFromInfo is like IsHidden but uses attributes already present in an
+// os.FileInfo returned by Readdir/Lstat. On Windows this avoids one
+// GetFileAttributes round trip per directory entry, which is very slow on
+// network shares (SMB). Falls back to IsHidden when the attributes are not
+// available.
+func IsHiddenFromInfo(info os.FileInfo, realPath string) bool {
+	if info == nil {
+		return IsHidden(realPath)
+	}
+	name := info.Name()
+	if name != "" && name[0] == '.' {
+		return true
+	}
+	if hidden, ok := hiddenFromFileInfo(info); ok {
+		return hidden
+	}
+	return IsHidden(realPath)
 }
 
 // setFilePreviewFlags determines if a file should have a preview based on its type

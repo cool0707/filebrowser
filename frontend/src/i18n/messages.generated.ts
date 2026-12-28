@@ -91,6 +91,7 @@ export interface MessageParams {
   "general.create": "suffix";
   "general.delete": "suffix";
   "general.download": "suffix";
+  "general.dragDownloadStarted": "name";
   "general.file": "suffix";
   "general.folder": "suffix";
   "general.camera": "suffix";
@@ -138,6 +139,7 @@ export interface MessageParams {
   "general.error": "suffix";
   "general.value": "suffix";
   "general.selected": "prefix" | "suffix";
+  "general.selectedCount": "count";
   "general.pinned": "suffix";
   "general.created": "suffix";
   "general.actions": "suffix";
@@ -239,8 +241,16 @@ export interface MessageParams {
   "files.sortByType": never;
   "files.sortByDuration": never;
   "files.sortByCreationTime": never;
+  "files.sortTitle": never;
+  "files.sortNewest": never;
+  "files.sortOldest": never;
+  "files.sortAscending": never;
+  "files.sortDescending": never;
   "files.creationTime": never;
   "files.noPreview": never;
+  "files.archiveProtected": never;
+  "files.archiveUnreadable": never;
+  "files.archiveTruncated": "count";
   "files.mobilePdfPreviewHint": never;
   "files.noDownloadAccess": never;
   "files.newFile": "suffix";
@@ -445,6 +455,10 @@ export interface MessageParams {
   "prompts.zipFilenamePreview": never;
   "prompts.zipEncodingUnavailable": never;
   "prompts.dragAndDrop": never;
+  "prompts.uploadFolder": never;
+  "prompts.saveClipboard": never;
+  "prompts.clipboardEmpty": never;
+  "prompts.clipboardPasteHelp": never;
   "prompts.error": never;
   "prompts.completed": never;
   "prompts.fileInfo": never;

@@ -31,9 +31,6 @@
     padding-left: 0;
     padding-right: 1em;
   }
-  #listingView .header .name {
-    width: 50%;
-  }
 
   /* Other mobile styles */
   .compact .listing-item div:first-of-type {
@@ -86,5 +83,75 @@
   }
   body.rtl .dashboard .row {
     margin-right: unset;
+  }
+
+  /* Rows of the main listing: name, then date and size below, then the menu button or check */
+  .listing-items:is(.list, .compact) .listing-item.mobile-item {
+    min-height: 3.25em;
+    padding-right: 0;
+  }
+  .listing-items:is(.list, .compact) .listing-item.mobile-item .text {
+    flex-direction: column;
+    align-items: stretch !important;
+    justify-content: center;
+    gap: 0.15em;
+    padding-left: 0.75em;
+    padding-right: 0.25em;
+  }
+  .listing-items:is(.list, .compact) .listing-item.mobile-item .text .name {
+    flex: 0 0 auto;
+    width: 100% !important;
+    padding-left: 0;
+  }
+  #listingView .header .name {
+    width: 50%;
+  }
+  .listing-item.mobile-item .text .details {
+    display: flex;
+    gap: 1em;
+    font-size: 0.8em;
+    opacity: 0.7;
+  }
+  .listing-item.mobile-item .item-menu,
+  .listing-item.mobile-item .item-check {
+    display: flex;
+    flex: 0 0 2.75rem;
+    align-items: center;
+    align-self: stretch;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font-size: 1.5rem;
+    cursor: pointer;
+  }
+  .listing-item.mobile-item .item-menu i {
+    margin: 0;
+    font-size: 1.5rem;
+  }
+  .listing-items:is(.icons, .gallery) .listing-item.mobile-item .item-menu,
+  .listing-items:is(.icons, .gallery) .listing-item.mobile-item .item-check {
+    position: absolute;
+    top: 0.15rem;
+    right: 0.15rem;
+    z-index: 3;
+    width: 2.25rem;
+    height: 2.25rem;
+    margin: 0;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--background) 70%, transparent);
+    color: var(--textPrimary);
+  }
+  .listing-items .listing-item.mobile-item .pin-icon-wrapper {
+    right: 2.75rem;
+  }
+}
+
+/* A tap leaves the row "hovered", which would keep it shifted */
+@media (hover: none) {
+  .listing-items:is(.list, .compact) .listing-item.mobile-item:hover {
+    width: 100% !important;
+    margin-left: 0 !important;
   }
 }

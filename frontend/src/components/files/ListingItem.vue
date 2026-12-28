@@ -9,6 +9,7 @@
       hiddenFile: isHiddenNotSelected && !isDraggedOver,
       'half-selected': isDraggedOver,
       'drag-hover': isDraggedOver,
+      'mobile-item': isMobileItem,
     }"
     :id="getID"
     role="button"
@@ -18,6 +19,7 @@
     @dragleave="clickable && dragLeave($event)"
     @dragover="clickable && dragOver($event)"
     @drop="clickable && drop($event)"
+    @dragend="clickable && onDragEnd($event)"
     :data-dir="isDir"
     :data-type="type"
     :data-name="name"
@@ -66,11 +68,18 @@
       <p v-else class="name">
         <span :title="nameTitle">{{ displayName }}</span>
       </p>
-      <p class="size" :data-order="humanSize">{{ humanSize }}</p>
-      <p class="modified" @mouseenter="setModifiedTitle"><time :datetime="modified">{{ formattedTime }}</time></p>
+      <p v-if="showDetailsLine" class="details">
+        <time :datetime="modified">{{ formattedTime }}</time>
+        <span>{{ humanSize }}</span>
+        <span v-if="hasDuration && formattedDuration">{{ formattedDuration }}</span>
+      </p>
+      <template v-else>
+        <p class="size" :data-order="humanSize">{{ humanSize }}</p>
+        <p class="modified" @mouseenter="setModifiedTitle"><time :datetime="modified">{{ formattedTime }}</time></p>
+      </template>
       <p v-if="showKindColumn" class="kind">{{ kindLabel }}</p>
       <p v-if="showCreatedColumn" class="created" @mouseenter="setCreatedTitle">{{ formattedCreatedTime }}</p>
-      <p v-if="hasDuration" class="duration">{{ formattedDuration }}</p>
+      <p v-if="hasDuration && !showDetailsLine" class="duration">{{ formattedDuration }}</p>
     </div>
     <div v-if="isPinned && !isListMode && !inlinePin" class="pin-icon-wrapper">
       <i class="material-symbols pinned-indicator">push_pin</i>
@@ -89,6 +98,19 @@
       :clickable="true"
       :isShared="isShared"
     />
+
+    <i v-if="isMobileItem && selectionMode" class="material-symbols item-check" aria-hidden="true">{{ isSelected ? "check_circle" : "radio_button_unchecked" }}</i>
+    <button
+      v-else-if="isMobileItem"
+      type="button"
+      class="item-menu"
+      :aria-label="$t('general.actions')"
+      @click.stop.prevent="openItemMenu"
+      @touchstart.stop.passive
+      @contextmenu.stop.prevent
+    >
+      <i class="material-symbols">more_vert</i>
+    </button>
   </component>
 </template>
 
@@ -106,6 +128,7 @@ import { resourcesApi } from "@/api/index.js";
 import { checkConflict } from "@/utils/upload.ts";
 import { state, getters, mutations } from "@/store/index.ts"; // Import your custom store
 import { url } from "@/utils/index.ts";
+import { isTouchPrimary } from "@/utils/viewport.js";
 import { formatTimestamp, fromNow } from "@/utils/moment.ts";
 import { notify } from "@/notify/index.ts";
 import { goToItemNotificationButton } from "@/utils/notificationActions.js";
@@ -124,6 +147,9 @@ const selectedIndexSet = computed(() => {
   return set;
 });
 
+// No dragging on touch devices: a draggable item would get in the way of the long-press menu.
+const touchPrimary = isTouchPrimary();
+
 const viewModeValue = computed(() => getters.viewMode());
 const isListModeValue = computed(() => viewModeValue.value === "list" || viewModeValue.value === "compact");
 const quickDownloadValue = computed(() =>
@@ -131,6 +157,9 @@ const quickDownloadValue = computed(() =>
 );
 const showTypeColumnValue = computed(() => isListModeValue.value && state.user?.showTypeColumn);
 const showCreationDateColumnValue = computed(() => isListModeValue.value && state.user?.showCreationDateColumn);
+
+const mobileListingValue = computed(() => getters.isMobile() && getters.currentView() === "listingView");
+const selectionModeValue = computed(() => getters.isSelectionMode());
 
 /**
  * True when this item's thumbnail was loaded before and is still cached, so the Icon can show it on
@@ -202,6 +231,7 @@ export default {
       isThumbnailInView: hasCachedThumbnail(this),
       isDraggedOver: false,
       localSelected: false,
+      desktopDownloadDrag: false,
     };
   },
   emits: {
@@ -223,6 +253,7 @@ export default {
       isLongPress: false,
       isSwipe: false,
       contextTimeout: null,
+      suppressClick: false,
       observedEl: null,
       observer: null,
       isUnmounted: false,
@@ -318,7 +349,17 @@ export default {
       return url.base64Encode(encodeURIComponent(`${this.source}::${this.path}`));
     },
     quickNav() {
-      return state.user.singleClick && !state.multiple;
+      return (state.user.singleClick || this.isMobileItem) && !state.multiple;
+    },
+    /** A row of the main listing on a phone: tap opens, long press selects, the menu has its own button */
+    isMobileItem() {
+      return this.clickable && this.updateGlobalState && mobileListingValue.value;
+    },
+    selectionMode() {
+      return selectionModeValue.value;
+    },
+    showDetailsLine() {
+      return this.isMobileItem && this.isListMode;
     },
     selected() {
       return state.selected;
@@ -330,11 +371,21 @@ export default {
       }
       return selectedIndexSet.value.has(Number(this.index));
     },
-    isDraggable() {
+    canMoveByDrag() {
       return (
-        (this.readOnly === undefined && getters.sourcePermissions(this.source).modify)
+        (!this.readOnly && getters.sourcePermissions(this.source).modify)
         || state.shareInfo.allowCreate
       );
+    },
+    canDragToDesktop() {
+      // Chromium (Chrome/Edge) supports dragging an item out of the page to
+      // download it via the non-standard "DownloadURL" data type. Folders are
+      // downloaded as a zip archive streamed by the server.
+      if (getters.isShare()) return false;
+      return !!getters.sourcePermissions(this.source || state.req?.source).download;
+    },
+    isDraggable() {
+      return !touchPrimary && (this.canMoveByDrag || this.canDragToDesktop);
     },
     canDrop() {
       if (!this.isDir) return false;
@@ -557,6 +608,11 @@ export default {
     /** @param {MouseEvent} event */
     onRightClick(event) {
       event.preventDefault(); // Prevent default context menu
+      // A long press; a mouse in a narrow window still gets the menu
+      if (this.isMobileItem && event.pointerType !== "mouse") {
+        this.toggleSelection();
+        return;
+      }
       if (this.updateGlobalState) {
         // If one or fewer items are selected, reset the selection
         if (!state.multiple && getters.selectedCount() < 2) {
@@ -598,6 +654,28 @@ export default {
         },
       });
     },
+    /** Starts selecting several items, or adds/removes this one when already doing so */
+    toggleSelection() {
+      if (!state.multiple) {
+        mutations.resetSelected();
+        mutations.setMultiple(true);
+        mutations.addSelected(this.index);
+      } else if (this.isSelected) {
+        mutations.removeSelected(this.index);
+        if (state.selected.length === 0) {
+          mutations.resetSelected();
+          return;
+        }
+      } else {
+        mutations.addSelected(this.index);
+      }
+      mutations.setLastSelectedIndex(this.index);
+    },
+    openItemMenu() {
+      mutations.resetSelected();
+      mutations.addSelected(this.index);
+      mutations.showPrompt({ name: "ContextMenu", props: { showCentered: true } });
+    },
     /** @param {DragEvent} event */
     dragLeave(event) {
       // Only reset visual state for internal drags
@@ -622,11 +700,61 @@ export default {
         }
       }
       if (event.dataTransfer) {
-        event.dataTransfer.setData(
-          "application/x-filebrowser-internal-drag",
-          "true"
-        );
+        // Only mark as an internal (move) drag when moving is allowed, so
+        // read-only users cannot trigger move attempts on drop.
+        if (this.canMoveByDrag) {
+          event.dataTransfer.setData(
+            "application/x-filebrowser-internal-drag",
+            "true"
+          );
+        }
+        this.desktopDownloadDrag = this.canDragToDesktop && this.setDesktopDownloadData(event.dataTransfer);
       }
+    },
+    /** @param {DataTransfer} dataTransfer */
+    setDesktopDownloadData(dataTransfer) {
+      try {
+        const source = this.source || state.req?.source;
+        let filePath = this.path;
+        if (!filePath && state.req?.path && this.name) {
+          filePath = url.joinPath(state.req.path, this.name);
+        }
+        if (!source || !filePath) return false;
+        // Folders: the download endpoint returns a zip (default algo) for directories.
+        const downloadUrl = resourcesApi.getDownloadURL(source, filePath, false, false);
+        const mime = this.isDir
+          ? "application/zip"
+          : this.type?.includes("/") ? this.type : "application/octet-stream";
+        // Format: "<mime>:<filename>:<absolute url>" (Chromium only), so the name itself cannot hold a colon.
+        const fileName = this.downloadDragName().replaceAll(":", "_");
+        dataTransfer.setData("DownloadURL", `${mime}:${fileName}:${downloadUrl}`);
+        // Marker so the listing's upload drop zone ignores this drag.
+        dataTransfer.setData("application/x-filebrowser-download-drag", "true");
+        dataTransfer.effectAllowed = this.canMoveByDrag ? "copyMove" : "copy";
+        return true;
+      } catch (_err) {
+        // Dragging to the desktop is a convenience; never break the drag itself.
+        return false;
+      }
+    },
+    downloadDragName() {
+      return this.isDir ? `${this.name}.zip` : this.name;
+    },
+    /** @param {DragEvent} event */
+    onDragEnd(event) {
+      if (!this.desktopDownloadDrag) return;
+      this.desktopDownloadDrag = false;
+      const dt = event.dataTransfer;
+      if (!dt || dt.dropEffect === "none") return;
+      // Only report drops that landed outside the browser window (desktop / Explorer).
+      const outside =
+        event.clientX <= 0 || event.clientY <= 0 ||
+        event.clientX >= window.innerWidth || event.clientY >= window.innerHeight;
+      if (!outside) return;
+      notify.showInfoToast(this.$t("general.dragDownloadStarted", { name: this.downloadDragName() }), {
+        icon: "download",
+        duration: 4000,
+      });
     },
     /** @param {DragEvent} event */
     dragOver(event) {
@@ -793,11 +921,15 @@ export default {
       this.touchStartY = touch.clientY;
       this.isLongPress = false; // Reset state
       this.isSwipe = false; // Reset swipe detection
-      if (state.multiple) {
+      this.suppressClick = false;
+      if (state.multiple && !this.isMobileItem) {
         return;
       }
       this.contextTimeout = setTimeout(() => {
-        if (!this.isSwipe) {
+        if (!this.isSwipe && this.isMobileItem) {
+          this.suppressClick = true; // Safari still sends a click when the finger is lifted
+          this.toggleSelection();
+        } else if (!this.isSwipe) {
           // Only reset selection if this item is not already selected
           // This prevents resetting selection when trying to open context menu on selected item
           if (!this.isSelected) {
@@ -813,6 +945,16 @@ export default {
     },
     /** @param {MouseEvent} event */
     click(event) {
+      if (this.suppressClick) {
+        this.suppressClick = false;
+        event.preventDefault();
+        return;
+      }
+      if (this.isMobileItem && this.selectionMode) {
+        event.preventDefault();
+        this.toggleSelection();
+        return;
+      }
       if (event.button === 0) {
         // Left-click
         event.preventDefault();

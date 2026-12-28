@@ -69,7 +69,6 @@
             :key="`${s.source}::${s.path}`"
             class="search-entry clickable"
             :class="{
-              'zebra-row': k % 2 === 1,
               active: activeStates[k],
               'current-item': itemState[k] || k === highlightedIndex,
               'large-icons': showPreviewImages,

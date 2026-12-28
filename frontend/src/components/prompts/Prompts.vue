@@ -116,6 +116,7 @@ import SharePicker from "./SharePicker.vue";
 import PathPicker from "./PathPicker.vue";
 import EntityPicker from "./EntityPicker.vue";
 import SaveBeforeExit from "./SaveBeforeExit.vue";
+import ClipboardPaste from "./ClipboardPaste.vue";
 import CopyPasteConfirm from "./CopyPasteConfirm.vue";
 import CloseWithActiveUploads from "./CloseWithActiveUploads.vue";
 import Generic from "./Generic.vue";
@@ -180,6 +181,7 @@ export default {
     EntityPicker,
     SharePicker,
     SaveBeforeExit,
+    ClipboardPaste,
     CopyPasteConfirm,
     CloseWithActiveUploads,
     Generic,
@@ -439,6 +441,8 @@ export default {
           return this.$t("prompts.selectPath");
         case "savebeforeexit":
           return this.$t("prompts.saveBeforeExit");
+        case "clipboardpaste":
+          return this.$t("prompts.saveClipboard");
         case "copypasteconfirm":
           return this.$t("prompts.copyPasteConfirm");
         case "closewithactiveuploads":

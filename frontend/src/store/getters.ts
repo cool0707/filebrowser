@@ -1,3 +1,4 @@
+import { isBrowsableArchive } from "@/utils/archiveTree.ts";
 import { computed } from "vue";
 import { detectLocale } from "@/i18n/index.ts";
 import { mutations } from "./mutations.ts";
@@ -112,7 +113,7 @@ export const getters = {
     if (getters.currentView() === 'markdownViewer') {
       return !isHtmlMimeType(state.req?.type);
     }
-    return !getters.isPreviewView();
+    return !getters.isPreviewView() || getters.currentView() === 'archiveViewer';
   },
   displayPreference: () => {
     let source = state.sources.current;
@@ -227,6 +228,9 @@ export const getters = {
     getters.viewMode() === 'icons',
   currentHash: () => state.shareInfo?.hash,
   isMobile: () => isMobileLayout.value,
+  /** The mobile listing is picking several items: rows show a check and the top bar shows what can be done */
+  isSelectionMode: () =>
+    state.multiple && getters.isMobile() && !state.isSearchActive && getters.currentView() === 'listingView',
   isLoading: () => Object.keys(state.loading).length > 0,
   isSettings: () => getters.currentView() === 'settings',
   isDarkMode: () => {
@@ -396,7 +400,8 @@ export const getters = {
     return hasPrompt || showForSidebar || state.isSearchActive
   },
   showBreadCrumbs: () => {
-    return getters.currentView() === 'listingView'
+    // The top bar has the folder name on phones
+    return getters.currentView() === 'listingView' && !getters.isMobile()
   },
   routePath: (trimModifier = '') => {
     return removePrefix(state.route.path, trimModifier)
@@ -453,6 +458,8 @@ export const getters = {
       if (getters.isWopiFile(reqName) && !getters.isShare()) return 'wopiEditor';
       if (state.req.onlyOfficeId && !getters.officeViewingDisabled(reqName)) return 'onlyOfficeEditor';
       if (getTypeInfo(state.req.type).simpleType === '3d-model') return 'threeJsViewer';
+
+      if (isBrowsableArchive(reqName)) return 'archiveViewer';
 
       if ('content' in state.req && isRichTextPreviewMimeType(state.req.type)) {
         const hash = window.location.hash;

@@ -71,9 +71,8 @@
               :aria-label="section.label"
             >
               <Item
-                v-for="(item, idx) in virtual.group(section.key).items"
+                v-for="item in virtual.group(section.key).items"
                 :key="item.path || item.name"
-                :class="{ 'zebra-row': (virtual.group(section.key).position + idx) % 2 === 1 }"
                 :index="item.index"
                 :name="item.name"
                 :isDir="item.type === 'directory'"
@@ -208,6 +207,8 @@ const containerStyles = computed(() => {
   const isRootPath = state.req.path === "/" || !state.req.path;
   if (isEmpty) {
     return { "padding-top": "4.1em" }; // Empty - no files or folders
+  } else if (getters.isMobile()) {
+    return { "padding-top": "3.4em" }; // Sort bar only
   } else if (isRootPath) {
     return { "padding-top": "4.29em" }; // Root - no breadcrumbs showing
   } else {
@@ -251,7 +252,11 @@ useListingKeyboard({
   },
 });
 
-useListingContextMenu(rootEl, { getProps: () => ({ createOnly: selectedCount.value === 0 }) });
+useListingContextMenu(rootEl, {
+  getProps: () => ({ createOnly: selectedCount.value === 0 }),
+  // On phones a long press on an item selects it (see ListingItem)
+  beforeOpen: (target) => !(getters.isMobile() && target instanceof Element && target.closest(".listing-item")),
+});
 
 const { handleInternalPaste, hasInternalItems, isInternalRecent } = useListingClipboard();
 
@@ -492,14 +497,21 @@ async function handlePaste(event: ClipboardEvent) {
   }
 }
 
+/** Whether the drag started on a listing item (to move it or to download it), so it is not an upload */
+function isListingItemDrag(event: DragEvent) {
+  const dragTypes = Array.from(event.dataTransfer?.types ?? []);
+  return (
+    dragTypes.includes("application/x-filebrowser-internal-drag") ||
+    dragTypes.includes("application/x-filebrowser-download-drag")
+  );
+}
+
 function dragEnter(event: DragEvent) {
   // If in upload share mode, let the embedded Upload component handle it
   if (state.shareInfo?.shareType === "upload") {
     return;
   }
-  const isInternal = Array.from(event.dataTransfer?.types ?? []).includes(
-    "application/x-filebrowser-internal-drag"
-  );
+  const isInternal = isListingItemDrag(event);
   if (isInternal) return;
   if (!getters.sourcePermissions().create) return;
 
@@ -514,9 +526,7 @@ function dragLeave(event: DragEvent) {
   if (state.shareInfo?.shareType === "upload") {
     return;
   }
-  const isInternal = Array.from(event.dataTransfer?.types ?? []).includes(
-    "application/x-filebrowser-internal-drag"
-  );
+  const isInternal = isListingItemDrag(event);
   if (isInternal) return;
 
   const el = rootEl.value;
@@ -534,9 +544,7 @@ async function drop(event: DragEvent) {
     dragTargets.clear();
     return;
   }
-  const isInternal = Array.from(event.dataTransfer?.types ?? []).includes(
-    "application/x-filebrowser-internal-drag"
-  );
+  const isInternal = isListingItemDrag(event);
 
   if (isInternal) {
     return;

@@ -90,7 +90,7 @@ export default {
       if (this.forceEnabled) return true;
       const view = getters.currentView();
       if (view === 'markdownViewer' && isHtmlMimeType(state.req?.type)) return false;
-      return view === 'listingView' || view === 'settings' || view === 'tools' || view === 'markdownViewer';
+      return view === 'listingView' || view === 'settings' || view === 'tools' || view === 'markdownViewer' || view === 'archiveViewer';
     },
   },
   methods: {

@@ -16,6 +16,11 @@ export function isMobileLayoutWidth(width) {
   return width <= MOBILE_LAYOUT_MAX_PX;
 }
 
+/** True on phones and tablets, where the main pointer is a finger. */
+export function isTouchPrimary() {
+  return typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)")?.matches;
+}
+
 let viewportListenerBound = false;
 let mobileLayoutMql = null;
 let onMobileLayoutChange = null;

@@ -1746,3 +1746,36 @@ export async function moveCopyPublic(
     throw err
   }
 }
+
+function archiveApiPath(route, source, path, params = {}) {
+  if (getters.isShare()) {
+    return getPublicApiPath(route, { hash: state.shareInfo?.hash, path, ...params })
+  }
+  return getApiPath(route, { source, path, ...params })
+}
+
+/** The files and folders inside an archive: `{ entries, truncated }`. */
+export async function fetchArchiveListing(source, path, signal) {
+  const res = await fetchURL(archiveApiPath("resources/view/archive", source, path), {
+    ...shareDownloadFetchInit(),
+    signal,
+  })
+  return res.json()
+}
+
+/** URL of one file inside an archive, `entry` is its index from the listing. */
+export function getArchiveEntryURL(source, path, entry, inline = false) {
+  return window.origin + archiveApiPath("resources/download/archive", source, path, {
+    entry: String(entry),
+    ...(inline && { inline: "true" }),
+  })
+}
+
+/** Content of one file inside an archive, for showing it. */
+export async function fetchArchiveEntry(source, path, entry, signal) {
+  const res = await fetchURL(getArchiveEntryURL(source, path, entry, true), {
+    ...shareDownloadFetchInit(),
+    signal,
+  })
+  return res.blob()
+}

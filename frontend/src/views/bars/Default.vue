@@ -1,5 +1,5 @@
 <template>
-  <header v-if="!isOnlyOffice" :class="['flexbar']" :inert="overlayShown">
+  <header v-if="!isOnlyOffice" :class="['flexbar']" :inert="overlayShown || selectionMode">
     <action
       v-if="!disableNavButtons"
       class="nav-toggle-button button"
@@ -8,8 +8,9 @@
       :disabled="isDisabledMultiAction"
       @action="multiAction"
     />
+    <FolderTitle v-if="showFolderTitle" />
     <div class="search-bar-container"
-         v-if="showSearch && !isSearchActive" @click="openSearch" >
+         v-else-if="showSearch && !isSearchActive" @click="openSearch" >
       <i class="material-symbols">search</i>
       <input
         type="text"
@@ -18,7 +19,14 @@
         readonly
       />
     </div>
-    <title v-if="!showSearch" class="topTitle">{{ getTopTitle }}</title>
+    <title v-if="!showSearch && !showFolderTitle" class="topTitle">{{ getTopTitle }}</title>
+    <action
+      v-if="showFolderTitle && showSearch"
+      class="search-button button"
+      icon="search"
+      :label="$t('general.search', { suffix: '' })"
+      @action="openSearch"
+    />
     <action
       v-if="showHeaderSwitchView && !disableNavButtons"
       class="menu-button button"
@@ -42,13 +50,16 @@
 import { router } from "@/router/index.ts";
 import { getters, state, mutations } from "@/store/index.ts";
 import Action from "@/components/Action.vue";
+import FolderTitle from "@/components/files/FolderTitle.vue";
 import { globalVars } from "@/utils/constants.ts";
+import { archiveUpQuery } from "@/utils/archiveTree.ts";
 import { url } from "@/utils/index.ts";
 
 export default {
   name: "UnifiedHeader",
   components: {
     Action,
+    FolderTitle,
   },
   data() {
     return {
@@ -114,6 +125,10 @@ export default {
     noItems() {
       return !state.contextMenuHasItems && !getters.isPreviewView();
     },
+    /** On phones the folder name takes the place of the search box, which becomes an icon */
+    showFolderTitle() {
+      return getters.isMobile() && (this.isListingView || getters.currentView() === "archiveViewer") && state.shareInfo?.shareType !== "upload";
+    },
     showSearch() {
       return getters.isLoggedIn() && getters.currentView() === "listingView" && !getters.isShare();
     },
@@ -122,6 +137,9 @@ export default {
     },
     overlayShown() {
       return state.isSearchActive || getters.currentPromptName() !== "";
+    },
+    selectionMode() {
+      return getters.isSelectionMode();
     },
     viewModeChangeLocked() {
       return getters.viewModeChangeLocked();
@@ -237,6 +255,12 @@ export default {
           return;
         }
         if (getters.isPreviewView()) {
+          // Inside an archive go up one folder at a time, like in a real folder
+          const up = cv === "archiveViewer" ? archiveUpQuery(state.route.query) : null;
+          if (up) {
+            void router.push({ path: state.route.path, query: up });
+            return;
+          }
           const prev = state.previousHistoryItem;
           // Consume the remembered item: leaving it set would send the next
           // close back to this same file instead of its parent directory.
@@ -301,9 +325,10 @@ header {
 
 :deep(.action.nav-toggle-button .line),
 :deep(.action.menu-button),
+:deep(.action.search-button),
 :deep(.action.overflow-menu-button) {
-  stroke: #546e7a;
-  color: #546e7a;
+  stroke: var(--textPrimary);
+  color: var(--textPrimary);
 }
 
 

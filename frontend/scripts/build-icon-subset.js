@@ -67,6 +67,11 @@ const EXTRA_ICONS = [
   'view_module',
   'volume_up',
   'download',
+  'content_paste',
+  'drive_folder_upload',
+  'photo_camera',
+  'upload_file',
+  'videocam',
 ];
 
 function addIcon(icons, value) {
