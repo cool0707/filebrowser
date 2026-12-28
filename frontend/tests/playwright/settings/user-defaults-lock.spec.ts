@@ -19,18 +19,16 @@ async function expandUserDefaultsGroup(
 }
 
 async function openUserDefaultsPrompt(page: import("@playwright/test").Page) {
-  await page.goto("/settings#profile-main");
+  await page.goto("/settings");
   await expect(page).toHaveTitle("Graham's Filebrowser - Settings");
   await page
-    .locator(".settings-card-collapsible")
-    .filter({ hasText: "User management" })
-    .locator(".settings-card-collapsible-header")
+    .locator("#defaults-main-sidebar")
     .click();
 
   const defaultsResponse = page.waitForResponse(
     (apiResponse) => isExactSettingsApiResponse(apiResponse, "settings/user-defaults", "GET"),
   );
-  await page.getByRole("button", { name: "User defaults" }).click();
+  await page.getByRole("button", { name: "User defaults", exact: true }).click();
 
   const prompt = page.locator('[aria-label="user-defaults-prompt"]');
   await expect(prompt).toBeVisible();
@@ -54,7 +52,7 @@ test("config-locked user defaults show lock help and skip patch", async ({ page,
     const data = await defaultsResponse.json();
     expect(data.lockedFromConfigPaths).toContain("listing.showHidden");
 
-    await expandUserDefaultsGroup(page, "Listing options");
+    await expandUserDefaultsGroup(page, "File list");
 
     const showHiddenRow = page.locator(".user-defaults-prompt .item").filter({ hasText: "Show hidden files" });
     await expect(showHiddenRow).toBeVisible();

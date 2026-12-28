@@ -1,7 +1,4 @@
 <template>
-  <div class="card-title">
-    <h2>{{ $t("general.media") }}</h2>
-  </div>
   <div class="card-content">
     <errors v-if="error" :errorCode="error.status" />
     <div v-else-if="loading" class="loading-hint">
@@ -12,14 +9,14 @@
         <div class="settings-select-input item">
           <div class="no-padding">
             <label for="accelDevice">{{ $t("media.accelDevice") }}</label>
-            <HelpTooltipIcon :text="accelDeviceTooltip" />
+            <HelpTooltipIcon v-if="accelDeviceLocked" :text="$t('settings.lockedFromConfig')" />
           </div>
           <ExpandDropdown
             input-id="accelDevice"
             :model-value="accelDeviceSelectValue"
             :options="accelDeviceSelectOptions"
             :aria-label="$t('media.accelDevice')"
-            :disabled="isLocked('hardwareAcceleration') || isLocked('accelDevice')"
+            :disabled="accelDeviceLocked"
             @update:model-value="onAccelDeviceChange" />
         </div>
         <ToggleSwitch class="item" v-model="media.alwaysUseFfmpeg"
@@ -28,6 +25,12 @@
           :name="$t('media.alwaysUseFfmpeg')"
           :description="$t('media.alwaysUseFfmpegDescription')"
           @update:model-value="save" />
+        <ToggleSwitch class="item" v-model="media.alwaysUseOnlyOffice"
+          :disabled="isLocked('alwaysUseOnlyOffice')"
+          :value-tooltip="fieldTooltip('alwaysUseOnlyOffice')"
+          :name="$t('media.alwaysUseOffice')"
+          :description="$t('media.alwaysUseOfficeDescription')"
+          @update:model-value="save" />
         <ToggleSwitch class="item" v-model="media.debug" :name="$t('media.debug')"
           :disabled="isLocked('debug')"
           :value-tooltip="fieldTooltip('debug')"
@@ -35,7 +38,6 @@
           @update:model-value="save" />
         <SettingsButton class="item"
           :name="$t('media.imageVideoConversionFormats')"
-          :description="$t('media.imageVideoConversionFormatsDescription')"
           @activate="openConversionFormats" />
       </div>
 
@@ -45,20 +47,17 @@
           :disabled="isLocked('transcode.enabled')"
           :value-tooltip="fieldTooltip('transcode.enabled')"
           :name="$t('media.transcodeEnabled')"
-          :description="$t('media.transcodeEnabledDescription')"
           @update:model-value="save" />
         <SettingsButton class="item"
           :name="$t('media.transcodeSettings')"
-          :description="$t('media.transcodeSettingsDescription')"
           :disabled="!media.transcode.enabled"
           @activate="openTranscodeSettings" />
       </div>
 
-      <div v-if="isAdmin" class="settings-items">
+      <div class="settings-items">
         <h3>{{ $t("media.shadowRegressions") }}</h3>
         <SettingsButton class="item"
           :name="$t('media.shadowRegressionsView')"
-          :description="$t('media.shadowRegressionsViewDescription')"
           @activate="openShadowRegressions" />
       </div>
     </template>
@@ -67,7 +66,7 @@
 
 <script>
 import { notify } from "@/notify/index.ts";
-import { getters, mutations } from "@/store/index.ts";
+import { mutations } from "@/store/index.ts";
 import { eventBus } from "@/store/eventBus.ts";
 import { getMediaSettings } from "@/api/settings.js";
 import ToggleSwitch from "@/components/settings/ToggleSwitch.vue";
@@ -109,13 +108,8 @@ export default {
     };
   },
   computed: {
-    accelDeviceTooltip() {
-      return this.isLocked("hardwareAcceleration") || this.isLocked("accelDevice")
-        ? this.$t("settings.lockedFromConfig")
-        : this.$t("media.accelDeviceDescription");
-    },
-    isAdmin() {
-      return getters.isAdmin();
+    accelDeviceLocked() {
+      return this.isLocked("hardwareAcceleration") || this.isLocked("accelDevice");
     },
     accelDeviceSelectOptions() {
       const options = Array.isArray(this.accelDeviceOptions) ? this.accelDeviceOptions : [];
@@ -217,6 +211,7 @@ export default {
         const { skipped, media } = await saveMediaSettingsPatch({
           accelDevice: this.media.accelDevice,
           alwaysUseFfmpeg: this.media.alwaysUseFfmpeg,
+          alwaysUseOnlyOffice: this.media.alwaysUseOnlyOffice,
           debug: this.media.debug,
           transcode: { enabled: this.media.transcode.enabled },
         }, this.lockedFromConfigPaths);
@@ -229,6 +224,8 @@ export default {
         notify.showSuccessToast(this.$t("settings.settingsUpdated"));
       } catch (e) {
         notify.showError(e?.message || this.$t("media.updateFailed"));
+        // Show the values the server still has
+        await this.load({ silent: true });
       }
     },
   },

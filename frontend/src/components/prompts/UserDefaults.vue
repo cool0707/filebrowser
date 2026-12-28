@@ -6,10 +6,8 @@
       <UserProfilePreferences
           v-model="preferenceSections"
           enforceable
-          hide-account-options
           :enforced="enforced"
           :config-locked-paths="lockedFromConfigPaths"
-          show-extension-inputs
           :show-thumbnail-master="false"
           @changed="onPreferenceSectionChange"
           @enforced-change="onEnforcedChange"

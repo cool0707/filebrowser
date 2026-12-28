@@ -1,633 +1,5 @@
 <template>
-  <div v-if="mode === 'basic'" class="settings-items user-profile-preferences-basic">
-    <ProfilePreferenceToggle
-      field="showHidden"
-      section="listing"
-      :name="$t('profileSettings.showHiddenFiles')"
-      :description="$t('profileSettings.showHiddenFilesDescription')"
-    />
-    <ToggleSwitch
-      v-if="showThumbnailMaster"
-      class="item"
-      :enforceable="enforceable"
-      :enforced="enforcedFlag('preview', 'image')"
-      v-model="showThumbnailsForPreviews"
-      @change="onThumbnailMasterChange"
-      @update:enforced="(v) => emitEnforced('preview', 'image', v)"
-      :disabled="valueDisabled('preview', 'image')"
-      :enforcement-disabled="enforcementDisabled('preview', 'image')"
-      :enforcement-locked="isEnforcementLocked('preview', 'image')"
-      :value-tooltip="configLockTooltip('preview', 'image')"
-      :name="$t('profileSettings.showThumbnails')"
-      :description="$t('profileSettings.showThumbnailsDescription')"
-    />
-    <ProfilePreferenceToggle
-      field="disableHideOnPreview"
-      section="sidebar"
-      :name="$t('profileSettings.disableHideSidebar')"
-      :description="$t('profileSettings.disableHideSidebarDescription')"
-    />
-    <ProfileEnforceableField :enforceable="enforceable">
-      <h4>{{ $t('profileSettings.darkMode') }}</h4>
-      <div
-        class="form-flex-group"
-        @mouseenter="showEnforcedTooltipIfLocked($event, 'ui', 'darkMode')"
-        @mouseleave="hideTooltip"
-      >
-        <ExpandDropdown
-          v-model="darkMode"
-          :options="darkModeChoices"
-          :aria-label="$t('profileSettings.darkMode')"
-          :disabled="fieldDisabled('ui', 'darkMode')"
-        />
-      </div>
-      <template #enforce>
-        <ProfileEnforceSwitch
-          :visible="enforceable"
-          :enforced="enforcedFlag('ui', 'darkMode')"
-          :disabled="disabled"
-          @update:enforced="(v) => emitEnforced('ui', 'darkMode', v)"
-        />
-      </template>
-    </ProfileEnforceableField>
-    <ProfileEnforceableField :enforceable="enforceable">
-      <h4>{{ $t("settings.themeColor") }}</h4>
-      <div
-        class="theme-color-group"
-        @mouseenter="showEnforcedTooltipIfLocked($event, 'ui', 'themeColor')"
-        @mouseleave="hideTooltip"
-      >
-        <ButtonGroup
-          :buttons="colorChoices"
-          @button-clicked="setColor"
-          :initialActive="themeColorValue"
-          :is-disabled="fieldDisabled('ui', 'themeColor') || halloweenActive"
-        />
-      </div>
-      <template #enforce>
-        <ProfileEnforceSwitch
-          :visible="enforceable"
-          :enforced="enforcedFlag('ui', 'themeColor')"
-          :disabled="disabled"
-          @update:enforced="(v) => emitEnforced('ui', 'themeColor', v)"
-        />
-      </template>
-    </ProfileEnforceableField>
-    <ProfileEnforceableField
-      v-if="themeOptions.length > 0"
-      :enforceable="enforceable"
-    >
-      <h4>{{ $t("profileSettings.customTheme") }}</h4>
-      <div
-        class="form-flex-group"
-        @mouseenter="showEnforcedTooltipIfLocked($event, 'ui', 'customTheme')"
-        @mouseleave="hideTooltip"
-      >
-        <ExpandDropdown
-          v-model="selectedTheme"
-          :options="themeOptions"
-          :aria-label="$t('general.theme')"
-          :disabled="fieldDisabled('ui', 'customTheme')"
-          @update:model-value="onThemeChange"
-        />
-      </div>
-      <template #enforce>
-        <ProfileEnforceSwitch
-          :visible="enforceable"
-          :enforced="enforcedFlag('ui', 'customTheme')"
-          :disabled="disabled"
-          @update:enforced="(v) => emitEnforced('ui', 'customTheme', v)"
-        />
-      </template>
-    </ProfileEnforceableField>
-    <ProfileEnforceableField :enforceable="enforceable">
-      <h4>{{ $t("general.language") }}</h4>
-      <div
-        class="form-flex-group"
-        @mouseenter="showEnforcedTooltipIfLocked($event, 'ui', 'locale')"
-        @mouseleave="hideTooltip"
-      >
-        <Languages
-          :locale="localeValue"
-          :disabled="fieldDisabled('ui', 'locale')"
-          @update:locale="onLocaleChange"
-        />
-      </div>
-      <template #enforce>
-        <ProfileEnforceSwitch
-          :visible="enforceable"
-          :enforced="enforcedFlag('ui', 'locale')"
-          :disabled="disabled"
-          @update:enforced="(v) => emitEnforced('ui', 'locale', v)"
-        />
-      </template>
-    </ProfileEnforceableField>
-    <div v-if="!hideAccountOptions" class="preference-field-block">
-      <h4>{{ $t("profileSettings.accountOptions") }}</h4>
-      <div class="settings-items">
-        <ProfilePreferenceToggle
-          field="showAdvancedProfile"
-          section="account"
-          :name="$t('profileSettings.showAdvancedProfile')"
-          :description="$t('profileSettings.showAdvancedProfileDescription')"
-        />
-      </div>
-    </div>
-  </div>
-  <template v-else>
   <SettingsAccordion v-model="expandedSection" class="user-profile-preferences">
-    <SettingsItem
-      v-if="sectionVisible('listingOptions')"
-      aria-label="listingOptions"
-      name="listingOptions"
-      :accordion="!sectionKey"
-      :title="$t('settings.listingOptions')"
-      :collapsable="!sectionKey"
-      :hidden="!!sectionKey"
-      :start-collapsed="sectionStartsCollapsed('listingOptions')"
-    >
-      <div class="settings-items">
-        <ProfilePreferenceToggle
-          field="deleteWithoutConfirming"
-          section="listing"
-          :name="$t('profileSettings.deleteWithoutConfirming')"
-          :description="$t('profileSettings.deleteWithoutConfirmingDescription')"
-        />
-        <ProfilePreferenceToggle
-          field="promptRightCloseButton"
-          section="listing"
-          :name="$t('profileSettings.promptRightCloseButton')"
-          :description="$t('profileSettings.promptRightCloseButtonDescription')"
-        />
-        <ProfilePreferenceToggle
-          field="dateFormat"
-          section="listing"
-          :name="$t('profileSettings.setDateFormat')"
-        />
-        <ProfilePreferenceToggle
-          field="showHidden"
-          section="listing"
-          :name="$t('profileSettings.showHiddenFiles')"
-          :description="$t('profileSettings.showHiddenFilesDescription')"
-        />
-        <ProfilePreferenceToggle
-          field="quickDownload"
-          section="listing"
-          :name="$t('profileSettings.showQuickDownload')"
-          :description="$t('profileSettings.showQuickDownloadDescription')"
-        />
-        <ProfilePreferenceToggle
-          field="showSelectMultiple"
-          section="listing"
-          :name="$t('profileSettings.showSelectMultiple')"
-          :description="$t('profileSettings.showSelectMultipleDescription')"
-        />
-        <ProfilePreferenceToggle
-          field="singleClick"
-          section="listing"
-          :name="$t('profileSettings.singleClick')"
-          :description="$t('index.toggleClick')"
-        />
-        <ProfilePreferenceToggle
-          field="showCopyPath"
-          section="listing"
-          :name="$t('profileSettings.showCopyPath')"
-          :description="$t('profileSettings.showCopyPathDescription')"
-        />
-        <ProfilePreferenceToggle
-          field="showTypeColumn"
-          section="listing"
-          :name="$t('profileSettings.showTypeColumn')"
-          :description="$t('profileSettings.showTypeColumnDescription')"
-        />
-        <ProfilePreferenceToggle
-          field="showCreationDateColumn"
-          section="listing"
-          :name="$t('profileSettings.showCreationDateColumn')"
-          :description="$t('profileSettings.showCreationDateColumnDescription')"
-        />
-        <ProfilePreferenceToggle
-          field="deleteAfterArchive"
-          section="listing"
-          :name="$t('profileSettings.deleteAfterArchive')"
-          :description="$t('profileSettings.deleteAfterArchiveDescription')"
-        />
-        <ProfileEnforceableField
-          :enforceable="enforceable"
-          :stacked="false"
-        >
-          <div class="settings-items">
-            <SettingsButton
-              value-row
-              :name="$t('profileSettings.defaultViewMode')"
-              :description="$t('profileSettings.defaultViewModeDescription')"
-              :disabled="fieldDisabled('listing', 'viewMode') && fieldDisabled('listing', 'gallerySize')"
-              @activate="openDefaultViewPref"
-              @mouseenter="showEnforcedTooltipIfLocked($event, 'listing', 'viewMode')"
-              @mouseleave="hideTooltip"
-            />
-          </div>
-          <template #enforce>
-            <ProfileEnforceSwitch
-              :visible="enforceable"
-              :enforced="enforcedFlag('listing', 'viewMode')"
-              :disabled="disabled"
-              @update:enforced="(v) => emitEnforced('listing', 'viewMode', v)"
-            />
-          </template>
-        </ProfileEnforceableField>
-        <ProfileEnforceableField
-          :enforceable="enforceable"
-          :stacked="false"
-        >
-          <div class="settings-items">
-            <SettingsButton
-              value-row
-              :name="$t('prompts.newFileTemplate')"
-              :description="$t('prompts.newFileTemplateMessage')"
-              :disabled="fieldDisabled('listing', 'newFileTemplate')"
-              @activate="openNewFileTemplateEditor"
-              @mouseenter="showEnforcedTooltipIfLocked($event, 'listing', 'newFileTemplate')"
-              @mouseleave="hideTooltip"
-            />
-          </div>
-          <template #enforce>
-            <ProfileEnforceSwitch
-              :visible="enforceable"
-              :enforced="enforcedFlag('listing', 'newFileTemplate')"
-              :disabled="disabled"
-              @update:enforced="(v) => emitEnforced('listing', 'newFileTemplate', v)"
-            />
-          </template>
-        </ProfileEnforceableField>
-        <ProfileEnforceableField v-if="showExtensionInputs" :enforceable="enforceable">
-          <div class="centered-with-tooltip">
-            <h3>{{ $t("profileSettings.hideFileExt") }}</h3>
-            <HelpTooltipIcon :text="$t('profileSettings.hideFileExtDescription')" />
-          </div>
-          <div
-            class="form-flex-group"
-            @mouseenter="showEnforcedTooltipIfLocked($event, 'listing', 'hideFileExt')"
-            @mouseleave="hideTooltip"
-          >
-            <input
-              class="input form-form flat-right disable-viewing"
-              :class="{ 'form-invalid': !validateExtensions(formHideExt) }"
-              type="text"
-              :placeholder="$t('profileSettings.disableFileExtensions')"
-              v-model="formHideExt"
-              :disabled="fieldDisabled('listing', 'hideFileExt')"
-            />
-            <button
-              type="button"
-              class="button form-button flat-left"
-              :disabled="fieldDisabled('listing', 'hideFileExt')"
-              @click="submitHideExtChange"
-            >
-              {{ $t("general.save") }}
-            </button>
-          </div>
-          <template #enforce>
-            <ProfileEnforceSwitch
-              :visible="enforceable"
-              :enforced="enforcedFlag('listing', 'hideFileExt')"
-              :disabled="disabled"
-              @update:enforced="(v) => emitEnforced('listing', 'hideFileExt', v)"
-            />
-          </template>
-        </ProfileEnforceableField>
-      </div>
-    </SettingsItem>
-
-    <SettingsItem
-      v-if="sectionVisible('thumbnailOptions')"
-      aria-label="thumbnailOptions"
-      name="thumbnailOptions"
-      :accordion="!sectionKey"
-      :title="$t('profileSettings.thumbnailOptions')"
-      :collapsable="!sectionKey"
-      :hidden="!!sectionKey"
-      :start-collapsed="sectionStartsCollapsed('thumbnailOptions')"
-    >
-      <div class="settings-items">
-        <ToggleSwitch
-          v-if="showThumbnailMaster"
-          class="item"
-          :enforceable="enforceable"
-          :enforced="enforcedFlag('preview', 'image')"
-          v-model="showThumbnailsForPreviews"
-          @change="onThumbnailMasterChange"
-          @update:enforced="(v) => emitEnforced('preview', 'image', v)"
-          :disabled="valueDisabled('preview', 'image')"
-          :enforcement-disabled="enforcementDisabled('preview', 'image')"
-          :enforcement-locked="isEnforcementLocked('preview', 'image')"
-          :value-tooltip="configLockTooltip('preview', 'image')"
-          :name="$t('profileSettings.showThumbnails')"
-          :description="$t('profileSettings.showThumbnailsDescription')"
-        />
-        <template v-if="!showThumbnailMaster || showThumbnailsForPreviews">
-          <ProfilePreferenceToggle
-            field="image"
-            section="preview"
-            :name="$t('general.images')"
-            :description="$t('profileSettings.previewDescription', { filetype: $t('general.images') })"
-          />
-          <ProfilePreferenceToggle
-            field="video"
-            section="preview"
-            :name="$t('general.videos')"
-            :description="$t('profileSettings.previewDescription', { filetype: $t('general.videos') })"
-          />
-          <ProfilePreferenceToggle
-            field="audio"
-            section="preview"
-            :name="$t('general.audio')"
-            :description="$t('profileSettings.previewDescription', { filetype: $t('general.audio') })"
-          />
-          <ProfilePreferenceToggle
-            field="office"
-            section="preview"
-            :name="$t('general.office')"
-            :description="$t('profileSettings.previewOfficeDescription')"
-          />
-          <ProfilePreferenceToggle
-            field="folder"
-            section="preview"
-            :name="$t('general.folders')"
-            :description="$t('profileSettings.previewFolderDescription')"
-          />
-          <ProfilePreferenceToggle
-            field="models"
-            section="preview"
-            :name="$t('general.models')"
-            :description="$t('profileSettings.previewDescription', { filetype: $t('general.models') })"
-          />
-          <ProfilePreferenceToggle
-            field="popup"
-            section="preview"
-            :name="$t('profileSettings.popupPreview')"
-            :description="$t('profileSettings.popupPreviewDescription')"
-          />
-          <ProfilePreferenceToggle
-            v-if="motionPreviewVisible"
-            field="motionVideoPreview"
-            section="preview"
-            :name="$t('profileSettings.previewMotion')"
-            :description="$t('profileSettings.previewMotionVideosDescription')"
-          />
-        </template>
-        <template v-if="showExtensionInputs && (!showThumbnailMaster || showThumbnailsForPreviews)">
-          <ProfileEnforceableField :enforceable="enforceable">
-            <div class="centered-with-tooltip">
-              <h3>{{ $t("profileSettings.disableThumbnailPreviews") }}</h3>
-              <HelpTooltipIcon :text="$t('profileSettings.disableThumbnailPreviewsDescription')" />
-            </div>
-            <div
-              class="form-flex-group"
-              @mouseenter="showEnforcedTooltipIfLocked($event, 'preview', 'disablePreviewExt')"
-              @mouseleave="hideTooltip"
-            >
-              <input
-                class="input form-form flat-right disable-viewing"
-                :class="{ 'form-invalid': !validateExtensions(formDisablePreviews) }"
-                type="text"
-                :placeholder="$t('profileSettings.disableFileExtensions')"
-                v-model="formDisablePreviews"
-                :disabled="fieldDisabled('preview', 'disablePreviewExt')"
-              />
-              <button
-                type="button"
-                class="button form-button flat-left"
-                :disabled="fieldDisabled('preview', 'disablePreviewExt')"
-                @click="submitDisablePreviewsChange"
-              >
-                {{ $t("general.save") }}
-              </button>
-            </div>
-            <template #enforce>
-              <ProfileEnforceSwitch
-                :visible="enforceable"
-                :enforced="enforcedFlag('preview', 'disablePreviewExt')"
-                :disabled="disabled"
-                @update:enforced="(v) => emitEnforced('preview', 'disablePreviewExt', v)"
-              />
-            </template>
-          </ProfileEnforceableField>
-        </template>
-      </div>
-    </SettingsItem>
-
-    <SettingsItem
-      v-if="sectionVisible('sidebarOptions')"
-      aria-label="sidebarOptions"
-      name="sidebarOptions"
-      :accordion="!sectionKey"
-      :title="$t('profileSettings.sidebarOptions')"
-      :collapsable="!sectionKey"
-      :hidden="!!sectionKey"
-      :start-collapsed="sectionStartsCollapsed('sidebarOptions')"
-    >
-      <div class="settings-items">
-        <ProfilePreferenceToggle
-          field="disableQuickToggles"
-          section="sidebar"
-          :name="$t('profileSettings.disableQuickToggles')"
-          :description="$t('profileSettings.disableQuickTogglesDescription')"
-        />
-        <ProfilePreferenceToggle
-          field="disableHideOnPreview"
-          section="sidebar"
-          :name="$t('profileSettings.disableHideSidebar')"
-          :description="$t('profileSettings.disableHideSidebarDescription')"
-        />
-        <ProfilePreferenceToggle
-          field="hideFileActions"
-          section="sidebar"
-          :name="$t('profileSettings.hideSidebarFileActions')"
-        />
-        <ProfilePreferenceToggle
-          field="sticky"
-          section="sidebar"
-          :name="$t('profileSettings.stickySidebar')"
-          :description="$t('index.toggleSticky')"
-        />
-        <ProfilePreferenceToggle
-          field="hideFiles"
-          section="sidebar"
-          :name="$t('profileSettings.hideFilesInTree')"
-          :description="$t('profileSettings.hideFilesInTreeDescription')"
-        />
-        <ToggleSwitch
-          class="item"
-          :enforceable="enforceable"
-          :enforced="enforcedFlag('sidebar', 'showTools')"
-          v-model="showToolsInSidebar"
-          @change="() => emitSectionChange('sidebar', 'showTools')"
-          @update:enforced="(v) => emitEnforced('sidebar', 'showTools', v)"
-          :disabled="fieldDisabled('sidebar', 'showTools')"
-          :enforcement-locked="isEnforcementLocked('sidebar', 'showTools')"
-          :name="$t('profileSettings.showToolsInSidebar')"
-          :description="helpText('sidebar', 'showTools', $t('profileSettings.showToolsInSidebarDescription'))"
-        />
-      </div>
-    </SettingsItem>
-
-    <SettingsItem
-      v-if="sectionVisible('searchOptions')"
-      aria-label="searchOptions"
-      name="searchOptions"
-      :accordion="!sectionKey"
-      :title="$t('settings.searchOptions')"
-      :collapsable="!sectionKey"
-      :hidden="!!sectionKey"
-      :start-collapsed="sectionStartsCollapsed('searchOptions')"
-    >
-      <div class="settings-items">
-        <ProfilePreferenceToggle
-          field="disableOptions"
-          section="search"
-          :name="$t('profileSettings.disableSearchOptions')"
-          :description="$t('profileSettings.disableSearchOptionsDescription')"
-        />
-      </div>
-    </SettingsItem>
-
-    <SettingsItem
-      v-if="sectionVisible('fileViewerOptions')"
-      aria-label="fileViewerOptions"
-      name="fileViewerOptions"
-      :accordion="!sectionKey"
-      :title="$t('profileSettings.fileViewerOptions')"
-      :collapsable="!sectionKey"
-      :hidden="!!sectionKey"
-      :start-collapsed="sectionStartsCollapsed('fileViewerOptions')"
-    >
-      <div class="settings-items">
-        <ToggleSwitch
-          class="item"
-          :enforceable="enforceable"
-          :enforced="enforcedFlag('fileViewer', 'autoplayMedia')"
-          v-model="autoplayMedia"
-          @change="() => emitSectionChange('fileViewer', 'autoplayMedia')"
-          @update:enforced="(v) => emitEnforced('fileViewer', 'autoplayMedia', v)"
-          :disabled="fieldDisabled('fileViewer', 'autoplayMedia')"
-          :enforcement-locked="isEnforcementLocked('fileViewer', 'autoplayMedia')"
-          :name="$t('profileSettings.autoplayMedia')"
-          :description="helpText('fileViewer', 'autoplayMedia', $t('profileSettings.autoplayMediaDescription'))"
-        />
-        <ProfilePreferenceToggle
-          v-for="viewer in preferEditorViewers"
-          :key="viewer.field"
-          :field="viewer.field"
-          section="fileViewer"
-          :name="$t('profileSettings.preferEditor', { filetype: viewer.filetype })"
-          :description="$t('profileSettings.preferEditorDescription', { filetype: viewer.filetype })"
-        />
-      </div>
-      <template v-if="showExtensionInputs">
-        <ProfileEnforceableField :enforceable="enforceable">
-          <div class="centered-with-tooltip">
-            <h3>{{ $t("profileSettings.disableViewingFiles") }}</h3>
-            <HelpTooltipIcon :text="$t('profileSettings.disableViewingFilesDescription')" />
-          </div>
-          <div
-            class="form-flex-group"
-            @mouseenter="showEnforcedTooltipIfLocked($event, 'fileViewer', 'disableViewingExt')"
-            @mouseleave="hideTooltip"
-          >
-            <input
-              class="input form-form flat-right disable-viewing"
-              :class="{ 'form-invalid': !validateExtensions(formDisabledViewing) }"
-              type="text"
-              :placeholder="$t('profileSettings.disableFileExtensions')"
-              v-model="formDisabledViewing"
-              :disabled="fieldDisabled('fileViewer', 'disableViewingExt')"
-            />
-            <button
-              type="button"
-              class="button form-button flat-left"
-              :disabled="fieldDisabled('fileViewer', 'disableViewingExt')"
-              @click="submitDisabledViewingChange"
-            >
-              {{ $t("general.save") }}
-            </button>
-          </div>
-          <template #enforce>
-            <ProfileEnforceSwitch
-              :visible="enforceable"
-              :enforced="enforcedFlag('fileViewer', 'disableViewingExt')"
-              :disabled="disabled"
-              @update:enforced="(v) => emitEnforced('fileViewer', 'disableViewingExt', v)"
-            />
-          </template>
-        </ProfileEnforceableField>
-        <div v-if="onlyOfficeAvailable">
-          <ProfileEnforceableField :enforceable="enforceable">
-            <div class="centered-with-tooltip">
-              <h3>{{ $t("profileSettings.disableOfficeEditor") }}</h3>
-              <HelpTooltipIcon :text="$t('profileSettings.disableOfficeEditorDescription')" />
-            </div>
-            <div
-              class="form-flex-group"
-              @mouseenter="showEnforcedTooltipIfLocked($event, 'fileViewer', 'disableOnlyOfficeExt')"
-              @mouseleave="hideTooltip"
-            >
-              <input
-                class="input form-form flat-right"
-                :class="{ 'form-invalid': !validateExtensions(formDisableOfficeViewing) }"
-                type="text"
-                :placeholder="$t('profileSettings.disableFileExtensions')"
-                v-model="formDisableOfficeViewing"
-                :disabled="fieldDisabled('fileViewer', 'disableOnlyOfficeExt')"
-              />
-              <button
-                type="button"
-                class="button form-button flat-left"
-                :disabled="fieldDisabled('fileViewer', 'disableOnlyOfficeExt')"
-                @click="submitDisableOfficeViewingChange"
-              >
-                {{ $t("general.save") }}
-              </button>
-            </div>
-            <template #enforce>
-              <ProfileEnforceSwitch
-                :visible="enforceable"
-                :enforced="enforcedFlag('fileViewer', 'disableOnlyOfficeExt')"
-                :disabled="disabled"
-                @update:enforced="(v) => emitEnforced('fileViewer', 'disableOnlyOfficeExt', v)"
-              />
-            </template>
-          </ProfileEnforceableField>
-          <div class="settings-items file-viewer-debug-office">
-            <ProfilePreferenceToggle
-              field="debugOffice"
-              section="fileViewer"
-              :name="$t('profileSettings.debugOfficeEditor')"
-              :description="$t('profileSettings.debugOfficeEditorDescription')"
-            />
-          </div>
-        </div>
-        <div v-else class="settings-items file-viewer-debug-office">
-          <ProfilePreferenceToggle
-            field="debugOffice"
-            section="fileViewer"
-            :name="$t('profileSettings.debugOfficeEditor')"
-            :description="$t('profileSettings.debugOfficeEditorDescription')"
-          />
-        </div>
-      </template>
-      <template v-else>
-        <div class="settings-items file-viewer-debug-office">
-          <ProfilePreferenceToggle
-            field="debugOffice"
-            section="fileViewer"
-            :name="$t('profileSettings.debugOfficeEditor')"
-            :description="$t('profileSettings.debugOfficeEditorDescription')"
-          />
-        </div>
-      </template>
-    </SettingsItem>
-
     <SettingsItem
       v-if="sectionVisible('themeLanguage')"
       aria-label="themeLanguage"
@@ -734,30 +106,425 @@
             />
           </template>
         </ProfileEnforceableField>
+        <ProfilePreferenceToggle
+          field="dateFormat"
+          section="listing"
+          :name="$t('profileSettings.setDateFormat')"
+        />
+        <ProfilePreferenceToggle
+          field="promptRightCloseButton"
+          section="listing"
+          :name="$t('profileSettings.promptRightCloseButton')"
+        />
       </div>
     </SettingsItem>
 
     <SettingsItem
-      v-if="sectionVisible('accountOptions') && !hideAccountOptions"
-      aria-label="accountOptions"
-      name="accountOptions"
+      v-if="sectionVisible('listingOptions')"
+      aria-label="listingOptions"
+      name="listingOptions"
       :accordion="!sectionKey"
-      :title="$t('profileSettings.accountOptions')"
+      :title="$t('settings.listingOptions')"
       :collapsable="!sectionKey"
       :hidden="!!sectionKey"
-      :start-collapsed="sectionStartsCollapsed('accountOptions')"
+      :start-collapsed="sectionStartsCollapsed('listingOptions')"
+    >
+      <div class="settings-items">
+        <h3 class="settings-subtitle">{{ $t("settings.groupDisplay") }}</h3>
+        <ProfileEnforceableField
+          :enforceable="enforceable"
+          :stacked="false"
+        >
+          <div class="settings-items">
+            <SettingsButton
+              value-row
+              :name="$t('profileSettings.defaultViewMode')"
+              :disabled="fieldDisabled('listing', 'viewMode') && fieldDisabled('listing', 'gallerySize')"
+              @activate="openDefaultViewPref"
+              @mouseenter="showEnforcedTooltipIfLocked($event, 'listing', 'viewMode')"
+              @mouseleave="hideTooltip"
+            />
+          </div>
+          <template #enforce>
+            <ProfileEnforceSwitch
+              :visible="enforceable"
+              :enforced="enforcedFlag('listing', 'viewMode')"
+              :disabled="disabled"
+              @update:enforced="(v) => emitEnforced('listing', 'viewMode', v)"
+            />
+          </template>
+        </ProfileEnforceableField>
+        <ProfilePreferenceToggle
+          field="showHidden"
+          section="listing"
+          :name="$t('profileSettings.showHiddenFiles')"
+        />
+        <ProfilePreferenceToggle
+          field="showTypeColumn"
+          section="listing"
+          :name="$t('profileSettings.showTypeColumn')"
+        />
+        <ProfilePreferenceToggle
+          field="showCreationDateColumn"
+          section="listing"
+          :name="$t('profileSettings.showCreationDateColumn')"
+        />
+        <ProfileEnforceableField :enforceable="enforceable">
+          <h4>{{ $t("profileSettings.hideFileExt") }}</h4>
+          <div
+            class="form-flex-group"
+            @mouseenter="showEnforcedTooltipIfLocked($event, 'listing', 'hideFileExt')"
+            @mouseleave="hideTooltip"
+          >
+            <input
+              class="input form-form flat-right disable-viewing"
+              :class="{ 'form-invalid': !validateExtensions(formHideExt) }"
+              type="text"
+              :placeholder="$t('profileSettings.disableFileExtensions')"
+              v-model="formHideExt"
+              :disabled="fieldDisabled('listing', 'hideFileExt')"
+            />
+            <button
+              type="button"
+              class="button form-button flat-left"
+              :disabled="fieldDisabled('listing', 'hideFileExt')"
+              @click="submitHideExtChange"
+            >
+              {{ $t("general.save") }}
+            </button>
+          </div>
+          <template #enforce>
+            <ProfileEnforceSwitch
+              :visible="enforceable"
+              :enforced="enforcedFlag('listing', 'hideFileExt')"
+              :disabled="disabled"
+              @update:enforced="(v) => emitEnforced('listing', 'hideFileExt', v)"
+            />
+          </template>
+        </ProfileEnforceableField>
+        <h3 class="settings-subtitle">{{ $t("settings.groupActions") }}</h3>
+        <ProfilePreferenceToggle
+          field="singleClick"
+          section="listing"
+          :name="$t('profileSettings.singleClick')"
+        />
+        <ProfilePreferenceToggle
+          field="quickDownload"
+          section="listing"
+          :name="$t('profileSettings.showQuickDownload')"
+        />
+        <ProfilePreferenceToggle
+          field="showCopyPath"
+          section="listing"
+          :name="$t('profileSettings.showCopyPath')"
+        />
+        <ProfilePreferenceToggle
+          field="showSelectMultiple"
+          section="listing"
+          :name="$t('profileSettings.showSelectMultiple')"
+        />
+        <ProfilePreferenceToggle
+          field="deleteWithoutConfirming"
+          section="listing"
+          :name="$t('profileSettings.deleteWithoutConfirming')"
+        />
+        <ProfilePreferenceToggle
+          field="deleteAfterArchive"
+          section="listing"
+          :name="$t('profileSettings.deleteAfterArchive')"
+        />
+        <ProfileEnforceableField
+          :enforceable="enforceable"
+          :stacked="false"
+        >
+          <div class="settings-items">
+            <SettingsButton
+              value-row
+              :name="$t('prompts.newFileTemplate')"
+              :disabled="fieldDisabled('listing', 'newFileTemplate')"
+              @activate="openNewFileTemplateEditor"
+              @mouseenter="showEnforcedTooltipIfLocked($event, 'listing', 'newFileTemplate')"
+              @mouseleave="hideTooltip"
+            />
+          </div>
+          <template #enforce>
+            <ProfileEnforceSwitch
+              :visible="enforceable"
+              :enforced="enforcedFlag('listing', 'newFileTemplate')"
+              :disabled="disabled"
+              @update:enforced="(v) => emitEnforced('listing', 'newFileTemplate', v)"
+            />
+          </template>
+        </ProfileEnforceableField>
+      </div>
+    </SettingsItem>
+
+    <SettingsItem
+      v-if="sectionVisible('thumbnailOptions')"
+      aria-label="thumbnailOptions"
+      name="thumbnailOptions"
+      :accordion="!sectionKey"
+      :title="$t('profileSettings.thumbnailOptions')"
+      :collapsable="!sectionKey"
+      :hidden="!!sectionKey"
+      :start-collapsed="sectionStartsCollapsed('thumbnailOptions')"
+    >
+      <div class="settings-items">
+        <ToggleSwitch
+          v-if="showThumbnailMaster"
+          class="item"
+          :enforceable="enforceable"
+          :enforced="enforcedFlag('preview', 'image')"
+          v-model="showThumbnailsForPreviews"
+          @change="onThumbnailMasterChange"
+          @update:enforced="(v) => emitEnforced('preview', 'image', v)"
+          :disabled="valueDisabled('preview', 'image')"
+          :enforcement-disabled="enforcementDisabled('preview', 'image')"
+          :enforcement-locked="isEnforcementLocked('preview', 'image')"
+          :value-tooltip="configLockTooltip('preview', 'image')"
+          :name="$t('profileSettings.showThumbnails')"
+        />
+        <template v-if="!showThumbnailMaster || showThumbnailsForPreviews">
+          <ProfilePreferenceToggle
+            field="image"
+            section="preview"
+            :name="$t('general.images')"
+          />
+          <ProfilePreferenceToggle
+            field="video"
+            section="preview"
+            :name="$t('general.videos')"
+          />
+          <ProfilePreferenceToggle
+            field="audio"
+            section="preview"
+            :name="$t('general.audio')"
+          />
+          <ProfilePreferenceToggle
+            field="office"
+            section="preview"
+            :name="$t('general.office')"
+          />
+          <ProfilePreferenceToggle
+            field="folder"
+            section="preview"
+            :name="$t('general.folders')"
+          />
+          <ProfilePreferenceToggle
+            field="models"
+            section="preview"
+            :name="$t('general.models')"
+          />
+          <ProfilePreferenceToggle
+            field="popup"
+            section="preview"
+            :name="$t('profileSettings.popupPreview')"
+          />
+          <ProfilePreferenceToggle
+            v-if="motionPreviewVisible"
+            field="motionVideoPreview"
+            section="preview"
+            :name="$t('profileSettings.previewMotion')"
+          />
+        </template>
+        <template v-if="(!showThumbnailMaster || showThumbnailsForPreviews)">
+          <ProfileEnforceableField :enforceable="enforceable">
+            <h4>{{ $t("profileSettings.disableThumbnailPreviews") }}</h4>
+            <div
+              class="form-flex-group"
+              @mouseenter="showEnforcedTooltipIfLocked($event, 'preview', 'disablePreviewExt')"
+              @mouseleave="hideTooltip"
+            >
+              <input
+                class="input form-form flat-right disable-viewing"
+                :class="{ 'form-invalid': !validateExtensions(formDisablePreviews) }"
+                type="text"
+                :placeholder="$t('profileSettings.disableFileExtensions')"
+                v-model="formDisablePreviews"
+                :disabled="fieldDisabled('preview', 'disablePreviewExt')"
+              />
+              <button
+                type="button"
+                class="button form-button flat-left"
+                :disabled="fieldDisabled('preview', 'disablePreviewExt')"
+                @click="submitDisablePreviewsChange"
+              >
+                {{ $t("general.save") }}
+              </button>
+            </div>
+            <template #enforce>
+              <ProfileEnforceSwitch
+                :visible="enforceable"
+                :enforced="enforcedFlag('preview', 'disablePreviewExt')"
+                :disabled="disabled"
+                @update:enforced="(v) => emitEnforced('preview', 'disablePreviewExt', v)"
+              />
+            </template>
+          </ProfileEnforceableField>
+        </template>
+      </div>
+    </SettingsItem>
+
+    <SettingsItem
+      v-if="sectionVisible('sidebarOptions')"
+      aria-label="sidebarOptions"
+      name="sidebarOptions"
+      :accordion="!sectionKey"
+      :title="$t('profileSettings.sidebarOptions')"
+      :collapsable="!sectionKey"
+      :hidden="!!sectionKey"
+      :start-collapsed="sectionStartsCollapsed('sidebarOptions')"
     >
       <div class="settings-items">
         <ProfilePreferenceToggle
-          field="showAdvancedProfile"
-          section="account"
-          :name="$t('profileSettings.showAdvancedProfile')"
-          :description="$t('profileSettings.showAdvancedProfileDescription')"
+          field="disableQuickToggles"
+          section="sidebar"
+          :name="$t('profileSettings.disableQuickToggles')"
+        />
+        <ProfilePreferenceToggle
+          field="disableHideOnPreview"
+          section="sidebar"
+          :name="$t('profileSettings.disableHideSidebar')"
+        />
+        <ProfilePreferenceToggle
+          field="hideFileActions"
+          section="sidebar"
+          :name="$t('profileSettings.hideSidebarFileActions')"
+        />
+        <ProfilePreferenceToggle
+          field="sticky"
+          section="sidebar"
+          :name="$t('profileSettings.stickySidebar')"
+        />
+        <ProfilePreferenceToggle
+          field="hideFiles"
+          section="sidebar"
+          :name="$t('profileSettings.hideFilesInTree')"
+        />
+        <ToggleSwitch
+          class="item"
+          :enforceable="enforceable"
+          :enforced="enforcedFlag('sidebar', 'showTools')"
+          v-model="showToolsInSidebar"
+          @change="() => emitSectionChange('sidebar', 'showTools')"
+          @update:enforced="(v) => emitEnforced('sidebar', 'showTools', v)"
+          :disabled="fieldDisabled('sidebar', 'showTools')"
+          :enforcement-locked="isEnforcementLocked('sidebar', 'showTools')"
+          :name="$t('profileSettings.showToolsInSidebar')"
+        />
+        <ProfilePreferenceToggle
+          field="disableOptions"
+          section="search"
+          :name="$t('profileSettings.disableSearchOptions')"
         />
       </div>
     </SettingsItem>
+
+    <SettingsItem
+      v-if="sectionVisible('fileViewerOptions')"
+      aria-label="fileViewerOptions"
+      name="fileViewerOptions"
+      :accordion="!sectionKey"
+      :title="$t('profileSettings.fileViewerOptions')"
+      :collapsable="!sectionKey"
+      :hidden="!!sectionKey"
+      :start-collapsed="sectionStartsCollapsed('fileViewerOptions')"
+    >
+      <div class="settings-items">
+        <ToggleSwitch
+          class="item"
+          :enforceable="enforceable"
+          :enforced="enforcedFlag('fileViewer', 'autoplayMedia')"
+          v-model="autoplayMedia"
+          @change="() => emitSectionChange('fileViewer', 'autoplayMedia')"
+          @update:enforced="(v) => emitEnforced('fileViewer', 'autoplayMedia', v)"
+          :disabled="fieldDisabled('fileViewer', 'autoplayMedia')"
+          :enforcement-locked="isEnforcementLocked('fileViewer', 'autoplayMedia')"
+          :name="$t('profileSettings.autoplayMedia')"
+        />
+        <ProfilePreferenceToggle
+          v-for="viewer in preferEditorViewers"
+          :key="viewer.field"
+          :field="viewer.field"
+          section="fileViewer"
+          :name="$t('profileSettings.preferEditor', { filetype: viewer.filetype })"
+        />
+        <ProfileEnforceableField :enforceable="enforceable">
+          <h4>{{ $t("profileSettings.disableViewingFiles") }}</h4>
+          <div
+            class="form-flex-group"
+            @mouseenter="showEnforcedTooltipIfLocked($event, 'fileViewer', 'disableViewingExt')"
+            @mouseleave="hideTooltip"
+          >
+            <input
+              class="input form-form flat-right disable-viewing"
+              :class="{ 'form-invalid': !validateExtensions(formDisabledViewing) }"
+              type="text"
+              :placeholder="$t('profileSettings.disableFileExtensions')"
+              v-model="formDisabledViewing"
+              :disabled="fieldDisabled('fileViewer', 'disableViewingExt')"
+            />
+            <button
+              type="button"
+              class="button form-button flat-left"
+              :disabled="fieldDisabled('fileViewer', 'disableViewingExt')"
+              @click="submitDisabledViewingChange"
+            >
+              {{ $t("general.save") }}
+            </button>
+          </div>
+          <template #enforce>
+            <ProfileEnforceSwitch
+              :visible="enforceable"
+              :enforced="enforcedFlag('fileViewer', 'disableViewingExt')"
+              :disabled="disabled"
+              @update:enforced="(v) => emitEnforced('fileViewer', 'disableViewingExt', v)"
+            />
+          </template>
+        </ProfileEnforceableField>
+        <template v-if="onlyOfficeAvailable">
+          <ProfileEnforceableField :enforceable="enforceable">
+            <h4>{{ $t("profileSettings.disableOfficeEditor") }}</h4>
+            <div
+              class="form-flex-group"
+              @mouseenter="showEnforcedTooltipIfLocked($event, 'fileViewer', 'disableOnlyOfficeExt')"
+              @mouseleave="hideTooltip"
+            >
+              <input
+                class="input form-form flat-right"
+                :class="{ 'form-invalid': !validateExtensions(formDisableOfficeViewing) }"
+                type="text"
+                :placeholder="$t('profileSettings.disableFileExtensions')"
+                v-model="formDisableOfficeViewing"
+                :disabled="fieldDisabled('fileViewer', 'disableOnlyOfficeExt')"
+              />
+              <button
+                type="button"
+                class="button form-button flat-left"
+                :disabled="fieldDisabled('fileViewer', 'disableOnlyOfficeExt')"
+                @click="submitDisableOfficeViewingChange"
+              >
+                {{ $t("general.save") }}
+              </button>
+            </div>
+            <template #enforce>
+              <ProfileEnforceSwitch
+                :visible="enforceable"
+                :enforced="enforcedFlag('fileViewer', 'disableOnlyOfficeExt')"
+                :disabled="disabled"
+                @update:enforced="(v) => emitEnforced('fileViewer', 'disableOnlyOfficeExt', v)"
+              />
+            </template>
+          </ProfileEnforceableField>
+          <ProfilePreferenceToggle
+            field="debugOffice"
+            section="fileViewer"
+            :name="$t('profileSettings.debugOfficeEditor')"
+          />
+        </template>
+      </div>
+    </SettingsItem>
   </SettingsAccordion>
-  </template>
 </template>
 
 <script>
@@ -770,7 +537,6 @@ import {
 import { getters, mutations } from "@/store/index.ts";
 import { getObjectProperty, setObjectProperty } from "@/utils/object.js";
 import { normalizeDarkMode } from "@/utils/theme.js";
-import HelpTooltipIcon from "@/components/HelpTooltipIcon.vue";
 import ProfilePreferenceToggle from "@/components/settings/ProfilePreferenceToggle.vue";
 import ProfileEnforceSwitch from "@/components/settings/ProfileEnforceSwitch.vue";
 import ProfileEnforceableField from "@/components/settings/ProfileEnforceableField.vue";
@@ -785,7 +551,6 @@ import SettingsButton from "@/components/settings/SettingsButton.vue";
 export default {
   name: "UserProfilePreferences",
   components: {
-    HelpTooltipIcon,
     ToggleSwitch,
     SettingsItem,
     SettingsAccordion,
@@ -821,10 +586,6 @@ export default {
       type: Array,
       default: () => [],
     },
-    showExtensionInputs: {
-      type: Boolean,
-      default: false,
-    },
     showThumbnailMaster: {
       type: Boolean,
       default: false,
@@ -839,20 +600,9 @@ export default {
       type: String,
       default: "listingOptions",
     },
-    /** `basic` shows a flat list of common options; `full` shows all categorized settings. */
-    mode: {
-      type: String,
-      default: "full",
-      validator: (value) => value === "basic" || value === "full",
-    },
     sectionKey: {
       type: String,
       default: null,
-    },
-    /** Suppress the account options block when a parent renders UserDefaultsAccountSection alongside this component. */
-    hideAccountOptions: {
-      type: Boolean,
-      default: false,
     },
   },
   emits: {
@@ -1104,9 +854,6 @@ export default {
     fieldDisabled(section, field) {
       return this.valueDisabled(section, field);
     },
-    helpText(_section, _field, description) {
-      return description || "";
-    },
     configLockTooltip(section, field) {
       if (this.isConfigLocked(section, field)) {
         return this.$t("settings.lockedFromConfig");
@@ -1338,16 +1085,6 @@ export default {
 <style scoped>
 .disable-viewing {
   width: 100%;
-}
-
-.centered-with-tooltip {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.file-viewer-debug-office {
-  margin-top: 0.5em;
 }
 
 .theme-color-group :deep(.button-group) {

@@ -362,6 +362,9 @@ export const getters = {
     if (cv === 'onlyOfficeEditor' || cv === 'wopiEditor') {
       return false
     }
+    if (cv === 'settings' && getters.isMobile()) {
+      return false
+    }
     let visible = (state.showSidebar || getters.isStickySidebar())
     if (getters.currentPromptName() && !getters.isStickySidebar()) {
       visible = false
@@ -689,9 +692,6 @@ export const getters = {
         return "back";
       }
       if (cv === "settings") {
-        if (getters.isMobile()) {
-          return "back";
-        }
         return "close";
       }
       if (getters.isMobile()) {
@@ -712,9 +712,8 @@ export const getters = {
       return "menu";
     }
     if (cv === "settings") {
-      if (getters.isMobile()) {
-        return "menu";
-      }
+      // Phones go from a page back to the list of pages, and close the list
+      return getters.isMobile() && state.activeSettingsView ? "back" : "close";
     }
     if (cv === "listingView") {
       return "menu";

@@ -431,6 +431,10 @@ export const mutations = {
       return;
     }
     state.activeSettingsView = value;
+    if (!value) {
+      window.history.replaceState(history.state, "", window.location.pathname);
+      return;
+    }
     // Update the hash in the URL without reloading or changing history state
     window.history.replaceState(history.state, "", `#${value}`);
     const container = document.querySelector<HTMLElement>("#main");

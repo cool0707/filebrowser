@@ -10,30 +10,9 @@
     @press="openPrompt(null)"
   />
   <errors v-if="error" :errorCode="error.status" />
-  <div class="card-title">
-    <h2>{{ $t("general.users") }}</h2>
-  </div>
 
   <div class="card-content full has-fab-bottom-right">
     <div v-if="isAdmin" class="settings-items user-defaults-entry">
-      <SettingsButton
-        class="item"
-        :name="$t('settings.userDefaults')"
-        :description="$t('settings.userDefaultsDescription')"
-        @activate="openUserDefaultsPrompt"
-      />
-      <SettingsButton
-        class="item"
-        :name="$t('sidebar.sidebarLinkDefaults')"
-        :description="$t('sidebar.sidebarLinkDefaultsDescription')"
-        @activate="openSidebarLinkDefaultsPrompt"
-      />
-      <SettingsButton
-        class="item"
-        :name="$t('tools.toolAccessDefaults')"
-        :description="$t('tools.toolAccessDefaultsDescription')"
-        @activate="openToolAccessDefaultsPrompt"
-      />
       <ActivityViewerButton class="item" :href="activityViewerHref" />
     </div>
     <settings-table
@@ -73,7 +52,6 @@ import { state, mutations } from "@/store/index.ts";
 import { usersApi } from "@/api/index.js";
 import Errors from "@/views/Errors.vue";
 import SettingsTable from "@/components/settings/Table.vue";
-import SettingsButton from "@/components/settings/SettingsButton.vue";
 import ActivityViewerButton from "@/components/settings/ActivityViewerButton.vue";
 import FloatingActionButton from "@/components/settings/FloatingActionButton.vue";
 import { activityViewerPresets } from "@/utils/activityViewerLink.js";
@@ -84,7 +62,6 @@ export default {
   components: {
     Errors,
     SettingsTable,
-    SettingsButton,
     ActivityViewerButton,
     FloatingActionButton,
   },
@@ -173,30 +150,6 @@ export default {
       } else {
         mutations.showPrompt({ name: "user-edit" });
       }
-    },
-    openUserDefaultsPrompt() {
-      mutations.showPrompt({
-        name: "user-defaults",
-        props: {
-          title: this.$t("settings.userDefaults"),
-        },
-      });
-    },
-    openSidebarLinkDefaultsPrompt() {
-      mutations.showPrompt({
-        name: "sidebar-link-defaults",
-        props: {
-          title: this.$t("sidebar.sidebarLinkDefaults"),
-        },
-      });
-    },
-    openToolAccessDefaultsPrompt() {
-      mutations.showPrompt({
-        name: "tool-access-defaults",
-        props: {
-          title: this.$t("tools.toolAccessDefaults"),
-        },
-      });
     },
   },
 };

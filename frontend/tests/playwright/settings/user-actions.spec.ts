@@ -25,9 +25,7 @@ test("create, check settings, and delete user (retry-safe name)", async ({
     await page.goto("/settings");
     await expect(page).toHaveTitle("Graham's Filebrowser - Settings");
     await page
-        .locator(".settings-card-collapsible")
-        .filter({ hasText: "User management" })
-        .locator(".settings-card-collapsible-header")
+        .locator("#users-main-sidebar")
         .click();
     await page.locator('button[aria-label="New user"]').click();
     await page.locator("#username").fill(username);
@@ -98,9 +96,7 @@ test("two factor auth check", async ({ page, checkForErrors }) => {
     await page.goto("/settings");
     await expect(page).toHaveURL(/\/settings/);
     await page
-        .locator(".settings-card-collapsible")
-        .filter({ hasText: "User management" })
-        .locator(".settings-card-collapsible-header")
+        .locator("#users-main-sidebar")
         .click();
 
     const modal = await openUserEdit(
@@ -139,9 +135,7 @@ test.describe("User Settings Persistence", () => {
     test.beforeEach(async ({ page }) => {
         await page.goto("/settings");
         await page
-            .locator(".settings-card-collapsible")
-            .filter({ hasText: "User management" })
-            .locator(".settings-card-collapsible-header")
+            .locator("#users-main-sidebar")
             .click();
     });
 

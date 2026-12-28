@@ -45,19 +45,6 @@
         :disabled="isFieldDisabled('disableUpdateNotifications')"
         :value-tooltip="fieldDisabledTooltip('disableUpdateNotifications')"
         :name="$t('profileSettings.disableUpdateNotifications')"
-        :description="$t('profileSettings.disableUpdateNotificationsDescription')"
-      />
-      <ToggleSwitch
-        class="item"
-        :enforceable="enforceable"
-        :enforced="!!enforced.showAdvancedProfile"
-        :model-value="account.showAdvancedProfile"
-        @update:model-value="(v) => emitAccountChange('showAdvancedProfile', v)"
-        @update:enforced="(v) => emitEnforced('showAdvancedProfile', v)"
-        :disabled="isFieldDisabled('showAdvancedProfile')"
-        :value-tooltip="fieldDisabledTooltip('showAdvancedProfile')"
-        :name="$t('profileSettings.showAdvancedProfile')"
-        :description="$t('profileSettings.showAdvancedProfileDescription')"
       />
       <ToggleSwitch
         class="item"

@@ -9,12 +9,9 @@
     @press="openPrompt(null)"
   />
   <errors v-if="error" :errorCode="error.status" />
-  <div class="card-title">
-    <h2>{{ $t("general.groups") }}</h2>
-  </div>
 
   <div class="card-content full has-fab-bottom-right">
-    <p class="note">{{ $t("access.groupsOidcNote") }}</p>
+    <p v-if="globalVars.oidcAvailable" class="note">{{ $t("access.groupsOidcNote") }}</p>
     <settings-table
       :columns="columns"
       :items="rows"
@@ -58,12 +55,14 @@ import Errors from "@/views/Errors.vue";
 import SettingsTable from "@/components/settings/Table.vue";
 import FloatingActionButton from "@/components/settings/FloatingActionButton.vue";
 import { eventBus } from "@/store/eventBus.ts";
+import { globalVars } from "@/utils/constants.ts";
 
 export default {
   name: "groups",
   components: { Errors, SettingsTable, FloatingActionButton },
   data() {
     return {
+      globalVars,
       error: null,
       groups: [],
       members: new Map(),

@@ -1,20 +1,8 @@
 <template>
   <errors v-if="error" :errorCode="error.status" />
-  <div class="card-title">
-    <h2>{{ shareManagementLabel() }}</h2>
-  </div>
 
   <div class="card-content full">
-    <div v-if="isAdmin" class="settings-items share-defaults-entry">
-      <SettingsButton
-        class="item"
-        :name="$t('share.shareDefaults')"
-        :description="$t('share.shareDefaultsDescription')"
-        @activate="openShareDefaultsPrompt"
-      />
-      <ActivityViewerButton class="item" :href="activityViewerHref" />
-    </div>
-    <div v-else class="settings-items">
+    <div class="settings-items">
       <ActivityViewerButton class="item" :href="activityViewerHref" />
     </div>
     <settings-table
@@ -99,10 +87,9 @@
 <script>
 import { notify } from "@/notify/index.ts";
 import { shareApi } from "@/api/index.js";
-import { state, mutations, getters } from "@/store/index.ts";
+import { state, mutations } from "@/store/index.ts";
 import Errors from "@/views/Errors.vue";
 import SettingsTable from "@/components/settings/Table.vue";
-import SettingsButton from "@/components/settings/SettingsButton.vue";
 import ActivityViewerButton from "@/components/settings/ActivityViewerButton.vue";
 import { activityViewerPresets } from "@/utils/activityViewerLink.js";
 import { fromNowSeconds } from "@/utils/moment.ts";
@@ -114,7 +101,6 @@ export default {
   components: {
     Errors,
     SettingsTable,
-    SettingsButton,
     ActivityViewerButton,
   },
   data: () => ({
@@ -187,19 +173,8 @@ export default {
     activityViewerHref() {
       return activityViewerPresets.shares();
     },
-    isAdmin() {
-      return getters.isAdmin();
-    },
   },
   methods: {
-    openShareDefaultsPrompt() {
-      mutations.showPrompt({
-        name: "share-defaults",
-        props: {
-          title: this.$t("share.shareDefaults"),
-        },
-      });
-    },
     shareManagementLabel() {
       return this.$t("general.shareManagement");
     },

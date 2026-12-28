@@ -7,7 +7,7 @@ async function openSystemAdminSettings(page: Page) {
   const analyticsResponse = page.waitForResponse(
     (response) => response.url().includes("/api/settings/analytics") && response.ok(),
   );
-  await page.locator('#systemAdmin-sidebar').click();
+  await page.locator('#systemAdmin-main-sidebar').click();
   await analyticsResponse;
 }
 

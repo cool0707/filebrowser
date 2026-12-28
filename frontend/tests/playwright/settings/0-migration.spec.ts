@@ -310,22 +310,7 @@ async function openSettingsSection(page: Page, sidebarId: string) {
     await page.goto("/settings");
     await expect(page).toHaveTitle("Graham's Filebrowser - Settings");
 
-    const usersCard = page
-        .locator(".settings-card-collapsible")
-        .filter({ hasText: "User management" });
-
-    if (sidebarId === "users-sidebar") {
-        await usersCard.locator(".settings-card-collapsible-header").click();
-        return;
-    }
-
-    if (sidebarId === "access-sidebar") {
-        await usersCard.locator(".settings-card-collapsible-chevron").click();
-        await usersCard
-            .locator(".settings-card-collapsible-sub-item")
-            .filter({ hasText: "Access" })
-            .click();
-    }
+    await page.locator(`#${sidebarId}`).click();
 }
 
 async function expectCheckboxState(checkbox: Locator, checked: boolean) {
@@ -337,7 +322,7 @@ function accessRulesTable(page: Page) {
 }
 
 function sharesTable(page: Page) {
-    return page.getByRole("table", { name: "Share management" });
+    return page.getByRole("table", { name: "Share links" });
 }
 
 /** Access table renders "-" for a zero count. */
@@ -364,10 +349,7 @@ async function readAccessRuleRows(page: Page): Promise<AccessRuleExpectation[]> 
 }
 
 async function selectAccessSource(page: Page, sourceName: string) {
-    const accessCard = page.locator(".card-title").filter({
-        has: page.getByRole("heading", { name: "Access", exact: true }),
-    });
-    const sourceButton = accessCard.locator('button[aria-label="Source"]');
+    const sourceButton = page.locator(".settings-views .card-title").locator('button[aria-label="Source"]');
     const currentSource = (
         (await sourceButton.locator(".expand-dropdown-trigger-label").textContent()) ?? ""
     ).trim();
@@ -456,7 +438,7 @@ test.describe("Migration fixture verification", () => {
     }) => {
         test.setTimeout(60000);
 
-        await openSettingsSection(page, "users-sidebar");
+        await openSettingsSection(page, "users-main-sidebar");
         const rows = page.locator("table.settings-table tbody tr");
         await expect(rows).toHaveCount(EXPECTED_USERS.length);
 
@@ -552,7 +534,7 @@ test.describe("Migration fixture verification", () => {
                 response.url().includes("/api/auth/token/list") &&
                 response.status() === 200,
         );
-        await page.locator("#api-sidebar").click();
+        await page.locator("#api-main-sidebar").click();
         await expect(page.getByRole("heading", { name: "API Tokens" })).toBeVisible();
         const listResp = await tokenListResponse;
         const apiTokens = (await listResp.json()) as Array<{
@@ -618,8 +600,8 @@ test.describe("Migration fixture verification", () => {
             (response) =>
                 response.url().includes("/api/share/list") && response.status() === 200,
         );
-        await page.locator("#shares-sidebar").click();
-        await expect(page.getByRole("heading", { name: "Share management" })).toBeVisible();
+        await page.locator("#shares-main-sidebar").click();
+        await expect(page.getByRole("heading", { name: "Share links" })).toBeVisible();
         const listResp = await shareListResponse;
         const shares = (await listResp.json()) as Array<{ hash: string }>;
         for (const expected of EXPECTED_SHARES) {
@@ -663,7 +645,7 @@ test.describe("Migration fixture verification", () => {
     });
 
     test("access rules exist for each source", async ({ page, checkForErrors }) => {
-        await openSettingsSection(page, "access-sidebar");
+        await openSettingsSection(page, "users-access-sidebar");
         await expect(page.getByRole("heading", { name: "Access", exact: true })).toBeVisible();
         await expect(accessRulesTable(page)).not.toHaveAttribute("aria-busy", "true");
 

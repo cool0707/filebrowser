@@ -1,16 +1,11 @@
 <template>
-  <div class="card-title">
-    <h2>{{ pageTitle }}</h2>
-  </div>
   <div class="card-content">
     <form>
       <div class="card-content">
         <UserProfilePreferences
           v-model="profileSections"
           :enforced="enforcedPreferences"
-          :mode="preferencesMode"
-          :section-key="sectionKeyProp"
-          :show-extension-inputs="showAdvancedProfile"
+          :section-key="sectionKey"
           show-thumbnail-master
           @changed="onPreferenceChange"
           @theme-color="onThemeColor"
@@ -25,7 +20,6 @@
 import { notify } from "@/notify/index.ts";
 import { mutations, state } from "@/store/index.ts";
 import UserProfilePreferences from "@/components/settings/UserProfilePreferences.vue";
-import { settings } from "@/utils/constants.ts";
 import {
   sectionsFromFlatUser,
   applySectionsToFlatUser,
@@ -47,7 +41,6 @@ export default {
       localuser: {
         preview: {},
         permissions: {},
-        showAdvancedProfile: false,
         showToolsInSidebar: true,
         themeColor: "",
         customTheme: "",
@@ -58,38 +51,8 @@ export default {
     user() {
       return state.user;
     },
-    showAdvancedProfile() {
-      return !!this.localuser.showAdvancedProfile;
-    },
-    basicSettings() {
-      const activeView = state.activeSettingsView || "";
-      if (activeView === "profile-main") return true;
-      return activeView.startsWith("profile-") && !this.showAdvancedProfile;
-    },
-    preferencesMode() {
-      return this.basicSettings ? "basic" : "full";
-    },
-    sectionKeyProp() {
-      return this.basicSettings ? "" : this.activeSectionKey;
-    },
-    pageTitle() {
-      if (this.basicSettings) {
-        return this.profileSettingsLabel();
-      }
-      return this.activeSectionLabel;
-    },
-    activeSectionKey() {
-      const hash = state.activeSettingsView || "";
-      const key = hash.startsWith("profile-") ? hash.slice("profile-".length) : "";
-      const isKnownSection = this.profileSectionDefs.some((s) => s.id === key);
-      return isKnownSection ? key : "listingOptions";
-    },
-    activeSectionLabel() {
-      const def = this.profileSectionDefs.find((s) => s.id === this.activeSectionKey);
-      return def ? def.label() : this.profileSettingsLabel();
-    },
-    profileSectionDefs() {
-      return settings.find((setting) => setting.id === 'profile')?.sections || [];
+    sectionKey() {
+      return state.activeSettingsView.replace("profile-", "");
     },
     profileSections: {
       get() {
@@ -119,9 +82,6 @@ export default {
     }
   },
   methods: {
-    profileSettingsLabel() {
-      return this.$t("general.profileSettings");
-    },
     onThemeColor(color) {
       if (color !== "") {
         document.documentElement.style.setProperty("--primaryColor", color);

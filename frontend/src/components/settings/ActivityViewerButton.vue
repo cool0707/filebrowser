@@ -1,7 +1,7 @@
 <template>
   <SettingsButton
     :name="name || $t('tools.activityViewer.viewActivity')"
-    :description="description || $t('tools.activityViewer.description')"
+    :description="description"
     :disabled="disabled"
     @activate="openActivityViewer"
   />
