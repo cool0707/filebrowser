@@ -3,7 +3,7 @@
     :aria-label="resolvedAriaLabel"
     tabindex="0"
     role="button"
-    class="searchContext clickable button unified-path-picker"
+    class="searchContext input clickable unified-path-picker"
     @click="openPicker"
     @keydown.enter.prevent="openPicker"
     @keydown.space.prevent="openPicker"

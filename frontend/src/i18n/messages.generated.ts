@@ -70,8 +70,6 @@ export interface MessageParams {
   "general.types": "suffix";
   "general.admin": "suffix";
   "general.language": "suffix";
-  "general.dark": "suffix";
-  "general.light": "suffix";
   "general.expires": "suffix";
   "general.downloads": "suffix";
   "general.submit": "suffix";
@@ -585,7 +583,6 @@ export interface MessageParams {
   "profileSettings.thumbnailOptions": never;
   "profileSettings.showThumbnails": never;
   "profileSettings.passkeys": never;
-  "profileSettings.passkeysDescription": never;
   "profileSettings.noPasskeys": never;
   "profileSettings.addPasskey": never;
   "profileSettings.addingPasskey": never;
@@ -1023,7 +1020,6 @@ export interface MessageParams {
   "tools.materialIconPicker.popularIcons": "count";
   "tools.materialIconPicker.showingResults": "count";
   "tools.materialIconPicker.noResults": never;
-  "tools.materialIconPicker.tryDifferentSearch": never;
   "tools.materialIconPicker.custom": never;
   "tools.materialIconPicker.useCustomIcon": "name";
   "tools.fileWatcher.name": never;

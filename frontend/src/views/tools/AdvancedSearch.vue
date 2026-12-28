@@ -81,20 +81,16 @@
             <div v-if="!disableSearchOptions" class="advanced-search-options-section">
               <SearchFilters v-model:expanded="filtersExpanded" :filters="filters">
                 <template #extra-settings>
-                  <div class="settings-number-input item">
-                    <label for="advanced-search-limit">{{ t('tools.advancedSearch.resultLimit') }}</label>
-                    <div>
-                      <input
-                        id="advanced-search-limit"
-                        v-model.number="resultLimit"
-                        type="range"
-                        min="1"
-                        :max="maxSearchResults"
-                        :disabled="loading"
-                      />
-                      <output for="advanced-search-limit" class="range-value">{{ resultLimit }}</output>
-                    </div>
-                  </div>
+                  <SettingsNumberInput
+                    :model-value="resultLimit"
+                    @update:model-value="resultLimit = $event ?? 1"
+                    input-id="advanced-search-limit"
+                    :label="t('tools.advancedSearch.resultLimit')"
+                    range
+                    :min="1"
+                    :max="maxSearchResults"
+                    :disabled="loading"
+                  />
                 </template>
               </SearchFilters>
             </div>
@@ -111,10 +107,7 @@
     </div>
 
     <div v-if="searchExecuted" class="advanced-search-results-plane">
-      <h2 v-if="loading" class="message delayed">
-        <LoadingSpinner size="medium" />
-        <span>{{ t("general.loading", { suffix: "..." }) }}</span>
-      </h2>
+      <StatusMessage v-if="loading" loading />
       <template v-else>
         <div v-if="error" class="error-message padded-message">
           {{ error }}
@@ -192,10 +185,10 @@ import { router } from "@/router/index.ts";
 import { state, getters, mutations } from "@/store/index.ts";
 import { eventBus } from "@/store/eventBus.ts";
 import { globalVars } from "@/utils/constants.ts";
+import SettingsNumberInput from "@/components/settings/SettingsNumberInput.vue";
 import ToggleSwitch from "@/components/settings/ToggleSwitch.vue";
 import ExpandDropdown from "@/components/settings/ExpandDropdown.vue";
 import PathPickerButton from "@/components/files/PathPickerButton.vue";
-import LoadingSpinner from "@/components/LoadingSpinner.vue";
 import Item from "@/components/files/ListingItem.vue";
 import { removeTrailingSlash, removeLeadingSlash, isSameItem, goToItem } from "@/utils/url.js";
 import { selectAndScrollToIndex } from "@/utils/listing/selectAndScroll.ts";
@@ -209,6 +202,7 @@ import { useListingVirtualization } from "@/composables/useListingVirtualization
 import { useMouseSelection } from "@/composables/useRectangleSelection.ts";
 import { useListingContextMenu } from "@/composables/useListingContextMenu.ts";
 import { getObjectProperty, setObjectProperty } from '@/utils/object.js';
+import StatusMessage from "@/components/StatusMessage.vue";
 
 type QueryRecord = Record<string, unknown>;
 type NormalizedQuery = Record<string, string | string[]>;
@@ -1167,23 +1161,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.settings-number-input,
-.settings-number-input > div {
-  display: flex;
-  align-items: center;
-  gap: 1em;
-}
-
-.settings-number-input {
-  justify-content: space-between;
-  flex-wrap: wrap;
-}
-
-.range-value {
-  min-width: 4ch;
-  text-align: center;
-}
-
 .advanced-search-root {
   display: flex;
   flex-direction: column;
@@ -1194,7 +1171,7 @@ onBeforeUnmount(() => {
 }
 
 .advanced-search-toolbar {
-  margin: 1em 0.75em;
+  margin: var(--space-4) var(--space-3);
 }
 
 .advanced-search-card-form {
@@ -1208,7 +1185,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 1.25rem;
+  gap: var(--space-4);
   width: 100%;
   box-sizing: border-box;
 }
@@ -1224,7 +1201,7 @@ onBeforeUnmount(() => {
 .config-secondary {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .advanced-search-options-section {
@@ -1238,22 +1215,19 @@ onBeforeUnmount(() => {
 }
 
 .as-section-label {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--textSecondary);
-  margin-bottom: 0.35rem;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
+  font-size: var(--text-base);
+  color: var(--textPrimary);
+  margin-bottom: var(--space-2);
 }
 
 .term-join-divider {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.2em;
+  gap: var(--space-1);
   width: fit-content;
   max-width: 100%;
-  margin: 0.25em auto;
+  margin: var(--space-1) auto;
   box-sizing: border-box;
 }
 
@@ -1262,14 +1236,14 @@ onBeforeUnmount(() => {
   width: 1.65em;
   height: 1px;
   align-self: center;
-  background-color: var(--divider, #aaa);
+  background-color: var(--divider);
 }
 
 .term-join-text {
   flex-shrink: 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
   line-height: 1.2;
-  font-weight: 600;
+  font-weight: var(--weight-normal);
   color: var(--textSecondary);
   user-select: none;
 }
@@ -1283,7 +1257,7 @@ onBeforeUnmount(() => {
   position: sticky;
   top: 0;
   z-index: 999;
-  padding: 0.5em 0.75em 0;
+  padding: var(--space-2) var(--space-3) 0;
   backdrop-filter: blur(8px);
   transition: transform 0.25s ease, opacity 0.25s ease;
 }
@@ -1306,11 +1280,11 @@ onBeforeUnmount(() => {
 }
 
 .add-term-button {
-  margin: 0.35rem 0 0.75rem;
+  margin: var(--space-1) 0 var(--space-3);
 }
 
 .advanced-search-switch {
-  margin-top: 0.25rem;
+  margin-top: var(--space-1);
 }
 
 .source-dropdown-select {
@@ -1318,13 +1292,13 @@ onBeforeUnmount(() => {
 }
 
 .scope-picker {
-  margin-top: 0.35rem;
+  margin-top: var(--space-1);
 }
 
 .advanced-search-actions-row {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-3);
   flex-wrap: wrap;
   margin-top: auto;
   width: 100%;
@@ -1351,11 +1325,11 @@ onBeforeUnmount(() => {
 }
 
 .padded-message {
-  padding: 1.5rem;
+  padding: var(--space-6);
 }
 
 .error-message {
-  color: var(--error, #c00);
+  color: var(--dangerText);
 }
 
 .empty-state-message {
@@ -1378,23 +1352,22 @@ onBeforeUnmount(() => {
 }
 
 .advanced-search-listing-results {
-  margin: 0 0 1em;
+  margin: 0 0 var(--space-4);
 }
 
 .advanced-search-inner {
-  margin-top: 0.5em;
-  padding: 0 0.25em;
+  margin-top: var(--space-2);
+  padding: 0 var(--space-1);
 }
 
 .advanced-search-inner:has(.listing-items:is(.list, .compact)) {
-  padding: 0 0.75em;
+  padding: 0 var(--space-3);
 }
 
 .advanced-search-options-section :deep(.constraints) {
   box-sizing: border-box;
-  margin-left: 1em;
-  margin-right: 1em;
+  margin-left: var(--space-4);
+  margin-right: var(--space-4);
   width: calc(100% - 2em);
 }
-
 </style>

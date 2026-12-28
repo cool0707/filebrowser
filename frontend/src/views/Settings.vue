@@ -12,10 +12,7 @@
       </div>
     </div>
     <div v-if="loading">
-      <h2 class="message delayed">
-        <LoadingSpinner size="medium" />
-        <span>{{ $t("general.loading", { suffix: "..." }) }}</span>
-      </h2>
+      <StatusMessage loading />
     </div>
   </div>
 </template>
@@ -36,11 +33,12 @@ import ApiKeys from "@/views/settings/Api.vue";
 import SystemAdmin from "@/views/settings/SystemAdmin.vue";
 import MediaSettings from "@/views/settings/Media.vue";
 import NotificationsSettings from "@/views/settings/Notifications.vue";
-import LoadingSpinner from "@/components/LoadingSpinner.vue";
+import StatusMessage from "@/components/StatusMessage.vue";
 
 export default {
   name: "settings",
   components: {
+    StatusMessage,
     SettingsNav,
     UserManagement,
     ProfileSettings,
@@ -54,7 +52,6 @@ export default {
     SystemAdmin,
     MediaSettings,
     NotificationsSettings,
-    LoadingSpinner,
   },
   computed: {
     loading: () => getters.isLoading(),
@@ -109,7 +106,7 @@ export default {
   flex-direction: column;
   height: 100%;
   align-items: center;
-  padding-bottom: 0.5em;
+  padding-bottom: var(--space-2);
 }
 
 .settings-views {
@@ -127,42 +124,52 @@ export default {
 }
 
 .settings-page-title {
-  padding: 1.25em 1.25em 0.25em;
+  padding: var(--space-4) var(--space-4) var(--space-1);
   color: var(--textPrimary);
 }
 
 .settings-page-title h2 {
-  margin: 0.1em 0 0;
-  font-weight: 500;
+  margin: var(--space-half) 0 0;
+  font-weight: var(--weight-bold);
 }
 
 .settings-page-scope {
   color: var(--textSecondary);
-  font-size: 0.85em;
+  font-size: var(--text-sm);
 }
 
 .settings-items > .settings-subtitle,
 .settings-views .settings-items > h3 {
-  margin: 1.25em 0 0.25em;
-  padding: 0 1em;
+  margin: var(--space-4) 0 var(--space-1);
+  padding: 0 var(--space-4);
   color: var(--textSecondary);
-  font-size: 0.9em;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
   text-align: start;
 }
 
 /* Fields with their own label line up with the switches */
 .settings-views .preference-field-block {
-  padding: 0.5em 1em;
+  padding: var(--space-2) var(--space-4);
 }
 
 .settings-views .preference-field-block h4 {
-  margin: 0 0 0.5em;
-  font-weight: 400;
+  margin: 0 0 var(--space-2);
+  font-weight: var(--weight-normal);
 }
 
 .settings-views .preference-field-block .settings-items > .item {
   margin-inline: -1em;
   width: auto;
+}
+
+/* Everything on a settings page starts and ends at the same edges. */
+
+.settings-views .card-content .settings-content {
+  padding-inline: 0;
+}
+
+.settings-views .card-content > .small {
+  padding-inline: var(--space-4);
 }
 </style>

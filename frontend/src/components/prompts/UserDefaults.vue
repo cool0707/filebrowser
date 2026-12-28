@@ -281,11 +281,7 @@ export default {
 </script>
 
 <style scoped>
-.loading-hint {
-  opacity: 0.7;
-}
-
 .user-defaults-prompt :deep(.settings-group) {
-  margin-bottom: 0.75rem;
+  margin-bottom: var(--space-3);
 }
 </style>

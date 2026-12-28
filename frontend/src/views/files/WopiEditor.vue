@@ -9,19 +9,7 @@
       allow="clipboard-read *; clipboard-write *; fullscreen" allowfullscreen></iframe>
     <p v-if="!loaded && !failed" class="wopi-loading">{{ $t("general.loading", { suffix: "..." }) }}</p>
   </div>
-  <FloatingActionButton
-    v-if="showCloseButton"
-    icon="close"
-    icon-size="1em"
-    size="small"
-    position="top-center"
-    :slide-in="floatIn"
-    :offset="{ top: '6px' }"
-    interactive-zone
-    :auto-hide="false"
-    :label="$t('general.close', { suffix: '' })"
-    @press="close"
-  />
+  <EditorCloseButton v-if="showCloseButton" :slide-in="floatIn" @press="close" />
 </template>
 
 <script>
@@ -30,7 +18,7 @@ import { state, mutations, getters } from "@/store/index.ts";
 import { removeLastDir } from "@/utils/url.js";
 import { wopiApi } from "@/api/index.js";
 import { wopiEditorUrl } from "@/utils/wopiEditorUrl.ts";
-import FloatingActionButton from "@/components/settings/FloatingActionButton.vue";
+import EditorCloseButton from "@/components/files/EditorCloseButton.vue";
 
 // Opens the current file in a WOPI editor (Collabora Online, OnlyOffice in
 // WOPI mode...). The backend hands out the editor URL and an access token; the
@@ -39,7 +27,7 @@ export default {
   name: "wopiEditor",
   inheritAttrs: false,
   components: {
-    FloatingActionButton,
+    EditorCloseButton,
   },
   data() {
     return {

@@ -11,7 +11,7 @@
           <th
             :colspan="emptyColumnSpan"
             scope="col"
-            class="settings-table__align-center settings-table__th--nosort settings-table__th--unified"
+            class="settings-table__align-center settings-table__th--nosort"
           >
             {{ headerTitle }}
           </th>
@@ -75,10 +75,7 @@
               class="settings-table__empty settings-table__empty-cell"
             >
               <slot name="empty">
-                <h2 class="message settings-table__lonely">
-                  <i class="material-symbols-outlined" aria-hidden="true">sentiment_dissatisfied</i>
-                  <span>{{ lonelyCaption }}</span>
-                </h2>
+                <StatusMessage class="settings-table__lonely" :text="lonelyCaption" />
               </slot>
             </td>
           </tr>
@@ -91,6 +88,7 @@
 <script>
 import LoadingSpinner from "@/components/LoadingSpinner.vue";
 import { getObjectProperty } from "@/utils/object.js";
+import StatusMessage from "@/components/StatusMessage.vue";
 
 function defaultCompare(av, bv) {
   if (av === bv) {
@@ -127,6 +125,7 @@ export default {
   name: "SettingsTable",
 
   components: {
+    StatusMessage,
     LoadingSpinner,
   },
 
@@ -368,56 +367,54 @@ export default {
   width: 100%;
   border-collapse: collapse;
   font-family: inherit;
-  font-size: 1em;
+  font-size: var(--text-base);
   margin: 0;
-  background: color-mix(in srgb, var(--surfacePrimary), transparent 20%);
+  background: transparent;
   border: 1px solid var(--divider);
-  outline: 1px solid var(--divider);
-  outline-offset: -1px;
   overflow: hidden;
-  box-shadow: 0 0 5px rgb(0 0 0 / 5%);
 }
 
 .settings-table thead th,
 .settings-table tbody td {
-  padding: 0.5em;
+  padding: var(--space-2);
   vertical-align: middle;
   border-bottom: 1px solid var(--divider);
 }
 
 .settings-table thead th {
-  font-size: 1.0625rem;
-  font-weight: 500;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-normal);
   line-height: 1.35;
-  padding-top: 0.65em;
-  padding-bottom: 0.65em;
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
+  white-space: nowrap;
 }
 
 .settings-table tr > *:first-child {
-  padding-left: 1em;
+  padding-left: var(--space-4);
 }
 
 .settings-table tr > *:last-child {
-  padding-right: 1em;
+  padding-right: var(--space-4);
 }
 
 body.rtl .settings-table tr > *:first-child {
   padding-left: unset;
-  padding-right: 1em;
+  padding-right: var(--space-4);
 }
 
 body.rtl .settings-table tr > *:last-child {
   padding-right: unset;
-  padding-left: 1em;
+  padding-left: var(--space-4);
 }
 
 .settings-table thead th.settings-table__th {
-  color: var(--primaryColor);
-  background: color-mix(in srgb, var(--primaryColor) 12%, var(--surfacePrimary) 10%);
+  color: var(--textSecondary);
+  background: var(--alt-background);
   cursor: pointer;
   user-select: none;
   position: relative;
-  padding-inline-end: 1.75em;
+  padding-inline-end: var(--space-6);
   transition: background 0.1s ease;
 }
 
@@ -426,23 +423,14 @@ body.rtl .settings-table tr > *:last-child {
 }
 
 .settings-table thead th.settings-table__th:hover {
-  background: color-mix(in srgb, var(--primaryColor) 22%, var(--surfacePrimary) 10%);
+  background: var(--surfaceSecondary);
 }
 
 .settings-table thead th.settings-table__th--nosort {
-  color: var(--primaryColor);
-  background: color-mix(in srgb, var(--primaryColor) 12%, var(--surfacePrimary) 10%);
+  color: var(--textSecondary);
+  background: var(--alt-background);
   cursor: default;
   user-select: auto;
-}
-
-.settings-table thead th.settings-table__th--nosort:hover {
-  background: color-mix(in srgb, var(--primaryColor) 15%, var(--surfacePrimary) 10%);
-}
-
-.settings-table thead th.settings-table__th--unified,
-body.rtl .settings-table thead th.settings-table__th--unified {
-  text-align: center;
 }
 
 .settings-table thead th.settings-table__th::after {
@@ -452,7 +440,7 @@ body.rtl .settings-table thead th.settings-table__th--unified {
   top: 50%;
   transform: translateY(-50%);
   opacity: 0.35;
-  font-size: 0.85em;
+  font-size: var(--text-sm);
   line-height: 1;
 }
 
@@ -489,7 +477,7 @@ body.rtl .settings-table thead th.settings-table__th--unified {
 
 .settings-table__loading-cell {
   text-align: center;
-  padding: 2em 1em;
+  padding: var(--space-8) var(--space-4);
   vertical-align: middle;
   border-bottom: none;
 }
@@ -499,7 +487,7 @@ body.rtl .settings-table thead th.settings-table__th--unified {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  margin: 1em;
+  margin: var(--space-4);
 }
 
 .settings-table__td--narrow {
@@ -512,20 +500,20 @@ body.rtl .settings-table thead th.settings-table__th--unified {
 
 .settings-table__empty {
   text-align: center;
-  color: var(--textSecondary, #757575);
-  padding-top: 1rem;
-  padding-bottom: 1rem;
+  color: var(--textSecondary);
+  padding-top: var(--space-4);
+  padding-bottom: var(--space-4);
   vertical-align: middle;
 }
 
 /* Match settings empty UX (listing `.message`; icon stacks above caption) */
 .settings-table__empty-cell .settings-table__lonely.message {
-  margin: 1em auto;
+  margin: var(--space-4) auto;
   width: 100%;
   max-width: 100%;
 }
 
-.settings-table tbody .settings-table__align-left {
+.settings-table__align-left {
   text-align: start;
 }
 

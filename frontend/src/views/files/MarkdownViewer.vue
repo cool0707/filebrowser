@@ -46,6 +46,7 @@ import { globalVars } from "@/utils/constants.ts";
 import { isHtmlMimeType } from "@/utils/mimetype.js";
 import { createHtmlPreviewLoader } from "@/utils/htmlPreviewLoader.ts";
 import FloatingActionButton from "@/components/settings/FloatingActionButton.vue";
+import { selectOpenFile } from "@/utils/openFile.ts";
 import {
   HTML_PREVIEW_SANDBOX,
   buildHtmlPreview,
@@ -750,17 +751,7 @@ function updateEditorStats() {
 
 function reinit() {
   mutations.resetEditorScrollRatio(state.req.path ?? "");
-  mutations.resetSelected();
-  mutations.addSelected({
-    name: state.req.name ?? "",
-    path: state.req.path ?? "",
-    size: state.req.size,
-    type: state.req.type,
-    source: state.req.source,
-    modified: state.req.modified,
-    created: state.req.created,
-    hasPreview: state.req.hasPreview,
-  });
+  selectOpenFile();
   // Set initial content. The `watch` will trigger the first highlight.
   // In split mode, prefer the editor live buffer over the file.
   const fileContent = state.req.content === "empty-file-x6OlSil" ? "" : state.req.content || "";
@@ -911,10 +902,9 @@ function applyScrollRatio(line: number) {
 
 #markedown-viewer .markdown-content-container {
   background-color: color-mix(in srgb, var(--surfacePrimary) 75%, transparent);
-  border-radius: var(--borderRadius);
+  border-radius: var(--radius-md);
   padding: 1.2em;
   margin: 0 auto;
-  box-shadow: var(--surfaceElevationShadow);
 }
 
 #markedown-viewer .markdown-content,
@@ -950,7 +940,7 @@ function applyScrollRatio(line: number) {
 #markedown-viewer .markdown-content-container .code-block-wrapper {
   display: flex;
   background-color: var(--background);
-  border-radius: 0.5em;
+  border-radius: var(--radius-md);
   overflow: hidden;
   margin: 1em 0;
   font-family: SFMono-Regular, Monaco, Inconsolata, 'Liberation Mono', 'Courier New', monospace;
@@ -963,7 +953,7 @@ function applyScrollRatio(line: number) {
 #markedown-viewer .markdown-content code:not(pre code) {
   background-color: var(--background);
   padding: 0.25em 0.4em;
-  border-radius: 0.5em;
+  border-radius: var(--radius-md);
   font-family: SFMono-Regular, Monaco, Inconsolata, 'Liberation Mono', 'Courier New', monospace;
   font-size: 0.85em;
 }
@@ -972,7 +962,7 @@ function applyScrollRatio(line: number) {
 #markedown-viewer .markdown-content kbd {
   background-color: var(--background);
   border: 1px solid var(--divider);
-  border-radius: 0.35em;
+  border-radius: var(--radius-sm);
   padding: 0.1em 0.5em;
   font-family: SFMono-Regular, Monaco, Inconsolata, 'Liberation Mono', 'Courier New', monospace;
   font-size: 0.85em;
@@ -983,8 +973,8 @@ function applyScrollRatio(line: number) {
   position: absolute;
   top: 0.4em;
   right: 0.3em;
-  border-radius: 0.45em;
-  color: var(--primaryColor);
+  border-radius: var(--radius-md);
+  color: var(--primaryText);
   background: var(--background);
   font-size: 0.8em;
   padding: 0.2em 0.4em;
@@ -1018,13 +1008,13 @@ function applyScrollRatio(line: number) {
 
 #markedown-viewer .markdown-content-container .line-number:hover {
   background-color: transparent;
-  color: var(--primaryColor);
+  color: var(--primaryText);
 }
 
 #markedown-viewer .markdown-content-container .line-number.active {
   background-color: color-mix(in srgb, var(--primaryColor) 30%, transparent);
-  color: var(--primaryColor);
-  border-radius: 0.25em;
+  color: var(--primaryText);
+  border-radius: var(--radius-sm);
 }
 
 /* Individual code lines */
@@ -1078,13 +1068,13 @@ function applyScrollRatio(line: number) {
 }
 
 #markedown-viewer .markdown-content a {
-  color: var(--primaryColor);
+  color: var(--primaryText);
   text-decoration: underline;
 }
 
 #markedown-viewer .markdown-content-container .code-content a {
-  color: var(--primaryColor);
-  font-weight: 500;
+  color: var(--primaryText);
+  font-weight: var(--weight-bold);
   text-decoration: underline;
 }
 
@@ -1094,7 +1084,7 @@ function applyScrollRatio(line: number) {
 #markedown-viewer .markdown-content h4,
 #markedown-viewer .markdown-content h5,
 #markedown-viewer .markdown-content h6 {
-  font-weight: 600;
+  font-weight: var(--weight-bold);
   line-height: 1.25;
   margin: 1.4em 0 0.6em;
   text-wrap: balance;
@@ -1178,7 +1168,7 @@ function applyScrollRatio(line: number) {
   height: 1em;
   margin-right: 0.5em;
   border: 1.5px solid var(--divider);
-  border-radius: 0.25em;
+  border-radius: var(--radius-sm);
   vertical-align: middle;
   position: relative;
 }
@@ -1225,7 +1215,7 @@ function applyScrollRatio(line: number) {
 }
 
 #markedown-viewer .markdown-content th {
-  font-weight: 600;
+  font-weight: var(--weight-bold);
   background-color: var(--background);
   color: var(--textPrimary);
 }
@@ -1241,7 +1231,7 @@ function applyScrollRatio(line: number) {
   border-left: 0.25em solid var(--primaryColor);
   background-color: color-mix(in srgb, var(--primaryColor) 8%, transparent);
   color: color-mix(in srgb, var(--textPrimary) 75%, transparent);
-  border-radius: 0 0.5em 0.5em 0;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
 }
 
 #markedown-viewer .markdown-content blockquote blockquote {
@@ -1265,7 +1255,7 @@ function applyScrollRatio(line: number) {
 #markedown-viewer .markdown-content mark {
   background-color: var(--mark-color, var(--primaryColor));
   color: contrast-color(var(--mark-color, var(--primaryColor)));
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   padding: 0 0.2em;
 }
 
@@ -1273,5 +1263,4 @@ function applyScrollRatio(line: number) {
   margin-top: 0.85em;
   margin-bottom: 0.85em;
 }
-
 </style>

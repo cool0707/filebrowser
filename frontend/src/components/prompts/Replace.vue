@@ -3,31 +3,15 @@
     <p>{{ $t("prompts.replaceMessage") }}</p>
   </div>
 
-  <div class="card-actions">
-    <button
-      type="button"
-      class="button button--flat button--grey"
-      @click="closeTopPrompt" :aria-label="$t('general.cancel')"
-      :title="$t('general.cancel')"
-    >
-      {{ $t("general.cancel") }}
-    </button>
-    <button
-      type="button"
-      class="button button--flat button--red"
-      @click="currentPrompt.confirm"
-      :aria-label="$t('general.replace')"
-      :title="$t('general.replace')"
-    >
-      {{ $t("general.replace") }}
-    </button>
-  </div>
+  <DialogActions :confirm-label="$t('general.replace')" danger @confirm="currentPrompt.confirm" />
 </template>
 <script>
 import { getters, mutations } from "@/store/index.ts"; // Import your custom store
+import DialogActions from "@/components/DialogActions.vue";
 
 export default {
   name: "replace",
+  components: { DialogActions },
   props: {
     promptId: {
       type: [String, Number],

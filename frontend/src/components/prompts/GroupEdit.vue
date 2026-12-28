@@ -27,25 +27,7 @@
     />
   </div>
 
-  <div class="card-actions">
-    <button
-      type="button"
-      class="button button--flat button--grey"
-      @click="closeTopPrompt"
-      :aria-label="$t('general.cancel')"
-    >
-      {{ $t("general.cancel") }}
-    </button>
-    <button
-      type="button"
-      class="button button--flat"
-      :disabled="!name || saving"
-      @click="submit"
-      :aria-label="$t('general.save')"
-    >
-      {{ $t("general.save") }}
-    </button>
-  </div>
+  <DialogActions @cancel="closeTopPrompt" :confirm-disabled="!name || saving" @confirm="submit" />
 </template>
 
 <script>
@@ -55,10 +37,11 @@ import { notify } from "@/notify/index.ts";
 import { eventBus } from "@/store/eventBus.ts";
 import EntityPickerList from "./EntityPickerList.vue";
 import { groupNameErrorText } from "@/utils/groups.js";
+import DialogActions from "@/components/DialogActions.vue";
 
 export default {
   name: "group-edit",
-  components: { EntityPickerList },
+  components: { DialogActions, EntityPickerList },
   props: {
     promptId: { type: [String, Number], default: null },
     group: { type: String, default: "" },
@@ -117,39 +100,13 @@ export default {
 </script>
 
 <style scoped>
-.info-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75em;
-  padding: 0.5em;
-  margin-bottom: 0.5em;
-  border-radius: var(--borderRadius);
-  transition: background-color 0.2s;
-}
-
-.info-item:hover {
-  background-color: var(--hoverOverlay);
-}
-
-.info-item strong {
-  min-width: 120px;
-  font-weight: 600;
-  color: var(--textPrimary);
-}
-
-.info-item span {
-  flex: 1;
-  color: var(--textSecondary);
-  overflow-wrap: break-word;
-}
-
 .members-label {
   display: block;
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 .name-error {
-  color: var(--red);
-  font-size: 0.85em;
+  color: var(--dangerText);
+  font-size: var(--text-sm);
 }
 </style>

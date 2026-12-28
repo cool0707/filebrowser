@@ -9,7 +9,7 @@
   >
     <div
       ref="anchor"
-      class="expand-dropdown-anchor menu-panel no-select border-radius"
+      class="expand-dropdown-anchor menu-panel no-select"
       :class="{
         'expand-upward': open && expandUpward && !transparent,
         'expand-dropdown-anchor--placeholder': open && transparent,
@@ -46,67 +46,29 @@
         :class="overlayRootClasses"
         :style="overlayStyle"
       >
+        <!-- A transparent anchor gets its surface only while open, so it is drawn again here. -->
         <div
           v-if="transparent"
-          class="expand-dropdown-overlay-shell"
+          class="expand-dropdown-anchor menu-panel no-select"
           :class="{ 'expand-upward': expandUpward }"
+          :style="overlayAnchorStyle"
         >
-          <div
-            class="expand-dropdown-anchor menu-panel no-select border-radius"
-            :class="{
-              'expand-upward': expandUpward,
-            }"
-            :style="overlayAnchorStyle"
+          <button
+            ref="overlayTrigger"
+            type="button"
+            class="action expand-dropdown-trigger"
+            aria-expanded="true"
+            aria-haspopup="listbox"
+            :aria-label="resolvedAriaLabel"
+            :disabled="disabled"
+            @click="togglePanel"
+            @keydown.esc.prevent="close"
           >
-            <button
-              ref="overlayTrigger"
-              type="button"
-              class="action expand-dropdown-trigger"
-              aria-expanded="true"
-              aria-haspopup="listbox"
-              :aria-label="resolvedAriaLabel"
-              :disabled="disabled"
-              @click="togglePanel"
-              @keydown.esc.prevent="close"
-            >
-              <span class="expand-dropdown-trigger-label">{{ displayLabel }}</span>
-              <i
-                class="material-symbols expand-dropdown-chevron expand-dropdown-chevron--open"
-              >expand_more</i>
-            </button>
-          </div>
-          <transition
-            :css="false"
-            @enter="enter"
-            @leave="leave"
-            @after-leave="onPanelAfterLeave"
-          >
-            <div
-              v-if="panelOpen"
-              ref="panel"
-              class="expand-dropdown-body menu-panel no-select border-radius"
-              :class="{ 'expand-upward': expandUpward }"
-              role="listbox"
-              :aria-multiselectable="allowMultiple ? 'true' : 'false'"
-              :aria-label="resolvedAriaLabel"
-            >
-              <MenuOptionList
-                ref="menuOptions"
-                :options="normalizedOptions"
-                :selected-keys="selectedKeys"
-                :allow-search="allowSearch"
-                v-model:search-query="searchQuery"
-                :search-placeholder="searchPlaceholder"
-                :empty-label="emptyLabel"
-                :max-height="dropdownMaxHeight"
-                @option-select="selectOption"
-                @close="close"
-              />
-            </div>
-          </transition>
+            <span class="expand-dropdown-trigger-label">{{ displayLabel }}</span>
+            <i class="material-symbols expand-dropdown-chevron expand-dropdown-chevron--open">expand_more</i>
+          </button>
         </div>
         <transition
-          v-else
           :css="false"
           @enter="enter"
           @leave="leave"
@@ -115,7 +77,7 @@
           <div
             v-if="panelOpen"
             ref="panel"
-            class="expand-dropdown-body menu-panel no-select border-radius"
+            class="expand-dropdown-body menu-panel no-select"
             :class="{ 'expand-upward': expandUpward }"
             role="listbox"
             :aria-multiselectable="allowMultiple ? 'true' : 'false'"
@@ -487,6 +449,12 @@ export default {
       if (this.disabled) {
         return;
       }
+      if (this.open && !this.isExpanded) {
+        // Clicked while it closes: open it again
+        this.isExpanded = true;
+        this.panelOpen = true;
+        return;
+      }
       if (this.open) {
         this.close();
         return;
@@ -632,7 +600,7 @@ export default {
 
 .menu-panel {
   background-color: var(--background);
-  padding: 0.5em;
+  padding: var(--space-2);
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -643,8 +611,7 @@ export default {
 
 .expand-dropdown-anchor {
   box-sizing: border-box;
-  border: var(--borderWidth) solid var(--surfaceSecondary);
-  box-shadow: var(--surfaceElevationShadow);
+  border: var(--borderWidth) solid var(--inputBorder);
   justify-content: center;
   transition:
     border-bottom-left-radius 0.3s cubic-bezier(0.4, 0, 0.2, 1),
@@ -653,6 +620,8 @@ export default {
     border-top-right-radius 0.3s cubic-bezier(0.4, 0, 0.2, 1),
     border-bottom-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
     border-top-color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  padding: 0;
+  border-radius: var(--radius-control);
 }
 
 .expand-dropdown--open .expand-dropdown-anchor:not(.expand-upward) {
@@ -669,7 +638,7 @@ export default {
   border-top-left-radius: 0 !important;
   border-top-right-radius: 0 !important;
   border-top-color: var(--background);
-  border-bottom-color: var(--surfaceSecondary);
+  border-bottom-color: var(--inputBorder);
 }
 
 .expand-dropdown-anchor--placeholder {
@@ -685,34 +654,19 @@ export default {
   border-radius: 0 !important;
 }
 
-.expand-dropdown-overlay.expand-dropdown-overlay--anchored {
-  display: flex;
-  flex-direction: column;
-}
-
-.expand-dropdown-overlay.expand-dropdown-overlay--anchored.expand-upward {
-  flex-direction: column-reverse;
-}
-
-.expand-dropdown-overlay-shell {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-}
-
-.expand-dropdown-overlay-shell.expand-upward {
-  flex-direction: column-reverse;
-}
-
 .expand-dropdown-trigger {
+  /* The border already shows the shape, so hover draws no second one inside it. */
+  --hover-shadow: none;
+
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: var(--space-2);
   width: 100%;
-  padding-left: 0.5em;
+  padding: 0 var(--space-4);
   text-align: left;
   cursor: pointer;
+  min-height: calc(var(--control-height) - 2 * var(--borderWidth));
 }
 
 .expand-dropdown-trigger:disabled,
@@ -721,33 +675,27 @@ export default {
   opacity: 0.6;
 }
 
+.expand-dropdown-anchor--placeholder .expand-dropdown-trigger {
+  padding: 0;
+}
+
 .expand-dropdown--transparent:not(.expand-dropdown--open) .expand-dropdown-trigger {
-  padding-left: 0;
+  padding: 0;
   color: inherit;
 }
 
-.expand-dropdown-overlay--anchored .expand-dropdown-trigger:hover:not(:disabled) {
-  width: 100% !important;
-  margin-left: 0 !important;
-}
-
-.expand-dropdown-trigger:hover:not(:disabled, .expand-dropdown--transparent:not(.expand-dropdown--open) .expand-dropdown-trigger) {
-  width: 98% !important;
-  margin-left: 1% !important;
-  padding-left: 0.5em !important;
-}
-
 .expand-dropdown-overlay {
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
   background: transparent;
   overflow: visible;
   z-index: 1000;
 }
 
+/* Above the anchor: grows from the bottom, with the options over the anchor. */
 .expand-dropdown-overlay.expand-upward {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
+  flex-direction: column-reverse;
 }
 
 .expand-dropdown-body {
@@ -755,10 +703,12 @@ export default {
   overflow: hidden;
   width: 100%;
   background-color: var(--background);
-  border: var(--borderWidth) solid var(--surfaceSecondary);
-  padding: 0 0.5em 0.5em;
+  border: var(--borderWidth) solid var(--inputBorder);
+  padding: var(--space-1) var(--space-2) var(--space-2);
   justify-content: flex-start;
   align-items: stretch;
+  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-control);
 }
 
 .expand-dropdown-body:not(.expand-upward) {
@@ -776,8 +726,8 @@ export default {
   border-bottom-left-radius: 0 !important;
   border-bottom-right-radius: 0 !important;
   margin-top: 0;
-  padding-top: 0.5em;
-  padding-bottom: 0;
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-1);
 }
 
 .expand-dropdown-trigger-label {
@@ -791,7 +741,7 @@ export default {
 
 .expand-dropdown-chevron {
   flex-shrink: 0;
-  font-size: 1.25rem;
+  font-size: var(--symbol-md);
   color: var(--textSecondary);
   padding: 0;
   border-radius: 0;
@@ -815,10 +765,6 @@ export default {
   background-color: transparent;
   border-radius: 0;
   padding: 0;
-}
-
-.expand-dropdown--transparent:not(.expand-dropdown--open) .expand-dropdown-trigger.action:not(:disabled):hover {
-  background-color: transparent;
 }
 
 .expand-dropdown--transparent:not(.expand-dropdown--open) .expand-dropdown-trigger-label,

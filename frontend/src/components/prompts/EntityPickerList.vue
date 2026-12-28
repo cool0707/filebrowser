@@ -303,14 +303,14 @@ export default {
 <style scoped>
 .entity-picker-filter {
   width: 100%;
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 .entity-picker-create-row {
   display: flex;
   align-items: center;
-  gap: 0.35em;
-  margin-bottom: 0.5em;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
 }
 
 .entity-picker-create-input {
@@ -320,16 +320,16 @@ export default {
 .entity-picker-create-confirm,
 .entity-picker-create-cancel {
   min-width: 2.2em;
-  padding: 0 0.3em;
+  padding: 0 var(--space-1);
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
 .entity-picker-error {
-  margin: 0 0 0.5em;
-  color: var(--red);
-  font-size: 0.85em;
+  margin: 0 0 var(--space-2);
+  color: var(--dangerText);
+  font-size: var(--text-sm);
 }
 
 .entity-picker-list {
@@ -340,14 +340,14 @@ export default {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 0.25em;
+  gap: var(--space-1);
 }
 
 .entity-picker-row {
   display: flex;
   align-items: center;
-  gap: 0.5em;
-  padding: 0.35em 0.5em;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
   cursor: pointer;
   user-select: none;
 }
@@ -362,8 +362,8 @@ export default {
 }
 
 .entity-picker-check {
-  font-size: 1.1em;
-  color: var(--primaryColor);
+  font-size: var(--text-lg);
+  color: var(--primaryText);
 }
 
 .entity-picker-name {
@@ -374,26 +374,26 @@ export default {
 
 .entity-picker-meta {
   margin-left: auto;
-  font-size: 0.85em;
+  font-size: var(--text-sm);
   opacity: 0.7;
   white-space: nowrap;
 }
 
 .entity-picker-empty {
-  padding: 1em;
+  padding: var(--space-4);
   opacity: 0.7;
   text-align: center;
 }
 
 .entity-picker-hint {
-  margin: 0.4em 0 0;
-  font-size: 0.85em;
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
   opacity: 0.7;
 }
 
 .loading-spinner-wrapper {
   display: flex;
   justify-content: center;
-  padding: 1em;
+  padding: var(--space-4);
 }
 </style>

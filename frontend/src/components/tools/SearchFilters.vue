@@ -106,10 +106,10 @@ const mediaTypeOptions = computed(() => [
 .search-filter-dropdowns {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5em;
+  gap: var(--space-2);
   align-items: flex-start;
   justify-content: center;
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 .search-filter-dropdowns :deep(.expand-dropdown) {
@@ -127,7 +127,7 @@ const mediaTypeOptions = computed(() => [
   .constraints .sizeInputWrapper {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    gap: 0.5em;
+    gap: var(--space-2);
     flex: 1 1 100%;
   }
 

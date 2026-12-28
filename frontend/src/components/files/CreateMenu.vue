@@ -158,7 +158,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
 .create-scrim {
   position: fixed;
   inset: 0;
-  background: rgb(0 0 0 / 65%);
+  background: var(--overlay);
 }
 
 .create-toggle {
@@ -172,10 +172,10 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
   height: 3.75em;
   padding: 0;
   border: none;
-  border-radius: 1.1em;
+  border-radius: 50%;
   background: var(--primaryColor);
-  color: white;
-  box-shadow: var(--fab-elevation-hover);
+  color: var(--onColor);
+  box-shadow: var(--shadow-md);
   cursor: pointer;
   transition: border-radius var(--fab-transition);
 }
@@ -185,12 +185,12 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
 }
 
 .create-toggle i {
-  font-size: 2em;
+  font-size: var(--symbol-xl);
   transition: rotate var(--fab-transition);
 }
 
 .create-item i {
-  font-size: 1.5em;
+  font-size: var(--symbol-lg);
   color: var(--primaryColor);
 }
 
@@ -205,7 +205,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 0.4em;
+  gap: var(--space-2);
   max-width: calc(100vw - 2em);
   max-height: calc(100dvh - var(--create-bottom) - 5.5em);
   overflow-y: auto;
@@ -215,15 +215,15 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 0.75em;
+  gap: var(--space-3);
   min-height: 3.25em;
-  padding: 0 1.4em;
+  padding: 0 var(--space-6);
   border: none;
-  border-radius: 2em;
+  border-radius: var(--radius-full);
   background: var(--background);
   color: var(--textPrimary);
   font: inherit;
-  font-weight: 500;
+  font-weight: var(--weight-normal);
   cursor: pointer;
 }
 

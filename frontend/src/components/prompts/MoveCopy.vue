@@ -2,10 +2,7 @@
   <div class="card-content">
     <!-- Loading spinner overlay -->
     <!-- changed to v-show (for keep the loading spinner), otherwise the path showed in the prompt will be always "/" -->
-    <div v-show="isLoading" class="loading-content">
-      <LoadingSpinner size="small" mode="placeholder" />
-      <p class="loading-text">{{ $t("prompts.operationInProgress") }}</p>
-    </div>
+    <OperationProgress v-show="isLoading" mode="placeholder" />
     <div v-show="!isLoading">
       <file-list
         ref="fileList"
@@ -29,35 +26,12 @@
       </file-list>
     </div>
   </div>
-  <div class="card-actions split-buttons" >
-    <ListingFilter v-if="!showNewDirInput" v-model="filterQuery" :disabled="isLoading" />
+  <FolderActions v-model:busy="isLoading" :file-list="() => $refs.fileList" :can-create="canCreateFolder">
+    <template #start>
+      <ListingFilter v-model="filterQuery" :disabled="isLoading" />
+    </template>
     <button
       type="button"
-      v-if="canCreateFolder && showNewDirInput"
-      class="button button--flat button--grey"
-      :disabled="isLoading"
-      @click="cancelNewDir"
-      :aria-label="$t('general.cancel')"
-      :title="$t('general.cancel')"
-    >
-      {{ $t("general.cancel") }}
-    </button>
-    <button
-      type="button"
-      v-if="canCreateFolder && !showNewDirInput"
-      class="button button--flat"
-      :disabled="isLoading"
-      @click="createNewDir"
-      :aria-label="$t('files.newFolder')"
-      :title="$t('files.newFolder')"
-    >
-      <span>{{ $t("files.newFolder") }}</span>
-    </button>
-    <input v-if="showNewDirInput" ref="newDirInput" class="input new-dir-input" :class="{ 'form-invalid': !isDirNameValid }"
-    v-model.trim="newDirName" :placeholder="$t('files.newFolderMessage')" @keydown.enter="handleEnter" />
-    <button
-      type="button"
-      v-else
       :disabled="destContainsSrc || needsDestination || isLoading"
       class="button button--flat"
       @click="performOperation"
@@ -66,16 +40,7 @@
     >
       {{ operation === 'move' ? $t('general.move') : $t('general.copy') }}
     </button>
-    <button
-      type="button"
-      v-if="showNewDirInput"
-      class="button button--flat"
-      @click="createDirectory"
-      :disabled="isLoading || !newDirName || !isDirNameValid"
-    >
-      {{ $t("general.create") }}
-    </button>
-  </div>
+  </FolderActions>
 </template>
 
 <script>
@@ -93,15 +58,16 @@ import {
   extractMoveCopyErrorMessage,
 } from "@/utils/appNotifications.js";
 import { goToItemNotificationButton } from "@/utils/notificationActions.js";
-import LoadingSpinner from "@/components/LoadingSpinner.vue";
 import PathPickerButton from "@/components/files/PathPickerButton.vue";
+import FolderActions from "@/components/prompts/FolderActions.vue";
 import ListingFilter from "@/components/files/ListingFilter.vue";
 import { eventBus } from "@/store/eventBus.ts";
 import { removeFromFolderLists } from "@/utils/cache/listingCache.ts";
+import OperationProgress from "@/components/OperationProgress.vue";
 
 export default {
   name: "move-copy",
-  components: { FileList, LoadingSpinner, PathPickerButton, ListingFilter },
+  components: { OperationProgress, FileList, PathPickerButton, ListingFilter, FolderActions },
   props: {
     promptId: {
       type: [String, Number],
@@ -128,8 +94,6 @@ export default {
     destSource: null, // Will be set by FileList component
     localItems: [], // Will hold the items to operate on
     isLoading: false, // Track loading state for spinner
-    showNewDirInput: false, // When true will replace the new folder button with a input field
-    newDirName: "",
     filterQuery: "",
   }),
   computed: {
@@ -164,9 +128,6 @@ export default {
       const destSource =
         this.destSource || this.localItems[0]?.fromSource || state.req?.source;
       return getters.canCreateInSource(destSource);
-    },
-    isDirNameValid() {
-      return this.validateDirName(this.newDirName);
     },
     isShareContext() {
       return getters.isShare();
@@ -226,65 +187,6 @@ export default {
       await this.$nextTick();
       if (this.$refs.fileList && this.destSource && this.destPath) {
         this.$refs.fileList.jumpTo(this.destSource, this.destPath);
-      }
-    },
-    async createNewDir() {
-      this.showNewDirInput = true;
-      this.newDirName = "";
-      // Focus the new dir input automatically
-      await this.$nextTick();
-      this.$refs.newDirInput.focus();
-    },
-    validateDirName(value) {
-      // Check if a folder with the same name already exists in current directory
-      if (this.$refs.fileList?.items) {
-        const currentItems = this.$refs.fileList.items.filter(item => item.name !== '..');
-        return !currentItems.some(item => item.name.toLowerCase() === value.toLowerCase());
-      }
-      return true;
-    },
-    cancelNewDir() {
-      // Clicking cancel will return the buttons to their normal state
-      this.showNewDirInput = false;
-      this.newDirName = "";
-    },
-    handleEnter(event) {
-      // Trigger create if you press enter instead of move/copy
-      event.stopPropagation();
-      event.preventDefault();
-      if (this.newDirName && this.isDirNameValid) {
-        void this.createDirectory();
-      }
-    },
-    async createDirectory() {
-      if (!this.newDirName || !this.isDirNameValid) return;
-      try {
-        this.isLoading = true;
-        // Get current navigation from FileList
-        const currentPath = this.$refs.fileList.path;
-        const currentSource = this.$refs.fileList.source;
-        const fullPath = currentPath.endsWith('/') ? `${currentPath + this.newDirName}/` : `${currentPath}/${this.newDirName}/`;
-        if (getters.isShare()) {
-          await resourcesApi.postPublic(getters.shareHash(), fullPath, "", false, undefined, {}, true);
-        } else {
-          await resourcesApi.post(currentSource, fullPath, "", false, undefined, {}, true);
-        }
-        // Refresh the file list while keeping the current navigation that we did in the prompt
-        if (getters.isShare()) {
-          await resourcesApi.fetchFilesPublic(currentPath, getters.shareHash())
-            .then((req) => this.$refs.fileList.fillOptions(req, true));
-        } else {
-          await resourcesApi.fetchFiles(currentSource, currentPath)
-            .then((req) => this.$refs.fileList.fillOptions(req, true));
-        }
-        // Clicking create will also return the buttons to their normal state
-        mutations.setReload(true);
-        this.showNewDirInput = false;
-        this.newDirName = "";
-      } catch (error) {
-        console.error('Error creating directory:', error);
-      } finally {
-        this.isLoading = false;
       }
     },
     updateDestination(pathOrData) {
@@ -493,35 +395,3 @@ export default {
   },
 };
 </script>
-
-<style scoped>
-.loading-content {
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  padding-top: 2em;
-}
-
-.loading-text {
-  padding: 1em;
-  margin: 0;
-  font-size: 1em;
-  font-weight: 500;
-}
-
-/* Make card-content position relative for absolute positioning of overlay */
-.card-content {
-  position: relative;
-}
-
-.new-dir-input {
-  justify-self: left
-}
-
-.split-buttons {
-  justify-content: space-between;
-}
-
-</style>

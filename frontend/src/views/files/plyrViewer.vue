@@ -4040,11 +4040,11 @@ export default {
 
 /* Background styles for the audio player */
 .plyr-background-dark {
-  background: radial-gradient(#3b3b3b, black);
+  background: var(--background);
 }
 
 .plyr-background-light {
-  background: radial-gradient(#262626, #e2e2e2);
+  background: var(--background);
 }
 
 /**********************************
@@ -4081,12 +4081,11 @@ export default {
           rgb(0 0 0 / 70%));
 
   overflow: visible;
-  background-color: rgb(216 216 216);
-  box-shadow: 0 2px 6px rgb(88 88 88 / 45%);
+  background-color: var(--alt-background);
 }
 
 .plyr__controls {
-  color: black;
+  color: var(--textPrimary);
 }
 
 /* Position/space of the buttons */
@@ -4148,13 +4147,11 @@ export default {
   position: relative;
   max-height: 600px;
   max-width: 600px;
-  border-radius: 14px;
-  background: #000;
+  border-radius: var(--radius-lg);
+  background: var(--mediaBackground);
   border: 2px solid var(--primaryColor);
   box-shadow:
-    0 0 0 1px rgb(0 0 0 / 35%),
-    0 6px 20px rgb(0 0 0 / 55%),
-    0 0 12px color-mix(in srgb, var(--primaryColor) 35%, transparent);
+    var(--shadow-lg);
 }
 
 .fb-scrub-preview__frame::after {
@@ -4182,7 +4179,7 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgb(0 0 0 / 45%);
+  background: var(--overlay);
 }
 
 .fb-scrub-preview__loading[hidden] {
@@ -4209,14 +4206,13 @@ export default {
   bottom: 8px;
   transform: translateX(-50%);
   z-index: 1;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
   line-height: 1;
-  color: #fff;
+  color: var(--onColor);
   white-space: nowrap;
   text-shadow:
-    0 1px 3px rgb(0 0 0 / 90%),
-    0 0 8px rgb(0 0 0 / 60%);
+    var(--shadow-text);
   pointer-events: none;
 }
 
@@ -4257,11 +4253,11 @@ export default {
   transform: translate(-50%, -50%) !important;
   width: 4em !important;
   margin: 0 !important;
-  border-radius: 5em !important;
+  border-radius: var(--radius-full) !important;
   pointer-events: auto;
   cursor: pointer;
   outline: none;
-  box-shadow: 0 2px 10px rgb(0 0 0 / 30%);
+  box-shadow: var(--shadow-md);
 }
 
 .plyr--fullscreen-active .plyr__control--overlaid {
@@ -4341,7 +4337,7 @@ export default {
   position: relative;
   width: 100%;
   height: 100%;
-  background-color: #000;
+  background-color: var(--mediaBackground);
 }
 
 .video-loading-overlay {
@@ -4352,17 +4348,17 @@ export default {
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  background: rgb(0 0 0 / 35%);
+  background: var(--overlay);
 }
 
 /* Letterboxing and Plyr chrome: match cinema-style black (audio uses .audio-controls-container .plyr) */
 .video-player-container .plyr {
-  background-color: #000;
+  background-color: var(--mediaBackground);
   box-shadow: none;
 }
 
 .video-player-container .plyr .plyr__controls {
-  color: #fff;
+  color: var(--onColor);
 }
 
 /* Video size in the container */
@@ -4449,9 +4445,9 @@ export default {
   pointer-events: none;
   font-size: var(--fb-captions-font-size, max(20px, 4vmin));
   line-height: 150%;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   -webkit-font-smoothing: antialiased;
-  color: #fff;
+  color: var(--onColor);
   -webkit-text-stroke: 0.1em #000;
   paint-order: stroke fill;
   text-shadow:
@@ -4493,7 +4489,7 @@ export default {
 ************/
 
 .plyr.plyr--audio {
-  border-radius: var(--borderRadius);
+  border-radius: var(--radius-md);
   backdrop-filter: var(--panel-blur);
   background-color: var(--alt-background);
 }
@@ -4608,7 +4604,7 @@ export default {
   scroll-behavior: smooth;
   text-align: center;
   background: transparent;
-  border-radius: var(--borderRadius);
+  border-radius: var(--radius-md);
   box-sizing: border-box;
 }
 
@@ -4635,7 +4631,7 @@ export default {
   transform-origin: center;
   overflow-wrap: break-word;
   cursor: pointer;
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
 }
 
 .lyric-line:hover {
@@ -4644,9 +4640,9 @@ export default {
 
 .lyric-line.active {
   opacity: 1;
-  font-weight: 700;
-  color: var(--primaryColor);
-  font-size: 1.35rem;
+  font-weight: var(--weight-bold);
+  color: var(--primaryText);
+  font-size: var(--text-xl);
   animation: lyric-line-in 0.3s ease;
 }
 
@@ -4722,8 +4718,8 @@ export default {
   padding: 0.2em 0 0.6em;
   margin: 0;
   opacity: 0.55;
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
   letter-spacing: 0.02em;
   text-transform: uppercase;
   user-select: none;
@@ -4731,9 +4727,9 @@ export default {
 
 .album-art-container {
   flex-shrink: 0;
-  border-radius: 1em;
+  border-radius: var(--radius-lg);
   overflow: hidden;
-  box-shadow: 0 6px 20px rgb(0 0 0 / 20%);
+  box-shadow: var(--shadow-lg);
   transition: width 0.3s ease;
   will-change: transform;
 }
@@ -4755,46 +4751,45 @@ export default {
   justify-content: center;
   width: 100%;
   height: 100%;
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   background: linear-gradient(115deg, var(--primaryColor), rgb(2 0 36 / 90%));
   filter: brightness(0.85);
 }
 
 .album-art-fallback i.material-symbols {
-  font-size: 5rem;
-  color: white;
+  font-size: var(--symbol-3xl);
+  color: var(--onColor);
   opacity: 0.8;
   user-select: none;
 }
 
 .album-art-container.no-artwork {
-  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
   height: auto;
   aspect-ratio: 1 / 1;
 }
 
 /* Metadata */
 .audio-title {
-  font-size: max(1.4rem, 3.1vmin);
-  font-weight: 700;
-  margin-bottom: 8px;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  margin-bottom: var(--space-2);
   overflow-wrap: break-word;
 }
 
 .audio-metadata {
    text-align: center;
-   color: whitesmoke;
+   color: var(--textPrimary);
    box-sizing: border-box;
    padding-bottom: 0;
    margin-bottom: 0;
-   padding-top: 1.2em;
+   padding-top: var(--space-6);
    overflow-wrap: break-word;
 }
 
 .audio-artist,
 .audio-album,
 .audio-year {
-  font-size: max(1.2rem, 2.5vmin);
+  font-size: var(--text-lg);
   opacity: 0.8;
   margin-bottom: 5px;
   overflow-wrap: break-word;
@@ -4803,9 +4798,9 @@ export default {
 .filetype-badge {
   display: inline-block;
   background: var(--primaryColor);
-  color: white;
+  color: var(--onColor);
   padding: 2px 8px;
-  border-radius: var(--borderRadius);
+  border-radius: var(--radius-md);
   font-size: 0.8em;
   margin-left: 0.5em;
   vertical-align: middle;
@@ -4813,7 +4808,7 @@ export default {
 
 .audio-controls-container {
   width: 100%;
-  border-radius: var(--borderRadius);
+  border-radius: var(--radius-md);
   margin: -2px;
 }
 
@@ -4834,6 +4829,7 @@ export default {
   .album-art-container {
     margin-top: 1em;
     max-width: min(71vw);
+    box-shadow: var(--shadow-lg);
   }
   .audio-player-container--lyrics-open .album-art-container {
     transition: none !important;
@@ -4848,7 +4844,7 @@ export default {
 
   /* Time playing */
   .plyr--audio .plyr__time {
-    font-size: 14px;
+    font-size: var(--text-sm);
     margin: 0 5px;
   }
   .audio-left-column {
@@ -4864,6 +4860,7 @@ export default {
     height: min(100px, 30vh);
     margin: 0;
     flex-shrink: 0;
+    box-shadow: var(--shadow-lg);
   }
 }
 
@@ -4876,11 +4873,11 @@ export default {
   bottom: 50px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgb(0 0 0 / 80%);
-  color: white;
+  background: var(--mediaControl);
+  color: var(--onColor);
   padding: 15px 25px;
-  border-radius: 8px;
-  font-size: 1.1rem;
+  border-radius: var(--radius-md);
+  font-size: var(--text-lg);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -4889,7 +4886,7 @@ export default {
   user-select: none;
   opacity: 0;
   transition: opacity 0.3s ease;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 30%);
+  box-shadow: var(--shadow-md);
 }
 
 .playback-toast.visible {
@@ -4897,8 +4894,8 @@ export default {
 }
 
 .playback-toast .material-symbols {
-  font-size: 24px;
-  color: white;
+  font-size: var(--symbol-lg);
+  color: var(--onColor);
   width: 24px;
   height: 24px;
   display: flex;
@@ -4915,11 +4912,10 @@ export default {
 }
 
 .status-on {
-  background: #4caf50;
+  background: var(--success);
 }
 
 .status-off {
-  background: #f44336;
+  background: var(--danger);
 }
-
 </style>

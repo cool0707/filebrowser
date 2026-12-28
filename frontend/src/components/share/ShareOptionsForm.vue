@@ -41,7 +41,7 @@
         @update:enforced="(v) => emitEnforced('sidebarLinks', v)"
       />
       </div>
-      <div class="settings-items" style="margin-top: 0.5em;">
+      <div class="settings-items" style="margin-top: var(--space-2)">
         <ToggleSwitch
           v-if="modelValue.shareType === 'normal'"
           class="item"
@@ -848,7 +848,7 @@ export default {
 <style scoped>
 .customize-sidebar-links-button {
   width: 100%;
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -859,9 +859,9 @@ export default {
 }
 
 .preference-field-block--enforceable {
-  padding: 0.35em;
-  border-radius: var(--borderRadius);
-  margin-bottom: 0.5em;
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-2);
 }
 
 .form-button .material-symbols-outlined {

@@ -23,32 +23,20 @@
     </div>
   </div>
 
-  <div class="card-actions">
-    <button
-      type="button"
-      @click="closeTopPrompt"
-      class="button button--flat button--grey"
-      :aria-label="$t('general.cancel')"
-      :title="$t('general.cancel')">
-      {{ $t("general.cancel") }}
-    </button>
-    <button
-      type="button"
-      @click="confirm"
-      class="button button--flat"
-      :aria-label="operation === 'copy' ? $t('general.copy') : $t('general.move')"
-      :title="operation === 'copy' ? $t('general.copy') : $t('general.move')">
-      {{ operation === 'copy' ? $t('general.copy') : $t('general.move') }}
-    </button>
-  </div>
+  <DialogActions
+    :confirm-label="operation === 'copy' ? $t('general.copy') : $t('general.move')"
+    @confirm="confirm"
+  />
 </template>
 
 <script>
 import { mutations } from "@/store/index.ts";
 import { notifyMoveCopyFailure } from "@/utils/appNotifications.js";
+import DialogActions from "@/components/DialogActions.vue";
 
 export default {
   name: "copy-paste-confirm",
+  components: { DialogActions },
   props: {
     promptId: {
       type: [String, Number],
@@ -102,34 +90,34 @@ export default {
 
 <style scoped>
 .path-info {
-  margin-top: 1em;
+  margin-top: var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: 1em;
+  gap: var(--space-4);
 }
 
 .path-section {
   display: flex;
   flex-direction: column;
-  gap: 0.5em;
+  gap: var(--space-2);
 }
 
 .path-display {
   display: flex;
   flex-direction: column;
-  gap: 0.25em;
-  padding: 0.75em;
+  gap: var(--space-1);
+  padding: var(--space-3);
   background-color: var(--surfaceSecondary);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   max-height: 150px;
   overflow-y: auto;
 }
 
 .path-item {
   font-family: monospace;
-  font-size: 0.9em;
+  font-size: var(--text-sm);
   word-break: break-all;
-  padding: 0.25em 0;
+  padding: var(--space-1) 0;
   color: var(--textPrimary);
 }
 </style>

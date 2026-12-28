@@ -40,24 +40,12 @@
       />
     </template>
   </div>
-  <div class="card-actions">
-    <button
-      type="button"
-      class="button button--flat button--grey"
-      @click="resetEditorConfig"
-      :aria-label="t('player.visualizer.resetDefaults')"
-      :title="t('player.visualizer.resetDefaults')"
-    > {{ t("player.visualizer.resetDefaults") }}
-    </button>
-    <button
-      type="button"
-      class="button button--flat"
-      @click="closeTopPrompt"
-      :aria-label="t('general.ok')"
-      :title="t('general.ok')"
-    > {{ t("general.ok") }}
-    </button>
-  </div>
+  <DialogActions
+    :cancel-label="t('player.visualizer.resetDefaults')"
+    @cancel="resetEditorConfig"
+    :confirm-label="t('general.ok')"
+    @confirm="closeTopPrompt"
+  />
 </template>
 
 <script setup lang="ts">
@@ -67,6 +55,7 @@ import { mutations } from "@/store/index.ts";
 import { editorConfig, saveEditorConfig, resetEditorConfig, type EditorConfig } from "@/utils/editorConfig.ts";
 import ExpandDropdown from "@/components/settings/ExpandDropdown.vue";
 import ToggleSwitch from "@/components/settings/ToggleSwitch.vue";
+import DialogActions from "@/components/DialogActions.vue";
 
 interface EditorSettingField {
   key: keyof EditorConfig;
@@ -193,54 +182,24 @@ function hideTooltip(): void {
 
 <style scoped>
 .settings-items .item {
-  padding-top: 0.75em;
-  padding-bottom: 0.75em;
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
 }
 
 .editor-settings-content {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 0 0.75em;
-}
-
-.setting-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1em;
-  min-width: 0;
+  padding: 0 var(--space-3);
 }
 
 .setting-row .setting-label span {
   color: var(--textPrimary);
-  font-size: 0.95em;
+  font-size: var(--text-base);
   flex-shrink: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.setting-label {
-  display: flex;
-  align-items: center;
-  gap: 0.3em;
-  min-width: 0;
-  flex-shrink: 1;
-}
-
-.setting-control {
-  flex: 1 1 auto;
-  min-width: 0;
-  max-width: 13em;
-  display: flex;
-  justify-content: flex-end;
-}
-
-.setting-control input[type="number"] {
-  width: 100%;
-  max-width: 6em;
-  text-align: right;
 }
 </style>

@@ -41,6 +41,7 @@ import EditorToolbar from "@/components/files/EditorToolbar.vue";
 import MarkdownSplitView from "@/components/files/MarkdownSplitView.vue";
 import { editorConfig, type EditorConfig } from "@/utils/editorConfig.ts";
 import { rejectPutIfQuotaExceeded } from "@/utils/uploadQuota.js";
+import { selectOpenFile } from "@/utils/openFile.ts";
 
 type Req = typeof state.req;
 interface AceRendererInternal { $gutterLayer: { $renderer: unknown } }
@@ -303,17 +304,7 @@ function initializeNavigation() {
     return;
   }
 
-  mutations.resetSelected();
-  mutations.addSelected({
-    name: req.value.name ?? "",
-    path: req.value.path ?? "",
-    size: req.value.size,
-    type: req.value.type,
-    source: req.value.source,
-    modified: req.value.modified,
-    created: req.value.created,
-    hasPreview: req.value.hasPreview,
-  });
+  selectOpenFile(req.value);
 
   void updateNavigationForCurrentItem();
 }
@@ -823,12 +814,11 @@ defineExpose({ getValue });
   position: absolute;
   inset: 0;
 }
-
 </style>
 
 <style>
 .ace_editor {
-  font-size: 14px;
+  font-size: var(--text-sm);
   line-height: 1.4;
   z-index: 1 !important;
 
@@ -853,8 +843,8 @@ defineExpose({ getValue });
 
 .ace_editor .ace_gutter-active-line {
   background-color: color-mix(in srgb, var(--primaryColor) 20%, transparent) !important;
-  color: var(--primaryColor) !important;
-  font-weight: 700 !important;
+  color: var(--primaryText) !important;
+  font-weight: var(--weight-bold) !important;
 }
 
 /* Indent lines */
@@ -931,7 +921,7 @@ defineExpose({ getValue });
 }
 
 .ace_editor.ace_autocomplete .ace_completion-highlight {
-  color: var(--primaryColor) !important;
+  color: var(--primaryText) !important;
 }
 
 .ace_prompt_container {
@@ -958,5 +948,4 @@ defineExpose({ getValue });
 .ace_editor.ace_dark .ace_doc-tooltip {
   background-color: var(--ace-popup-bg);
 }
-
 </style>

@@ -42,48 +42,48 @@ function open(id: string) {
 .settings-nav {
   display: flex;
   flex-direction: column;
-  gap: 1.25em;
-  padding: 0.75em 0.5em;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-2);
 }
 
 .settings-nav__title,
 .settings-nav__hint {
   margin: 0;
-  padding-inline: 0.85rem;
+  padding-inline: var(--space-3);
   text-align: start;
 }
 
 .settings-nav__title {
   color: var(--textPrimary);
-  font-size: 1em;
-  font-weight: 600;
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
 }
 
 .settings-nav__hint {
-  margin-bottom: 0.35em;
+  margin-bottom: var(--space-1);
   color: var(--textSecondary);
-  font-size: 0.8em;
+  font-size: var(--text-xs);
 }
 
 .settings-nav__item {
   display: flex;
   align-items: center;
-  gap: 0.85em;
+  gap: var(--space-3);
   min-height: 2.85em;
-  padding: 0.35em 0.85rem;
+  padding: var(--space-1) var(--space-3);
   box-sizing: border-box;
-  border-radius: 2em;
+  border-radius: var(--radius-full);
   color: var(--textPrimary);
   text-decoration: none;
 }
 
 .settings-nav__item i {
-  font-size: 1.35em;
+  font-size: var(--symbol-lg);
 }
 
 .settings-nav__item.active-settings {
   background: var(--primaryColor);
-  color: white;
+  color: var(--onColor);
 }
 
 @media (hover: hover) {

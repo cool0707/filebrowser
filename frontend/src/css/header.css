@@ -9,7 +9,7 @@ header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.5em;
+  padding: var(--space-2);
 }
 
 /* only the app top bar absorbs the safe-area insets (top bar, landscape notch) */
@@ -26,12 +26,13 @@ header title {
   display: block;
   flex: 1 1 auto;
   min-width: 0; /* allow flex item to shrink so ellipsis can apply */
-  padding: 0 1em;
+  padding: 0 var(--space-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 1.2em;
-  text-align: center;
+  font-size: var(--text-lg);
+  text-align: start;
+  font-weight: var(--weight-bold);
 }
 
 header a,

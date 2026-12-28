@@ -4,6 +4,7 @@ const { unarchive, mutations } = vi.hoisted(() => ({
   unarchive: vi.fn(),
   mutations: { closeTopPrompt: vi.fn(), setReload: vi.fn(), updateCurrentUser: vi.fn() },
 }));
+vi.mock("@/i18n/index.ts", () => ({ default: { global: { t: (key) => key } }, useI18n: () => ({ t: (key) => key }) }));
 vi.mock("@/api", () => ({ resourcesApi: { unarchive } }));
 vi.mock("@/store", () => ({ state: { user: { deleteAfterArchive: true } }, mutations, getters: { canCreateInSource: () => true, isShare: () => false } }));
 vi.mock("@/utils", () => ({ url: { removeLastDir: () => "" } }));
@@ -12,6 +13,17 @@ vi.mock("@/utils/notificationActions", () => ({ goToItemNotificationButton: vi.f
 vi.mock("@/components/files/FileList.vue", () => ({ default: { render: () => null } }));
 vi.mock("@/components/LoadingSpinner.vue", () => ({ default: { render: () => null } }));
 vi.mock("@/components/settings/ToggleSwitch.vue", () => ({ default: { render: () => null } }));
+// A plain select with the options and placeholder it is given
+vi.mock("@/components/settings/ExpandDropdown.vue", () => ({
+  default: {
+    props: ["modelValue", "options", "defaultPlaceholderIfEmpty"],
+    emits: ["update:modelValue"],
+    template: `<select :value="modelValue" @change="$emit('update:modelValue', $event.target.value)">
+      <option disabled value="">{{ defaultPlaceholderIfEmpty }}</option>
+      <option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option>
+    </select>`,
+  },
+}));
 import Unarchive from "./Unarchive.vue";
 
 let app, root;

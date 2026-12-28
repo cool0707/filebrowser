@@ -99,9 +99,10 @@ onBeforeUnmount(() => window.removeEventListener("resize", onResize));
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-weight: 500;
+  font-weight: var(--weight-bold);
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: var(--text-lg);
 }
 
 .bar-button {
@@ -123,6 +124,6 @@ onBeforeUnmount(() => window.removeEventListener("resize", onResize));
 }
 
 .bar-button i {
-  font-size: 1.6em;
+  font-size: var(--symbol-lg);
 }
 </style>

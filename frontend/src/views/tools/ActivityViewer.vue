@@ -3,7 +3,7 @@
     <div class="card activity-scope-card padding-normal">
       <div class="config-grid" :class="{ mobile: isMobile }">
         <div class="config-field">
-          <h3>{{ $t("tools.activityViewer.activityScope") }}</h3>
+          <h4>{{ $t("tools.activityViewer.activityScope") }}</h4>
           <ExpandDropdown
             input-id="activity-scope"
             v-model="activityScope"
@@ -14,7 +14,7 @@
         </div>
 
         <div class="config-field">
-          <h3>{{ $t("tools.activityViewer.timeRange") }}</h3>
+          <h4>{{ $t("tools.activityViewer.timeRange") }}</h4>
           <ExpandDropdown
             v-model="timePreset"
             :options="timePresetOptions"
@@ -23,7 +23,7 @@
         </div>
 
         <div v-if="timePreset === 'custom'" class="config-field config-field-wide">
-          <h3>{{ $t("tools.activityViewer.customRange") }}</h3>
+          <h4>{{ $t("tools.activityViewer.customRange") }}</h4>
           <div class="custom-range">
             <input v-model="customFrom" type="datetime-local" class="input" />
             <input v-model="customTo" type="datetime-local" class="input" />
@@ -31,7 +31,7 @@
         </div>
 
         <div v-if="showUserFilter" class="config-field">
-          <h3>{{ $t("general.user") }}</h3>
+          <h4>{{ $t("general.user") }}</h4>
           <ExpandDropdown
             v-model="selectedUsername"
             :options="usernameOptions"
@@ -40,7 +40,7 @@
         </div>
 
         <div class="config-field">
-          <h3>{{ $t("tools.activityViewer.viewType") }}</h3>
+          <h4>{{ $t("tools.activityViewer.viewType") }}</h4>
           <ExpandDropdown
             v-model="viewType"
             :options="viewTypeOptions"
@@ -53,7 +53,7 @@
     <div class="card activity-viewer-config padding-normal">
       <div class="card-content config-grid" :class="{ mobile: isMobile }">
         <div v-if="showEventTypeFilter" class="config-field">
-          <h3>{{ $t("tools.activityViewer.eventType") }}</h3>
+          <h4>{{ $t("tools.activityViewer.eventType") }}</h4>
           <ExpandDropdown
             v-model="selectedEventTypes"
             :options="eventTypeOptions"
@@ -64,7 +64,7 @@
         </div>
 
         <div v-if="showTimeSeriesOptions" class="config-field">
-          <h3>{{ $t("tools.activityViewer.interval") }}</h3>
+          <h4>{{ $t("tools.activityViewer.interval") }}</h4>
           <ExpandDropdown
             v-model="chartInterval"
             :options="chartIntervalOptions"
@@ -73,7 +73,7 @@
         </div>
 
         <div v-if="showChartOptions" class="config-field">
-          <h3>{{ $t("tools.activityViewer.splitBy") }}</h3>
+          <h4>{{ $t("tools.activityViewer.splitBy") }}</h4>
           <ExpandDropdown
             v-model="splitBy"
             :options="splitByOptions"
@@ -82,9 +82,9 @@
         </div>
 
         <div v-if="showFileFilters" class="config-field config-field-wide path-filters">
-          <h3>{{ $t("tools.activityViewer.pathFilter") }}</h3>
+          <h4>{{ $t("tools.activityViewer.pathFilter") }}</h4>
           <div class="config-field">
-            <h3>{{ $t("tools.activityViewer.pathFilterMode") }}</h3>
+            <h4>{{ $t("tools.activityViewer.pathFilterMode") }}</h4>
             <ExpandDropdown
               v-model="filePathFilterMode"
               :options="filePathFilterModeOptions"
@@ -105,7 +105,7 @@
           <div v-else class="path-filter-glob">
             <div class="glob-fields">
               <div class="config-field glob-field">
-                <h3>{{ $t("general.source") }}</h3>
+                <h4>{{ $t("general.source") }}</h4>
                 <ExpandDropdown
                   v-model="filterSource"
                   :options="filterSourceOptions"
@@ -114,7 +114,7 @@
                 />
               </div>
               <div class="config-field glob-field glob-field-wide">
-                <h3>{{ $t("tools.activityViewer.pathGlob") }}</h3>
+                <h4>{{ $t("tools.activityViewer.pathGlob") }}</h4>
                 <!-- i18n-ignore -->
                 <input
                   v-model="filterPathGlob"
@@ -128,7 +128,7 @@
         </div>
 
         <div v-if="showShareFilters" class="config-field config-field-wide path-filters">
-          <h3>{{ $t("tools.activityViewer.shareFilter") }}</h3>
+          <h4>{{ $t("tools.activityViewer.shareFilter") }}</h4>
           <SharePickerButton
             v-model:shareHash="filterShareHash"
             aria-label="activity-share-picker"
@@ -138,7 +138,7 @@
         </div>
 
         <div v-if="viewType === 'table'" class="config-field">
-          <h3>{{ $t("tools.activityViewer.tableColumns") }}</h3>
+          <h4>{{ $t("tools.activityViewer.tableColumns") }}</h4>
           <ExpandDropdown
             v-model="selectedOptionalColumns"
             :options="optionalTableColumnOptions"
@@ -281,10 +281,7 @@
       </div>
 
       <div v-else-if="viewType !== 'table' && !loading" class="results-empty">
-        <h2 class="message lonely-message">
-          <i class="material-symbols-outlined">sentiment_dissatisfied</i>
-          <span>{{ $t("files.lonely") }}</span>
-        </h2>
+        <StatusMessage class="lonely-message" />
         <p class="results-empty-hint">{{ $t("files.lonely") }}</p>
       </div>
     </section>
@@ -355,6 +352,7 @@ import {
   formatActivityViewerQueryString,
   normalizeEventTypeQueryValue,
 } from "@/utils/activityViewerQuery.js";
+import StatusMessage from "@/components/StatusMessage.vue";
 
 function queryValuePresent(value) {
   return value !== undefined && value !== null;
@@ -579,6 +577,7 @@ const ACTIVITY_QUERY_KEYS = [
 export default {
   name: "ActivityViewer",
   components: {
+    StatusMessage,
     SettingsTable,
     ActivityTableValueCell,
     Errors,
@@ -2037,36 +2036,15 @@ export default {
   max-width: 1200px;
   margin-left: auto;
   margin-right: auto;
-  padding: 1em;
+  padding: var(--space-4);
 }
 
 .activity-scope-card {
-  margin-bottom: 1rem;
-}
-
-.activity-scope-select {
-  width: 100%;
-  font-size: 1rem;
-  padding: 0.65rem 0.85rem;
-}
-
-.path-filter-mode {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  margin-bottom: 0.75rem;
-}
-
-.mode-option {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.9rem;
-  cursor: pointer;
+  margin-bottom: var(--space-4);
 }
 
 .path-filter-picker {
-  margin-top: 0.75rem;
+  margin-top: var(--space-3);
 }
 
 .path-filter-picker :deep(.unified-path-picker) {
@@ -2074,13 +2052,13 @@ export default {
 }
 
 .path-filter-glob {
-  margin-top: 0.75rem;
+  margin-top: var(--space-3);
 }
 
 .glob-fields {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .glob-field {
@@ -2093,13 +2071,9 @@ export default {
   min-width: 14rem;
 }
 
-.share-hash-field {
-  margin-top: 0.75rem;
-}
-
 .activity-viewer-results {
-  margin-top: 1.25rem;
-  margin-bottom: 2em;
+  margin-top: var(--space-4);
+  margin-bottom: var(--space-8);
 }
 
 .results-table {
@@ -2153,9 +2127,9 @@ export default {
   max-width: 100%;
   min-width: 0;
   vertical-align: top;
-  padding: 0.12rem 0.5rem;
+  padding: var(--space-half) var(--space-2);
   border: 1px solid var(--divider);
-  font-size: 0.8em;
+  font-size: var(--text-xs);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2164,7 +2138,7 @@ export default {
 }
 
 .results-table-scroll :deep(.details-muted) {
-  font-size: 0.9em;
+  font-size: var(--text-sm);
   color: var(--textSecondary);
 }
 
@@ -2172,41 +2146,35 @@ export default {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.75rem 2rem;
-  margin-bottom: 0.75rem;
-  font-size: 0.95rem;
+  gap: var(--space-3) var(--space-8);
+  margin-bottom: var(--space-3);
+  font-size: var(--text-base);
   color: var(--textSecondary);
 }
 
 .results-chart {
-  margin-top: 0.25rem;
-}
-
-.chart-interval-note {
-  margin: 0 0 0.75rem;
-  font-size: 0.9rem;
-  color: var(--textSecondary);
+  margin-top: var(--space-1);
 }
 
 .results-empty {
   text-align: center;
-  padding: 3rem 1.5rem 4rem;
+  padding: var(--space-12) var(--space-6) 4rem;
 }
 
 .results-empty-hint {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--text-base);
   color: var(--textSecondary);
 }
 
 .results-empty .lonely-message {
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-2);
 }
 
 .config-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-  gap: 1rem;
+  gap: var(--space-4);
   align-items: end;
 }
 
@@ -2218,13 +2186,6 @@ export default {
   min-width: 0;
 }
 
-.config-field h3 {
-  margin: 0 0 0.5rem;
-  font-size: 0.95rem;
-  font-weight: 600;
-  text-align: center;
-}
-
 .config-field-wide {
   grid-column: 1 / -1;
 }
@@ -2232,7 +2193,7 @@ export default {
 .custom-range {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-2);
   grid-column: 1 / -1;
 }
 
@@ -2244,28 +2205,28 @@ export default {
 .config-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: center;
   grid-column: 1 / -1;
-  margin-top: 0.5rem;
+  margin-top: var(--space-2);
 }
 
 .button {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .button .material-symbols {
-  font-size: 1.2rem;
+  font-size: var(--symbol-md);
 }
 
 .pagination {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
-  margin-top: 1rem;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
 }
 
 .page-label {
@@ -2281,7 +2242,7 @@ export default {
 .details-badges {
   display: flex;
   flex-wrap: nowrap;
-  gap: 0.35rem;
+  gap: var(--space-1);
   overflow: hidden;
   max-width: 100%;
   min-width: 0;
@@ -2295,9 +2256,8 @@ export default {
   vertical-align: top;
 }
 
-.details-restricted,
 .details-muted {
-  font-size: 0.9em;
+  font-size: var(--text-sm);
   color: var(--textSecondary);
 }
 
@@ -2307,60 +2267,47 @@ export default {
   max-width: 100%;
   min-width: 0;
   vertical-align: top;
-  padding: 0.15rem 0.5rem;
-  font-size: 0.85em;
-  font-weight: 600;
+  padding: var(--space-half) var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-normal);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .results-table-scroll :deep(.event-type-badge--delete) {
-  background: rgb(244 67 54 / 20%);
-  color: #c62828;
+  background: color-mix(in srgb, var(--danger) 18%, transparent);
+  color: var(--dangerText);
 }
 
 .results-table-scroll :deep(.event-type-badge--create) {
-  background: rgb(33 150 243 / 18%);
-  color: #1565c0;
+  background: color-mix(in srgb, var(--primaryColor) 18%, transparent);
+  color: var(--primaryText);
 }
 
 .results-table-scroll :deep(.event-type-badge--change) {
-  background: rgb(255 193 7 / 24%);
-  color: #f57f17;
+  background: color-mix(in srgb, var(--warning) 18%, transparent);
+  color: var(--warningText);
 }
 
 .results-table-scroll :deep(.event-type-badge--auth) {
-  background: rgb(156 39 176 / 18%);
-  color: #7b1fa2;
+  background: color-mix(in srgb, var(--icon-violet) 18%, transparent);
+  color: var(--textPrimary);
 }
 
 .results-table-scroll :deep(.event-type-badge--default) {
-  background: rgb(128 128 128 / 12%);
+  background: var(--surfaceSecondary);
   color: var(--textSecondary);
-}
-
-.admin-filters {
-  grid-column: 1 / -1;
-}
-
-.admin-filters-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-  gap: 0.75rem;
 }
 
 .chart-panel {
   position: relative;
   width: 100%;
   height: 440px;
-  padding: 1.25rem 1.5rem 1rem;
+  padding: var(--space-4) var(--space-6) var(--space-4);
   border: 1px solid var(--divider);
   background: var(--surfacePrimary);
   color: var(--textPrimary);
-  box-shadow:
-    0 1px 2px rgb(0 0 0 / 4%),
-    0 6px 20px rgb(0 0 0 / 6%);
   overflow: hidden;
 }
 
@@ -2376,26 +2323,17 @@ export default {
   min-height: 200px;
 }
 
-.spin {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
 @media (width <= 768px) {
   .activity-viewer {
-    padding: 1rem;
+    padding: var(--space-4);
   }
   .chart-panel {
     height: 320px;
-    padding: 1rem;
+    padding: var(--space-4);
   }
   .results-stats {
     flex-direction: column;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
 }
 </style>

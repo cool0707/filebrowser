@@ -37,31 +37,30 @@ export default {
   z-index: 10000;
   display: flex;
   flex-direction: column;
-  gap: 0.75em;
+  gap: var(--space-3);
   pointer-events: none;
 }
 
 .toast {
-  padding: 1em;
+  padding: var(--space-4);
   display: flex;
   align-items: center;
-  gap: 0.5em;
-  border-radius: var(--borderRadius);
-  box-shadow: 0 0 5px rgb(0 0 0 / 5%), 0 4px 12px rgb(0 0 0 / 20%);
-  font-weight: 500;
-  color: white;
+  gap: var(--space-2);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  font-weight: var(--weight-normal);
+  color: var(--onColor);
   min-width: 250px;
   max-width: 500px;
-  border: 1px solid rgb(0 0 0 / 5%);
 }
 
 /* Toast Types - using existing color variables */
 .toast--success {
-  background: var(--successColor, #4caf50);
+  background: var(--success);
 }
 
 .toast--error {
-  background: var(--errorColor, #f44336);
+  background: var(--danger);
 }
 
 .toast--info {
@@ -69,11 +68,11 @@ export default {
 }
 
 .toast--warning {
-  background: var(--warningColor, #ff9800);
+  background: var(--warning);
 }
 
 .toast i {
-  font-size: 1.2em;
+  font-size: var(--symbol-md);
   flex-shrink: 0;
 }
 

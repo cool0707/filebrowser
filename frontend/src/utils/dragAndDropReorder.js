@@ -58,7 +58,7 @@ export function createDragReorder({ getOrder, setOrder }) {
         clone.style.margin = "0";
         clone.style.pointerEvents = "none";
         clone.style.zIndex = "9999";
-        clone.style.boxShadow = "0 4px 12px rgba(0, 0, 0, 0.25)";
+        clone.style.boxShadow = "var(--shadow-md)";
         row.parentNode.insertBefore(clone, row.nextSibling);
         const actualRect = clone.getBoundingClientRect();
         this.dragCorrectionX = rect.left - actualRect.left;

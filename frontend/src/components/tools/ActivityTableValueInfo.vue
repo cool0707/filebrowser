@@ -43,7 +43,7 @@ export default {
 <style scoped>
 .activity-table-value-info :deep(thead th),
 .activity-table-value-info :deep(tbody td) {
-  padding: 0.5em;
+  padding: var(--space-2);
 }
 
 .activity-table-value-info :deep(tbody td) {

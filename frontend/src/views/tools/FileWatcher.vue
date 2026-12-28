@@ -82,10 +82,7 @@
           <div v-for="(line, index) in outputLines" :key="index" class="terminal-line">
             <span class="terminal-text">{{ line.text }}</span>
           </div>
-          <div v-if="outputLines.length === 0 && !watching" class="empty-state">
-            <i class="material-symbols">terminal</i>
-            <p>{{ $t('tools.fileWatcher.emptyState') }}</p>
-          </div>
+          <EmptyState v-if="outputLines.length === 0 && !watching" icon="terminal" :text="$t('tools.fileWatcher.emptyState')" />
         </div>
       </div>
     </div>
@@ -101,10 +98,13 @@ import { notify } from "@/notify/index.ts";
 import PathPickerButton from "@/components/files/PathPickerButton.vue";
 import ExpandDropdown from "@/components/settings/ExpandDropdown.vue";
 import { globalVars } from "@/utils/constants.ts";
+import EmptyState from "@/components/EmptyState.vue";
+import { replaceQuery } from "@/utils/url.js";
 
 export default {
   name: "FileWatcher",
   components: {
+    EmptyState,
     PathPickerButton,
     ExpandDropdown,
   },
@@ -336,19 +336,7 @@ export default {
         query.lines = String(this.selectedLines);
       }
 
-      const newQueryString = new URLSearchParams(query).toString();
-      const currentQuery = this.$route.query || {};
-      const filteredEntries = Object.entries(currentQuery)
-        .filter(([_, value]) => value !== null && value !== undefined)
-        .map(([key, value]) => [key, String(value)]);
-      const currentQueryString = new URLSearchParams(Object.fromEntries(filteredEntries)).toString();
-
-      if (newQueryString !== currentQueryString) {
-        this.$router.replace({
-          path: this.$route.path,
-          query: Object.keys(query).length > 0 ? query : undefined,
-        }).catch(() => {});
-      }
+      replaceQuery(query);
     },
     async toggleWatch() {
       if (this.watching) {
@@ -589,11 +577,11 @@ export default {
   max-width: 1200px;
   margin-left: auto;
   margin-right: auto;
-  padding: 1em;
+  padding: var(--space-4);
 }
 
 .file-watcher-config {
-  margin-bottom: 2em;
+  margin-bottom: var(--space-8);
 }
 
 .searchContext {
@@ -603,10 +591,10 @@ export default {
 .config-row {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-3);
   flex-wrap: nowrap;
   min-width: 0;
-  padding: 1em !important;
+  padding: var(--space-4) !important;
 }
 
 .config-row.mobile {
@@ -617,7 +605,7 @@ export default {
 .config-row-second {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-3);
   flex: 0 0 auto;
 }
 
@@ -625,7 +613,7 @@ export default {
   width: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: center;
 }
 
@@ -637,11 +625,11 @@ export default {
 .config-item.lines-input {
   flex-direction: row;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .lines-label {
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   color: var(--textSecondary);
   white-space: nowrap;
   margin: 0;
@@ -655,7 +643,7 @@ export default {
   text-overflow: ellipsis;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .file-picker {
@@ -671,7 +659,6 @@ export default {
   width: 100%;
 }
 
-
 .file-watcher-output {
   width: 100%;
   padding: 0 !important;
@@ -680,22 +667,22 @@ export default {
 .status-indicator {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   color: var(--textSecondary);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 
 .terminal-header {
   display: flex;
   flex-direction: column;
-  padding: 0.75rem 1rem;
+  padding: var(--space-3) var(--space-4);
   background: var(--surfacePrimary);
   border-bottom: 1px solid var(--divider);
   margin-bottom: 0;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .header-row {
@@ -711,24 +698,24 @@ export default {
 
 .header-row-second {
   min-height: 1.5rem;
-  padding-top: 0.25rem;
+  padding-top: var(--space-1);
 }
 
 .header-row-second-mobile {
   min-height: 1.5rem;
-  padding-top: 0.25rem;
+  padding-top: var(--space-1);
   justify-content: center;
 }
 
 .header-row-third-mobile {
   min-height: 1.5rem;
-  padding-top: 0.25rem;
+  padding-top: var(--space-1);
 }
 
 .header-center-mobile {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   justify-content: center;
   width: 100%;
 }
@@ -738,7 +725,7 @@ export default {
 .header-right {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .header-center {
@@ -754,7 +741,7 @@ export default {
 }
 
 .header-filename {
-  font-weight: 700;
+  font-weight: var(--weight-normal);
   color: var(--textPrimary);
 }
 
@@ -764,12 +751,12 @@ export default {
 
 .header-label {
   color: var(--textSecondary);
-  font-weight: 500;
+  font-weight: var(--weight-normal);
 }
 
 .header-value {
   color: var(--textPrimary);
-  font-weight: 600;
+  font-weight: var(--weight-normal);
 }
 
 .header-value.latency-good {
@@ -788,27 +775,10 @@ export default {
   color: var(--textSecondary);
 }
 
-.status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--icon-green);
-  animation: pulse 2s infinite;
-}
-
-@keyframes pulse {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.5;
-  }
-}
-
 .terminal-output {
   font-family: 'Courier New', Consolas, Monaco, monospace;
-  font-size: 14px;
-  padding: 1rem;
+  font-size: var(--text-sm);
+  padding: var(--space-4);
   min-height: 100px;
   overflow: auto;
   border-top-left-radius: 0;
@@ -820,8 +790,8 @@ export default {
 .terminal-line {
   display: flex;
   align-items: flex-start;
-  gap: 0.5rem;
-  margin-bottom: 2px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-half);
   line-height: 1.5;
   white-space: nowrap;
 }
@@ -830,30 +800,14 @@ export default {
   white-space: nowrap;
 }
 
-.empty-state {
-  text-align: center;
-  padding: 4rem 2rem;
-  color: var(--textSecondary);
-}
-
-.empty-state .material-symbols {
-  font-size: 4rem;
-  opacity: 0.3;
-  margin-bottom: 1rem;
-}
-
-.empty-state p {
-  font-size: 1.1rem;
-}
-
 @media (width <= 768px) {
   .file-watcher {
-    padding: 1rem;
+    padding: var(--space-4);
   }
   .config-row {
     flex-direction: column;
     align-items: stretch;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
   .config-item.file-picker {
     width: 100% !important;
@@ -864,7 +818,7 @@ export default {
   .config-row-second {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: 0.5rem;
+    gap: var(--space-2);
     width: 100%;
   }
   .config-item.interval-select,
@@ -875,7 +829,7 @@ export default {
     align-items: center;
   }
   .terminal-output {
-    font-size: 12px;
+    font-size: var(--text-xs);
     min-height: 100px;
   }
 }
@@ -884,14 +838,14 @@ export default {
   .config-row:not(.mobile) {
     flex-direction: column;
     align-items: stretch;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
 
   .config-row:not(.mobile) .config-row-second {
     width: 100%;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
 
 }

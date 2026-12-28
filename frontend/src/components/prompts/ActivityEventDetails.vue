@@ -118,42 +118,8 @@ export default {
 
 .info-grid {
   display: grid;
-  gap: 1.5em;
+  gap: var(--space-6);
   flex: 1;
-}
-
-.info-section {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5em;
-}
-
-.section-title {
-  font-size: 0.95em;
-  font-weight: 600;
-  color: var(--textPrimary);
-  margin: 0 0 0.75em;
-  padding-bottom: 0.5em;
-  border-bottom: 1px solid var(--divider);
-}
-
-.info-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75em;
-  padding: 0.5em;
-  border-radius: 4px;
-  transition: background-color 0.2s;
-}
-
-.info-item:hover {
-  background-color: var(--hoverOverlay);
-}
-
-.info-item strong {
-  min-width: 120px;
-  font-weight: 600;
-  color: var(--textPrimary);
 }
 
 .detail-value {
@@ -170,11 +136,11 @@ export default {
 
 .activity-details-table :deep(thead th),
 .activity-details-table :deep(tbody td) {
-  padding: 0.5em;
+  padding: var(--space-2);
 }
 
 .activity-details-table :deep(tbody td:first-child) {
-  font-weight: 500;
+  font-weight: var(--weight-normal);
   color: var(--textSecondary);
   white-space: nowrap;
   vertical-align: top;

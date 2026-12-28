@@ -1,13 +1,12 @@
 <template>
   <div class="error-message">
-    <h2 class="message">
-      <i class="material-symbols">{{ info.icon }}</i>
-      <span>{{ errorMessage }}</span>
-    </h2>
+    <StatusMessage :icon="info.icon" :text="errorMessage" />
   </div>
 </template>
 
 <script>
+import StatusMessage from "@/components/StatusMessage.vue";
+
 const errors = {
   0: { icon: "cloud_off" },
   401: { icon: "error" },
@@ -19,6 +18,7 @@ const errors = {
 
 export default {
   name: "errors",
+  components: { StatusMessage },
   props: {
     errorCode: [Number, String],
     showHeader: Boolean,

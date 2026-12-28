@@ -1,8 +1,8 @@
 <template>
   <div ref="root" class="card-content" aria-label="file-list-prompt">
     <!-- Source Selection Dropdown (hidden when browsing a fixed source, e.g. user scope row) -->
-    <div v-if="!hidePathChrome && showSourceSelector" class="source-selector" style="margin-bottom: 1rem;">
-      <label for="destinationSource" style="display: block; margin-bottom: 0.5rem; font-weight: 700;">
+    <div v-if="!hidePathChrome && showSourceSelector" class="source-selector" style="margin-bottom: var(--space-4)">
+      <label for="destinationSource" style="display: block; margin-bottom: var(--space-2); font-weight: var(--weight-bold)">
         {{ t("prompts.destinationSource") }}
       </label>
       <ExpandDropdown
@@ -16,7 +16,7 @@
     <!-- Sortable Column Header (opt-in via sortable prop, e.g. destination pickers) -->
     <div v-if="(!hidePathChrome && !fileList) || sortable || $slots.sticky" class="sticky-header" :class="{ 'header-hidden': headerHidden }">
       <!-- Current Path Display -->
-      <div v-if="!hidePathChrome && !fileList" aria-label="filelist-path" class="searchContext button clickable">
+      <div v-if="!hidePathChrome && !fileList" aria-label="filelist-path" class="searchContext input">
         {{ t('general.path', { suffix: ':' }) }} {{ sourcePath.path }}
       </div>
       <slot name="sticky" />
@@ -781,8 +781,8 @@ defineExpose({ items, path, source, fillOptions, jumpTo });
 }
 
 .sticky-header :deep(.listing-item-header i) {
-  font-size: 1.2em;
-  margin-left: 0.1em;
+  font-size: var(--symbol-md);
+  margin-left: var(--space-half);
 }
 
 /* File picker specific: make non-link items interactive */
@@ -793,7 +793,7 @@ defineExpose({ items, path, source, fillOptions, jumpTo });
 /* Current file (quick jump) */
 .listing-items :deep(.listing-item.current-item) {
   background: var(--primaryColor) !important;
-  color: #fff !important;
+  color: var(--onColor) !important;
 }
 
 /* Item that opened the context menu */
@@ -804,7 +804,7 @@ defineExpose({ items, path, source, fillOptions, jumpTo });
 /* Highlight selected items with primary color */
 .listing-items :deep(.listing-item.activebutton) {
   background: var(--primaryColor) !important;
-  color: #fff !important;
+  color: var(--onColor) !important;
 }
 
 .sticky-header {
@@ -813,8 +813,8 @@ defineExpose({ items, path, source, fillOptions, jumpTo });
   z-index: 5;
   display: flex;
   flex-direction: column;
-  padding: 0.5em 0 0;
-  margin-bottom: 0.5em;
+  padding: var(--space-2) 0 0;
+  margin-bottom: var(--space-2);
   backdrop-filter: blur(8px);
   transition: transform 0.25s ease, opacity 0.25s ease;
 }
@@ -829,14 +829,14 @@ defineExpose({ items, path, source, fillOptions, jumpTo });
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.35em;
-  padding-top: 2em;
-  font-size: 1.2em;
+  gap: var(--space-1);
+  padding-top: var(--space-8);
+  font-size: var(--text-xl);
   opacity: 0.6;
 }
 
 .no-results i {
-  font-size: 2.2em;
+  font-size: var(--symbol-xl);
 }
 
 /* Loading spinner (not part of listing.css) */
@@ -844,7 +844,6 @@ defineExpose({ items, path, source, fillOptions, jumpTo });
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2em 0;
+  padding: var(--space-8) 0;
 }
-
 </style>

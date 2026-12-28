@@ -26,7 +26,7 @@ test("adjusting theme colors", async({ page, checkForErrors }) => {
   const originalPrimaryColor = await page.evaluate(() => {
     return getComputedStyle(document.documentElement).getPropertyValue('--primaryColor').trim();
   });
-  expect(originalPrimaryColor).toBe('#2196f3');
+  expect(originalPrimaryColor).toBe('#1976d2');
 
   // Verify the page title
   await expect(page).toHaveTitle("Graham's Filebrowser - Files - playwright-files");

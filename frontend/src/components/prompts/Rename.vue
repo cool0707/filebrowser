@@ -1,10 +1,7 @@
 <template>
   <div class="card-content">
     <!-- Loading spinner overlay -->
-    <div v-show="renaming" class="loading-content">
-      <LoadingSpinner size="small" />
-      <p class="loading-text">{{ $t("prompts.operationInProgress") }}</p>
-    </div>
+    <OperationProgress v-show="renaming" />
     <div v-show="!renaming">
       <p>{{ $t("prompts.renameMessage") }}</p>
 
@@ -38,20 +35,12 @@
     </div>
   </div>
 
-  <div class="card-actions">
-    <button
-      type="button"
-      class="button button--flat button--grey"
-      @click="closeTopPrompt" :aria-label="$t('general.cancel')"
-      :title="$t('general.cancel')"
-    >
-      {{ $t("general.cancel") }}
-    </button>
-    <button @click="submit" class="button button--flat" :disabled="!canRename"
-      type="submit" :aria-label="$t('general.submit')" :title="$t('general.submit')">
-      {{ $t("general.rename") }}
-    </button>
-  </div>
+  <DialogActions
+    :confirm-label="$t('general.rename')"
+    :confirm-aria-label="$t('general.submit')"
+    :confirm-disabled="!canRename"
+    @confirm="submit"
+  />
 </template>
 <script>
 import { resourcesApi } from "@/api/index.js";
@@ -61,11 +50,13 @@ import { notify } from "@/notify/index.ts";
 import { getFileExtension, removePrefix } from '@/utils/files.js';
 import { getTypeInfo, getTypeInfoFromExt } from "@/utils/mimetype.js";
 import { url } from "@/utils/index.ts";
-import LoadingSpinner from "@/components/LoadingSpinner.vue";
+import DialogActions from "@/components/DialogActions.vue";
+import OperationProgress from "@/components/OperationProgress.vue";
 export default {
   name: "rename",
   components: {
-    LoadingSpinner,
+    OperationProgress,
+    DialogActions,
   },
   props: {
     promptId: {
@@ -99,9 +90,6 @@ export default {
     };
   },
   computed: {
-    closeTopPrompt() {
-      return mutations.closeTopPrompt();
-    },
     validation() {
       return this.validateFileName(this.name);
     },
@@ -299,56 +287,18 @@ export default {
 
 <style scoped>
 .form-invalid {
-  border-color: var(--red) !important;
+  border-color: var(--danger) !important;
 }
 
 .validation-error {
-  color: var(--red);
-  font-size: 0.9em;
-  margin-top: 0.5em;
+  color: var(--dangerText);
+  font-size: var(--text-sm);
+  margin-top: var(--space-2);
   margin-bottom: 0;
 }
 
 .button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-.filename-inputs {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.extension-input {
-  width: 6em;
-}
-
-.extension-separator {
-  font-weight: 700;
-}
-
-.file-type-icon {
-  flex-shrink: 0;
-}
-
-.loading-content {
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  padding-top: 2em;
-}
-
-.loading-text {
-  padding: 1em;
-  margin: 0;
-  font-size: 1em;
-  font-weight: 500;
-}
-
-.card-content {
-  position: relative;
 }
 </style>

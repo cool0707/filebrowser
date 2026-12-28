@@ -271,7 +271,7 @@ export default {
 }
 
 .quick-toggles button {
-  border-radius: 10em;
+  border-radius: var(--radius-full);
   cursor: pointer;
   flex: none;
 }
@@ -281,7 +281,7 @@ export default {
   justify-content: center;
   align-items: center;
   flex-direction: column;
-  padding: 1em;
+  padding: var(--space-4);
 }
 
 .inner-card {
@@ -299,7 +299,7 @@ export default {
 }
 
 .quick-toggles div {
-  border-radius: 10em;
+  border-radius: var(--radius-full);
   background-color: var(--surfaceSecondary);
   transform: translateZ(0);
 }
@@ -309,20 +309,20 @@ export default {
 }
 
 .quick-toggles div i {
-  font-size: 2em;
-  padding: 0.25em;
-  border-radius: 10em;
+  font-size: var(--symbol-xl);
+  padding: var(--space-1);
+  border-radius: var(--radius-full);
   cursor: pointer;
 }
 
 button.action {
-  border-radius: var(--borderRadius);
+  border-radius: var(--radius-control);
 }
 
 .quick-toggles .active {
   background-color: var(--primaryColor) !important;
-  border-radius: 10em;
-  color: white;
+  border-radius: var(--radius-full);
+  color: var(--onColor);
 }
 
 .card-wrapper {
@@ -331,11 +331,11 @@ button.action {
   justify-content: center;
   align-items: center;
   padding: 0 !important;
-  border-radius: var(--borderRadius);
+  border-radius: var(--radius-md);
 }
 
 .headline-card {
-  padding: 1em;
+  padding: var(--space-4);
 }
 
 /* Icon spacing comes from .action i — these buttons stay zero-padded */
@@ -353,7 +353,7 @@ button.action {
   padding-right: 0;
   justify-content: flex-start;
   align-items: center;
-  gap: 0.3em;
+  gap: var(--space-1);
 }
 
 .person-button__icon {
@@ -369,14 +369,14 @@ button.action {
 }
 
 .file-actions {
-  padding: 0.25em !important;
-  margin-top: 0.5em !important;
+  padding: var(--space-1) !important;
+  margin-top: var(--space-2) !important;
   display: flex !important;
   align-items: center;
   justify-content: center;
 }
 
 .extra-padding {
-  padding-bottom: 0.5em !important;
+  padding-bottom: var(--space-2) !important;
 }
 </style>

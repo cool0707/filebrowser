@@ -7,28 +7,20 @@
     :showFolders="showFolders"
     :filterQuery="filterQuery"
   />
-  <div class="card-actions">
+  <DialogActions no-cancel :confirm-label="$t('general.ok')" @confirm="close">
     <ListingFilter v-if="filterable" v-model="filterQuery" />
-    <button
-      type="button"
-      class="button button--flat"
-      @click="close"
-      :aria-label="$t('general.ok')"
-      :title="$t('general.ok')"
-    >
-      {{ $t("general.ok") }}
-    </button>
-  </div>
+  </DialogActions>
 </template>
 
 <script>
 import FileList from "@/components/files/FileList.vue";
 import ListingFilter from "@/components/files/ListingFilter.vue";
 import { mutations } from "@/store/index.ts";
+import DialogActions from "@/components/DialogActions.vue";
 
 export default {
   name: "file-list",
-  components: { FileList, ListingFilter },
+  components: { DialogActions, FileList, ListingFilter },
   inheritAttrs: false,
   props: {
     promptId: {

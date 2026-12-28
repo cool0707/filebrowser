@@ -49,22 +49,3 @@ export default {
   },
 };
 </script>
-
-<style scoped>
-.prompt-panel {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.editor-container {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: hidden;
-  border: 1px solid var(--divider, #ccc);
-  border-radius: 4px;
-}
-</style>

@@ -3,15 +3,12 @@
     <p>{{ $t("prompts.saveBeforeExitMessage") }}</p>
   </div>
 
-  <div class="card-actions">
-    <button
-      type="button"
-      class="button button--flat button--grey"
-      @click="keepEditing"
-      :aria-label="$t('buttons.keepEditing')"
-      :title="$t('buttons.keepEditing')">
-      {{ $t("buttons.keepEditing") }}
-    </button>
+  <DialogActions
+    :cancel-label="$t('buttons.keepEditing')"
+    @cancel="keepEditing"
+    :confirm-label="$t('buttons.saveAndExit')"
+    @confirm="saveAndExit"
+  >
     <button
       type="button"
       class="button button--flat button--blue"
@@ -20,22 +17,16 @@
       :title="$t('buttons.discardAndExit')">
       {{ $t("buttons.discardAndExit") }}
     </button>
-    <button
-      type="button"
-      class="button button--flat"
-      @click="saveAndExit"
-      :aria-label="$t('buttons.saveAndExit')"
-      :title="$t('buttons.saveAndExit')">
-      {{ $t("buttons.saveAndExit") }}
-    </button>
-  </div>
+  </DialogActions>
 </template>
 
 <script>
 import { getters, mutations } from "@/store/index.ts";
+import DialogActions from "@/components/DialogActions.vue";
 
 export default {
   name: "saveBeforeExit",
+  components: { DialogActions },
   computed: {
     currentPrompt() {
       return getters.currentPrompt();

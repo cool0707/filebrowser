@@ -135,33 +135,28 @@ export default {
           key: "hash",
           label: this.$t("general.hash"),
           sortable: true,
-          align: "center",
         },
         {
           key: "path",
           label: this.$t("general.path"),
           sortable: true,
-          align: "center",
         },
         {
           key: "expire",
           label: this.$t("general.expiration"),
           sortable: true,
           sortFn: (a, b) => (a.expire ?? 0) - (b.expire ?? 0),
-          align: "center",
         },
         {
           key: "downloads",
           label: this.$t("general.downloads"),
           sortable: true,
           sortFn: (a, b) => (a.downloads ?? 0) - (b.downloads ?? 0),
-          align: "center",
         },
         {
           key: "username",
           label: this.$t("general.username"),
           sortable: true,
-          align: "center",
         },
         { key: "warning", label: "", narrow: true, align: "center" },
         { key: "edit", label: "", narrow: true, align: "center" },
@@ -266,6 +261,6 @@ export default {
 
 <style scoped>
 .card-content.full :deep(.settings-table-wrapper) {
-  margin-top: 0.75rem;
+  margin-top: var(--space-3);
 }
 </style>

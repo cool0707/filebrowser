@@ -66,35 +66,18 @@
       </div>
     </div>
   </div>
-  <div class="card-actions">
-    <button
-      type="button"
-      class="button button--flat button--grey"
-      @click="cancel"
-      :title="$t('general.cancel')"
-      :aria-label="$t('general.cancel')"
-    >
-      {{ $t('general.cancel') }}
-    </button>
-    <button
-      type="button"
-      class="button button--flat"
-      @click="save"
-      :title="$t('general.save')"
-      :aria-label="$t('general.save')"
-    >
-      {{ $t('general.save') }}
-    </button>
-  </div>
+  <DialogActions @confirm="save" />
 </template>
 
 <script>
 import { getters, mutations } from "@/store/index.ts";
 import { getTypeInfoFromExt } from "@/utils/mimetype.js";
 import { createDragReorder } from "@/utils/dragAndDropReorder.js";
+import DialogActions from "@/components/DialogActions.vue";
 
 export default {
   name: "new-file-template",
+  components: { DialogActions },
   props: {
     promptId: {
       type: [String, Number],
@@ -151,8 +134,8 @@ export default {
 .new-file-template-add {
   display: flex;
   align-items: center;
-  gap: 0.25em;
-  margin-bottom: 0.5em;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
 }
 
 .new-file-template-row {
@@ -174,10 +157,6 @@ export default {
 
 .drag-handle:active {
   cursor: grabbing;
-}
-
-.file-type-icon {
-  flex-shrink: 0;
 }
 
 .new-file-template-row .material-symbols-outlined {

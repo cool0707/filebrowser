@@ -1,5 +1,5 @@
 <template>
-  <div @click="preventDefaults" class="button-group border-radius">
+  <div @click="preventDefaults" class="button-group">
     <button v-if="isDisabled && buttons.length === 0" type="button" disabled>
       {{ disableMessage }}
     </button>
@@ -113,28 +113,29 @@ export default {
 <style scoped>
 .button-group {
   box-sizing: border-box;
-  margin: 1em;
+  margin: var(--space-4);
   display: flex;
   flex-wrap: wrap;
   width: 100%;
   max-width: 100%;
-  border: var(--borderWidth) solid var(--surfaceSecondary);
-  box-shadow: var(--surfaceElevationShadow);
+  border: var(--borderWidth) solid var(--inputBorder);
   overflow: hidden;
   background-color: var(--background);
+  border-radius: var(--radius-control);
 }
 
 button {
   cursor: pointer;
   flex: 1 1 auto;
   min-width: 0;
-  height: 3em;
-  padding: 8px 16px;
+  height: var(--control-height);
+  padding: 0 var(--space-4);
   border: none;
   background: var(--background);
   color: var(--textPrimary);
   transition: background-color 0.3s;
-  border-right: var(--borderWidth) solid var(--surfaceSecondary);
+  border-right: var(--borderWidth) solid var(--inputBorder);
+  font-size: var(--text-sm);
 }
 
 button:disabled {
@@ -149,6 +150,6 @@ button:disabled {
 
 button.active {
   background-color: var(--primaryColor) !important;
-  color: #fff;
+  color: var(--onColor);
 }
 </style>

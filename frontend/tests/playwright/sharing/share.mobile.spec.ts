@@ -18,17 +18,14 @@ test("share download multiple files", async ({ page, checkForErrors }) => {
   await page.locator('button[aria-label="Select multiple"]').waitFor({ state: 'visible' });
   await page.locator('button[aria-label="Select multiple"]').click();
 
-  await checkForNotification(page, "Multiple Selection Enabled");
+  await expect(page.locator(".selection-bar")).toBeVisible();
 
   await page.locator('a[aria-label="20130612_142406.jpg"]').click();
   await page.locator('a[aria-label="IMG_2578.JPG"]').click();
-  await page.locator('a[aria-label="gray-sample.jpg"]').click({ button: "right" });
 
-  await page.locator('.selected-count-header').waitFor({ state: 'visible' });
-  await expect(page.locator('.selected-count-header')).toHaveText('3');
-
-  await page.locator('button[aria-label="Download"]').waitFor({ state: 'visible' });
-  await page.locator('button[aria-label="Download"]').click();
+  // On phones the actions are in the bar at the top
+  await expect(page.locator(".selection-bar .selection-count")).toContainText("3");
+  await page.locator('.selection-bar button[aria-label="Download"]').click();
   await page.locator('button[aria-label="Download as zip"]').click();
   await checkForNotification(page, "Downloading...");
   checkForErrors();

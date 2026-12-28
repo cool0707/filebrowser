@@ -401,7 +401,7 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: var(--fab-shadow);
+  box-shadow: var(--shadow-md);
   outline: none;
   z-index: 10001;
   opacity: 1;
@@ -414,18 +414,18 @@ export default {
 .fab-button--neutral:hover:not(:disabled) {
   background: var(--primaryColor);
   transform: translateY(-2px) scale(1.05);
-  box-shadow: var(--fab-elevation-hover);
-  color: white;
+  box-shadow: var(--shadow-md);
+  color: var(--onColor);
 }
 
 .fab-button--primary {
   background: var(--primaryColor);
-  color: white;
+  color: var(--onColor);
 }
 
 .fab-button--primary:hover:not(:disabled) {
   transform: translateY(-2px) scale(1.05);
-  box-shadow: var(--fab-elevation-hover);
+  box-shadow: var(--shadow-md);
 }
 
 .fab-button:focus-visible {
@@ -440,7 +440,7 @@ export default {
 }
 
 .fab-button:active:not(:disabled) {
-  box-shadow: var(--fab-elevation-pressed);
+  box-shadow: var(--shadow-md);
 }
 
 .fab-button i.material-symbols,
@@ -463,14 +463,14 @@ export default {
 .fab-button--extended {
   width: auto;
   min-width: var(--fab-size);
-  padding: 0 20px;
-  gap: 8px;
+  padding: 0 var(--space-4);
+  gap: var(--space-2);
   border-radius: calc(var(--fab-size) / 2);
 }
 
 .fab-label {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-normal);
   line-height: 20px;
   white-space: nowrap;
 }
@@ -534,20 +534,17 @@ export default {
   top: -5px;
   right: -5px;
   background: transparent;
-  color: white;
+  color: var(--onColor);
   border-radius: 50%;
   width: 20px;
   height: 20px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
+  font-weight: var(--weight-normal);
   text-shadow:
-    0 0 3px rgb(0 0 0 / 90%),
-    0 0 5px rgb(0 0 0 / 70%),
-    0 0 8px rgb(0 0 0 / 50%),
-    0 0 8px rgb(0 0 0 / 30%);
+    var(--shadow-text);
 }
 
 @media (prefers-reduced-motion: reduce) {

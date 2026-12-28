@@ -174,7 +174,7 @@ export default {
 
 <style scoped>
 .source-file-permissions {
-  margin-top: 0.5em;
-  padding-left: 0.5em;
+  margin-top: var(--space-2);
+  padding-left: var(--space-2);
 }
 </style>

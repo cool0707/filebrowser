@@ -65,5 +65,4 @@ export default {
   width: 6.5rem;
   min-width: 6.5rem;
 }
-
 </style>

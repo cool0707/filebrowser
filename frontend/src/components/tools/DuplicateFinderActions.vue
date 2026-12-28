@@ -43,7 +43,7 @@ export default {
 .duplicate-finder-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
+  gap: var(--space-4);
   align-items: center;
   width: 100%;
   box-sizing: border-box;
@@ -56,34 +56,21 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   flex-shrink: 0;
 }
 
 .button .material-symbols {
-  font-size: 1.2rem;
+  font-size: var(--symbol-md);
 }
 
 .delete-button {
   background: var(--icon-red);
-  color: white;
+  color: var(--onColor);
 }
 
 .delete-button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
-}
-
-.spin {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
 }
 </style>

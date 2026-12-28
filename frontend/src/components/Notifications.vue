@@ -16,27 +16,7 @@
       >
         <!-- Close button - always present on every notification, separate from optional buttons array -->
         <i class="material-symbols" @click="closeNotification(notification.id)">close</i>
-        <div class="notification-content-wrapper">
-          <div class="notification-header">
-            <i v-if="notification.icon" class="material-symbols notification-icon">
-              {{ notification.icon }}
-            </i>
-            <div class="notification-message">{{ notification.message }}</div>
-          </div>
-          <div v-if="notification.buttons && notification.buttons.length > 0" class="notification-buttons">
-            <button
-              type="button"
-              v-for="(button, btnIndex) in notification.buttons"
-              :key="btnIndex"
-              :class="['button', button.className]"
-              @click="handleButtonClick(button, notification.id)"
-              :aria-label="button.label"
-              :title="button.label"
-            >
-              {{ button.label }}
-            </button>
-          </div>
-        </div>
+        <NotificationContent :notification="notification" @action="handleButtonClick" />
         <!-- Progress bar for the notifications timeout-->
         <div
           v-if="notification.autoclose && !notification.persistent"
@@ -55,10 +35,12 @@
 </template>
 
 <script>
+import NotificationContent from "@/components/NotificationContent.vue";
 import { notify } from "@/notify/index.ts";
 
 export default {
   name: "notifications",
+  components: { NotificationContent },
   data: () => ({
     notifications: [],
     swipe: new Map(),
@@ -255,25 +237,25 @@ export default {
   right: 0;
   z-index: 20;
   pointer-events: none;
-  margin: 1em;
+  margin: var(--space-4);
 }
 
 .notifications-list {
   display: flex;
   flex-direction: column-reverse;
   align-items: flex-end;
-  gap: 0.5em;
+  gap: var(--space-2);
 }
 
 .notification-item {
-  color: #fff;
+  color: var(--onColor);
   position: relative;
   max-width: 90vw;
   height: auto;
   bottom: 0;
   right: 0;
   display: flex;
-  padding: 0.5em;
+  padding: var(--space-2);
   align-items: center;
   transition: right 1s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
   z-index: 21;
@@ -290,57 +272,13 @@ export default {
 
 /* selection color for better visibility (since the selection color is the same as --primaryColor) */
 .notification-item ::selection {
-  background: rgb(255 255 255 / 80%);
-  color: #000;
-}
-
-.notification-content-wrapper {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.notification-header {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-}
-
-.notification-message {
-  color: white;
-  padding: 1em;
-  flex: 1;
-  overflow-wrap: break-word;
-}
-
-.notification-icon {
-  font-size: 1.5em;
-  opacity: 0.9;
-  flex-shrink: 0;
-}
-
-.notification-buttons {
-  display: flex;
-  gap: 0.5em;
-  flex-wrap: wrap;
-  margin-top: 0.25em;
-}
-
-/* Override button colors for notifications - buttons should be white on colored backgrounds */
-.notification-buttons .button {
-  color: white !important;
-  border-color: rgb(255 255 255 / 30%);
-}
-
-.notification-buttons .button:hover {
-  background: rgb(255 255 255 / 10%);
-  border-color: rgb(255 255 255 / 50%);
+  background: color-mix(in srgb, var(--onColor) 80%, transparent);
+  color: var(--textPrimary);
 }
 
 .notification-item > .material-symbols:first-child {
   cursor: pointer;
-  font-size: 1.75em;
+  font-size: var(--symbol-lg);
   opacity: 0.8;
 }
 
@@ -353,7 +291,7 @@ export default {
 }
 
 .notification-item.error {
-  background: var(--red);
+  background: var(--danger);
 }
 
 .notification-item.action {
@@ -361,7 +299,7 @@ export default {
 }
 
 canvas.notification-spinner {
-  color: #fff;
+  color: var(--onColor);
 }
 
 /* Slide-in animation */
@@ -408,13 +346,13 @@ canvas.notification-spinner {
   left: 0;
   right: 0;
   height: 3px;
-  background: rgb(255 255 255 / 25%);
+  background: color-mix(in srgb, var(--onColor) 25%, transparent);
   overflow: hidden;
 }
 
 .notification-progress-fill {
   height: 100%;
-  background: rgb(255 255 255 / 70%);
+  background: color-mix(in srgb, var(--onColor) 70%, transparent);
   transition: width 0.1s linear;
 }
 </style>

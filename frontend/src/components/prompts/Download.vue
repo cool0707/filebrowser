@@ -190,7 +190,7 @@ async function retryDownload(id: number) {
 <style scoped>
 .download-list {
   overflow-y: auto;
-  padding-right: 0.5em;
+  padding-right: var(--space-2);
   flex-grow: 1;
   display: flex;
   flex-direction: column;
@@ -198,57 +198,23 @@ async function retryDownload(id: number) {
 }
 
 .download-item-wrapper {
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-2);
 }
 
 .download-item-wrapper.has-error {
-  border-left: 3px solid var(--errorColor, #f44336);
-  padding-left: 0.5rem;
-}
-
-.error-banner {
-  margin-top: 0.5rem;
-  padding: 0.5rem;
-  background: var(--errorBackground, rgb(244 67 54 / 10%));
-  color: var(--errorColor, #f44336);
-  border-radius: 4px;
-  font-size: 0.875rem;
-  overflow-wrap: break-word;
+  border-left: 3px solid var(--danger);
+  padding-left: var(--space-2);
 }
 
 .download-item {
   display: flex;
   align-items: center;
-  padding: 0.5em 0;
+  padding: var(--space-2) 0;
 }
 
 .file-icon {
-  margin-right: 0.5em;
-  color: #999;
-}
-
-.file-info {
-  flex-grow: 1;
-}
-
-.file-name {
-  margin: 0;
-  font-size: 0.9em;
-}
-
-.file-actions .action {
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 0.2em;
-}
-
-.file-actions .action i {
-  font-size: 1.2em;
-}
-
-.spacer {
-  flex-grow: 1;
+  margin-right: var(--space-2);
+  color: var(--textSecondary);
 }
 
 .lonely-message {

@@ -11,27 +11,7 @@
     ></textarea>
   </div>
 
-  <div class="card-actions">
-    <button
-      type="button"
-      class="button button--flat button--grey"
-      :aria-label="t('general.cancel')"
-      :title="t('general.cancel')"
-      @click="mutations.closeTopPrompt()"
-    >
-      {{ t("general.cancel") }}
-    </button>
-    <button
-      type="button"
-      class="button button--flat"
-      :disabled="text.trim() === ''"
-      :aria-label="t('general.save')"
-      :title="t('general.save')"
-      @click="submitText"
-    >
-      {{ t("general.save") }}
-    </button>
-  </div>
+  <DialogActions :confirm-disabled="text.trim() === ''" @confirm="submitText" />
 </template>
 
 <script setup lang="ts">
@@ -39,6 +19,7 @@ import { onMounted, ref, useTemplateRef } from "vue";
 import { useI18n } from "@/i18n/index.ts";
 import { getters, mutations } from "@/store/index.ts";
 import { clipboardBlobsToFiles } from "@/utils/clipboardFiles.ts";
+import DialogActions from "@/components/DialogActions.vue";
 
 defineProps<{ promptId?: string | number | null }>();
 

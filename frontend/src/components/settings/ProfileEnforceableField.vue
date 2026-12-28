@@ -42,14 +42,14 @@ export default {
 }
 
 .profile-enforceable-field.toggle-container--enforceable {
-  font-size: 1rem;
+  font-size: var(--text-base);
 }
 
 .profile-enforceable-field.toggle-container--enforceable :deep(.toggle-row--value.profile-enforceable-field__value--stacked) {
   flex-direction: column;
   align-items: stretch;
   justify-content: center;
-  gap: 0.5em;
+  gap: var(--space-2);
 }
 
 .profile-enforceable-field.toggle-container--enforceable :deep(.toggle-row--value:not(.profile-enforceable-field__value--stacked) > *) {

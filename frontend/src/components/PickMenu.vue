@@ -136,25 +136,25 @@ onBeforeUnmount(() => {
   box-sizing: border-box;
   min-width: 13em;
   max-width: calc(100vw - 5em);
-  padding: 0.5em 0;
+  padding: var(--space-2) 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--divider);
-  border-radius: 0.5em;
+  border-radius: var(--radius-lg);
   background: var(--background);
   color: var(--textPrimary);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 35%);
+  box-shadow: var(--shadow-md);
 }
 
 .pick-title {
   margin: 0;
-  padding: 0.6em 1em;
-  font-size: 0.9em;
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-sm);
   opacity: 0.75;
 }
 
 .pick-menu hr {
-  margin: 0.5em 0;
+  margin: var(--space-2) 0;
   border: none;
   border-top: 1px solid var(--divider);
 }
@@ -163,10 +163,10 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 0.9em;
+  gap: var(--space-4);
   width: 100%;
   min-height: 3em;
-  padding: 0.4em 1em;
+  padding: var(--space-2) var(--space-4);
   border: none;
   background: none;
   color: inherit;
@@ -181,7 +181,7 @@ onBeforeUnmount(() => {
 
 .pick-item i {
   flex: 0 0 1em;
-  font-size: 1.4em;
+  font-size: var(--symbol-lg);
 }
 
 .pick-item span {

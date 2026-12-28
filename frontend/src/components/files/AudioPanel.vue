@@ -770,9 +770,9 @@ export default {
   flex-direction: column;
   max-height: 65vh;
   background: color-mix(in srgb, var(--alt-background) 20%, var(--background) 20%);
-  border-radius: var(--borderRadius);
+  border-radius: var(--radius-md);
   overflow: hidden;
-  box-shadow: var(--surfaceElevationShadow);
+  box-shadow: var(--shadow-md);
 }
 
 .panel-tabs {
@@ -840,8 +840,8 @@ export default {
   padding: 0 0 0.6em;
   margin: 0;
   opacity: 0.55;
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
   letter-spacing: 0.02em;
   text-transform: uppercase;
   cursor: default;
@@ -855,7 +855,7 @@ export default {
   transition: opacity 0.25s ease, color 0.25s ease, font-size 0.25s ease, transform 0.25s ease;
   transform: scale(1);
   transform-origin: center;
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
 }
 
 .lyric-line:hover {
@@ -864,9 +864,9 @@ export default {
 
 .lyric-line.active {
   opacity: 1;
-  font-weight: 700;
-  color: var(--primaryColor);
-  font-size: 1.33rem;
+  font-weight: var(--weight-normal);
+  color: var(--primaryText);
+  font-size: var(--text-xl);
   animation: lyric-line-in 0.3s ease;
 }
 
@@ -902,7 +902,7 @@ export default {
 }
 
 .no-lyrics i {
-  font-size: 3rem;
+  font-size: var(--symbol-2xl);
   opacity: 0.5;
 }
 
@@ -923,8 +923,8 @@ export default {
 .visualizer-canvas {
   width: 100%;
   height: 100%;
-  border-radius: var(--borderRadius);
-  background: rgb(0 0 0 / 12%);
+  border-radius: var(--radius-md);
+  background: var(--hoverOverlay);
   display: block;
 }
 </style>

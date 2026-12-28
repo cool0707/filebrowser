@@ -19,34 +19,25 @@
       </div>
     </div>
   </div>
-  <div v-if="showPromptActions" class="card-actions">
-    <button
-      type="button"
-      class="button button--flat"
-      :disabled="disabled"
-      @click="$emit('cancel')"
-    >
-      {{ $t("general.cancel") }}
-    </button>
-    <button
-      type="button"
-      class="button button--flat button--blue"
-      :disabled="disabled"
-      @click="$emit('save')"
-    >
-      {{ $t("general.save") }}
-    </button>
-  </div>
+  <DialogActions
+    v-if="showPromptActions"
+    :cancel-disabled="disabled"
+    @cancel="$emit('cancel')"
+    :confirm-disabled="disabled"
+    @confirm="$emit('save')"
+  />
 </template>
 
 <script>
 import ToggleSwitch from "@/components/settings/ToggleSwitch.vue";
 import { tools } from "@/utils/constants.ts";
 import { normalizeUserToolAccess } from "@/utils/toolAccess.js";
+import DialogActions from "@/components/DialogActions.vue";
 
 export default {
   name: "ToolsAccessEditor",
   components: {
+    DialogActions,
     ToggleSwitch,
   },
   props: {
@@ -203,22 +194,22 @@ export default {
 .tools-access-editor {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .tools-access-list {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .tool-access-item {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.35em;
-  padding-left: 0.75em;
-  border-radius: var(--borderRadius);
+  gap: var(--space-3);
+  padding: var(--space-1);
+  padding-left: var(--space-3);
+  border-radius: var(--radius-md);
   transition: background-color 0.15s ease;
 }
 

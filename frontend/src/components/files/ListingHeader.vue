@@ -242,12 +242,13 @@ export default {
   background: var(--surfacePrimary);
   border: 1px solid var(--divider);
   z-index: 999;
-  padding: .85em;
+  padding: var(--space-3);
   width: 100%;
   box-sizing: border-box;
   margin-bottom: 0 !important;
   justify-content: space-between;
   user-select: none;
+  color: var(--textSecondary);
 }
 
 p {
@@ -336,9 +337,9 @@ span {
 }
 
 i {
-  font-size: 1.2em;
+  font-size: var(--symbol-md);
   vertical-align: middle;
-  margin-left: .1em;
+  margin-left: var(--space-half);
   opacity: 0;
   transition: opacity 0.1s ease;
   flex-shrink: 0;
@@ -352,6 +353,6 @@ p:hover i,
 
 .active,
 p:hover {
-  font-weight: 700;
+  color: var(--textPrimary);
 }
 </style>

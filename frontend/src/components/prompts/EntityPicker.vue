@@ -14,7 +14,7 @@
     />
   </div>
 
-  <div class="card-actions">
+  <DialogActions no-cancel :confirm-disabled="picked.length === 0 && !username" @confirm="confirmSelection">
     <button
       v-if="kind === 'group'"
       type="button"
@@ -25,26 +25,18 @@
     >
       <i class="material-symbols">add</i>
     </button>
-    <button
-      type="button"
-      class="button button--flat"
-      :disabled="picked.length === 0 && !username"
-      @click="confirmSelection"
-      :aria-label="$t('general.save')"
-    >
-      {{ $t("general.save") }}
-    </button>
-  </div>
+  </DialogActions>
 </template>
 
 <script>
 import { mutations } from "@/store/index.ts";
 import { eventBus } from "@/store/eventBus.ts";
 import EntityPickerList from "./EntityPickerList.vue";
+import DialogActions from "@/components/DialogActions.vue";
 
 export default {
   name: "entity-picker",
-  components: { EntityPickerList },
+  components: { DialogActions, EntityPickerList },
   props: {
     promptId: {
       type: [String, Number],
@@ -122,9 +114,9 @@ export default {
 .entity-picker-user {
   display: flex;
   align-items: center;
-  gap: 0.4em;
-  margin-bottom: 0.5em;
-  font-weight: 600;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  font-weight: var(--weight-normal);
 }
 
 .entity-picker-username {

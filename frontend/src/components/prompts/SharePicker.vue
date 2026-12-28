@@ -27,27 +27,12 @@
     </settings-table>
   </div>
 
-  <div class="card-actions">
-    <button
-      type="button"
-      class="button button--flat button--grey"
-      @click="onCancel"
-      :aria-label="$t('general.cancel')"
-      :title="$t('general.cancel')"
-    >
-      {{ $t("general.cancel") }}
-    </button>
-    <button
-      type="button"
-      class="button button--flat"
-      :disabled="!selectedHash"
-      @click="confirmSelection"
-      :aria-label="$t('general.select')"
-      :title="$t('general.select')"
-    >
-      {{ $t("general.select") }}
-    </button>
-  </div>
+  <DialogActions
+    @cancel="onCancel"
+    :confirm-label="$t('general.select')"
+    :confirm-disabled="!selectedHash"
+    @confirm="confirmSelection"
+  />
 </template>
 
 <script>
@@ -56,10 +41,12 @@ import SettingsTable from "@/components/settings/Table.vue";
 import Errors from "@/views/Errors.vue";
 import { mutations } from "@/store/index.ts";
 import { eventBus } from "@/store/eventBus.ts";
+import DialogActions from "@/components/DialogActions.vue";
 
 export default {
   name: "share-picker",
   components: {
+    DialogActions,
     SettingsTable,
     Errors,
   },
@@ -167,27 +154,18 @@ export default {
 
 .share-path {
   display: block;
-  font-weight: 500;
+  font-weight: var(--weight-normal);
 }
 
 .share-title {
   display: block;
-  font-size: 0.85em;
+  font-size: var(--text-sm);
   color: var(--textSecondary);
-  margin-top: 0.15rem;
+  margin-top: var(--space-half);
 }
 
 .share-hash {
-  font-size: 0.8em;
+  font-size: var(--text-xs);
   word-break: break-all;
-}
-
-.spin {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
 }
 </style>

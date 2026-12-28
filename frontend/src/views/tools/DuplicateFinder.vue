@@ -10,7 +10,7 @@
           :show-folders="true"
           :placeholder="t('sidebar.chooseSource')"
         />
-        <h3>{{ t('duplicateFinder.minSize') }}</h3>
+        <h4>{{ t('duplicateFinder.minSize') }}</h4>
         <input aria-label="Minimum size input" v-model.number="minSizeValue" type="number" min="0" placeholder="1" class="input" />
         <p class="hint">{{ t('duplicateFinder.minSizeHint') }}</p>
         <button
@@ -102,21 +102,12 @@
           </div>
         </div>
       </div>
-      <div v-else-if="!loading" class="empty-state">
-        <template v-if="showNoDuplicateResults">
-          <i v-if="isIncomplete" class="material-symbols-outlined">warning</i>
-          <i v-else class="material-symbols-outlined">check_circle</i>
-          <template v-if="isIncomplete">
-            <p><strong>{{ t('fileSizeAnalyzer.incompleteResults') }}</strong></p>
-            <p v-if="incompleteReason">{{ incompleteReason }}</p>
-          </template>
-          <p v-else>{{ t('duplicateFinder.noResults') }}</p>
-        </template>
-        <template v-else>
-          <i class="material-symbols-outlined">content_copy</i>
-          <p>{{ t('duplicateFinder.emptyState') }}</p>
-        </template>
-      </div>
+      <EmptyState v-else-if="!loading && !showNoDuplicateResults" icon="content_copy" :text="t('duplicateFinder.emptyState')" />
+      <EmptyState v-else-if="!loading && isIncomplete" icon="warning">
+        <p><strong>{{ t('fileSizeAnalyzer.incompleteResults') }}</strong></p>
+        <p v-if="incompleteReason">{{ incompleteReason }}</p>
+      </EmptyState>
+      <EmptyState v-else-if="!loading" icon="check_circle" :text="t('duplicateFinder.noResults')" />
     </div>
   </div>
 </template>
@@ -130,6 +121,7 @@ import { router } from "@/router/index.ts";
 import { state, mutations } from "@/store/index.ts";
 import { getHumanReadableFilesize } from "@/utils/filesizes.js";
 import { eventBus } from "@/store/eventBus.ts";
+import EmptyState from "@/components/EmptyState.vue";
 import ListingItem from "@/components/files/ListingItem.vue";
 import PathPickerButton from "@/components/files/PathPickerButton.vue";
 import { useListingVirtualization } from "@/composables/useListingVirtualization.ts";
@@ -484,47 +476,47 @@ function showDeleteConfirm() {
   max-width: 1200px;
   margin-left: auto;
   margin-right: auto;
-  padding: 1em;
+  padding: var(--space-4);
 }
 
 .duplicate-finder-results {
-  margin-bottom: 2em;
+  margin-bottom: var(--space-8);
 }
 
 .button {
-  margin-top: 1rem;
+  margin-top: var(--space-4);
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .button .material-symbols {
-  font-size: 1.2rem;
+  font-size: var(--symbol-md);
 }
 
 .error-message {
-  background: #fee;
-  color: var(--dark-red);
-  padding: 1rem;
-  border-radius: 4px;
-  margin-bottom: 1rem;
-  border: 1px solid color-mix(in srgb, var(--red), transparent 60%);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--dangerText);
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+  margin-bottom: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--danger), transparent 60%);
 }
 
 .hint {
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   color: var(--textSecondary);
-  margin-top: 0.25rem;
-  margin-bottom: 1rem;
+  margin-top: var(--space-1);
+  margin-bottom: var(--space-4);
 }
 
 .stats {
   display: flex;
-  gap: 2rem;
-  margin-bottom: 1.5rem;
-  padding: 1rem;
+  gap: var(--space-8);
+  margin-bottom: var(--space-6);
+  padding: var(--space-4);
   background: var(--surfaceSecondary);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 
 .duplicate-groups {
@@ -537,14 +529,14 @@ function showDeleteConfirm() {
 
 .group-header {
   background: var(--surfaceSecondary);
-  padding: 1rem;
+  padding: var(--space-4);
   display: flex;
   align-items: center;
-  gap: 1rem;
-  margin-top: 1.5rem;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
   border: 1px solid var(--divider);
-  border-bottom-color: rgb(0 0 0 / 10%);
-  border-radius: var(--borderRadius) var(--borderRadius) 0 0;
+  border-bottom-color: var(--divider);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
 }
 
 .group-header:first-child {
@@ -552,40 +544,40 @@ function showDeleteConfirm() {
 }
 
 .group-title {
-  font-weight: 600;
-  font-size: 1rem;
+  font-weight: var(--weight-bold);
+  font-size: var(--text-base);
 }
 
 .group-size {
   color: var(--textSecondary);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 
 .wasted-space {
   margin-left: auto;
   color: var(--icon-red);
-  font-weight: 600;
-  font-size: 0.9rem;
+  font-weight: var(--weight-normal);
+  font-size: var(--text-sm);
 }
 
 .group-files {
   display: flex;
   flex-direction: column;
-  padding-top: 0.3em;
-  padding-bottom: 0.3em;
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
   border: 1px solid var(--divider);
   border-top: 0;
-  border-radius: 0 0 var(--borderRadius) var(--borderRadius);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
   overflow: hidden;
 }
 
 .file-item-wrapper {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  border: 1px solid rgb(0 0 0 / 10%);
+  gap: var(--space-2);
+  border: 1px solid var(--divider);
   border-top: 0;
-  padding: 0.2em 1.2%;
+  padding: var(--space-1) 1.2%;
   border-radius: 0;
 }
 
@@ -598,14 +590,6 @@ function showDeleteConfirm() {
   border-left: 3px solid var(--icon-red);
 }
 
-.file-item-content {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-
 .group-files .listing-item {
   width: 100%;
   margin: 0;
@@ -616,56 +600,20 @@ function showDeleteConfirm() {
 /* Highlight selected items */
 .group-files .listing-item.activebutton {
   background: var(--primaryColor) !important;
-  color: #fff !important;
-}
-
-.path-text {
-  font-size: 0.75rem !important;
-  color: var(--textSecondary) !important;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.empty-state {
-  text-align: center;
-  padding: 4rem 2rem;
-  color: var(--textSecondary);
-}
-
-.empty-state .material-symbols {
-  font-size: 4rem;
-  opacity: 0.3;
-  margin-bottom: 1rem;
-}
-
-.empty-state p {
-  font-size: 1.1rem;
-}
-
-.spin {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+  color: var(--onColor) !important;
 }
 
 @media (width <= 768px) {
   .duplicate-finder {
-    padding: 1rem;
+    padding: var(--space-4);
   }
   .stats {
     flex-direction: column;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
   .group-header {
     flex-wrap: wrap;
+    border-bottom-color: var(--divider);
   }
   .wasted-space {
     margin-left: 0;

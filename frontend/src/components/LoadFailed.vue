@@ -1,17 +1,16 @@
 <template>
   <div class="error-message chunk-load-error">
-    <h2 class="message">
-      <i class="material-symbols-outlined">error</i>
-      <span>{{ $t('errors.internal') }}</span>
-    </h2>
+    <StatusMessage icon="error" :text="$t('errors.internal')" />
   </div>
 </template>
 
 <script>
 import { notify } from "@/notify/index.ts";
+import StatusMessage from "@/components/StatusMessage.vue";
 
 export default {
   name: "load-failed",
+  components: { StatusMessage },
   props: {
     error: {
       type: Error,

@@ -52,3 +52,13 @@ export function subscribeUserEditSession(listener) {
 export function cloneUserEditSessionValue(value) {
   return clone(value);
 }
+
+/** Sets a field of the account form; "permissions.x" is one of its permissions. */
+export function setAccountField(account, field, value) {
+  const name = String(field ?? "");
+  if (name.startsWith("permissions.")) {
+    account.permissions = { ...account.permissions, [name.slice("permissions.".length)]: value };
+  } else if (name) {
+    account[name] = value;
+  }
+}

@@ -185,34 +185,20 @@ export default {
 
 <style scoped>
 .box {
-  box-shadow: rgb(0 0 0 / 6%) 0 1px 3px, rgb(0 0 0 / 12%) 0 1px 2px;
-  background: #fff;
-  border-radius: var(--borderRadius);
-  margin: 5px;
+  background: var(--surfacePrimary);
+  border-radius: var(--radius-md);
+  margin: var(--space-1);
   overflow: hidden;
-}
-
-.box__header {
-  padding: 1em;
-  text-align: center;
-}
-
-.box__icon i {
-  font-size: 10em;
-  color: #40c4ff;
+  border: var(--borderWidth) solid var(--divider);
 }
 
 .box__center {
   text-align: center;
 }
 
-.box__info {
-  flex: 1 1 18em;
-}
-
 .box__element {
-  padding: 1em;
-  border-top: 1px solid rgb(0 0 0 / 10%);
+  padding: var(--space-4);
+  border-top: 1px solid var(--divider);
   word-break: break-all;
 }
 
@@ -222,12 +208,6 @@ export default {
 
 .box__element .button i {
   display: block;
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
 }
-
-.box__items {
-  text-align: left;
-  flex: 10 0 25em;
-}
-
 </style>

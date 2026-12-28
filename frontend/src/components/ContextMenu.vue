@@ -925,11 +925,12 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onEscapeKey, true)
   height: auto;
   display: flex;
   flex-direction: column;
-  border-radius: var(--borderRadius);
-  padding: 0.5em;
+  border-radius: var(--radius-lg);
+  padding: var(--space-2);
   overflow-y: auto;
   overscroll-behavior: contain;
   transform-origin: top left;
+  box-shadow: var(--shadow-md);
 }
 
 #context-menu:not(.centered, .overflow-menu) {
@@ -963,7 +964,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onEscapeKey, true)
 }
 
 .selected-count-header {
-  border-radius: var(--borderRadius);
+  border-radius: var(--radius-md);
   cursor: unset;
 }
 
@@ -980,11 +981,11 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onEscapeKey, true)
 }
 
 .context-menu-header > .action i {
-  padding: 0.25em;
+  padding: var(--space-1);
 }
 
 #context-menu .context-menu-create-toggle {
-  padding: 0.2em;
+  padding: var(--space-1);
 }
 
 .context-menu-create-toggle--disabled {
@@ -993,9 +994,9 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onEscapeKey, true)
 }
 
 .context-menu-empty-message {
-  padding: 0.5em 1em;
+  padding: var(--space-2) var(--space-4);
   margin: 0;
-  font-size: 0.85em;
+  font-size: var(--text-sm);
   color: var(--textSecondary);
   text-align: center;
 }
@@ -1005,14 +1006,23 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onEscapeKey, true)
   align-items: center;
   justify-content: flex-start;
   flex-shrink: 0;
+  min-height: 2.75rem;
+}
+
+/* A mouse needs less room than a finger. */
+
+@media (pointer: fine) {
+  #context-menu .action {
+    min-height: 2.25rem;
+  }
 }
 
 .context-menu-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-left: 0.5em;
-  padding-right: 0.5em;
+  padding-left: var(--space-2);
+  padding-right: var(--space-2);
 }
 
 #context-menu > .context-menu-header,
@@ -1026,7 +1036,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onEscapeKey, true)
 }
 
 #context-menu .action > span {
-  padding-right: 0.75em;
+  padding-right: var(--space-3);
 }
 
 #context-menu .action:hover :deep(.material-symbols-outlined) {

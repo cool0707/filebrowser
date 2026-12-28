@@ -196,7 +196,7 @@ export default {
 .share-picker-field {
   display: flex;
   align-items: stretch;
-  gap: 0.35rem;
+  gap: var(--space-1);
   max-width: 100%;
 }
 
@@ -212,11 +212,11 @@ export default {
 
 .share-clear {
   flex-shrink: 0;
-  padding: 0.35rem;
+  padding: var(--space-1);
   min-width: unset;
 }
 
 .share-clear .material-symbols {
-  font-size: 1.1rem;
+  font-size: var(--symbol-sm);
 }
 </style>

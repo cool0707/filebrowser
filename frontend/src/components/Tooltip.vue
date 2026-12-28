@@ -102,11 +102,11 @@ watch(
 <style>
 .floating-tooltip {
   position: fixed;
-  padding: 0.5em;
+  padding: var(--space-2);
   background-color: var(--alt-background);
   color: var(--textPrimary);
-  border-radius: var(--borderRadius);
-  box-shadow: 0 0.25em 1em rgb(0 0 0 / 20%);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
   z-index: 9999;
   pointer-events: none;
   max-width: 20em;
@@ -133,9 +133,12 @@ watch(
 
 .tooltip-info-icon {
   font-size: 1em !important;
-  padding: 0.1em !important;
-  padding-left: 0.5em !important;
+  padding: var(--space-half) !important;
+  padding-left: var(--space-2) !important;
   touch-action: manipulation;
+  cursor: pointer;
+  opacity: 0.7;
+  vertical-align: middle;
 }
 
 .tooltip-info-icon[role="button"] {

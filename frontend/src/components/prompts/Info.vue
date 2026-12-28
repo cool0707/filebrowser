@@ -137,7 +137,7 @@
                 :title="t('buttons.copyToClipboard')"
                 :aria-label="t('buttons.copyToClipboard')"
               >
-                <i class="material-symbols-outlined" style="font-size: 16px;">content_copy</i>
+                <i class="material-symbols-outlined" style="font-size: var(--symbol-sm)">content_copy</i>
               </button>
             </div>
           </div>
@@ -406,19 +406,19 @@ async function copyHash() {
 
 <style scoped>
 .info-content {
-  gap: 0.5em;
+  gap: var(--space-2);
 }
 
 .info-tabs {
   flex-shrink: 0;
-  padding: 0 0.5em 0.5em;
+  padding: 0 var(--space-2) var(--space-2);
   border-bottom: 1px solid var(--divider);
 }
 
 .info-toggle {
-  color: var(--primaryColor);
-  font-size: 0.85em;
-  font-weight: 600;
+  color: var(--primaryText);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-normal);
   text-transform: uppercase;
   cursor: pointer;
 }
@@ -429,7 +429,7 @@ async function copyHash() {
 
 .info-multiline {
   display: block;
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
   max-height: 16em;
   overflow: auto;
   white-space: pre-wrap;
@@ -437,18 +437,18 @@ async function copyHash() {
 }
 
 .info-manage-link {
-  padding: 0.25em 0.5em;
+  padding: var(--space-1) var(--space-2);
 }
 
 .info-quota-usage {
-  padding: 0.5em;
+  padding: var(--space-2);
 }
 
 .info-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: 1.5em;
+  gap: var(--space-6);
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -458,39 +458,8 @@ async function copyHash() {
   grid-template-rows: minmax(0, 1fr);
 }
 
-.info-section {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5em;
-}
-
 .info-grid--fill > .info-section {
   min-height: 0;
-}
-
-.info-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75em;
-  padding: 0.5em;
-  border-radius: 4px;
-  transition: background-color 0.2s;
-}
-
-.info-item:hover {
-  background-color: var(--hoverOverlay);
-}
-
-.info-item strong {
-  min-width: 120px;
-  font-weight: 600;
-  color: var(--textPrimary);
-}
-
-.info-item span {
-  flex: 1;
-  color: var(--textSecondary);
-  overflow-wrap: break-word;
 }
 
 .break-word {
@@ -500,20 +469,20 @@ async function copyHash() {
 .hash-generator {
   display: flex;
   flex-direction: column;
-  gap: 1em;
+  gap: var(--space-4);
 }
 
 .hash-select,
 .hash-result {
   display: flex;
   flex-direction: column;
-  gap: 0.5em;
+  gap: var(--space-2);
 }
 
 .hash-select label,
 .hash-result label {
-  font-weight: 600;
-  font-size: 0.9em;
+  font-weight: var(--weight-normal);
+  font-size: var(--text-sm);
   color: var(--textPrimary);
 }
 

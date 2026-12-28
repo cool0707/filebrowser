@@ -326,3 +326,14 @@ export function goToItem(source, path, previousHistoryItem, newTab = false, isSh
   void router.push({ path: fullPath });
   return
 }
+
+/** Replaces the query of the page that is open, unless it is the same already. */
+export function replaceQuery(query) {
+  const route = router.currentRoute.value;
+  const known = Object.entries(route.query).filter(([, value]) => value !== null && value !== undefined);
+  const text = (entries) => new URLSearchParams(entries).toString();
+  if (text(query) === text(known.map(([key, value]) => [key, String(value)]))) return;
+  router.replace({ path: route.path, query }).catch(() => {
+    // The same page again, or another navigation came first
+  });
+}

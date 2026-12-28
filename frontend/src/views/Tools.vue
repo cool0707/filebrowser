@@ -115,9 +115,19 @@ export default {
 </script>
 
 <style scoped>
+.tools-list-container .card-title {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--space-4) var(--space-4) 0;
+}
+.card-title h1 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-2xl);
+}
+
 .listing-item {
-  padding: 1em !important;
-  margin-top: 1em;
+  padding: var(--space-4) !important;
+  margin-top: var(--space-4);
   max-width: 90vw;
 }
 
@@ -127,7 +137,7 @@ export default {
 }
 
 .tools-wrapper .tool {
-  padding: 1em;
+  padding: var(--space-4);
   width: 100%;
 }
 
@@ -137,11 +147,11 @@ export default {
   align-items: center;
   justify-content: center;
   height: unset !important;
-  padding-bottom: 2.5em;
+  padding-bottom: var(--space-8);
 }
 
 .tool-content {
-  padding: 0.5em;
+  padding: var(--space-2);
 }
 
 .tool-not-found,
@@ -150,24 +160,24 @@ export default {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 4em 2em;
+  padding: 4em var(--space-8);
   color: var(--textSecondary);
   text-align: center;
 }
 
 .tool-not-found i {
-  font-size: 4em;
+  font-size: var(--symbol-2xl);
   opacity: 0.5;
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 .tool-not-found h2 {
-  margin: 0.5em 0;
+  margin: var(--space-2) 0;
   color: var(--textPrimary);
 }
 
 .access-denied-message {
-  margin: 0.5em 0 1em;
+  margin: var(--space-2) 0 var(--space-4);
 }
 
 .tools-close-button {
@@ -177,12 +187,12 @@ export default {
   justify-content: center;
   width: 2.25em;
   height: 2.25em;
-  margin: 0.5em 0 0 0.75em;
+  margin: var(--space-2) 0 0 var(--space-3);
   padding: 0;
   border: none;
   border-radius: 50%;
   background: transparent;
-  color: #546e7a;
+  color: var(--textPrimary);
   cursor: pointer;
 }
 

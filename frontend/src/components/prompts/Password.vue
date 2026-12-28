@@ -18,25 +18,21 @@
     </div>
   </div>
 
-  <div class="card-actions">
-    <button
-      class="button button--flat"
-      type="button"
-      @click="submit"
-      :disabled="!canSubmit"
-      :aria-label="submitButtonTitle"
-      :title="submitButtonTitle"
-    >
-      {{ submitButtonTitle }}
-    </button>
-  </div>
+  <DialogActions
+    no-cancel
+    :confirm-label="submitButtonTitle"
+    :confirm-disabled="!canSubmit"
+    @confirm="submit"
+  />
 </template>
 
 <script>
 import { mutations } from "@/store/index.ts";
+import DialogActions from "@/components/DialogActions.vue";
 
 export default {
   name: "password",
+  components: { DialogActions },
   props: {
     promptId: {
       type: [String, Number],
@@ -90,18 +86,12 @@ export default {
 
 <style scoped>
 .password-info {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .password-info p {
   margin: 0;
   color: var(--textPrimary);
-}
-
-.wrong__password {
-  color: #ff4757;
-  text-align: center;
-  padding: 1em 0;
 }
 
 .share-password {

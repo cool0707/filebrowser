@@ -125,25 +125,24 @@
       <SettingsItem :title="t('fileLoading.uploadSettings')" :collapsable="true" :start-collapsed="true">
         <p class="upload-settings-summary">{{ uploadSettingsDescription }}</p>
         <div class="settings-items upload-settings">
-          <div class="settings-number-input item">
-            <div class="no-padding">
-              <label for="maxConcurrentUpload">{{ t("fileLoading.maxConcurrentUpload") }}</label>
-              <HelpTooltipIcon :text="t('fileLoading.maxConcurrentUploadHelp')" />
-            </div>
-            <div>
-              <input v-model.number="maxConcurrentUpload" type="range" min="1" max="10" @change="updateUploadSettings" />
-              <span class="range-value">{{ maxConcurrentUpload }}</span>
-            </div>
-          </div>
-          <div class="settings-number-input item">
-            <div class="no-padding">
-              <label for="uploadChunkSizeMb">{{ t("fileLoading.uploadChunkSizeMb") }}</label>
-              <HelpTooltipIcon :text="t('fileLoading.uploadChunkSizeMbHelp')" />
-            </div>
-            <div class="no-padding">
-              <input class="sizeInput input" v-model.number="uploadChunkSizeMb" type="number" min="0" @change="updateUploadSettings" />
-            </div>
-          </div>
+          <SettingsNumberInput
+            v-model="maxConcurrentUpload"
+            input-id="maxConcurrentUpload"
+            :label="t('fileLoading.maxConcurrentUpload')"
+            :help="t('fileLoading.maxConcurrentUploadHelp')"
+            range
+            :min="1"
+            :max="10"
+            @change="updateUploadSettings"
+          />
+          <SettingsNumberInput
+            v-model="uploadChunkSizeMb"
+            input-id="uploadChunkSizeMb"
+            :label="t('fileLoading.uploadChunkSizeMb')"
+            :help="t('fileLoading.uploadChunkSizeMbHelp')"
+            :min="0"
+            @change="updateUploadSettings"
+          />
           <ToggleSwitch class="item" v-model="clearAll" @change="updateUploadSettings"
             :name="t('fileLoading.clearAll')"
             :description="t('fileLoading.clearAllDescription')" />
@@ -212,9 +211,9 @@ import { getters, mutations, state } from "@/store/index.ts";
 import { notify } from "@/notify/index.ts";
 import { getClipboardFiles } from "@/utils/clipboardFiles.ts";
 import { isTouchPrimary } from "@/utils/viewport.js";
-import HelpTooltipIcon from "@/components/HelpTooltipIcon.vue";
 import ProgressBar from "@/components/ProgressBar.vue";
 import SettingsItem from "@/components/settings/SettingsItem.vue";
+import SettingsNumberInput from "@/components/settings/SettingsNumberInput.vue";
 import ToggleSwitch from "@/components/settings/ToggleSwitch.vue";
 import { findScrollParents, useListingVirtualization } from "@/composables/useListingVirtualization.ts";
 
@@ -708,22 +707,22 @@ function getHelpText(file: UploadItem): string {
 <style scoped>
 .upload-prompt {
   text-align: center;
-  padding: 2em;
-  border: 2px dashed #ccc;
-  border-radius: 8px;
-  margin: 0.5em;
+  padding: var(--space-8);
+  border: 2px dashed var(--divider);
+  border-radius: var(--radius-md);
+  margin: var(--space-2);
 }
 
 .dropping {
   transform: scale(0.97);
-  border-radius: var(--borderRadius);
-  box-shadow: var(--primaryColor) 0 0 1em;
+  border-radius: var(--radius-md);
+  box-shadow: var(--ring);
 }
 
 .upload-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75em;
+  gap: var(--space-3);
   width: 100%;
 }
 
@@ -732,12 +731,12 @@ function getHelpText(file: UploadItem): string {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.4em;
+  gap: var(--space-2);
   min-width: 0;
   min-height: 5.5em;
-  padding: 0.75em 0.5em;
+  padding: var(--space-3) var(--space-2);
   border: none;
-  border-radius: var(--borderRadius);
+  border-radius: var(--radius-md);
   background: var(--surfaceSecondary);
   color: var(--textPrimary);
   font: inherit;
@@ -745,7 +744,7 @@ function getHelpText(file: UploadItem): string {
 }
 
 .upload-action i {
-  font-size: 1.8em;
+  font-size: var(--symbol-xl);
   color: var(--primaryColor);
 }
 
@@ -757,33 +756,33 @@ function getHelpText(file: UploadItem): string {
 }
 
 .upload-settings-section {
-  margin-top: 1em;
+  margin-top: var(--space-4);
 }
 
 .upload-settings-summary {
-  margin: 0.5em 1em;
+  margin: var(--space-2) var(--space-4);
   color: var(--textSecondary);
-  font-size: 0.85em;
+  font-size: var(--text-sm);
 }
 
 .upload-prompt > i {
-  font-size: 4em;
-  color: #ccc;
+  font-size: var(--symbol-2xl);
+  color: var(--textSecondary);
 }
 
 .upload-list {
   min-height: 0;
-  margin-top: 1em;
+  margin-top: var(--space-4);
 }
 
 .upload-summary {
-  margin: 1em 0;
+  margin: var(--space-4) 0;
 }
 
 .upload-summary-text {
-  margin: 0.3em 0 0;
-  color: #777;
-  font-size: 0.8em;
+  margin: var(--space-1) 0 0;
+  color: var(--textSecondary);
+  font-size: var(--text-xs);
   text-align: center;
 }
 
@@ -793,38 +792,14 @@ function getHelpText(file: UploadItem): string {
 }
 
 .file-icon {
-  margin-right: 0.5em;
-}
-
-.file-info {
-  flex-grow: 1;
-}
-
-.file-name {
-  margin: 0;
-  font-size: 0.9em;
+  margin-right: var(--space-2);
 }
 
 .status-label {
-  color: #777;
-  font-size: 0.8em;
+  color: var(--textSecondary);
+  font-size: var(--text-xs);
   height: 20px;
   line-height: 20px;
-}
-
-.file-actions .action {
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 0.2em;
-}
-
-.file-actions .action i {
-  font-size: 1.2em;
-}
-
-.spacer {
-  flex-grow: 1;
 }
 
 .card.floating {
@@ -838,13 +813,13 @@ function getHelpText(file: UploadItem): string {
   display: flex;
   flex-direction: column;
   position: relative;
-  padding: 1em;
+  padding: var(--space-4);
 }
 
 .conflict-overlay {
   position: absolute;
   inset: 0;
-  background-color: rgb(0 0 0 / 70%);
+  background-color: var(--overlay);
   z-index: 999;
   display: flex;
   justify-content: center;
@@ -852,41 +827,12 @@ function getHelpText(file: UploadItem): string {
 }
 
 .conflict-overlay .card {
-  padding: 1em;
-  border-radius: 8px;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
 }
 
 .upload-settings {
-  margin: 0 1em;
-}
-
-.settings-number-input {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: 0.5em 0;
-}
-
-.settings-number-input div {
-  display: flex;
-  padding: 0.25em;
-  align-items: center;
-}
-
-.settings-number-input .no-padding {
-  padding: 0;
-}
-
-.range-value {
-  margin-left: 1em;
-  min-width: 2ch;
-  text-align: center;
-  font-weight: 700;
-}
-
-.sizeInput {
-  max-width: 100px;
+  margin: 0 var(--space-4);
 }
 
 .card-actions {

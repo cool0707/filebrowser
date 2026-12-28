@@ -1,0 +1,272 @@
+/* Shared building blocks of dialogs, settings and tools.
+   A component only adds what differs from these. */
+
+/* Loading and empty states */
+.loading-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding-top: var(--space-8);
+  text-align: center;
+}
+
+.loading-text {
+  margin: 0;
+  padding: var(--space-4);
+  font-size: var(--text-base);
+  font-weight: var(--weight-normal);
+}
+
+.loading-hint {
+  color: var(--textSecondary);
+  text-align: center;
+}
+
+.empty-state {
+  padding: var(--space-12) var(--space-8);
+  color: var(--textSecondary);
+  text-align: center;
+}
+
+.empty-state .material-symbols {
+  margin-bottom: var(--space-2);
+  font-size: var(--symbol-2xl);
+  opacity: 0.5;
+}
+
+.empty-state p {
+  font-size: var(--text-base);
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Titled lists of label and value, and of shortcuts */
+.section-title {
+  margin: 0 0 var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--divider);
+  color: var(--textPrimary);
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+}
+
+.info-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.info-item,
+.shortcut-item {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  transition: background-color 0.2s;
+}
+
+.info-item {
+  align-items: flex-start;
+}
+
+.shortcut-item {
+  align-items: center;
+}
+
+.info-item:hover,
+.shortcut-item:hover {
+  background-color: var(--hoverOverlay);
+}
+
+.info-item strong {
+  min-width: 120px;
+  color: var(--textSecondary);
+  font-weight: var(--weight-normal);
+}
+
+.info-item span {
+  flex: 1;
+  color: var(--textPrimary);
+  overflow-wrap: break-word;
+}
+
+.shortcut-item span {
+  flex: 1;
+  color: var(--textSecondary);
+  font-size: var(--text-sm);
+}
+
+/* Rows with a label and a control */
+.settings-number-input {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: var(--space-4);
+}
+
+.settings-number-input div {
+  display: flex;
+  align-items: center;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.setting-label {
+  display: flex;
+  flex-shrink: 1;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.setting-control {
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  min-width: 0;
+  max-width: 13em;
+}
+
+.setting-control input[type="number"] {
+  width: 100%;
+  max-width: 6em;
+  text-align: center;
+}
+
+.toggle-name-container {
+  display: flex;
+  align-items: center;
+}
+
+/* Files in dialogs */
+.file-type-icon {
+  flex-shrink: 0;
+}
+
+.file-info,
+.spacer {
+  flex-grow: 1;
+}
+
+.file-name {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.file-actions .action {
+  padding: var(--space-1);
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.file-actions .action i {
+  font-size: var(--symbol-md);
+}
+
+.filename-inputs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.extension-input {
+  width: 6em;
+}
+
+.extension-separator {
+  font-weight: var(--weight-normal);
+}
+
+.error-banner {
+  margin-top: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--dangerText);
+  font-size: var(--text-sm);
+  overflow-wrap: break-word;
+}
+
+/* Dialog layout */
+.split-buttons {
+  justify-content: space-between;
+}
+
+.prompts-label {
+  margin-top: var(--space-4);
+  margin-bottom: var(--space-1);
+  font-weight: var(--weight-normal);
+}
+
+.prompt-panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.editor-container {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-md);
+}
+
+/* Passkeys */
+.passkey-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--divider);
+}
+
+.passkey-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.passkey-name {
+  font-weight: var(--weight-normal);
+}
+
+.passkey-meta {
+  color: var(--textSecondary);
+  font-size: var(--text-xs);
+}
+
+.passkey-last-used::before {
+  content: " · ";
+}
+
+.passkey-empty {
+  padding: var(--space-2) 0;
+  color: var(--textSecondary);
+}
+
+/* The file a dialog is about */
+.path-text {
+  font-weight: var(--weight-normal);
+  overflow-wrap: anywhere;
+}

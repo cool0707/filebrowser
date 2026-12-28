@@ -37,16 +37,12 @@
     </template>
   </div>
 
-  <div class="card-actions">
-    <button
-      type="button"
-      class="button button--flat button--blue"
-      :disabled="submitInFlight || !canSubmit"
-      @click="submit"
-    >
-      {{ $t("general.update") }}
-    </button>
-  </div>
+  <DialogActions
+    no-cancel
+    :confirm-label="$t('general.update')"
+    :confirm-disabled="submitInFlight || !canSubmit"
+    @confirm="submit"
+  />
 </template>
 
 <script>
@@ -58,10 +54,12 @@ import { postLoginRedirectForServer, sanitizePostLoginRedirect } from "@/utils/s
 import { globalVars } from "@/utils/constants.ts";
 import { evaluatePasswordPolicy } from "@/utils/passwordPolicy.js";
 import PasswordRequirementsHint from "@/components/PasswordRequirementsHint.vue";
+import DialogActions from "@/components/DialogActions.vue";
 
 export default {
   name: "requirePasswordChange",
   components: {
+    DialogActions,
     PasswordRequirementsHint,
   },
   props: {
@@ -176,14 +174,14 @@ export default {
 
 <style scoped>
 .wrong-login {
-  background: var(--red) !important;
-  color: #fff;
-  padding: 0.5em;
+  background: var(--danger) !important;
+  color: var(--onColor);
+  padding: var(--space-2);
   text-align: center;
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 .input {
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 </style>

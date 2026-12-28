@@ -50,7 +50,7 @@
       <template v-if="mode === 'links'">
         <!-- Share Info section - shown when viewing a share -->
         <div v-if="isShare && !disableShareCard" class="share-info-section">
-          <ShareInfo :hash="hash" :token="token" :sub-path="subPath" />
+          <ShareInfo />
         </div>
         <transition-group :css="false" tag="div" class="inner-card" @enter="slideEnter" @leave="slideLeave">
           <template v-for="(link, index) in sidebarLinksToDisplay" :key="`link-${index}-${link.category}`">
@@ -237,15 +237,6 @@ export default {
     // Share info card props
     disableShareCard() {
       return state.shareInfo?.disableShareCard;
-    },
-    hash() {
-      return state.shareInfo?.hash || this.$route.params.hash || "";
-    },
-    token() {
-      return state.shareInfo?.token || this.$route.query.token || "";
-    },
-    subPath() {
-      return state.shareInfo?.path || "/";
     },
     sidebarLinksToDisplay() {
       // If viewing a share, use share's links
@@ -634,7 +625,7 @@ export default {
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: 1em;
+  padding: var(--space-4);
   overflow: auto;
 }
 
@@ -652,8 +643,6 @@ export default {
   --button-padding-y: 0;
   --button-min-width: 1.5em;
   --button-min-height: 1.5em;
-  --hover-transform: scale(1.15);
-  --hover-shadow: inset 0 0 0 3em var(--hoverOverlay);
   flex-shrink: 0;
 }
 
@@ -665,7 +654,7 @@ export default {
   align-self: center;
   min-width: 0;
   max-width: 100%;
-  margin: 0 0.25em;
+  margin: 0 var(--space-1);
 }
 
 .sidebar-links-header :deep(.sidebar-mode-toggle) {
@@ -680,21 +669,17 @@ export default {
   flex: 1;
   overflow: auto;
   min-height: 0;
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
 }
 
 .file-tree-container {
   margin-top: 0;
 }
 
-.no-edit-options {
-  justify-content: center !important;
-}
-
 .share-info-section {
   margin-top: 0 !important;
-  margin-bottom: 0.5em;
-  padding-bottom: 0.25em;
+  margin-bottom: var(--space-2);
+  padding-bottom: var(--space-1);
   border-bottom: 1px solid var(--divider);
 }
 
@@ -722,8 +707,8 @@ export default {
 /* Non-source link styles (tools, custom) */
 .sidebar-link-button {
   margin: 0;
-  margin-top: 0.25em;
-  border-radius: var(--borderRadius);
+  margin-top: var(--space-1);
+  border-radius: var(--radius-control);
 
   --button-padding-x: 0.5em;
   --button-padding-y: 0;
@@ -736,7 +721,7 @@ export default {
 }
 
 .sidebar-link-button.active {
-  background: var(--alt-background);
+  background: var(--selectedBackground);
 }
 
 /* Make anchor tags behave like buttons */
@@ -752,7 +737,7 @@ a.sidebar-link-button {
   color: var(--textPrimary);
   align-content: center;
   align-items: center;
-  gap: 0.5em;
+  gap: var(--space-2);
   min-height: 2.75em;
 }
 
@@ -778,7 +763,7 @@ a.sidebar-link-button {
 }
 
 .source-button.active {
-  background: var(--alt-background);
+  background: var(--selectedBackground);
 }
 
 .realtime-pulse>.pulse {
@@ -793,18 +778,18 @@ a.sidebar-link-button {
 }
 
 .realtime-pulse.ready>.pulse {
-  fill: #21d721;
-  stroke: #21d721;
+  fill: var(--success);
+  stroke: var(--success);
 }
 
 .realtime-pulse.danger>.pulse {
-  fill: rgb(190 147 147);
-  stroke: rgb(235 55 55);
+  fill: var(--danger);
+  stroke: var(--danger);
 }
 
 .realtime-pulse.warning>.pulse {
-  fill: rgb(255 157 0);
-  stroke: rgb(255 157 0);
+  fill: var(--warning);
+  stroke: var(--warning);
 }
 
 @keyframes pulse {
@@ -840,34 +825,24 @@ a.sidebar-link-button {
 .realtime-pulse {
   width: 2em;
   height: 2em;
-  margin: 0.25em;
+  margin: var(--space-1);
 }
 
 .realtime-pulse.ready>.center {
-  fill: #21d721;
+  fill: var(--success);
 }
 
 .realtime-pulse.danger>.center {
-  fill: rgb(235 55 55);
+  fill: var(--danger);
 }
 
 .realtime-pulse.warning>.center {
-  fill: rgb(255 157 0);
-}
-
-.edit-share-button {
-  margin-top: 0.5em;
-  border-top: 1px solid var(--surfaceSecondary);
-  padding-top: 0.5em;
-}
-
-.edit-share-button .link-icon {
-  color: var(--primaryColor);
+  fill: var(--warning);
 }
 
 .source-card-container {
   position: relative;
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
   margin-bottom: 0;
   padding-bottom: 0;
 }
@@ -879,12 +854,12 @@ a.sidebar-link-button {
 
 .sidebar-source-switcher {
   margin-top: 0;
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 .sidebar-divider-container {
   width: 100%;
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
 }
 
 .sidebar-divider {
@@ -895,11 +870,10 @@ a.sidebar-link-button {
 
 .sidebar-divider-text {
   display: flex;
-  font-size: .85em;
+  font-size: var(--text-sm);
   color: var(--textSecondary);
   letter-spacing: .05em;
   place-content: center center;
   align-items: center;
 }
-
 </style>

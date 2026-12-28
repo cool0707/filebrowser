@@ -22,7 +22,7 @@ vi.mock("@/store/state.ts", () => ({ state }));
 vi.mock("@/store/mutations.ts", () => ({ mutations }));
 vi.mock("@/store/eventBus", () => ({ eventBus: { emit: vi.fn() } }));
 vi.mock("@/notify", () => ({ notify: { showSuccessToast: vi.fn(), showError: vi.fn() } }));
-vi.mock("@/i18n/index.ts", () => ({ default: { global: { t: (key) => key } } }));
+vi.mock("@/i18n/index.ts", () => ({ default: { global: { t: (key) => key } }, useI18n: () => ({ t: (key) => key }) }));
 vi.mock("@/utils/auth", () => ({ validateLogin: vi.fn() }));
 vi.mock("@/components/settings/UserProfilePreferences.vue", () => ({
   default: {

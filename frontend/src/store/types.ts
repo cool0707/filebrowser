@@ -127,6 +127,8 @@ export interface ReqObject {
 }
 
 export interface ShareInfoObject {
+  /** Public link of the share. */
+  shareURL?: string;
   isShare: boolean;
   disableThumbnails: boolean;
   hash: string;

@@ -1,21 +1,99 @@
+/* Design tokens. DESIGN.md explains when to use which one;
+   `npm run design:check` rejects values that bypass them.
+   Surface and text colors are in public/css/variables.css (first paint). */
 :root {
-  --blue: #2196f3;
-  --dark-blue: #1e88e5;
+  /* Colors: accent */
+  --blue: #1976d2;
   --red: #f44336;
-  --dark-red: #be2626;
+  --primaryColor: var(--blue);
+  /* The accent as text: darker on light, lighter on dark */
+  --primaryText: color-mix(
+    in srgb,
+    var(--primaryColor) 60%,
+    var(--textPrimary)
+  );
+  --onColor: #fff;
+
+  /* Colors: status. Fills carry --onColor, *Text goes on a surface. */
+  --danger: #d32f2f;
+  --success: #2e7d32;
+  --warning: #b45309;
+  --dangerText: #c62828;
+  --successText: #2e7d32;
+  --warningText: #a34a06;
+
+  /* Colors: selectable accents and icons */
   --icon-red: #d23b4a;
   --icon-orange: #ff8c00;
   --icon-deep-orange: rgb(255 111 0);
   --icon-yellow: #fdd34b;
   --icon-green: #4caf50;
-  --icon-blue: #1d99f3;
   --icon-violet: #9b59b6;
-  --icon-brown: brown;
-  --icon-coral: lightcoral;
-  --icon-plum: plum;
-  --icon-tan: tan;
-  --primaryColor: var(--blue);
-  --light-gray: lightgray;
+
+  /* Colors: states and layers */
+  --hoverOverlay: rgb(15 23 42 / 6%);
+  --selectedBackground: color-mix(
+    in srgb,
+    var(--primaryColor) 16%,
+    transparent
+  );
+  --inputBorder: #cbd5e1;
+  --switchTrack: #94a3b8;
+  --overlay: rgb(0 0 0 / 50%);
+  --mediaBackground: #000;
+  --mediaControl: rgb(0 0 0 / 60%);
+
+  /* Typography */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --weight-normal: 400;
+  --weight-bold: 600;
+
+  /* Symbols */
+  --symbol-sm: 1rem;
+  --symbol-md: 1.25rem;
+  --symbol-lg: 1.5rem;
+  --symbol-xl: 2rem;
+  --symbol-2xl: 3rem;
+  --symbol-3xl: 4rem;
+
+  /* Spacing */
+  --space-half: 0.125rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+
+  /* Shapes: everything follows --borderRadius, which themes may override */
+  --borderRadius: 0.5rem;
+  /* Controls: buttons, inputs, dropdowns, tabs */
+  --control-height: 2.25rem;
+  --switch-width: 2rem;
+  --switch-height: 1.15rem;
+  --switch-thumb: 0.875rem;
+
+  --radius-sm: calc(var(--borderRadius) * 0.5);
+  --radius-md: var(--borderRadius);
+  --radius-lg: calc(var(--borderRadius) * 1.5);
+  /* Half the height of a control: its ends are round */
+  --radius-control: calc(var(--borderRadius) * 2.25);
+  --radius-full: 9999px;
+  --borderWidth: 1px;
+
+  /* Elevation: only for what floats above the page */
+  --shadow-md: 0 1px 2px rgb(15 23 42 / 8%), 0 4px 12px rgb(15 23 42 / 12%);
+  --shadow-lg: 0 2px 4px rgb(15 23 42 / 8%), 0 12px 32px rgb(15 23 42 / 18%);
+  --shadow-text: 0 0 4px rgb(0 0 0 / 80%);
+  --ring: 0 0 0 2px color-mix(in srgb, var(--primaryColor) 55%, transparent);
+
+  /* Layout */
   --icon-size: 3em;
   /* device insets (notch, rounded corners, home indicator) */
   --safe-area-top: env(safe-area-inset-top, 0px);
@@ -24,22 +102,28 @@
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
   /* app top bar height, including the top safe-area inset */
   --header-height: calc(4em + var(--safe-area-top));
-  --borderRadius: 0.85rem;
-  --borderWidth: 2px;
-  --panel-bg: color-mix(in srgb, var(--alt-background) 85%, transparent);
-  --panel-blur: blur(8px) invert(0.1);
-  --surfaceElevationShadow:
-    0 1px 2px hsl(0deg 0% 0% / 7%), 0 2px 4px hsl(0deg 0% 0% / 6%),
-    0 4px 8px hsl(0deg 0% 0% / 5%);
-  --overlay: rgb(0 0 0 / 50%);
-  --hoverOverlay: rgb(0 0 0 / 10%);
+  --panel-bg: color-mix(in srgb, var(--alt-background) 88%, transparent);
+  --panel-blur: blur(8px);
 }
 
 .dark-mode {
-  --hoverOverlay: rgb(255 255 255 / 12%);
+  --danger: #c62828;
+  --dangerText: #ff8a80;
+  --successText: #81c784;
+  --warningText: #ffb74d;
+  --hoverOverlay: rgb(255 255 255 / 8%);
+  --selectedBackground: color-mix(
+    in srgb,
+    var(--primaryColor) 28%,
+    transparent
+  );
+  --inputBorder: #4a5862;
+  --switchTrack: #5b6872;
+  --shadow-md: 0 1px 2px rgb(0 0 0 / 30%), 0 4px 12px rgb(0 0 0 / 40%);
+  --shadow-lg: 0 2px 4px rgb(0 0 0 / 30%), 0 12px 32px rgb(0 0 0 / 55%);
   color: var(--textPrimary);
 }
 
 .border-radius {
-  border-radius: var(--borderRadius);
+  border-radius: var(--radius-lg);
 }

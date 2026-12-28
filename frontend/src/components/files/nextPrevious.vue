@@ -1041,9 +1041,9 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: var(--fab-shadow);
+  box-shadow: var(--shadow-md);
   opacity: 1;
-  margin-top: 2em;
+  margin-top: var(--space-8);
   user-select: none;
 }
 
@@ -1055,8 +1055,8 @@ export default {
 .nav-button.active {
   background: var(--primaryColor);
   transform: translateY(-50%) scale(1.1);
-  box-shadow: var(--fab-elevation-hover);
-  color: white;
+  box-shadow: var(--shadow-md);
+  color: var(--onColor);
   opacity: 1;
 }
 
@@ -1126,7 +1126,7 @@ export default {
     height: var(--fab-size-small);
   }
   .nav-button i.material-symbols {
-    font-size: 20px;
+    font-size: var(--symbol-md);
   }
 
 }

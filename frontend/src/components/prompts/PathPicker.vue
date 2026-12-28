@@ -7,18 +7,16 @@
     </file-list>
   </div>
 
-  <div class="card-actions">
-    <ListingFilter v-model="filterQuery"/>
-    <button class="button button--flat button--grey" type="button" @click="onCancel" :aria-label="$t('general.cancel')"
-      :title="$t('general.cancel')">
-      {{ $t("general.cancel") }}
-    </button>
-    <button type="button" class="button button--flat" @click="confirmSelection"
-      :disabled="requireFileSelection && !selectionIsValid" :aria-label="$t('general.select')"
-      :title="$t('general.select')">
-      {{ $t("general.select") }}
-    </button>
-  </div>
+  <DialogActions
+    @cancel="onCancel"
+    :confirm-label="$t('general.select')"
+    :confirm-disabled="requireFileSelection && !selectionIsValid"
+    @confirm="confirmSelection"
+  >
+    <template #start>
+      <ListingFilter v-model="filterQuery"/>
+    </template>
+  </DialogActions>
 </template>
 
 <script>
@@ -26,10 +24,11 @@ import { mutations, getters } from "@/store/index.ts";
 import FileList from "../files/FileList.vue";
 import ListingFilter from "@/components/files/ListingFilter.vue";
 import { eventBus } from "@/store/eventBus.ts";
+import DialogActions from "@/components/DialogActions.vue";
 
 export default {
   name: "path-picker",
-  components: { FileList, ListingFilter },
+  components: { DialogActions, FileList, ListingFilter },
   props: {
     promptId: {
       type: [String, Number],

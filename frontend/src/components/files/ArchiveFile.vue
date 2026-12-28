@@ -1,10 +1,7 @@
 <template>
   <div class="archive-file">
     <p class="file-name">{{ item.name }}</p>
-    <h2 v-if="loading" class="message delayed">
-      <LoadingSpinner size="medium" />
-      <span>{{ t("general.loading", { suffix: "..." }) }}</span>
-    </h2>
+    <StatusMessage v-if="loading" loading />
     <img v-else-if="kind === 'image'" :src="blobUrl" :alt="item.name" @error="fail" />
     <audio v-else-if="kind === 'audio'" :src="blobUrl" controls @error="fail"></audio>
     <video v-else-if="kind === 'video'" :src="blobUrl" controls playsinline @error="fail"></video>
@@ -23,11 +20,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { resourcesApi } from "@/api/index.js";
-import LoadingSpinner from "@/components/LoadingSpinner.vue";
 import { useI18n } from "@/i18n/index.ts";
 import { state } from "@/store/index.ts";
 import { type ArchiveItem, decodeText, looksBinary } from "@/utils/archiveTree.ts";
 import { shouldUsePdfPreviewFallback } from "@/utils/pdfPreview.js";
+import StatusMessage from "@/components/StatusMessage.vue";
 
 const props = defineProps<{
   item: ArchiveItem;
@@ -111,17 +108,17 @@ onBeforeUnmount(() => {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 1em;
+  gap: var(--space-4);
   align-items: center;
   justify-content: center;
-  padding: 0.5em 0 1.5em;
+  padding: var(--space-2) 0 var(--space-6);
 }
 
 .file-name {
   align-self: stretch;
   margin: 0;
-  padding: 0.5em;
-  font-weight: 500;
+  padding: var(--space-2);
+  font-weight: var(--weight-normal);
   overflow-wrap: anywhere;
 }
 
@@ -148,7 +145,7 @@ pre {
   box-sizing: border-box;
   width: 100%;
   margin: 0;
-  padding: 0.5em;
+  padding: var(--space-2);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
   user-select: text;
@@ -159,6 +156,6 @@ pre {
 }
 
 .none i {
-  font-size: 4em;
+  font-size: var(--symbol-2xl);
 }
 </style>

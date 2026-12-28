@@ -58,28 +58,18 @@
         :name="$t('share.customHash')"
         :description="$t('profileSettings.allowCustomShareURLDescription')"
       />
-      <div
+      <SettingsNumberInput
         v-if="enforceable || account.maxConcurrentTranscodes !== undefined"
-        class="settings-number-input item"
-      >
-        <div class="no-padding">
-          <label :for="maxConcurrentTranscodesInputId">{{ $t('media.maxConcurrentTranscodes') }}</label>
-          <HelpTooltipIcon :text="$t('media.maxConcurrentTranscodesHelp')" />
-        </div>
-        <div class="no-padding">
-          <input
-            :id="maxConcurrentTranscodesInputId"
-            class="sizeInput input"
-            type="number"
-            min="1"
-            :max="maxConcurrentTranscodesLimit"
-            step="1"
-            :value="account.maxConcurrentTranscodes"
-            @change="emitAccountChange('maxConcurrentTranscodes', clampMaxConcurrentTranscodes($event.target.value))"
-            :disabled="isFieldDisabled('maxConcurrentTranscodes') || !maxConcurrentTranscodesLimitKnown"
-          />
-        </div>
-      </div>
+        :model-value="account.maxConcurrentTranscodes"
+        :input-id="maxConcurrentTranscodesInputId"
+        :label="$t('media.maxConcurrentTranscodes')"
+        :help="$t('media.maxConcurrentTranscodesHelp')"
+        :min="1"
+        :max="maxConcurrentTranscodesLimit"
+        :step="1"
+        :disabled="isFieldDisabled('maxConcurrentTranscodes') || !maxConcurrentTranscodesLimitKnown"
+        @change="emitAccountChange('maxConcurrentTranscodes', clampMaxConcurrentTranscodes($event.target.value))"
+      />
     </div>
     <div class="settings-items">
       <h3>{{ $t("general.permissions") }}</h3>
@@ -135,7 +125,7 @@
 <script>
 import SettingsItem from "@/components/settings/SettingsItem.vue";
 import ToggleSwitch from "@/components/settings/ToggleSwitch.vue";
-import HelpTooltipIcon from "@/components/HelpTooltipIcon.vue";
+import SettingsNumberInput from "@/components/settings/SettingsNumberInput.vue";
 import { getObjectProperty } from "@/utils/object.js";
 import { state } from "@/store/index.ts";
 
@@ -146,7 +136,7 @@ export default {
   components: {
     SettingsItem,
     ToggleSwitch,
-    HelpTooltipIcon,
+    SettingsNumberInput,
   },
   props: {
     startCollapsed: {
@@ -265,23 +255,3 @@ export default {
   },
 };
 </script>
-
-<style scoped>
-.settings-number-input {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: 1em;
-}
-
-.settings-number-input div {
-  display: flex;
-  padding: 0.5em;
-  align-items: center;
-}
-
-.settings-number-input .no-padding {
-  padding: 0;
-}
-</style>

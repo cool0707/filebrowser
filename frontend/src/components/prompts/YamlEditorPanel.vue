@@ -80,7 +80,7 @@ export default {
   width: 100%;
   height: 20rem;
   border: 1px solid var(--divider);
-  border-radius: 0.5em;
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 
@@ -90,14 +90,14 @@ export default {
 }
 
 .yaml-error {
-  color: var(--red);
-  margin: 0.5em 0 0;
+  color: var(--dangerText);
+  margin: var(--space-2) 0 0;
 }
 
 .yaml-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 0.5em;
-  margin-top: 0.75em;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 </style>

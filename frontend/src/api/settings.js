@@ -137,6 +137,7 @@ export async function patchToolAccessDefaults(doc) {
   });
 }
 
+/** @returns {Promise<Partial<ReturnType<typeof import("@/utils/mediaSettings.js").emptyMediaSettings>> & { encoderBackendOptions?: { id: string, label?: string }[] }>} */
 export function getMediaSettings() {
   return fetchJSON(getApiPath("settings/media"));
 }

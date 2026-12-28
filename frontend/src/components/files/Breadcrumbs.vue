@@ -369,7 +369,7 @@ async function drop(event: DragEvent, link: BreadcrumbLink) {
   display: flex;
   margin: 0;
   padding: 0;
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 #breadcrumbs ul li {
@@ -382,9 +382,9 @@ async function drop(event: DragEvent, link: BreadcrumbLink) {
   height: 0.85em;
   background: var(--surfacePrimary);
   text-align: center;
-  padding: 0.85em;
-  padding-right: 1.6em;
-  padding-left: 1.7em;
+  padding: var(--space-3);
+  padding-right: var(--space-6);
+  padding-left: var(--space-6);
   position: relative;
   text-decoration: none;
   color: var(--textPrimary);
@@ -417,29 +417,29 @@ async function drop(event: DragEvent, link: BreadcrumbLink) {
 }
 
 #breadcrumbs ul li:first-child a {
-  border-top-left-radius: 0.85em;
-  border-bottom-left-radius: 0.85em;
+  border-top-left-radius: var(--radius-control);
+  border-bottom-left-radius: var(--radius-control);
   --has-left-notch: 0;
-  padding-left: 1.1em;
+  padding-left: var(--space-4);
 }
 
 #breadcrumbs ul li:last-child a {
-  padding-right: 1.275em;
-  border-top-right-radius: 0.85em;
-  border-bottom-right-radius: 0.85em;
+  padding-right: var(--space-6);
+  border-top-right-radius: var(--radius-control);
+  border-bottom-right-radius: var(--radius-control);
   --has-right-point: 0;
   margin-right: 0;
 }
 
 #breadcrumbs ul li a:hover {
   background: var(--primaryColor);
-  color: white;
+  color: var(--onColor);
 }
 
 #breadcrumbs ul li a.context-item {
   --highlight-border: var(--borderWidth);
   background: var(--primaryColor);
-  color: white;
+  color: var(--onColor);
 }
 
 #breadcrumbs ul li a.context-item::before {
@@ -458,16 +458,16 @@ async function drop(event: DragEvent, link: BreadcrumbLink) {
 }
 
 #breadcrumbs ul li:first-child a.context-item::before {
-  border-radius: calc(0.85em - var(--highlight-border)) 0 0 calc(0.85em - var(--highlight-border));
+  border-radius: calc(var(--radius-control) - var(--highlight-border)) 0 0 calc(var(--radius-control) - var(--highlight-border));
 }
 
 #breadcrumbs ul li:last-child a.context-item::before {
-  border-radius: 0 calc(0.85em - var(--highlight-border)) calc(0.85em - var(--highlight-border)) 0;
+  border-radius: 0 calc(var(--radius-control) - var(--highlight-border)) calc(var(--radius-control) - var(--highlight-border)) 0;
 }
 
 .drag-over {
   background: var(--primaryColor) !important; /* Needs !important to make the hover effect work when dragging items */
-  color: white !important;
+  color: var(--onColor) !important;
   z-index: 2;
   animation: breadcrumb-pulse 0.5s ease-in-out infinite;
 }

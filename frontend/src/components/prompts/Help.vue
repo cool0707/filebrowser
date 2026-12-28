@@ -172,19 +172,16 @@
     </div>
   </div>
 
-  <div class="card-actions">
-    <button type="submit" @click="closeTopPrompt" class="button button--flat" :aria-label="$t('general.ok')"
-      :title="$t('general.ok')">
-      {{ $t("general.ok") }}
-    </button>
-  </div>
+  <DialogActions no-cancel :confirm-label="$t('general.ok')" @confirm="closeTopPrompt" />
 </template>
 
 <script>
 import { mutations } from "@/store/index.ts"; // Import the mutations
+import DialogActions from "@/components/DialogActions.vue";
 
 export default {
   name: "help",
+  components: { DialogActions },
   props: {
     promptId: {
       type: [String, Number],
@@ -205,7 +202,7 @@ export default {
 }
 
 .help-description {
-  margin-bottom: 1.5em;
+  margin-bottom: var(--space-6);
   color: var(--textSecondary);
   line-height: 1.5;
 }
@@ -213,57 +210,28 @@ export default {
 .shortcuts-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 1.5em;
+  gap: var(--space-6);
 }
 
 .shortcut-section {
   display: flex;
   flex-direction: column;
-  gap: 0.5em;
-}
-
-.section-title {
-  font-size: 0.95em;
-  font-weight: 600;
-  color: var(--textPrimary);
-  margin: 0 0 0.75em;
-  padding-bottom: 0.5em;
-  border-bottom: 1px solid var(--divider);
-}
-
-.shortcut-item {
-  display: flex;
-  align-items: center;
-  gap: 0.75em;
-  padding: 0.5em;
-  border-radius: 4px;
-  transition: background-color 0.2s;
-}
-
-.shortcut-item:hover {
-  background-color: var(--hoverOverlay);
+  gap: var(--space-2);
 }
 
 .shortcut-item kbd {
   display: inline-block;
   min-width: 80px;
-  padding: 0.35em 0.65em;
+  padding: var(--space-1) var(--space-3);
   font-family: monospace;
-  font-size: 0.85em;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-normal);
   line-height: 1.2;
   color: var(--textPrimary);
   background-color: var(--surfaceSecondary);
   border: 1px solid var(--divider);
-  border-radius: 4px;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 10%);
+  border-radius: var(--radius-sm);
   text-align: center;
-}
-
-.shortcut-item span {
-  flex: 1;
-  font-size: 0.9em;
-  color: var(--textSecondary);
 }
 
 /* Responsive adjustments */
@@ -273,7 +241,7 @@ export default {
   }
   .shortcut-item kbd {
     min-width: 70px;
-    font-size: 0.8em;
+    font-size: var(--text-xs);
   }
 }
 </style>

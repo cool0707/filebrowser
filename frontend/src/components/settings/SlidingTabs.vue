@@ -68,7 +68,7 @@ const activeIndex = computed(() => props.tabs.findIndex((tab) => tab.id === prop
   --tab-gap: 0px;
 
   background: var(--surfaceSecondary);
-  border-radius: 2em;
+  border-radius: var(--radius-full);
   overflow: hidden;
 }
 
@@ -78,18 +78,19 @@ const activeIndex = computed(() => props.tabs.findIndex((tab) => tab.id === prop
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.3em;
+  gap: var(--space-1);
   min-width: 0;
-  padding: 0.5em;
+  padding: var(--space-1) var(--space-3);
   border: none;
-  border-radius: var(--borderRadius);
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--textSecondary);
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   white-space: nowrap;
   user-select: none;
   transition: color 0.2s ease, transform 0.2s ease;
+  min-height: var(--control-height);
 }
 
 .sliding-tab > i,
@@ -98,20 +99,20 @@ const activeIndex = computed(() => props.tabs.findIndex((tab) => tab.id === prop
 }
 
 .sliding-tabs--icon-only .sliding-tab {
-  padding: 0.35rem 0.75rem;
+  padding: var(--space-1) var(--space-3);
   border-radius: 0;
 }
 
 .sliding-tabs--icon-only .sliding-tab > i {
-  font-size: 1.5rem;
+  font-size: var(--symbol-lg);
 }
 
 .sliding-tab.active {
-  color: white;
+  color: var(--onColor);
 }
 
 .sliding-tab:hover:not(.active) {
-  color: var(--primaryColor);
+  color: var(--primaryText);
   transform: scale(1.02);
 }
 
@@ -135,6 +136,6 @@ const activeIndex = computed(() => props.tabs.findIndex((tab) => tab.id === prop
 }
 
 .sliding-tabs:not(.sliding-tabs--icon-only) .sliding-tabs-indicator {
-  border-radius: var(--borderRadius);
+  border-radius: var(--radius-control);
 }
 </style>

@@ -1,21 +1,23 @@
+/* Colors of the first paint (linked from index.html before the app CSS).
+   See DESIGN.md. The names are also the hooks for custom themes. */
 :root {
-  --background: #f5f5f5;
-  --alt-background: #ddd;
-  --surfacePrimary: #ebebeb;
-  --surfaceSecondary: lightgray;
-  --textPrimary: #546e7a;
-  --textSecondary: gray;
-  --divider: rgb(176 176 176 / 50%);
-  --iconBackground: #ddd;
+  --background: #fff;
+  --alt-background: #f1f5f9;
+  --surfacePrimary: #f8fafc;
+  --surfaceSecondary: #e2e8f0;
+  --textPrimary: #1e293b;
+  --textSecondary: #5b6b80;
+  --divider: #e2e8f0;
+  --iconBackground: #f1f5f9;
 }
 
 .dark-mode {
   --background: #141d24;
-  --alt-background: #283136;
-  --surfacePrimary: #20292f;
-  --surfaceSecondary: #3a4147;
-  --divider: rgb(255 255 255 / 12%);
-  --textPrimary: rgb(255 255 255 / 87%);
-  --textSecondary: rgb(255 255 255 / 60%);
-  --iconBackground: #171718;
+  --alt-background: #1b252d;
+  --surfacePrimary: #1e2930;
+  --surfaceSecondary: #35414a;
+  --textPrimary: #e6eaed;
+  --textSecondary: #a3adb5;
+  --divider: #2f3a42;
+  --iconBackground: #26323a;
 }
