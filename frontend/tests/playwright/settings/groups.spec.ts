@@ -32,6 +32,9 @@ test.describe("Groups management", () => {
         await page.locator('button[aria-label="New group"]').click();
         const groupPrompt = page.locator('div[aria-label="group-edit-prompt"]');
         await expect(groupPrompt).toBeVisible();
+        // The name gets the focus shortly after the dialog opens, which would redirect
+        // what is typed into the search below.
+        await expect(groupPrompt.locator("#group-name")).toBeFocused();
         await groupPrompt.locator("#group-name").fill(groupName);
         // Members are picked inline in the same prompt: partial, case-insensitive search.
         await groupPrompt.locator("input.entity-picker-filter").fill(username.slice(3, 8));

@@ -396,7 +396,9 @@ export function setupErrorTracking(page: Page) {
 
   const isHarmlessConsoleError = (errorText: string) => (
     // Firefox logs background lazy-load font failures; core icons still render.
-    /downloadable font: download failed.*material-symbols\.woff2/i.test(errorText)
+    /downloadable font: download failed.*material-symbols\.woff2/i.test(errorText) ||
+    // Chromium also logs each failed response, which failedResponses counts already.
+    /^Failed to load resource: the server responded with a status of \d+/.test(errorText)
   );
 
   // Track console errors
