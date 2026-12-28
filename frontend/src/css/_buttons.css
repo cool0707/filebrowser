@@ -24,7 +24,7 @@ button {
   padding: var(--button-padding-y, var(--space-1))
     var(--button-padding-x, var(--space-4));
   outline: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-control);
   background: var(--button-background, var(--primaryColor));
   box-shadow: var(--button-shadow, none);
   color: var(--button-color, var(--onColor));
@@ -82,7 +82,7 @@ button:disabled,
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-control);
   background: transparent;
   box-shadow: none;
   color: var(--textPrimary);
@@ -118,7 +118,7 @@ button:disabled,
 
 .action i {
   padding: var(--space-2);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-control);
 }
 
 .action .counter {

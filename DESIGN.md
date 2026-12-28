@@ -55,6 +55,7 @@ rounded:
   sm: 0.25rem
   md: 0.5rem
   lg: 0.75rem
+  control: 1.125rem
   full: 9999px
 spacing:
   half: 0.125rem
@@ -74,19 +75,19 @@ components:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-color}"
     typography: "{typography.label}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.control}"
     height: 2.25rem
     padding: 0.25rem 1rem
   button-secondary:
     backgroundColor: "{colors.secondary}"
     textColor: "{colors.primary-text}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.control}"
   input:
     backgroundColor: "{colors.background}"
     textColor: "{colors.text}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.control}"
     height: 2.25rem
-    padding: 0.25rem 0.75rem
+    padding: 0.25rem 1rem
   switch:
     backgroundColor: "{colors.primary}"
     rounded: "{rounded.full}"
@@ -216,9 +217,15 @@ Only what floats above the page has a shadow.
 | Variable | Size | Use |
 |---|---|---|
 | `--radius-sm` | 4px | Things inside a control: chips, `kbd`, code |
-| `--radius-md` | 8px | Buttons, inputs, menu items, banners |
+| `--radius-md` | 8px | Banners, icon tiles, panels inside a card |
+| `--radius-control` | 18px | Controls: buttons, inputs, selects, tabs, button groups |
 | `--radius-lg` | 12px | Cards, dialogs, menus, selected rows |
-| `--radius-full` | | Switches, badges, pills |
+| `--radius-full` | | Switches, badges, the search bar, menu items of the sidebar |
+
+Controls are pills: `--radius-control` is half of the control height, so the ends are
+round. It is not `--radius-full`, because a control that grows (a text area, a wrapped
+button group, an open select) keeps the same corner and stays readable. Joined controls
+are round on the outside only.
 
 All follow `--borderRadius`, so a custom theme changes one value. Circles use `50%`.
 

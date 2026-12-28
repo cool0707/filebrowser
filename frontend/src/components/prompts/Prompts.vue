@@ -944,7 +944,7 @@ export default {
   height: 2em;
   padding: 0;
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: 50%;
   background: transparent;
   color: var(--textSecondary);
   cursor: pointer;

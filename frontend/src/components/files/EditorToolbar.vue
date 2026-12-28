@@ -890,7 +890,7 @@ defineExpose({ save });
   flex-shrink: 0;
   border: none;
   background: transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-control);
   color: var(--textPrimary);
   cursor: pointer;
   transition: opacity 0.15s ease;

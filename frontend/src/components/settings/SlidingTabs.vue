@@ -80,9 +80,9 @@ const activeIndex = computed(() => props.tabs.findIndex((tab) => tab.id === prop
   justify-content: center;
   gap: var(--space-1);
   min-width: 0;
-  padding: var(--space-2);
+  padding: var(--space-1) var(--space-3);
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--textSecondary);
   cursor: pointer;
@@ -90,6 +90,7 @@ const activeIndex = computed(() => props.tabs.findIndex((tab) => tab.id === prop
   white-space: nowrap;
   user-select: none;
   transition: color 0.2s ease, transform 0.2s ease;
+  min-height: var(--control-height);
 }
 
 .sliding-tab > i,
@@ -135,6 +136,6 @@ const activeIndex = computed(() => props.tabs.findIndex((tab) => tab.id === prop
 }
 
 .sliding-tabs:not(.sliding-tabs--icon-only) .sliding-tabs-indicator {
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-control);
 }
 </style>

@@ -1197,7 +1197,7 @@ export default {
   background: var(--surfaceSecondary);
   border: 1px solid var(--divider);
   border-left: none;
-  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
   cursor: pointer;
   transition: background 0.2s ease;
 }

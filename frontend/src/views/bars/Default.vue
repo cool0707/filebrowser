@@ -334,7 +334,7 @@ header {
   display: flex;
   align-items: center;
   background-color: color-mix(in srgb, var(--surfaceSecondary) 75%, transparent);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   padding: var(--space-2) var(--space-3);
   transition: background-color 0.2s ease;
   gap: var(--space-2);
@@ -363,6 +363,7 @@ header {
   .search-bar-container {
     min-width: unset;
     max-width: 60%;
+    border-radius: var(--radius-full);
   }
 }
 

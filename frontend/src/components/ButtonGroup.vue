@@ -1,5 +1,5 @@
 <template>
-  <div @click="preventDefaults" class="button-group border-radius">
+  <div @click="preventDefaults" class="button-group">
     <button v-if="isDisabled && buttons.length === 0" type="button" disabled>
       {{ disableMessage }}
     </button>
@@ -121,6 +121,7 @@ export default {
   border: var(--borderWidth) solid var(--inputBorder);
   overflow: hidden;
   background-color: var(--background);
+  border-radius: var(--radius-control);
 }
 
 button {

@@ -72,7 +72,7 @@ function open(id: string) {
   min-height: 2.85em;
   padding: var(--space-1) var(--space-3);
   box-sizing: border-box;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   color: var(--textPrimary);
   text-decoration: none;
 }

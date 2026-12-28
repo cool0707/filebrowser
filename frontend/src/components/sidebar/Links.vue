@@ -717,7 +717,7 @@ export default {
 .sidebar-link-button {
   margin: 0;
   margin-top: var(--space-1);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-control);
 
   --button-padding-x: 0.5em;
   --button-padding-y: 0;

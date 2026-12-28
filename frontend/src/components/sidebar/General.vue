@@ -316,7 +316,7 @@ export default {
 }
 
 button.action {
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-control);
 }
 
 .quick-toggles .active {

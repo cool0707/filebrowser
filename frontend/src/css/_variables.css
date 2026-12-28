@@ -82,6 +82,8 @@
   --radius-sm: calc(var(--borderRadius) * 0.5);
   --radius-md: var(--borderRadius);
   --radius-lg: calc(var(--borderRadius) * 1.5);
+  /* Half the height of a control: its ends are round */
+  --radius-control: calc(var(--borderRadius) * 2.25);
   --radius-full: 9999px;
   --borderWidth: 1px;
 

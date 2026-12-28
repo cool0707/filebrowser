@@ -157,6 +157,7 @@ export default {
   padding: var(--space-2);
   color: var(--textPrimary);
   font: inherit;
+  font-size: var(--text-sm);
 }
 
 /* Match listing/search hover inset so scale(1.02) does not clip in the scroll pane */

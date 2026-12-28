@@ -417,16 +417,16 @@ async function drop(event: DragEvent, link: BreadcrumbLink) {
 }
 
 #breadcrumbs ul li:first-child a {
-  border-top-left-radius: var(--radius-lg);
-  border-bottom-left-radius: var(--radius-lg);
+  border-top-left-radius: var(--radius-control);
+  border-bottom-left-radius: var(--radius-control);
   --has-left-notch: 0;
   padding-left: var(--space-4);
 }
 
 #breadcrumbs ul li:last-child a {
   padding-right: var(--space-6);
-  border-top-right-radius: var(--radius-lg);
-  border-bottom-right-radius: var(--radius-lg);
+  border-top-right-radius: var(--radius-control);
+  border-bottom-right-radius: var(--radius-control);
   --has-right-point: 0;
   margin-right: 0;
 }
@@ -458,11 +458,11 @@ async function drop(event: DragEvent, link: BreadcrumbLink) {
 }
 
 #breadcrumbs ul li:first-child a.context-item::before {
-  border-radius: calc(var(--radius-lg) - var(--highlight-border)) 0 0 calc(var(--radius-lg) - var(--highlight-border));
+  border-radius: calc(var(--radius-control) - var(--highlight-border)) 0 0 calc(var(--radius-control) - var(--highlight-border));
 }
 
 #breadcrumbs ul li:last-child a.context-item::before {
-  border-radius: 0 calc(var(--radius-lg) - var(--highlight-border)) calc(var(--radius-lg) - var(--highlight-border)) 0;
+  border-radius: 0 calc(var(--radius-control) - var(--highlight-border)) calc(var(--radius-control) - var(--highlight-border)) 0;
 }
 
 .drag-over {
