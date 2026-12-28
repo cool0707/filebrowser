@@ -590,7 +590,6 @@
     "disableHideSidebar": "Az oldalsávot mindig mutasd”",
     "autoplayMedia": "Médiafájlok automatikus lejátszása megtekintéskor",
     "sidebarOptions": "Oldalsáv beállítások",
-    "disableQuickToggles": "Gyorskapcsolók letiltása",
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Keresési lehetőségek letiltása",
     "hideSidebarFileActions": "Fájlműveletek gomb elrejtése az oldalsávban",
@@ -747,7 +746,6 @@
     "dividerNamePlaceholder": "Választószöveg (üresen hagyva egy sor megjelenítéséhez)",
     "updateIsAvailable": "Elérhető a frissítés!",
     "fileActions": "Fájl műveletek",
-    "switchMode": "Váltás a linkek és a navigációs fa között",
     "customizeLinks": "Oldalsávos hivatkozások testreszabása",
     "customizeLinksDescription": "Az oldalsávban megjelenő linkek testreszabása. Húzza és ejtse át a sorrend átrendezéséhez.",
     "customizeShareLinksDescription": "Az oldalsávban megjelenő linkek testreszabása ehhez a megosztáshoz. Húzza és ejtse át a sorrend átrendezéséhez.",
@@ -785,7 +783,9 @@
     "sidebarLinkDefaults": "Az oldalsáv linkjeinek alapértelmezett beállításai",
     "sidebarLinkDefaultsHelp": "Ezek azok az alapértelmezett linkek, amelyek minden új felhasználóhoz hozzáadódnak. Ha egy linket kötelezővé teszel, az minden felhasználóhoz hozzáadódik, és a rendszergazdák kivételével senki sem tudja eltávolítani.",
     "sidebarLinkDefaultSourceHelp": "Ez csak akkor érvényes, ha a felhasználónak hozzáférése van ehhez a forráshoz.",
-    "sidebarLinkDefaultsYamlInvalid": "Érvénytelen YAML. Ellenőrizze a formátumot, majd próbálja meg újra."
+    "sidebarLinkDefaultsYamlInvalid": "Érvénytelen YAML. Ellenőrizze a formátumot, majd próbálja meg újra.",
+    "storage": "Tárhely",
+    "storageUsed": "{used} / {total} felhasználva"
   },
   "api": {
     "title": "API tokenek",
@@ -817,10 +817,7 @@
     "lastScanned": "Utoljára beolvasott",
     "quickScan": "Gyors beolvasás másodpercek",
     "fullScan": "Teljes letapogatás másodpercek",
-    "settingsHover": "Felhasználói beállítások",
-    "toggleClick": "Egyetlen kattintás kapcsolása",
     "toggleDark": "Sötét üzemmód átkapcsolása",
-    "toggleSticky": "Ragadós mód átkapcsolása",
     "noSources": "Ehhez a felhasználóhoz nem állnak rendelkezésre források. Vagy adjon hozzá egy forrást ehhez a felhasználóhoz, vagy konfiguráljon egy forrást a defaultEnabled: true beállítással."
   },
   "otp": {

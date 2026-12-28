@@ -590,7 +590,6 @@
     "disableHideSidebar": "Zijbalk altijd weergeven",
     "autoplayMedia": "Mediabestanden automatisch afspelen bij het bekijken",
     "sidebarOptions": "Zijbalk opties",
-    "disableQuickToggles": "Snel wisselen uitschakelen",
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Zoekopties uitschakelen",
     "hideSidebarFileActions": "Verberg de knop Bestandsacties in de zijbalk",
@@ -747,7 +746,6 @@
     "dividerNamePlaceholder": "Scheidingstekst (leeg laten om een lijn weer te geven)",
     "updateIsAvailable": "Er is een update beschikbaar!",
     "fileActions": "Bestandsacties",
-    "switchMode": "Schakelen tussen links en navigatiestructuur",
     "customizeLinks": "Zijbalk koppelingen aanpassen",
     "customizeLinksDescription": "Pas de links in je zijbalk aan. Slepen en neerzetten om te herschikken.",
     "customizeShareLinksDescription": "Pas de links aan die worden weergegeven in de zijbalk voor deze share. Slepen en neerzetten om te herschikken.",
@@ -785,7 +783,9 @@
     "sidebarLinkDefaults": "Standaardinstellingen voor links in de zijbalk",
     "sidebarLinkDefaultsHelp": "Dit zijn de standaardlinks die voor alle nieuwe gebruikers worden toegevoegd. Als je een link verplicht stelt, wordt deze voor alle gebruikers toegevoegd en kan deze niet worden verwijderd door gebruikers die geen beheerder zijn.",
     "sidebarLinkDefaultSourceHelp": "Dit geldt alleen als de gebruiker toegang heeft tot deze bron.",
-    "sidebarLinkDefaultsYamlInvalid": "Ongeldige YAML. Controleer de opmaak en probeer het opnieuw."
+    "sidebarLinkDefaultsYamlInvalid": "Ongeldige YAML. Controleer de opmaak en probeer het opnieuw.",
+    "storage": "Opslag",
+    "storageUsed": "{used} van {total} gebruikt"
   },
   "api": {
     "title": "API-tokens",
@@ -817,10 +817,7 @@
     "lastScanned": "Laatst gescand",
     "quickScan": "Snelle scan Seconden",
     "fullScan": "Seconden voor volledig scannen",
-    "settingsHover": "Instellingen voor gebruiker",
-    "toggleClick": "Schakelen Enkele klik",
     "toggleDark": "Donkere modus inschakelen",
-    "toggleSticky": "Kleefmodus schakelen",
     "noSources": "Geen bronnen beschikbaar voor deze gebruiker. Voeg een bron toe voor deze gebruiker of configureer een bron met defaultEnabled: true"
   },
   "otp": {

@@ -590,7 +590,6 @@
     "disableHideSidebar": "사이드바 항상 표시",
     "autoplayMedia": "미디어를 열면 자동 재생",
     "sidebarOptions": "사이드바 옵션",
-    "disableQuickToggles": "빠른 설정 버튼 숨기기",
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "검색 옵션 숨기기",
     "hideSidebarFileActions": "사이드바의 파일 작업 버튼 숨기기",
@@ -747,7 +746,6 @@
     "dividerNamePlaceholder": "구분선 제목(비워 두면 선만 표시)",
     "updateIsAvailable": "새 버전이 나왔습니다.",
     "fileActions": "파일 작업",
-    "switchMode": "링크와 탐색 트리 전환",
     "customizeLinks": "사이드바 링크 사용자 지정",
     "customizeLinksDescription": "사이드바에 표시할 링크를 설정하세요. 끌어다 놓아 순서를 바꿀 수 있습니다.",
     "customizeShareLinksDescription": "이 공유의 사이드바에 표시할 링크를 설정하세요. 끌어다 놓아 순서를 바꿀 수 있습니다.",
@@ -785,7 +783,9 @@
     "sidebarLinkDefaults": "사이드바 링크 기본 설정",
     "sidebarLinkDefaultsHelp": "기본 링크는 새 사용자의 사이드바에 추가됩니다. 강제 적용한 링크는 모든 사용자에게 추가되며 관리자만 제거할 수 있습니다.",
     "sidebarLinkDefaultSourceHelp": "사용자가 이 소스에 접근할 수 있을 때만 적용합니다.",
-    "sidebarLinkDefaultsYamlInvalid": "올바른 YAML이 아닙니다. 형식을 확인한 후 다시 시도하세요."
+    "sidebarLinkDefaultsYamlInvalid": "올바른 YAML이 아닙니다. 형식을 확인한 후 다시 시도하세요.",
+    "storage": "저장용량",
+    "storageUsed": "{total} 중 {used} 사용"
   },
   "api": {
     "title": "API 토큰",
@@ -817,10 +817,7 @@
     "lastScanned": "마지막 스캔 시간",
     "quickScan": "빠른 스캔 시간(초)",
     "fullScan": "전체 스캔 시간(초)",
-    "settingsHover": "사용자 설정",
-    "toggleClick": "한 번 클릭으로 열기 켜기/끄기",
     "toggleDark": "테마 모드 전환",
-    "toggleSticky": "사이드바 고정 켜기/끄기",
     "noSources": "이 사용자가 이용할 수 있는 소스가 없습니다. 사용자에게 소스를 추가하거나 소스의 defaultEnabled를 true로 설정하세요."
   },
   "otp": {

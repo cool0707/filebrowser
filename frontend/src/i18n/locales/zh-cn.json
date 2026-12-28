@@ -590,7 +590,6 @@
     "disableHideSidebar": "始终显示侧边栏",
     "autoplayMedia": "观看时自动播放媒体文件",
     "sidebarOptions": "侧边栏选项",
-    "disableQuickToggles": "禁用快速切换",
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "禁用搜索选项",
     "hideSidebarFileActions": "隐藏侧边栏中的文件操作按钮",
@@ -747,7 +746,6 @@
     "dividerNamePlaceholder": "分隔线文本（留空以显示一行）",
     "updateIsAvailable": "有可用更新！",
     "fileActions": "文件操作",
-    "switchMode": "在链接和导航树之间切换",
     "customizeLinks": "自定义侧边栏链接",
     "customizeLinksDescription": "自定义侧边栏中显示的链接。拖放即可重新排序。",
     "customizeShareLinksDescription": "自定义此分享侧边栏中显示的链接。拖放即可重新排序。",
@@ -785,7 +783,9 @@
     "sidebarLinkDefaults": "侧边栏链接的默认设置",
     "sidebarLinkDefaultsHelp": "这些是将为所有新用户添加的默认链接。如果您强制启用某个链接，该链接将添加给所有用户，且非管理员无法将其删除。",
     "sidebarLinkDefaultSourceHelp": "仅当用户有权访问此来源时才适用。",
-    "sidebarLinkDefaultsYamlInvalid": "YAML 格式无效。请检查格式后重试。"
+    "sidebarLinkDefaultsYamlInvalid": "YAML 格式无效。请检查格式后重试。",
+    "storage": "存储空间",
+    "storageUsed": "已使用 {used}，共 {total}"
   },
   "api": {
     "title": "API 令牌",
@@ -817,10 +817,7 @@
     "lastScanned": "上次扫描",
     "quickScan": "快速扫描秒数",
     "fullScan": "完整扫描秒数",
-    "settingsHover": "用户设置",
-    "toggleClick": "切换单击打开",
     "toggleDark": "切换深色模式",
-    "toggleSticky": "切换固定侧边栏",
     "noSources": "该用户没有可用来源。请为该用户添加来源，或将某个来源的 defaultEnabled 配置为 true。"
   },
   "otp": {

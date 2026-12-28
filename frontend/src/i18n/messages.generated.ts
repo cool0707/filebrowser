@@ -565,7 +565,6 @@ export interface MessageParams {
   "profileSettings.disableHideSidebar": never;
   "profileSettings.autoplayMedia": never;
   "profileSettings.sidebarOptions": never;
-  "profileSettings.disableQuickToggles": never;
   "profileSettings.disableFileExtensions": never;
   "profileSettings.disableSearchOptions": never;
   "profileSettings.hideSidebarFileActions": never;
@@ -712,7 +711,6 @@ export interface MessageParams {
   "sidebar.dividerNamePlaceholder": never;
   "sidebar.updateIsAvailable": never;
   "sidebar.fileActions": never;
-  "sidebar.switchMode": never;
   "sidebar.customizeLinks": never;
   "sidebar.customizeLinksDescription": never;
   "sidebar.customizeShareLinksDescription": never;
@@ -751,6 +749,8 @@ export interface MessageParams {
   "sidebar.sidebarLinkDefaultsHelp": never;
   "sidebar.sidebarLinkDefaultSourceHelp": never;
   "sidebar.sidebarLinkDefaultsYamlInvalid": never;
+  "sidebar.storage": never;
+  "sidebar.storageUsed": "used" | "total";
   "api.title": never;
   "api.createdAt": never;
   "api.expiresAt": never;
@@ -778,10 +778,7 @@ export interface MessageParams {
   "index.lastScanned": never;
   "index.quickScan": never;
   "index.fullScan": never;
-  "index.settingsHover": never;
-  "index.toggleClick": never;
   "index.toggleDark": never;
-  "index.toggleSticky": never;
   "index.noSources": never;
   "otp.name": never;
   "otp.verifyInstructions": never;

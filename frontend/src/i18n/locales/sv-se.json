@@ -590,7 +590,6 @@
     "disableHideSidebar": "Visa alltid sidofältet",
     "autoplayMedia": "Spela upp mediefiler automatiskt",
     "sidebarOptions": "Alternativ för sidofältet",
-    "disableQuickToggles": "Inaktivera snabbreglagen",
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Inaktivera sökalternativ",
     "hideSidebarFileActions": "Dölj knappen för filåtgärder i sidofältet",
@@ -747,7 +746,6 @@
     "dividerNamePlaceholder": "Text på avskiljaren (lämna tomt för att visa en linje)",
     "updateIsAvailable": "En uppdatering är tillgänglig!",
     "fileActions": "Filåtgärder",
-    "switchMode": "Växla mellan länkar och navigeringsträdet",
     "customizeLinks": "Anpassa länkar i sidofältet",
     "customizeLinksDescription": "Anpassa länkarna som visas i sidofältet. Dra och släpp för att ändra ordning.",
     "customizeShareLinksDescription": "Anpassa länkarna som visas i sidofältet för den här delningen. Dra och släpp för att ändra ordning.",
@@ -785,7 +783,9 @@
     "sidebarLinkDefaults": "Standardinställningar för länkar i sidofältet",
     "sidebarLinkDefaultsHelp": "Standardlänkarna läggs till för nya användare. En obligatorisk länk läggs till för alla användare och kan bara tas bort av en administratör.",
     "sidebarLinkDefaultSourceHelp": "Gäller endast om användaren har tillgång till denna källa.",
-    "sidebarLinkDefaultsYamlInvalid": "Ogiltig YAML. Kontrollera formatet och försök igen."
+    "sidebarLinkDefaultsYamlInvalid": "Ogiltig YAML. Kontrollera formatet och försök igen.",
+    "storage": "Lagringsutrymme",
+    "storageUsed": "{used} av {total} används"
   },
   "api": {
     "title": "API-nycklar",
@@ -817,10 +817,7 @@
     "lastScanned": "Senast skannad",
     "quickScan": "Tid för snabbskanning (sekunder)",
     "fullScan": "Tid för fullständig skanning (sekunder)",
-    "settingsHover": "Användarinställningar",
-    "toggleClick": "Slå på eller av enkelklick",
     "toggleDark": "Slå på eller av mörkt läge",
-    "toggleSticky": "Fäst eller lossa sidofältet",
     "noSources": "Användaren har inga tillgängliga källor. Lägg till en källa för användaren eller ange defaultEnabled: true för en källa."
   },
   "otp": {

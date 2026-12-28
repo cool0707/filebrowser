@@ -590,7 +590,6 @@
     "disableHideSidebar": "Sempre exibir a barra lateral",
     "autoplayMedia": "Reprodução automática de arquivos de mídia durante a visualização",
     "sidebarOptions": "Opções da barra lateral",
-    "disableQuickToggles": "Desativar as alternâncias rápidas",
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Desativar opções de pesquisa",
     "hideSidebarFileActions": "Ocultar o botão de ações de arquivo na barra lateral",
@@ -747,7 +746,6 @@
     "dividerNamePlaceholder": "Texto do divisor (deixe em branco para mostrar uma linha)",
     "updateIsAvailable": "Uma atualização está disponível!",
     "fileActions": "Ações de arquivo",
-    "switchMode": "Alternar entre os links e a árvore de navegação",
     "customizeLinks": "Personalizar links da barra lateral",
     "customizeLinksDescription": "Personalize os links exibidos em sua barra lateral. Arraste e solte para reordenar.",
     "customizeShareLinksDescription": "Personalize os links mostrados na barra lateral para esse compartilhamento. Arraste e solte para reordenar.",
@@ -785,7 +783,9 @@
     "sidebarLinkDefaults": "Configurações padrão dos links da barra lateral",
     "sidebarLinkDefaultsHelp": "Esses são os links padrão que serão adicionados para todos os novos usuários. Se você tornar um link obrigatório, ele será adicionado para todos os usuários e não poderá ser removido por usuários que não sejam administradores.",
     "sidebarLinkDefaultSourceHelp": "Aplica-se apenas quando o usuário tem acesso a essa fonte.",
-    "sidebarLinkDefaultsYamlInvalid": "YAML inválido. Verifique o formato e tente novamente."
+    "sidebarLinkDefaultsYamlInvalid": "YAML inválido. Verifique o formato e tente novamente.",
+    "storage": "Armazenamento",
+    "storageUsed": "{used} de {total} usados"
   },
   "api": {
     "title": "Tokens de API",
@@ -817,10 +817,7 @@
     "lastScanned": "Última varredura",
     "quickScan": "Segundos de varredura rápida",
     "fullScan": "Segundos de varredura completa",
-    "settingsHover": "Configurações para o usuário",
-    "toggleClick": "Alternar clique único",
     "toggleDark": "Alternar o modo escuro",
-    "toggleSticky": "Alternar o modo de aderência",
     "noSources": "Não há fontes disponíveis para esse usuário. Adicione uma fonte para esse usuário ou configure uma fonte com defaultEnabled: true"
   },
   "otp": {

@@ -590,7 +590,6 @@
     "disableHideSidebar": "始終顯示側邊欄",
     "autoplayMedia": "檢視時自動播放媒體檔案",
     "sidebarOptions": "側邊欄選項",
-    "disableQuickToggles": "停用快速切換",
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "停用搜尋選項",
     "hideSidebarFileActions": "隱藏側邊欄中的檔案動作按鈕",
@@ -747,7 +746,6 @@
     "dividerNamePlaceholder": "分隔線文字（留空則只顯示一條線）",
     "updateIsAvailable": "有可用的更新！",
     "fileActions": "檔案動作",
-    "switchMode": "在連結與導覽樹之間切換",
     "customizeLinks": "自訂側邊欄連結",
     "customizeLinksDescription": "自訂側邊欄顯示的連結。可拖放重新排序。",
     "customizeShareLinksDescription": "自訂此分享側邊欄顯示的連結。可拖放重新排序。",
@@ -785,7 +783,9 @@
     "sidebarLinkDefaults": "側邊欄連結的預設值",
     "sidebarLinkDefaultsHelp": "這些是將為所有新使用者預設新增的連結。若您強制啟用某個連結，該連結將會新增至所有使用者的帳戶中，且非管理員無法移除。",
     "sidebarLinkDefaultSourceHelp": "僅當使用者具有此來源的存取權限時，才適用此規定。",
-    "sidebarLinkDefaultsYamlInvalid": "YAML 格式無效。請檢查格式並重新嘗試。"
+    "sidebarLinkDefaultsYamlInvalid": "YAML 格式無效。請檢查格式並重新嘗試。",
+    "storage": "儲存空間",
+    "storageUsed": "已使用 {used}，共 {total}"
   },
   "api": {
     "title": "API 權杖",
@@ -817,10 +817,7 @@
     "lastScanned": "最後一次掃描",
     "quickScan": "快速掃描秒數",
     "fullScan": "完整掃描秒數",
-    "settingsHover": "使用者設定",
-    "toggleClick": "切換單擊",
     "toggleDark": "切換深色模式",
-    "toggleSticky": "切換固定模式",
     "noSources": "此使用者沒有可用的來源。請為此使用者新增來源，或設定預設啟用：true 的來源。"
   },
   "otp": {

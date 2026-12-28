@@ -377,11 +377,6 @@
     >
       <div class="settings-items">
         <ProfilePreferenceToggle
-          field="disableQuickToggles"
-          section="sidebar"
-          :name="t('profileSettings.disableQuickToggles')"
-        />
-        <ProfilePreferenceToggle
           field="disableHideOnPreview"
           section="sidebar"
           :name="t('profileSettings.disableHideSidebar')"

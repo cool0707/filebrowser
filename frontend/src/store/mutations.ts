@@ -1556,10 +1556,9 @@ export const mutations = {
     }
     state.sidebar.isResizing = value;
   },
-  setSidebarMode(value: string) {
-    const newMode = value === 'navigation' ? 'navigation' : 'links';
-    if (newMode === state.sidebar.mode) return;
-    state.sidebar.mode = newMode;
-    localStorage.setItem('sidebarMode', newMode);
+  toggleSidebarTree(key: string) {
+    const { expanded } = state.sidebar;
+    state.sidebar.expanded = expanded.includes(key) ? expanded.filter((other) => other !== key) : [...expanded, key];
+    localStorage.setItem("sidebarExpanded", JSON.stringify(state.sidebar.expanded));
   },
 };

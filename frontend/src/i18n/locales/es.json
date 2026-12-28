@@ -590,7 +590,6 @@
     "disableHideSidebar": "Mostrar siempre la barra lateral",
     "autoplayMedia": "Reproducción automática de archivos multimedia",
     "sidebarOptions": "Opciones del panel lateral",
-    "disableQuickToggles": "Desactivar ajustes rápidos",
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Desactivar las opciones de búsqueda",
     "hideSidebarFileActions": "Ocultar el botón de acciones de archivo en el panel",
@@ -747,7 +746,6 @@
     "dividerNamePlaceholder": "Separador visual (déjalo en blanco para mostrar una línea)",
     "updateIsAvailable": "¡Actualización disponible!",
     "fileActions": "Acciones de archivo",
-    "switchMode": "Alternar entre los enlaces y el árbol de navegación",
     "customizeLinks": "Personalizar accesos directos",
     "customizeLinksDescription": "Personaliza los accesos directos que aparecen en el panel lateral - Puedes arrastrar y soltar para reordenarlos",
     "customizeShareLinksDescription": "Aquí puedes personalizar los accesos directos del panel lateral para este recurso compartido, necesitas crear el recurso primero.",
@@ -785,7 +783,9 @@
     "sidebarLinkDefaults": "Valores predeterminados de los enlaces de la barra lateral",
     "sidebarLinkDefaultsHelp": "Estos son los enlaces predeterminados que se añadirán para todos los nuevos usuarios. Si se establece un enlace como obligatorio, se añadirá para todos los usuarios y los usuarios que no sean administradores no podrán eliminarlo.",
     "sidebarLinkDefaultSourceHelp": "Solo se aplica cuando el usuario tiene acceso a esta fuente.",
-    "sidebarLinkDefaultsYamlInvalid": "YAML no válido. Comprueba el formato e inténtalo de nuevo."
+    "sidebarLinkDefaultsYamlInvalid": "YAML no válido. Comprueba el formato e inténtalo de nuevo.",
+    "storage": "Almacenamiento",
+    "storageUsed": "{used} de {total} usados"
   },
   "api": {
     "title": "Tokens API",
@@ -817,10 +817,7 @@
     "lastScanned": "Último escaneo",
     "quickScan": "Escaneo rápido",
     "fullScan": "Escaneo completo",
-    "settingsHover": "Ajustes de usuario",
-    "toggleClick": "Abrir con un solo clic",
     "toggleDark": "Activar modo oscuro",
-    "toggleSticky": "Cambiar visibilidad del panel lateral",
     "noSources": "No se encontró ninguna fuente. Añade una, o usa \"defaultEnabled: true\" en el archivo de configuración."
   },
   "otp": {

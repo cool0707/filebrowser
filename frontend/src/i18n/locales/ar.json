@@ -590,7 +590,6 @@
     "disableHideSidebar": "إظهار الشريط الجانبي دائمًا",
     "autoplayMedia": "التشغيل التلقائي لملفات الوسائط عند العرض",
     "sidebarOptions": "خيارات الشريط الجانبي",
-    "disableQuickToggles": "تعطيل التبديل السريع",
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "تعطيل خيارات البحث",
     "hideSidebarFileActions": "إخفاء زر إجراءات الملف في الشريط الجانبي",
@@ -747,7 +746,6 @@
     "dividerNamePlaceholder": "نص المقسم (اتركه فارغًا لإظهار سطر)",
     "updateIsAvailable": "يتوفر تحديث!",
     "fileActions": "إجراءات الملف",
-    "switchMode": "التبديل بين الروابط وشجرة التنقل",
     "customizeLinks": "تخصيص روابط الشريط الجانبي",
     "customizeLinksDescription": "خصص الروابط المعروضة في الشريط الجانبي. السحب والإفلات لإعادة الترتيب.",
     "customizeShareLinksDescription": "قم بتخصيص الروابط المعروضة في الشريط الجانبي لهذه المشاركة. السحب والإفلات لإعادة الترتيب.",
@@ -785,7 +783,9 @@
     "sidebarLinkDefaults": "الإعدادات الافتراضية لروابط الشريط الجانبي",
     "sidebarLinkDefaultsHelp": "هذه هي الروابط الافتراضية التي ستُضاف لجميع المستخدمين الجدد. إذا قمت بتفعيل رابط ما، فسيتم إضافته لجميع المستخدمين ولن يتمكن المستخدمون غير الإداريين من إزالته.",
     "sidebarLinkDefaultSourceHelp": "ينطبق هذا فقط عندما يكون لدى المستخدم حق الوصول إلى هذا المصدر.",
-    "sidebarLinkDefaultsYamlInvalid": "صيغة YAML غير صالحة. تحقق من التنسيق وحاول مرة أخرى."
+    "sidebarLinkDefaultsYamlInvalid": "صيغة YAML غير صالحة. تحقق من التنسيق وحاول مرة أخرى.",
+    "storage": "مساحة التخزين",
+    "storageUsed": "تم استخدام {used} من {total}"
   },
   "api": {
     "title": "رموز واجهة برمجة التطبيقات (API)",
@@ -817,10 +817,7 @@
     "lastScanned": "آخر مسح ضوئي",
     "quickScan": "ثواني المسح السريع",
     "fullScan": "كامل ثواني المسح الضوئي",
-    "settingsHover": "إعدادات المستخدم",
-    "toggleClick": "تبديل نقرة واحدة",
     "toggleDark": "تبديل الوضع الداكن",
-    "toggleSticky": "تبديل الوضع اللاصق",
     "noSources": "لا توجد مصادر متاحة لهذا المستخدم. إما أن تقوم بإضافة مصدر لهذا المستخدم أو تكوين مصدر مع defaultEnabled: true"
   },
   "otp": {

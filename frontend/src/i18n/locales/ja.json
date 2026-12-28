@@ -95,7 +95,7 @@
     "video": "動画{suffix}",
     "info": "インフォメーション{suffix}",
     "move": "移動{suffix}",
-    "new": "新しい{suffix}",
+    "new": "新規{suffix}",
     "next": "次のページ{suffix}",
     "ok": "OK{suffix}",
     "previous": "前へ{suffix}",
@@ -590,7 +590,6 @@
     "disableHideSidebar": "ファイルを開いてもサイドバーを隠さない",
     "autoplayMedia": "動画と音楽を自動再生",
     "sidebarOptions": "サイドバーと検索",
-    "disableQuickToggles": "上部の切り替えボタンを隠す",
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "検索の詳細オプションを隠す",
     "hideSidebarFileActions": "「ファイル操作」ボタンを隠す",
@@ -747,7 +746,6 @@
     "dividerNamePlaceholder": "分割テキスト（行を表示するには空白にする）",
     "updateIsAvailable": "アップデートが利用可能です！",
     "fileActions": "ファイル操作",
-    "switchMode": "リンクとナビゲーションツリーを切り替える",
     "customizeLinks": "サイドバーリンクのカスタマイズ",
     "customizeLinksDescription": "サイドバーに表示されるリンクをカスタマイズ。ドラッグ＆ドロップで並び替えができます。",
     "customizeShareLinksDescription": "この共有のサイドバーに表示されるリンクをカスタマイズします。ドラッグ＆ドロップで並び替えができます。",
@@ -785,7 +783,9 @@
     "sidebarLinkDefaults": "サイドバーのリンク",
     "sidebarLinkDefaultsHelp": "これらは、すべての新規ユーザーに対して追加されるデフォルトのリンクです。リンクを必須設定にすると、すべてのユーザーに追加され、管理者以外のユーザーは削除できなくなります。",
     "sidebarLinkDefaultSourceHelp": "ユーザーがこの情報源にアクセスできる場合にのみ適用されます。",
-    "sidebarLinkDefaultsYamlInvalid": "YAMLが不正です。形式を確認して、もう一度試してください。"
+    "sidebarLinkDefaultsYamlInvalid": "YAMLが不正です。形式を確認して、もう一度試してください。",
+    "storage": "保存容量",
+    "storageUsed": "{total} 中 {used} を使用"
   },
   "api": {
     "title": "APIトークン",
@@ -817,10 +817,7 @@
     "lastScanned": "最終スキャン",
     "quickScan": "クイックスキャン（秒）",
     "fullScan": "フルスキャン（秒）",
-    "settingsHover": "ユーザー設定",
-    "toggleClick": "シングルクリックモードの切り替え",
     "toggleDark": "ダークモードの切り替え",
-    "toggleSticky": "スティッキーモードの切り替え",
     "noSources": "このユーザーが使用できるソースはありません。このユーザーのソースを追加するか、defaultEnabled: trueでソースを設定してください。"
   },
   "otp": {

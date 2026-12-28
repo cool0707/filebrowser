@@ -590,7 +590,6 @@
     "disableHideSidebar": "Toujours afficher la barre latérale",
     "autoplayMedia": "Lecture automatique des fichiers multimédias lors de la visualisation",
     "sidebarOptions": "Options de la barre latérale",
-    "disableQuickToggles": "Désactiver les bascules rapides",
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Désactiver les options de recherche",
     "hideSidebarFileActions": "Masquer le bouton des actions sur les fichiers dans la barre latérale",
@@ -747,7 +746,6 @@
     "dividerNamePlaceholder": "Texte du séparateur (laisser vide pour afficher une ligne)",
     "updateIsAvailable": "Une mise à jour est disponible !",
     "fileActions": "Actions sur les fichiers",
-    "switchMode": "Basculer entre les liens et l'arborescence de navigation",
     "customizeLinks": "Personnaliser les liens de la barre latérale",
     "customizeLinksDescription": "Personnalisez les liens affichés dans votre barre latérale. Glissez-déposez pour réorganiser les liens.",
     "customizeShareLinksDescription": "Personnalisez les liens affichés dans la barre latérale pour ce partage. Glissez-déposez pour réorganiser les liens.",
@@ -785,7 +783,9 @@
     "sidebarLinkDefaults": "Paramètres par défaut des liens de la barre latérale",
     "sidebarLinkDefaultsHelp": "Il s'agit des liens par défaut qui seront ajoutés pour tous les nouveaux utilisateurs. Si vous rendez un lien obligatoire, celui-ci sera ajouté pour tous les utilisateurs et ne pourra pas être supprimé par les utilisateurs n'ayant pas les droits d'administrateur.",
     "sidebarLinkDefaultSourceHelp": "S'applique uniquement lorsque l'utilisateur a accès à cette source.",
-    "sidebarLinkDefaultsYamlInvalid": "YAML non valide. Vérifiez le format et réessayez."
+    "sidebarLinkDefaultsYamlInvalid": "YAML non valide. Vérifiez le format et réessayez.",
+    "storage": "Espace de stockage",
+    "storageUsed": "{used} utilisés sur {total}"
   },
   "api": {
     "title": "Jetons API",
@@ -817,10 +817,7 @@
     "lastScanned": "Dernier scan",
     "quickScan": "Scan rapide (secondes)",
     "fullScan": "Scan complet (secondes)",
-    "settingsHover": "Paramètres pour l'utilisateur",
-    "toggleClick": "Basculer le simple clic",
     "toggleDark": "Basculer le mode sombre",
-    "toggleSticky": "Basculer le mode fixe",
     "noSources": "Aucune source n'est disponible pour cet utilisateur. Ajoutez une source pour cet utilisateur ou configurez une source avec defaultEnabled : true"
   },
   "otp": {

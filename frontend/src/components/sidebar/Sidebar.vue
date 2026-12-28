@@ -22,24 +22,6 @@
     </div>
     <SidebarSettings v-if="isSettings"></SidebarSettings>
     <SidebarGeneral v-if="!isSettings"></SidebarGeneral>
-    <div class="buffer"></div>
-    <div v-if="!isSettings" class="credits">
-      <span v-for="item in externalLinks" :key="item.title">
-        <a
-          v-if="item.url === 'help prompt'"
-          href="#help"
-          @click.prevent="help"
-          :title="t('general.help')"
-          >{{ t("general.help") }}</a
-        >
-        <a v-else :href="item.url" target="_blank" :title="item.title">{{
-          item.text
-        }}</a>
-      </span>
-      <span v-if="name !== ''">
-        <h4 style="margin: 0">{{ name }}</h4>
-      </span>
-    </div>
     <!-- Resize Handle -->
     <div v-if="active && !isMobile" class="sidebar-resizer" @mousedown="startResize" @touchstart="startResize" >
       <div class="resizer-handle"></div>
@@ -69,8 +51,6 @@ const resizeFrame = ref(0);
 const previousSidebarSize = ref(null); // Remember the previous width when switching from desktop to mobile.
 const pwaInstallDismissed = ref(localStorage.getItem("pwaInstallDismissed") === "true");
 
-const externalLinks = computed(() => globalVars.externalLinks);
-const name = computed(() => globalVars.name);
 const releaseUrl = computed(() => globalVars.updateAvailable);
 const isSettings = computed(() => getters.isSettings());
 const isMobile = computed(() => getters.isMobile());
@@ -164,11 +144,6 @@ function stopResize() {
   document.body.classList.remove('sidebar-resizing');
 }
 
-// Show the help overlay
-function help() {
-  mutations.showPrompt("help");
-}
-
 function setSeenUpdate() {
   mutations.setSeenUpdate(globalVars.updateAvailable);
 }
@@ -221,7 +196,7 @@ onBeforeUnmount(() => {
 #sidebar {
   display: flex;
   flex-direction: column;
-  padding: var(--space-4);
+  padding: var(--space-4) var(--space-3);
   width: 20em;
   position: fixed;
   left: 0;
@@ -284,23 +259,6 @@ body.sidebar-resizing :is(#main, #status-bar, #shelf, .progress-line, .nav-butto
 
 #sidebar .action > * {
   vertical-align: middle;
-}
-
-.credits {
-  font-size: var(--text-base);
-  color: var(--textPrimary);
-  padding-left: var(--space-4);
-  padding-bottom: var(--space-4);
-}
-
-.credits > span {
-  display: block;
-  margin-top: var(--space-2);
-  margin-left: 0;
-}
-
-.buffer {
-  flex-grow: 1;
 }
 
 .release-banner {

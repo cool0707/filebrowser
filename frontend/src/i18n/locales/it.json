@@ -590,7 +590,6 @@
     "disableHideSidebar": "Mostra sempre la barra laterale",
     "autoplayMedia": "Riproduzione automatica media",
     "sidebarOptions": "Opzioni barra laterale",
-    "disableQuickToggles": "Disabilita interruttori rapidi",
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Disabilita opzioni di ricerca",
     "hideSidebarFileActions": "Nascondi azioni file nella barra laterale",
@@ -747,7 +746,6 @@
     "dividerNamePlaceholder": "Testo divisore (vuoto per una linea)",
     "updateIsAvailable": "Un aggiornamento è disponibile!",
     "fileActions": "Azioni file",
-    "switchMode": "Passa dai link all'albero di navigazione e viceversa",
     "customizeLinks": "Personalizza Link Barra Laterale",
     "customizeLinksDescription": "Personalizza i link mostrati nella barra. Trascina per riordinare.",
     "customizeShareLinksDescription": "Personalizza i link per questa condivisione.",
@@ -785,7 +783,9 @@
     "sidebarLinkDefaults": "Impostazioni predefinite dei link nella barra laterale",
     "sidebarLinkDefaultsHelp": "Questi sono i link predefiniti che verranno aggiunti per tutti i nuovi utenti. Se si imposta un link come obbligatorio, questo verrà aggiunto per tutti gli utenti e non potrà essere rimosso dagli utenti che non sono amministratori.",
     "sidebarLinkDefaultSourceHelp": "Si applica solo se l'utente ha accesso a questa sorgente.",
-    "sidebarLinkDefaultsYamlInvalid": "YAML non valido. Controlla il formato e riprova."
+    "sidebarLinkDefaultsYamlInvalid": "YAML non valido. Controlla il formato e riprova.",
+    "storage": "Spazio di archiviazione",
+    "storageUsed": "{used} di {total} utilizzati"
   },
   "api": {
     "title": "Token API",
@@ -817,10 +817,7 @@
     "lastScanned": "Ultima scansione",
     "quickScan": "Secondi Scansione Rapida",
     "fullScan": "Secondi Scansione Completa",
-    "settingsHover": "Impostazioni per l'utente",
-    "toggleClick": "Cambia Click Singolo",
     "toggleDark": "Cambia Modalità Scura",
-    "toggleSticky": "Cambia Modalità Sticky",
     "noSources": "Nessuna sorgente disponibile. Aggiungine una o configurane una con defaultEnabled: true"
   },
   "otp": {

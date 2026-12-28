@@ -590,7 +590,6 @@
     "disableHideSidebar": "Erakutsi beti alboko barra",
     "autoplayMedia": "Erreproduzitu automatikoki multimedia-fitxategiak ikustean",
     "sidebarOptions": "Alboko barraren aukerak",
-    "disableQuickToggles": "Desgaitu etengailu azkarrak",
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Desgaitu bilaketa-aukerak",
     "hideSidebarFileActions": "Ezkutatu fitxategi-ekintzen botoia alboko barran",
@@ -747,7 +746,6 @@
     "dividerNamePlaceholder": "Bereizlearen testua (utzi hutsik lerro bat erakusteko)",
     "updateIsAvailable": "Eguneratze bat dago erabilgarri!",
     "fileActions": "Fitxategi-ekintzak",
-    "switchMode": "Txandakatu estekak eta nabigazio-zuhaitza",
     "customizeLinks": "Pertsonalizatu alboko barrako estekak",
     "customizeLinksDescription": "Pertsonalizatu alboko barran erakusten diren estekak. Arrastatu eta jaregin ordena aldatzeko.",
     "customizeShareLinksDescription": "Pertsonalizatu partekatze honetako alboko barran erakusten diren estekak. Arrastatu eta jaregin ordena aldatzeko.",
@@ -785,7 +783,9 @@
     "sidebarLinkDefaults": "Alboko barrako esteken lehenespenak",
     "sidebarLinkDefaultsHelp": "Hauek dira erabiltzaile berri guztiei gehituko zaizkien esteka lehenetsiak. Esteka bat derrigortzen baduzu, erabiltzaile guztiei gehituko zaie, eta administratzaile ez direnek ezin izango dute kendu.",
     "sidebarLinkDefaultSourceHelp": "Erabiltzaileak iturri honetarako sarbidea duenean soilik aplikatzen da.",
-    "sidebarLinkDefaultsYamlInvalid": "YAML baliogabea. Egiaztatu formatua eta saiatu berriro."
+    "sidebarLinkDefaultsYamlInvalid": "YAML baliogabea. Egiaztatu formatua eta saiatu berriro.",
+    "storage": "Biltegiratzea",
+    "storageUsed": "{used} / {total} erabilita"
   },
   "api": {
     "title": "API tokenak",
@@ -817,10 +817,7 @@
     "lastScanned": "Azken eskaneatzea",
     "quickScan": "Eskaneatze azkarra (segundoak)",
     "fullScan": "Eskaneatze osoa (segundoak)",
-    "settingsHover": "Erabiltzailearen ezarpenak",
-    "toggleClick": "Txandakatu klik bakarra",
     "toggleDark": "Txandakatu modu iluna",
-    "toggleSticky": "Txandakatu modu finkoa",
     "noSources": "Ez dago iturririk erabilgarri erabiltzaile honentzat. Gehitu iturri bat erabiltzaile honentzat edo konfiguratu iturri bat defaultEnabled: true erabiliz"
   },
   "otp": {

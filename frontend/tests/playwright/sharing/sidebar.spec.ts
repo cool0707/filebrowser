@@ -39,7 +39,7 @@ test("check previously created share has correct sidebar links", async ({ page, 
     // check items exist
     await page.locator('a[aria-label="Share QR Code and Info"]').waitFor({ state: 'visible' });
     await page.locator('a[aria-label="Download"]').waitFor({ state: 'visible' });
-    await page.locator('i[aria-label="Edit Share"]').waitFor({ state: 'visible' });
+    await page.locator('button[aria-label="Edit Share"]').waitFor({ state: 'visible' });
     checkForErrors();
 });
 
@@ -84,7 +84,7 @@ test("edit previously created links and ensure they are updated", async ({ page,
     await page.locator('a[aria-label="New Custom Link"]').waitFor({ state: 'visible' });
 
     // edit share button should be visible and enabled
-    await page.locator('i[aria-label="Edit Share"]').waitFor({ state: 'visible' });
-    await expect(page.locator('i[aria-label="Edit Share"]')).toBeEnabled();
+    await page.locator('button[aria-label="Edit Share"]').waitFor({ state: 'visible' });
+    await expect(page.locator('button[aria-label="Edit Share"]')).toBeEnabled();
     checkForErrors();
 });

@@ -590,7 +590,6 @@
     "disableHideSidebar": "Vždy zobrazovat postranní panel",
     "autoplayMedia": "Automaticky přehrávat média v náhledu",
     "sidebarOptions": "Možnosti postranního panelu",
-    "disableQuickToggles": "Zakázat rychlé přepínače",
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Zakázat možnosti vyhledávání",
     "hideSidebarFileActions": "Skrýt akce se soubory v postranním panelu",
@@ -747,7 +746,6 @@
     "dividerNamePlaceholder": "Text oddělovače (prázdné = jen čára)",
     "updateIsAvailable": "Je dostupná aktualizace!",
     "fileActions": "Akce se soubory",
-    "switchMode": "Přepínat mezi odkazy a navigačním stromem",
     "customizeLinks": "Upravit odkazy v postranním panelu",
     "customizeLinksDescription": "Přizpůsobte si odkazy v postranním panelu. Přetažením změníte jejich pořadí.",
     "customizeShareLinksDescription": "Přizpůsobte si odkazy zobrazené v postranním panelu pro toto sdílení. Přetažením změníte pořadí.",
@@ -785,7 +783,9 @@
     "sidebarLinkDefaults": "Výchozí nastavení odkazů v postranním panelu",
     "sidebarLinkDefaultsHelp": "Toto jsou výchozí odkazy, které budou přidány všem novým uživatelům. Pokud nastavíte odkaz jako povinný, bude přidán všem uživatelům a uživatelé bez oprávnění správce jej nebudou moci odstranit.",
     "sidebarLinkDefaultSourceHelp": "Platí pouze v případě, že má uživatel přístup k tomuto zdroji.",
-    "sidebarLinkDefaultsYamlInvalid": "Neplatný formát YAML. Zkontrolujte formát a zkuste to znovu."
+    "sidebarLinkDefaultsYamlInvalid": "Neplatný formát YAML. Zkontrolujte formát a zkuste to znovu.",
+    "storage": "Úložiště",
+    "storageUsed": "Využito {used} z {total}"
   },
   "api": {
     "title": "Tokeny API",
@@ -817,10 +817,7 @@
     "lastScanned": "Poslední skenování",
     "quickScan": "Rychlý sken (s)",
     "fullScan": "Plný sken (s)",
-    "settingsHover": "Nastavení pro uživatele",
-    "toggleClick": "Přepnout jedno kliknutí",
     "toggleDark": "Přepnout tmavý režim",
-    "toggleSticky": "Připnout/odepnout postranní panel",
     "noSources": "Pro tohoto uživatele nejsou dostupné žádné zdroje. Přidejte zdroj pro uživatele nebo nastavte zdroj s defaultEnabled: true"
   },
   "otp": {

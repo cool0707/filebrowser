@@ -5,8 +5,6 @@ const { store, mutations } = vi.hoisted(() => ({
   mutations: { resetSelected: vi.fn(), showPrompt: vi.fn() },
 }));
 vi.mock("@/i18n/index.ts", () => ({ default: { global: { t: (key) => key } }, useI18n: () => ({ t: (key) => key }) }));
-vi.mock("vue-router", () => ({ useRoute: () => ({}), useRouter: () => ({}) }));
-vi.mock("@/utils/auth", () => ({ logout: vi.fn() }));
 vi.mock("@/utils/constants", () => ({ globalVars: {} }));
 vi.mock("@/store", () => ({
   state: {
@@ -24,9 +22,9 @@ vi.mock("@/store", () => ({
   },
   mutations,
 }));
-vi.mock("@/utils/tooltipHelp.js", () => ({ hideInteractiveTooltip: vi.fn(), showHoverTooltip: vi.fn() }));
 vi.mock("./Links.vue", () => ({ default: { render: () => null } }));
-vi.mock("@/utils", () => ({ url: {} }));
+vi.mock("./Storage.vue", () => ({ default: { render: () => null } }));
+vi.mock("@/utils/openSettings.ts", () => ({ openSettings: vi.fn() }));
 import { mountSetup } from "../../../tests/mocks/setupState.ts";
 import General from "./General.vue";
 

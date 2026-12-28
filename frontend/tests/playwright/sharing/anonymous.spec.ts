@@ -20,10 +20,8 @@ test("view share as anonymous user", async ({ page, checkForErrors }) => {
   await expect(page).toHaveTitle("Graham's Filebrowser - Share - testdata");
   await expect(page.locator('a[aria-label="gray-sample.jpg"]')).toBeVisible();
 
-  const userCardHtml = await page.locator(".user-card").innerHTML();
-  expect(userCardHtml).toContain('aria-label="Login"');
-
-  await expect(page.locator('.user-card').getByRole("button", { name: "Login" })).toBeVisible();
+  await page.locator(".user-menu button").click();
+  await expect(page.locator('.pick-item[data-id="login"]')).toHaveText(/Login/);
   checkForErrors(0,1); // error 401 on login attempt
 });
 
@@ -120,31 +118,27 @@ test("anonymous file and directory shares apply the theme toggle", async ({ page
     expect(response?.status()).toBe(200);
     await expect(page).toHaveTitle(share.title);
 
-    const toggle = page.locator('[aria-label="Toggle Theme"]');
-    await expect(toggle).toBeVisible();
+    // Anonymous visitors have no settings, so their menu has the theme
+    const toggle = async () => {
+      await page.locator(".user-menu button").click();
+      await page.locator('.pick-item[data-id="theme"]').click();
+    };
+    const readTheme = () => page.evaluate(() => ({
+      darkMode: document.documentElement.classList.contains("dark-mode"),
+      colorScheme: document.documentElement.style.colorScheme,
+    }));
 
-    const readTheme = () => page.evaluate(() => {
-      const control = document.querySelector('[aria-label="Toggle Theme"]');
-      const darkMode = document.documentElement.classList.contains("dark-mode");
-      return {
-        darkMode,
-        colorScheme: document.documentElement.style.colorScheme,
-        active: control?.classList.contains("active") ?? false,
-      };
-    });
-
+    await expect(page.locator(".user-menu button")).toBeVisible();
     const start = await readTheme();
-    expect(start.active).toBe(start.darkMode);
     expect(start.colorScheme).toBe(start.darkMode ? "dark" : "light");
 
-    await toggle.click();
+    await toggle();
     await expect.poll(readTheme).toEqual({
       darkMode: !start.darkMode,
       colorScheme: start.darkMode ? "light" : "dark",
-      active: !start.darkMode,
     });
 
-    await toggle.click();
+    await toggle();
     await expect.poll(readTheme).toEqual(start);
   }
 
