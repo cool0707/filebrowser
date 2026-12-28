@@ -100,7 +100,7 @@
         </ul>
         <button
           type="button"
-          class="button open-advanced-search-button"
+          class="button button--outline open-advanced-search-button"
           @click.stop.prevent="openInAdvancedSearch"
         >
           {{ t("search.openInAdvancedSearch") }}
@@ -924,7 +924,7 @@ function selectResultAt(target: EventTarget | null): boolean {
 
 .source-badge {
   background: var(--primaryColor);
-  color: var(--onColor);
+  color: var(--onPrimary);
   border-radius: var(--radius-full);
   padding: var(--space-1) var(--space-2);
   font-size: var(--text-xs);

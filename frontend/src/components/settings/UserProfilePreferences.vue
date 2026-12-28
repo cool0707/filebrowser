@@ -186,7 +186,7 @@
             />
             <button
               type="button"
-              class="button form-button flat-left"
+              class="button button--outline form-button flat-left"
               :disabled="fieldDisabled('listing', 'hideFileExt')"
               @click="submitHideExtChange"
             >
@@ -345,7 +345,7 @@
               />
               <button
                 type="button"
-                class="button form-button flat-left"
+                class="button button--outline form-button flat-left"
                 :disabled="fieldDisabled('preview', 'disablePreviewExt')"
                 @click="submitDisablePreviewsChange"
               >
@@ -466,7 +466,7 @@
             />
             <button
               type="button"
-              class="button form-button flat-left"
+              class="button button--outline form-button flat-left"
               :disabled="fieldDisabled('fileViewer', 'disableViewingExt')"
               @click="submitDisabledViewingChange"
             >
@@ -500,7 +500,7 @@
               />
               <button
                 type="button"
-                class="button form-button flat-left"
+                class="button button--outline form-button flat-left"
                 :disabled="fieldDisabled('fileViewer', 'disableOnlyOfficeExt')"
                 @click="submitDisableOfficeViewingChange"
               >

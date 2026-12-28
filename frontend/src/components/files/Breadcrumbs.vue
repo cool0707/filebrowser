@@ -433,13 +433,13 @@ async function drop(event: DragEvent, link: BreadcrumbLink) {
 
 #breadcrumbs ul li a:hover {
   background: var(--primaryColor);
-  color: var(--onColor);
+  color: var(--onPrimary);
 }
 
 #breadcrumbs ul li a.context-item {
   --highlight-border: var(--borderWidth);
   background: var(--primaryColor);
-  color: var(--onColor);
+  color: var(--onPrimary);
 }
 
 #breadcrumbs ul li a.context-item::before {
@@ -467,7 +467,7 @@ async function drop(event: DragEvent, link: BreadcrumbLink) {
 
 .drag-over {
   background: var(--primaryColor) !important; /* Needs !important to make the hover effect work when dragging items */
-  color: var(--onColor) !important;
+  color: var(--onPrimary) !important;
   z-index: 2;
   animation: breadcrumb-pulse 0.5s ease-in-out infinite;
 }

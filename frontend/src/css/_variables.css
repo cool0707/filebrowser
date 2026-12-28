@@ -13,6 +13,10 @@
     var(--textPrimary)
   );
   --onColor: #fff;
+  /* Text on the accent: white, or near black on a light accent (yellow, orange) */
+  --onPrimary: oklch(
+    from var(--primaryColor) clamp(0.2, (0.65 - l) * 1000, 1) 0 0
+  );
 
   /* Colors: status. Fills carry --onColor, *Text goes on a surface. */
   --danger: #d32f2f;

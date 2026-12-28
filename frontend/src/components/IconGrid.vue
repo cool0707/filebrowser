@@ -9,7 +9,7 @@
         class="input"
         :placeholder="t('tools.materialIconPicker.searchPlaceholder')"
       />
-      <button v-if="search" type="button" class="button button--flat clear-button" @click="search = ''">
+      <button v-if="search" type="button" class="button button--outline clear-button" @click="search = ''">
         <i class="material-symbols">close</i>
       </button>
     </div>
@@ -118,6 +118,8 @@ onMounted(async () => {
   right: var(--space-1);
   min-width: auto;
   padding: var(--space-1);
+  border: 0;
+  background: transparent;
 }
 
 .clear-button .material-symbols {
@@ -190,7 +192,7 @@ onMounted(async () => {
   padding: var(--space-half) var(--space-2);
   border-radius: var(--radius-full);
   background: var(--primaryColor);
-  color: var(--onColor);
+  color: var(--onPrimary);
   font-size: var(--text-xs);
   text-transform: uppercase;
 }

@@ -505,7 +505,7 @@ function updatePromptTitle() {
 
 .queue-item.current {
   background: var(--primaryColor);
-  color: var(--onColor);
+  color: var(--onPrimary);
 }
 
 .repeat-one-btn i {
@@ -514,7 +514,7 @@ function updatePromptTitle() {
 
 .queue-item.current .queue-item-icon i,
 .queue-item-indicator {
-  color: var(--onColor);
+  color: var(--onPrimary);
   user-select: none;
 }
 
@@ -599,7 +599,7 @@ function updatePromptTitle() {
 }
 
 .queue-item.current .track-number {
-  color: var(--onColor);
+  color: var(--onPrimary);
 }
 
 .current-track i.material-symbols {
@@ -639,7 +639,7 @@ function updatePromptTitle() {
 
 .repeat-one-btn.active {
   background: var(--primaryColor);
-  color: var(--onColor);
+  color: var(--onPrimary);
 }
 
 .repeat-one-btn:hover:not(.active) {

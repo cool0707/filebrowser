@@ -45,7 +45,7 @@
     <button
       v-if="quotaExists"
       type="button"
-      class="button button--flat button--red"
+      class="button button--outline button--red"
       :aria-label="t('general.remove')"
       :title="t('general.remove')"
       @click="removeQuota"

@@ -6,7 +6,7 @@
       type="button"
       v-for="(ext, format) in formats"
       :key="format"
-      class="button button--block"
+      class="button button--outline button--block"
       :aria-label="`Download as ${format}`"
       @click="handleFormatSelect(format)"
       v-focus
@@ -78,7 +78,7 @@
       type="button"
       v-if="hasDownloads && hasClearable"
       @click="downloadManager.clearCompleted()"
-      class="button button--flat"
+      class="button button--outline"
       :disabled="!hasClearable"
       :aria-label="t('buttons.clearCompleted')" :title="t('buttons.clearCompleted')"
     >

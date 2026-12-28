@@ -11,7 +11,7 @@
   >
     <button
       type="button"
-      class="button button--flat button--blue"
+      class="button button--outline button--red"
       @click="discardAndExit"
       :aria-label="t('buttons.discardAndExit')"
       :title="t('buttons.discardAndExit')">

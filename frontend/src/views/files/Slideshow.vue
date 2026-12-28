@@ -61,20 +61,20 @@
     </div>
 
     <div v-if="slides.length" class="slideshow-chrome slideshow-controls" @click.stop>
-      <button type="button" class="button button--flat" :aria-label="t('general.exit', { suffix: '' })"
+      <button type="button" class="button button--outline" :aria-label="t('general.exit', { suffix: '' })"
         :title="t('general.exit', { suffix: '' })" @click.stop="exit">
         <i class="material-symbols">{{ icons.close }}</i>
       </button>
-      <button type="button" class="button button--flat" :aria-label="t('general.previous', { suffix: '' })" @click="goPrev">
+      <button type="button" class="button button--outline" :aria-label="t('general.previous', { suffix: '' })" @click="goPrev">
         <i class="material-symbols">{{ icons.previous }}</i>
       </button>
-      <button type="button" class="button button--flat" :aria-label="paused ? t('general.resume', { suffix: '' }) : t('general.pause', { suffix: '' })" @click="togglePause">
+      <button type="button" class="button button--outline" :aria-label="paused ? t('general.resume', { suffix: '' }) : t('general.pause', { suffix: '' })" @click="togglePause">
         <i class="material-symbols">{{ paused ? icons.play : icons.pause }}</i>
       </button>
-      <button type="button" class="button button--flat" :aria-label="t('general.next', { suffix: '' })" @click="goNext">
+      <button type="button" class="button button--outline" :aria-label="t('general.next', { suffix: '' })" @click="goNext">
         <i class="material-symbols">{{ icons.next }}</i>
       </button>
-      <button type="button" class="button button--flat" :aria-label="isFullscreen ? t('player.exitFullscreen') : t('player.fullscreen')" @click="toggleFullscreen">
+      <button type="button" class="button button--outline" :aria-label="isFullscreen ? t('player.exitFullscreen') : t('player.fullscreen')" @click="toggleFullscreen">
         <i class="material-symbols">{{ isFullscreen ? icons.exitFullscreen : icons.fullscreen }}</i>
       </button>
     </div>
@@ -780,7 +780,9 @@ onBeforeUnmount(() => {
   backdrop-filter: blur(8px);
 }
 
-.slideshow .button {
+.slideshow-controls .button {
+  border-color: transparent;
+  background: transparent;
   color: var(--onColor);
 }
 

@@ -19,7 +19,7 @@
       <p v-if="encodingLoading">{{ t("prompts.zipEncodingLoading") }}</p>
       <template v-else-if="encodingError">
         <p role="alert">{{ t("prompts.zipEncodingError") }}</p>
-        <button type="button" class="button button--flat" @click="loadEncodingPreview">
+        <button type="button" class="button button--outline" @click="loadEncodingPreview">
           {{ t("prompts.zipEncodingRetry") }}
         </button>
       </template>

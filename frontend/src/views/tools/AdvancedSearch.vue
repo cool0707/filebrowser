@@ -27,7 +27,7 @@
                 <button
                   v-if="termInputs.length > 1"
                   type="button"
-                  class="button flat-left no-height"
+                  class="button button--outline flat-left no-height"
                   :aria-label="t('general.delete')"
                   @click="removeTermAt(idx)"
                 >
@@ -37,7 +37,7 @@
             </template>
             <button
               type="button"
-              class="button no-height add-term-button"
+              class="button button--outline no-height add-term-button"
               @click="addTermField"
             >
               <i class="material-symbols material-size">add</i>

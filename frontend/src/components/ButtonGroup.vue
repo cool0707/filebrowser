@@ -144,6 +144,6 @@ button:disabled {
 
 button.active {
   background-color: var(--primaryColor) !important;
-  color: var(--onColor);
+  color: var(--onPrimary);
 }
 </style>

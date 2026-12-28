@@ -16,7 +16,7 @@
     <button
       v-if="!succeeded && code !== ''"
       type="button"
-      class="button button--flat button--blue"
+      class="button"
       @click="verifyCode"
       :title="t('general.verify')"
     >
@@ -25,7 +25,7 @@
     <button
       v-if="!succeeded && passkeyAvailable"
       type="button"
-      class="button button--flat"
+      class="button button--outline"
       @click="usePasskey"
       :title="t('login.passkeyLogin')"
     >

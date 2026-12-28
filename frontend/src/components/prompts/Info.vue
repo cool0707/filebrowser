@@ -118,7 +118,7 @@
                 :options="hashAlgoOptions"
                 :aria-label="t('prompts.hashAlgorithm')"
               />
-              <button type="button" class="button form-button flat-left" @click="generateHash"
+              <button type="button" class="button button--outline form-button flat-left" @click="generateHash"
                 :title="t('prompts.generate')" :aria-label="t('prompts.generate')">
                 {{ t("prompts.generate") }}
               </button>
@@ -131,7 +131,7 @@
                 :placeholder="t('prompts.selectHashAlgorithm')" />
               <button
                 type="button"
-                class="button form-button flat-left"
+                class="button button--outline form-button flat-left"
                 @click="copyHash"
                 :disabled="!hashResult"
                 :title="t('buttons.copyToClipboard')"

@@ -7,7 +7,7 @@
       <div v-if="!pathExists && baseEntries.length > 0 && !isEditingPath" class="warning-banner">
         <i class="material-symbols-outlined">warning</i>
         <span>{{ t("messages.pathNotFoundMessage") }}</span>
-        <button type="button" class="button button--flat button--blue" @click="startPathReassignment">
+        <button type="button" class="button button--outline" @click="startPathReassignment">
           {{ t("messages.reassignPath") }}
         </button>
       </div>
@@ -68,7 +68,7 @@
           :exclude="existingNames"
           @selected="addEntries"
         />
-        <button v-else type="button" class="button form-button flat-left form-compact" @click="addEntries([])">
+        <button v-else type="button" class="button button--outline form-button flat-left form-compact" @click="addEntries([])">
           <i class="material-symbols-outlined">add</i>
         </button>
       </div>

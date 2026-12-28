@@ -413,12 +413,12 @@ onBeforeUnmount(() => {
   background: var(--primaryColor);
   transform: translateY(-2px) scale(1.05);
   box-shadow: var(--shadow-md);
-  color: var(--onColor);
+  color: var(--onPrimary);
 }
 
 .fab-button--primary {
   background: var(--primaryColor);
-  color: var(--onColor);
+  color: var(--onPrimary);
 }
 
 .fab-button--primary:hover:not(:disabled) {

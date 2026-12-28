@@ -1,11 +1,11 @@
 <template>
   <div v-if="selectedCount > 0" class="duplicate-finder-actions">
-    <button type="button" @click="handleDelete" class="button delete-button" :disabled="deleting">
+    <button type="button" @click="handleDelete" class="button button--red" :disabled="deleting">
       <i v-if="deleting" class="material-symbols spin">autorenew</i>
       <i v-else class="material-symbols">delete</i>
       <span>{{ t('general.delete') }} {{ selectedCount }}</span>
     </button>
-    <button type="button" @click="handleClear" class="button">
+    <button type="button" @click="handleClear" class="button button--outline">
       <span>{{ t('general.clearSelection') }}</span>
     </button>
   </div>
@@ -66,13 +66,4 @@ function handleClear() {
   font-size: var(--symbol-md);
 }
 
-.delete-button {
-  background: var(--icon-red);
-  color: var(--onColor);
-}
-
-.delete-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
 </style>

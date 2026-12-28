@@ -46,7 +46,7 @@
     <template #start>
       <button
         type="button"
-        class="button button--flat button--grey"
+        class="button button--outline"
         :aria-label="t('general.cancel')"
         :title="t('general.cancel')"
         @click="picking = false"
@@ -56,7 +56,7 @@
     </template>
     <button
       type="button"
-      class="button button--flat"
+      class="button"
       :aria-label="t('general.select')"
       :title="t('general.select')"
       @click="picking = false"

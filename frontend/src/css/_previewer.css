@@ -53,18 +53,18 @@
   font-size: var(--symbol-3xl);
 }
 
-#previewer .preview .info .preview-buttons .button--flat {
+#previewer .preview .info .preview-buttons .button--outline {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
 }
 
-#previewer .preview .info .preview-buttons .button--flat:hover {
+#previewer .preview .info .preview-buttons .button--outline:hover {
   background-color: color-mix(in srgb, var(--onColor) 20%, transparent);
 }
 
-#previewer .preview .info .preview-buttons .button--flat i {
+#previewer .preview .info .preview-buttons .button--outline i {
   display: block;
   margin-bottom: var(--space-1);
   font-size: var(--symbol-md);
@@ -74,7 +74,7 @@
   .preview
   .info
   .preview-buttons
-  .button--flat.preview-action--icon-only
+  .button--outline.preview-action--icon-only
   i {
   margin-bottom: 0;
 }

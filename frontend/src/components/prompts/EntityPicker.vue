@@ -18,7 +18,7 @@
     <button
       v-if="kind === 'group'"
       type="button"
-      class="button button--flat entity-picker-create"
+      class="button button--outline entity-picker-create"
       :aria-label="t('access.newGroup')"
       :title="t('access.newGroup')"
       @click="startCreate"

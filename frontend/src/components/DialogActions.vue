@@ -4,7 +4,7 @@
     <button
       v-if="!noCancel"
       type="button"
-      class="button button--flat button--grey"
+      class="button button--outline"
       :disabled="cancelDisabled"
       :aria-label="cancelLabel || t('general.cancel')"
       :title="cancelLabel || t('general.cancel')"
@@ -16,7 +16,7 @@
     <button
       v-if="!noConfirm"
       type="button"
-      class="button button--flat"
+      class="button"
       :class="{ 'button--red': danger }"
       :disabled="confirmDisabled"
       :aria-label="confirmAriaLabel || confirmLabel || t('general.save')"

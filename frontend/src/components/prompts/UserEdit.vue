@@ -16,7 +16,7 @@
         <button
           v-if="!isNew"
           type="button"
-          class="button form-button flat-left"
+          class="button button--outline form-button flat-left"
           :disabled="!canUpdatePassword"
           @click="submitUpdatePassword"
         >
@@ -28,7 +28,7 @@
         <div class="settings-items">
           <ToggleSwitch class="item" v-model="user.otpEnabled" :name="t('otp.name')" />
         </div>
-        <button class="button" type="button" v-if="user.otpEnabled" @click="newOTP" aria-label="Generate Code">
+        <button class="button button--outline" type="button" v-if="user.otpEnabled" @click="newOTP" aria-label="Generate Code">
           {{ t("buttons.generateNewOtp") }}
         </button>
       </div>
@@ -44,7 +44,7 @@
               {{ t("profileSettings.created") }} {{ formatDate(pk.createdAt) }}<span v-if="pk.lastUsedAt" class="passkey-last-used">{{ t("profileSettings.lastUsed") }} {{ formatDate(pk.lastUsedAt) }}</span>
             </span>
           </div>
-          <button type="button" class="button button--flat button--red" @click="deletePasskey(pk.id)">
+          <button type="button" class="button button--outline button--red" @click="deletePasskey(pk.id)">
             {{ t("general.delete") }}
           </button>
         </div>
@@ -52,7 +52,7 @@
       <div v-else class="passkey-empty">
         {{ t("profileSettings.noPasskeys") }}
       </div>
-      <button type="button" class="button" style="margin-top: var(--space-2)" :disabled="addingPasskey" @click="addPasskey">
+      <button type="button" class="button button--outline" style="margin-top: var(--space-2)" :disabled="addingPasskey" @click="addPasskey">
         {{ addingPasskey ? t("profileSettings.addingPasskey") : t("profileSettings.addPasskey") }}
       </button>
     </div>
@@ -75,7 +75,7 @@
           <button
             v-if="!isNew"
             type="button"
-            class="button form-button flat-left"
+            class="button button--outline form-button flat-left"
             :disabled="!canUpdatePassword"
             @click="submitUpdatePassword"
           >
@@ -111,7 +111,7 @@
                   type="button"
                   :id="`user-edit-scope-path-${source.name}`"
                   :aria-label="`user-edit-scope-path-${source.name}`"
-                  class="clickable button scope-path-display"
+                  class="clickable button button--outline scope-path-display"
                   @click="onScopePathRowClick(source)"
                 >{{ scopePathDisplay(source) }}
                 </button>
@@ -204,7 +204,7 @@
   </div>
 
   <DialogActions @confirm="save">
-    <button v-if="!isNew" @click.prevent="deletePrompt" type="button" class="button button--flat button--red"
+    <button v-if="!isNew" @click.prevent="deletePrompt" type="button" class="button button--outline button--red"
       aria-label="Delete User" :title="t('general.delete')">
       {{ t("general.delete") }}
     </button>
@@ -1138,6 +1138,7 @@ function deletePrompt() {
       buttons: [
         {
           label: t("general.delete"),
+          className: "button--red",
           action: async () => {
             try {
               await usersApi.deleteUser(user.value.username);

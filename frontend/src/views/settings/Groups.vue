@@ -120,7 +120,6 @@ function remove(group) {
       buttons: [
         {
           label: t("general.cancel"),
-          className: "button--grey",
           action: () => mutations.closeTopPrompt(),
         },
         {

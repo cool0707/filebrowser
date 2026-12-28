@@ -21,7 +21,8 @@
     <button
       v-if="allowRename"
       type="button"
-      class="button button--flat button--blue"
+      class="button"
+      :class="{ 'button--outline': canReplace }"
       :id="canReplace ? undefined : 'focus-prompt'"
       :disabled="submitting"
       @click="(event) => confirmAction(event, 'rename')"
@@ -33,7 +34,7 @@
     <button
       v-if="allowSkip"
       type="button"
-      class="button button--flat button--blue"
+      class="button button--outline"
       :disabled="submitting"
       @click="(event) => confirmAction(event, 'skip')"
       :aria-label="t('prompts.uploadMissing')"
@@ -45,7 +46,7 @@
       v-if="canReplace"
       type="button"
       id="focus-prompt"
-      class="button button--flat button--red"
+      class="button button--red"
       :disabled="isSameFile || submitting"
       @click="(event) => confirmAction(event, 'overwrite')"
       :aria-label="t('general.replace')"

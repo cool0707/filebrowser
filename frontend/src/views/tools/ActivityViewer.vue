@@ -156,7 +156,7 @@
           <button
             v-if="viewType === 'table'"
             type="button"
-            class="button button--flat"
+            class="button button--outline"
             @click="exportCsv"
             :disabled="loading"
           >
@@ -249,7 +249,7 @@
         <div v-if="totalPages > 1" class="pagination">
           <button
             type="button"
-            class="button button--flat"
+            class="button button--outline"
             :disabled="loading || currentPage <= 1"
             @click="goToPage(currentPage - 1)"
           >
@@ -258,7 +258,7 @@
           <span class="page-label">{{ t("tools.activityViewer.pageOf", { page: currentPage, pages: totalPages }) }}</span>
           <button
             type="button"
-            class="button button--flat"
+            class="button button--outline"
             :disabled="loading || currentPage >= totalPages"
             @click="goToPage(currentPage + 1)"
           >

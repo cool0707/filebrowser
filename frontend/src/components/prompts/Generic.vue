@@ -5,7 +5,7 @@
       type="button"
       v-for="(button, index) in displayButtons"
       :key="index"
-      :class="getButtonClass(button)"
+      :class="getButtonClass(button, index)"
       @click="handleButtonClick(button)"
       :aria-label="button.label"
       :title="button.label"
@@ -51,11 +51,8 @@ function handleButtonClick(button: PromptButton) {
   }
 }
 
-function getButtonClass(button: PromptButton) {
-  let classes = "button button--flat";
-  if (button.className) {
-    classes += ` ${button.className}`;
-  }
-  return classes;
+/** The last button is the main action. */
+function getButtonClass(button: PromptButton, index: number) {
+  return ["button", button.className, { "button--outline": index < props.buttons.length - 1 }];
 }
 </script>

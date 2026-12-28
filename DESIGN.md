@@ -78,10 +78,13 @@ components:
     rounded: "{rounded.control}"
     height: 2.25rem
     padding: 0.25rem 1rem
-  button-secondary:
-    backgroundColor: "{colors.secondary}"
-    textColor: "{colors.primary-text}"
+  button-outline:
+    backgroundColor: "{colors.background}"
+    textColor: "{colors.text}"
+    typography: "{typography.label}"
     rounded: "{rounded.control}"
+    height: 2.25rem
+    padding: 0.25rem 1rem
   input:
     backgroundColor: "{colors.background}"
     textColor: "{colors.text}"
@@ -133,12 +136,13 @@ Two screens that do the same thing look the same.
 | `--background` | Page, dialogs, menus, inputs |
 | `--alt-background` | Top bar, sidebar, status bar, table header |
 | `--surfacePrimary` | Cards |
-| `--surfaceSecondary` | Secondary buttons, chips |
+| `--surfaceSecondary` | Chips, symbols on a plate |
 | `--textPrimary` | Text |
 | `--textSecondary` | Details: date, size, hints, placeholders |
-| `--divider`, `--inputBorder` | Lines and card borders, borders of fields |
+| `--divider`, `--inputBorder` | Lines and card borders, borders of fields and outline buttons |
 | `--primaryColor` | Fill of the main button, switch, current page, symbols |
-| `--primaryText` | The accent as text (links, secondary buttons) |
+| `--onPrimary` | Text and symbols on `--primaryColor`: white, or near black on a light accent |
+| `--primaryText` | The accent as text (links) |
 | `--onColor` | Text on the accent, on a status color or on a picture |
 | `--danger`, `--success`, `--warning` | Status as fill, with `--onColor` |
 | `--dangerText`, `--successText`, `--warningText` | Status as text |
@@ -236,8 +240,10 @@ hover. Movement is for things that come and go, such as the sidebar and dialogs.
 
 ## Components
 
-- **Button**: `.button` is the main action, at most one per view. `.button--flat` is
-  secondary, with `.button--red` for destructive and `.button--grey` for cancel.
+- **Button**: `.button` is filled with the accent, for the main action, at most one per
+  view or dialog. Every other button has `.button--outline`: a border, neutral text and
+  the page background. `.button--red` marks destructive: filled when it is the main
+  action (confirm a delete), with `.button--outline` when it stands next to one.
   `.action` has no surface, for toolbars, menus and lists.
 - **Input**: `.input`, and `ExpandDropdown` for choices. Both look the same. Fields
   that belong together are joined with `.flat-left` and `.flat-right`.
@@ -245,9 +251,9 @@ hover. Movement is for things that come and go, such as the sidebar and dialogs.
 - **Label of a field**: `label` or `h4`, above the field. `h1` to `h3` are titles.
 - **Card**: `.card`, a border and no shadow. No card inside a card.
 - **Dialog and menu**: `.floating-window`. The close button is neutral, red is
-  only for destructive actions. The buttons at the bottom are all `.button--flat`,
-  on a solid bar with a line above it: `DialogActions`, cancel first and the main
-  action last. `FolderActions` when the dialog picks a folder.
+  only for destructive actions. The buttons at the bottom are on a solid
+  bar with a line above it: `DialogActions`, cancel first and the main action last. A
+  button that only closes the dialog is an outline one (`no-confirm`). `FolderActions` when the dialog picks a folder.
 - **Number in the settings**: `SettingsNumberInput`, a field or a slider in a row.
 - **List row**: transparent, no stripes and no lines. The selected row is a rounded
   `--selectedBackground`.

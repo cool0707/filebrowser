@@ -87,7 +87,7 @@
       <button
         type="button"
         @click="openAddLink"
-        class="button button--flat button--blue add-link-button"
+        class="button button--outline add-link-button"
         :disabled="disabled"
       >
         <i class="material-symbols">add</i>
@@ -297,7 +297,7 @@
     <template v-if="yamlMode">
       <button
         type="button"
-        class="button button--flat button--red"
+        class="button button--outline"
         @click="exportYaml"
         :aria-label="t('general.export')"
         :title="t('general.export')"
@@ -307,7 +307,7 @@
       </button>
       <button
         type="button"
-        class="button button--flat button--red"
+        class="button button--outline"
         :disabled="disabled"
         @click="triggerYamlImport"
         :aria-label="t('general.import')"
@@ -326,7 +326,7 @@
       <span class="card-actions-spacer"></span>
       <button
         type="button"
-        class="button button--flat button--grey"
+        class="button button--outline"
         :aria-label="t('general.cancel')"
         :title="t('general.cancel')"
         @click="onYamlModeChange(false)"
@@ -335,7 +335,7 @@
       </button>
       <button
         type="button"
-        class="button button--flat button--blue"
+        class="button"
         :disabled="disabled"
         :aria-label="t('general.save')"
         :title="t('general.save')"
@@ -350,7 +350,7 @@
       <button
         type="button"
         @click="cancelPathSelection"
-        class="button button--flat button--grey"
+        class="button button--outline"
         :aria-label="t('general.cancel')"
         :title="t('general.cancel')"
       >
@@ -359,7 +359,7 @@
       <button
         type="button"
         @click="confirmPathSelection"
-        class="button button--flat button--blue"
+        class="button"
         :aria-label="t('general.ok')"
         :title="t('general.ok')"
       >
@@ -372,7 +372,7 @@
       <button
         type="button"
         @click="cancelAddLink"
-        class="button button--flat button--grey"
+        class="button button--outline"
         :aria-label="isDefaultsMode ? t('general.back') : t('general.cancel')"
         :title="isDefaultsMode ? t('general.back') : t('general.cancel')"
       >
@@ -382,7 +382,7 @@
         type="button"
         aria-label="Add Link"
         @click="addLink"
-        class="button button--flat button--blue"
+        class="button"
         :disabled="!isNewLinkValid || disabled"
         :title="editingIndex !== null ? t('general.save') : t('general.add')"
       >
@@ -394,7 +394,7 @@
     <template v-else-if="showPromptActions">
       <button
         type="button"
-        class="button button--flat button--grey"
+        class="button button--outline"
         :aria-label="t('general.cancel')"
         :title="t('general.cancel')"
         @click="emit('cancel')"
@@ -404,7 +404,7 @@
       <button
         type="button"
         aria-label="Save Links"
-        class="button button--flat button--blue"
+        class="button"
         :disabled="disabled"
         @click="saveLinks"
         :title="t('general.save')"

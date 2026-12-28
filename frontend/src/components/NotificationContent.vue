@@ -9,7 +9,7 @@
         v-for="(button, index) in notification.buttons"
         :key="index"
         type="button"
-        class="button"
+        class="button button--outline"
         :class="button.className"
         :aria-label="button.label"
         :title="button.label"
@@ -63,6 +63,7 @@ const emit = defineEmits<{ action: [button: Button] }>();
 
 /* White on the colored background */
 .notification-buttons .button {
+  background: transparent;
   color: var(--onColor) !important;
   border-color: color-mix(in srgb, var(--onColor) 30%, transparent);
 }

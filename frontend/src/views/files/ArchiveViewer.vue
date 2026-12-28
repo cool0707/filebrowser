@@ -19,7 +19,7 @@
     <div v-else-if="error" class="archive-error">
       <i class="material-symbols">feedback</i>
       <p>{{ error }}</p>
-      <a v-if="canDownload" class="button button--flat" :href="archiveUrl" target="_blank">{{ t("general.download", { suffix: "" }) }}</a>
+      <a v-if="canDownload" class="button button--outline" :href="archiveUrl" target="_blank">{{ t("general.download", { suffix: "" }) }}</a>
     </div>
     <StatusMessage v-else-if="items.length === 0" />
 

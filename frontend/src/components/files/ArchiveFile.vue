@@ -11,7 +11,7 @@
       <i class="material-symbols">feedback</i>
       <p>{{ message }}</p>
     </div>
-    <a v-if="canDownload && !loading" class="button button--flat" :href="url" :download="item.name">
+    <a v-if="canDownload && !loading" class="button button--outline" :href="url" :download="item.name">
       {{ t("general.download", { suffix: "" }) }}
     </a>
   </div>
