@@ -408,7 +408,7 @@ export const getters = {
   },
   showBreadCrumbs: () => {
     // The top bar has the folder name on phones
-    return getters.currentView() === 'listingView' && !getters.isMobile()
+    return getters.isFolderView() && state.req.type === 'directory' && !getters.isMobile()
   },
   routePath: (trimModifier = '') => {
     return removePrefix(state.route.path, trimModifier)

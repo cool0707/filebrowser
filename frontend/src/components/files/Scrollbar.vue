@@ -90,6 +90,8 @@ const showScrollbar = computed(() => {
 
 function getBottomOffset() {
   if (props.forceEnabled) return offsetFromBottomEmbedded;
+  // A framed page (Layout.vue) ends above the status bar, the others are behind it and the top bar
+  if (wrapperRef.value.offsetTop > 0) return offsetFromBottomEmbedded;
   return getters.showStatusBar() ? offsetFromBottomListing : offsetFromBottomFull;
 }
 

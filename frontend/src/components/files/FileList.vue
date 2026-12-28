@@ -780,11 +780,6 @@ defineExpose({ items, path, source, fillOptions, jumpTo });
   padding-right: calc(var(--listing-col-gap) + 0.5em);
 }
 
-.sticky-header :deep(.listing-item-header i) {
-  font-size: var(--symbol-md);
-  margin-left: var(--space-half);
-}
-
 /* File picker specific: make non-link items interactive */
 .listing-items :deep(.listing-item.clickable) {
   cursor: pointer;

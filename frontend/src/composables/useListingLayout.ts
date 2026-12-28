@@ -7,17 +7,12 @@ export function useListingLayout(options: { container?: Ref<HTMLElement | null> 
   const width = ref(window.innerWidth);
 
   const numColumns = computed(() => {
-    void width.value;
     if (!getters.isCardView()) {
-      return 1;
-    }
-    const elem = document.querySelector<HTMLElement>("#main");
-    if (!elem) {
       return 1;
     }
     if (getters.viewMode() === "icons") {
       const containerSize = 70 + state.user.gallerySize * 15;
-      let columns = Math.floor(elem.offsetWidth / containerSize);
+      let columns = Math.floor(width.value / containerSize);
       if (columns === 0) {
         columns = 1;
       }
@@ -25,7 +20,7 @@ export function useListingLayout(options: { container?: Ref<HTMLElement | null> 
       const maxColumns = 12;
       return Math.max(minColumns, Math.min(columns, maxColumns));
     }
-    let columns = Math.floor(elem.offsetWidth / columnWidth.value);
+    let columns = Math.floor(width.value / columnWidth.value);
     if (columns === 0) {
       columns = 1;
     }

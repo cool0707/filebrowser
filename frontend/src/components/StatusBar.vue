@@ -232,11 +232,11 @@ onBeforeUnmount(() => {
 #status-bar {
   background-color: var(--panel-bg);
   backdrop-filter: var(--panel-blur);
-  height: 2.5em;
+  height: var(--status-bar-height);
   display: flex;
   align-items: center;
   position: fixed;
-  bottom: -2.5em;
+  bottom: calc(-1 * var(--status-bar-height));
   left: 0;
   right: 0;
   z-index: 2;
@@ -246,6 +246,11 @@ onBeforeUnmount(() => {
   transition: bottom 0.5s ease, left 0.22s cubic-bezier(0.2, 0, 0, 1), width 0.22s cubic-bezier(0.2, 0, 0, 1);
   pointer-events: none;
   border-top: 1px solid var(--divider);
+}
+
+/* Around a framed page (Layout.vue) everything has the same color */
+#status-bar.framed {
+  border-top-color: transparent;
 }
 
 #status-bar.active {
@@ -310,15 +315,6 @@ input[type="range"] {
 
 /* Mobile styles */
 @media (width <= 768px) {
-  #status-bar {
-    height: 3em;
-    bottom: -3em;
-    border-top: 1px solid var(--divider);
-  }
-  #status-bar.active {
-    bottom: 0;
-    pointer-events: auto;
-  }
   .status-content {
     padding: 0 var(--space-3);
     gap: var(--space-3);

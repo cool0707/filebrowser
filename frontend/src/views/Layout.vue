@@ -1,5 +1,5 @@
 <template>
-  <div :class="{ 'sidebar-overlay': floatingSidebar }" @dragover.prevent @drop.prevent>
+  <div :class="{ 'sidebar-overlay': floatingSidebar, framed: framed }" @dragover.prevent @drop.prevent>
     <transition name="overlay-fade">
       <div v-show="showOverlay" @contextmenu.prevent="resetItems" @click="resetItems" class="overlay" :class="{ 'overlay-menu': menuOnlyOpen }"></div>
     </transition>
@@ -15,6 +15,7 @@
       moveWithSidebar: moveWithSidebar.shouldMove,
       'remove-padding-top': isOnlyOffice,
       scrollable: scrollable,
+      'has-status-bar': showStatusBar,
     }" :style="[moveWithSidebar.style, spaceForEditorStatusBar]">
       <Shelf />
       <router-view />
@@ -24,7 +25,7 @@
   <Search v-if="showSearch" />
   <Notifications />
   <Toast :toasts="toasts" />
-  <StatusBar :class="{ moveWithSidebar: moveWithSidebar.shouldMove }" />
+  <StatusBar :class="{ moveWithSidebar: moveWithSidebar.shouldMove, framed: framed }" />
   <CreateMenu v-if="!invalidShare" />
   <ContextMenu v-bind="contextMenuProps"></ContextMenu>
   <Tooltip />
@@ -67,11 +68,20 @@ const isOnlyOffice = computed(() => ["onlyOfficeEditor", "wopiEditor"].includes(
 const invalidShare = computed(() => getters.isShare() && getters.isInvalidShare());
 const scrollable = computed(() => getters.isScrollable());
 
+/** These pages are a panel with round corners on one surface with the top bar and the sidebar. Previews use the whole width. */
+const FRAMED_VIEWS = ["listingView", "homeView", "archiveViewer", "settings", "tools"];
+const framed = ref(false);
+watch(() => getters.currentView(), (view) => {
+  // Stays as it is until the next page is there
+  if (view !== "loading") framed.value = FRAMED_VIEWS.includes(view);
+}, { immediate: true });
+const showStatusBar = computed(() => getters.showStatusBar());
+
 const moveWithSidebar = computed(() => {
   const shouldMove = getters.isSidebarVisible() && getters.isStickySidebar();
   return {
     shouldMove,
-    style: shouldMove ? { paddingLeft: "var(--sidebar-width)" } : {}
+    style: shouldMove ? { [framed.value ? "left" : "paddingLeft"]: "var(--sidebar-width)" } : {}
   };
 });
 
@@ -242,8 +252,43 @@ onMounted(() => {
 #main {
   overflow: unset;
   scrollbar-width: none;
-  transition: padding-left 0.22s cubic-bezier(0.2, 0, 0, 1);
+  transition: padding-left 0.22s cubic-bezier(0.2, 0, 0, 1), left 0.22s cubic-bezier(0.2, 0, 0, 1);
   color: var(--textPrimary);
+}
+
+.framed::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--alt-background);
+}
+
+html.halloween-theme .framed::before {
+  display: none;
+}
+
+.framed > header.flexbar {
+  border-bottom-color: transparent;
+}
+
+.framed > #main {
+  inset: var(--header-height) var(--frame-margin) var(--frame-margin);
+  width: auto;
+  height: auto;
+  padding-top: 0;
+  border-radius: var(--radius-xl);
+  background: var(--background);
+}
+
+.framed > #main.has-status-bar {
+  bottom: var(--status-bar-height);
+}
+
+@media (width <= 768px) {
+  .framed > #main {
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  }
 }
 
 #main::-webkit-scrollbar {

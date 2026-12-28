@@ -86,6 +86,7 @@
   --radius-sm: calc(var(--borderRadius) * 0.5);
   --radius-md: var(--borderRadius);
   --radius-lg: calc(var(--borderRadius) * 1.5);
+  --radius-xl: calc(var(--borderRadius) * 2);
   /* Half the height of a control: its ends are round */
   --radius-control: calc(var(--borderRadius) * 2.25);
   --radius-full: 9999px;
@@ -106,8 +107,18 @@
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
   /* app top bar height, including the top safe-area inset */
   --header-height: calc(4em + var(--safe-area-top));
+  /* Space beside the page when it is a panel of its own (Layout.vue) */
+  --frame-margin: var(--space-4);
+  --status-bar-height: 2.5em;
   --panel-bg: color-mix(in srgb, var(--alt-background) 88%, transparent);
   --panel-blur: blur(8px);
+}
+
+@media (width <= 768px) {
+  :root {
+    --frame-margin: 0px;
+    --status-bar-height: 3em;
+  }
 }
 
 .dark-mode {

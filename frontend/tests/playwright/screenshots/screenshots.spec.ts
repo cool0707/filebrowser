@@ -158,13 +158,13 @@ test("breadcrumbs navigation checks", async ({ page, theme }) => {
   let spanChildrenCount = await page.locator('#breadcrumbs > ul > li.item').count();
   expect(spanChildrenCount).toBe(1);
   let breadCrumbLink = page.locator('a[aria-label="breadcrumb-link-myfolder"]')
-  await expect(breadCrumbLink).toHaveText("myfolder");
+  await expect(breadCrumbLink.locator('.breadcrumb-text')).toHaveText("myfolder");
   await page.goto("/files/playwright/myfolder/testdata");
   await page.locator('#breadcrumbs').waitFor();
   spanChildrenCount = await page.locator('#breadcrumbs > ul > li.item').count();
   expect(spanChildrenCount).toBe(2);
   breadCrumbLink = page.locator('a[aria-label="breadcrumb-link-testdata"]')
-  await expect(breadCrumbLink).toHaveText("testdata");
+  await expect(breadCrumbLink.locator('.breadcrumb-text')).toHaveText("testdata");
   await ensureListingViewMode(page, "normal");
   await sleep(500);
   await page.screenshot({ path: `./generated/listing/breadcrumbs-navigation-${theme}.jpg`, quality: jpgQuality });

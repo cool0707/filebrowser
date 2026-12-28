@@ -1,18 +1,21 @@
 <template>
-  <div v-if="items.length > 0" id="breadcrumbs">
+  <nav id="breadcrumbs" :aria-label="t('general.navigation', { suffix: '' })">
     <ul>
       <li>
         <router-link :to="homeLink.url" :aria-label="t('general.home')" :title="t('general.home')"
           :class="{ 'drag-over': dragOverItem?.type === 'home', 'context-item': isSelected(homeLink) }"
+          @click.capture="openCurrentMenu($event, homeLink)"
           @dragenter.prevent="dragEnter($event, homeLink)"
           @dragleave.prevent="dragLeave($event, homeLink)"
           @dragover.prevent="dragOver($event, homeLink)"
           @drop.prevent="drop($event, homeLink)"
           @contextmenu.prevent.stop="openMenu($event, homeLink)">
-          <i class="material-symbols">home</i>
+          <span class="breadcrumb-text">{{ t("general.home") }}</span>
+          <i v-if="hasMenu(homeLink)" class="material-symbols" aria-hidden="true">arrow_drop_down</i>
         </router-link>
       </li>
       <li class="item" v-for="(link, index) in items" :key="index">
+        <i class="material-symbols separator" aria-hidden="true">chevron_right</i>
         <router-link
           :to="link.url"
           :aria-label="`breadcrumb-link-${link.name}`"
@@ -21,16 +24,18 @@
             'drag-over': dragOverItem?.path === link.path,
             'context-item': isSelected(link),
           }"
+          @click.capture="openCurrentMenu($event, link)"
           @dragenter="dragEnter($event, link)"
           @dragleave="dragLeave($event, link)"
           @dragover="dragOver($event, link)"
           @drop="drop($event, link)"
           @contextmenu.prevent.stop="openMenu($event, link)">
           <span class="breadcrumb-text">{{ link.name }}</span>
+          <i v-if="hasMenu(link)" class="material-symbols" aria-hidden="true">arrow_drop_down</i>
         </router-link>
       </li>
     </ul>
-  </div>
+  </nav>
 </template>
 
 <script setup vapor lang="ts">
@@ -146,16 +151,34 @@ function isSelected(link: BreadcrumbLink): boolean {
   return selectedKeys.value.has(selectionKey(state.req.source || state.sources?.current, link.path));
 }
 
+function isCurrentFolder(link: BreadcrumbLink): boolean {
+  return normalizePath(link.path) === normalizePath(state.req.path);
+}
+
+/** The open folder has its menu on a click. The list of all sources has none. */
+function hasMenu(link: BreadcrumbLink): boolean {
+  return link.path !== "" && isCurrentFolder(link);
+}
+
+function openCurrentMenu(event: MouseEvent, link: BreadcrumbLink) {
+  if (!hasMenu(link) || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  event.preventDefault();
+  event.stopPropagation();
+  openMenu(event, link);
+}
+
 function openMenu(event: MouseEvent, link: BreadcrumbLink) {
   if (getters.currentPromptName() === "ContextMenu" || link.path === "") return;
   mutations.resetSelected();
   const source = state.req.source || state.sources?.current || "";
-  const isCurrent = normalizePath(link.path) === normalizePath(state.req.path);
+  const isCurrent = isCurrentFolder(link);
+  // A click from the keyboard has no position
+  const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
   mutations.showPrompt({
     name: "ContextMenu",
     props: {
-      posX: event.clientX,
-      posY: event.clientY,
+      posX: event.clientX || box.left,
+      posY: event.clientY || box.bottom,
       breadcrumb: true,
       items: [
         {
@@ -357,129 +380,74 @@ async function drop(event: DragEvent, link: BreadcrumbLink) {
 </script>
 
 <style scoped>
-#breadcrumbs {
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-#breadcrumbs::-webkit-scrollbar {
-  display: none;
-}
-
-#breadcrumbs * {
-  box-sizing: unset;
-}
-
 #breadcrumbs ul {
   display: flex;
-  margin: 0;
-  padding: 0;
-  margin-bottom: var(--space-2);
-}
-
-#breadcrumbs ul li {
-  display: inline-block;
-  position: relative;
-}
-
-#breadcrumbs ul li a {
-  display: flex;
-  height: 0.85em;
-  background: var(--surfacePrimary);
-  text-align: center;
-  padding: var(--space-3);
-  padding-right: var(--space-6);
-  padding-left: var(--space-6);
-  position: relative;
-  text-decoration: none;
-  color: var(--textPrimary);
-  border-radius: 0;
-  align-content: center;
   align-items: center;
-  transition: background-color 0.2s ease, color 0.2s ease, padding-left 0.2s ease,
-    padding-right 0.2s ease, margin-right 0.2s ease, border-radius 0.2s ease, clip-path 0.2s ease;
-  user-select: none;
-  white-space: nowrap;
-  max-width: 90vw;
-  --chevron-depth: calc(1.275em + 1px);
-  --has-left-notch: 1;
-  --has-right-point: 1;
-  clip-path: polygon(
-    0 0,
-    calc(100% - var(--has-right-point) * var(--chevron-depth)) 0,
-    100% 50%,
-    calc(100% - var(--has-right-point) * var(--chevron-depth)) 100%,
-    0 100%,
-    calc(var(--has-left-notch) * var(--chevron-depth)) 50%);
-  margin-right: -1em;
+  height: 3.5rem;
+  /* The names start above the titles of the columns */
+  margin: 0 0 0 calc(-1 * var(--space-1));
+  padding: 0;
+  list-style: none;
 }
 
-#breadcrumbs ul li a .breadcrumb-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+#breadcrumbs li {
+  display: flex;
+  align-items: center;
   min-width: 0;
 }
 
-#breadcrumbs ul li:first-child a {
-  border-top-left-radius: var(--radius-control);
-  border-bottom-left-radius: var(--radius-control);
-  --has-left-notch: 0;
-  padding-left: var(--space-4);
+/* The open folder keeps its name the longest */
+#breadcrumbs li:not(:last-child) {
+  flex-shrink: 4;
 }
 
-#breadcrumbs ul li:last-child a {
-  padding-right: var(--space-6);
-  border-top-right-radius: var(--radius-control);
-  border-bottom-right-radius: var(--radius-control);
-  --has-right-point: 0;
-  margin-right: 0;
+#breadcrumbs a {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 2.5rem;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-full);
+  color: var(--textSecondary);
+  font-size: var(--text-2xl);
+  text-decoration: none;
+  user-select: none;
+  white-space: nowrap;
+  transition: background-color 0.2s ease;
 }
 
-#breadcrumbs ul li a:hover {
-  background: var(--primaryColor);
-  color: var(--onPrimary);
+#breadcrumbs li:last-child a {
+  color: var(--textPrimary);
 }
 
-#breadcrumbs ul li a.context-item {
-  --highlight-border: var(--borderWidth);
-  background: var(--primaryColor);
-  color: var(--onPrimary);
+.breadcrumb-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-#breadcrumbs ul li a.context-item::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: calc(var(--highlight-border) - 1px);
-  background: color-mix(in srgb, var(--primaryColor) 50%, var(--surfacePrimary));
-  clip-path: polygon(
-    calc(var(--has-left-notch) * 1.414 * var(--highlight-border)) 0,
-    calc(100% - var(--has-right-point) * (var(--chevron-depth) - 0.586 * var(--highlight-border))) 0,
-    calc(100% - var(--has-right-point) * 0.414 * var(--highlight-border)) 50%,
-    calc(100% - var(--has-right-point) * (var(--chevron-depth) - 0.586 * var(--highlight-border))) 100%,
-    calc(var(--has-left-notch) * 1.414 * var(--highlight-border)) 100%,
-    calc(var(--has-left-notch) * (var(--chevron-depth) + 0.414 * var(--highlight-border))) 50%);
+#breadcrumbs i {
+  flex-shrink: 0;
+  font-size: var(--symbol-lg);
 }
 
-#breadcrumbs ul li:first-child a.context-item::before {
-  border-radius: calc(var(--radius-control) - var(--highlight-border)) 0 0 calc(var(--radius-control) - var(--highlight-border));
+.separator {
+  color: var(--textSecondary);
 }
 
-#breadcrumbs ul li:last-child a.context-item::before {
-  border-radius: 0 calc(var(--radius-control) - var(--highlight-border)) calc(var(--radius-control) - var(--highlight-border)) 0;
+@media (hover: hover) {
+  #breadcrumbs a:hover {
+    background: var(--hoverOverlay);
+  }
 }
 
-.drag-over {
-  background: var(--primaryColor) !important; /* Needs !important to make the hover effect work when dragging items */
-  color: var(--onPrimary) !important;
-  z-index: 2;
-  animation: breadcrumb-pulse 0.5s ease-in-out infinite;
+#breadcrumbs a.context-item {
+  background: var(--selectedBackground);
 }
 
-@keyframes breadcrumb-pulse {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.05); }
-  100% { transform: scale(1); }
+#breadcrumbs a.drag-over {
+  background: var(--selectedBackground);
+  box-shadow: var(--ring);
 }
 </style>

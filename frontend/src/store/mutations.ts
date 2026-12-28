@@ -440,7 +440,7 @@ export const mutations = {
     const container = document.querySelector<HTMLElement>("#main");
     const element = document.querySelector<HTMLElement>(`#${CSS.escape(value)}`);
     if (container && element) {
-      const offset = 4 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize); // 4em in px
+      const offset = Number.parseFloat(getComputedStyle(container).paddingTop) || 0; // the part below the top bar
       const containerTop = container.getBoundingClientRect().top;
       const elementTop = element.getBoundingClientRect().top;
       const scrollOffset = elementTop - containerTop - offset;
