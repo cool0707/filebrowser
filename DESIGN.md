@@ -253,7 +253,8 @@ hover. Movement is for things that come and go, such as the sidebar and dialogs.
 - **Input**: `.input`, and `ExpandDropdown` for choices. Both look the same. Fields
   that belong together are joined with `.flat-left` and `.flat-right`.
 - **Switch**: `.switch` with `.slider`, or the `ToggleSwitch` component with a label.
-- **Label of a field**: `label` or `h4`, above the field. `h1` to `h3` are titles.
+- **Label of a field**: `label` or `h4`, above the field. `h1` to `h3` are titles. Only the
+  search options (`SearchOption`) have it beside the field, and above it on phones.
 - **Card**: `.card`, a border and no shadow. No card inside a card.
 - **Dialog and menu**: `.floating-window`. The close button is neutral, red is
   only for destructive actions. The buttons at the bottom are on a solid
@@ -265,6 +266,9 @@ hover. Movement is for things that come and go, such as the sidebar and dialogs.
 - **List header**: `ListingHeader`, `--text-sm` with a line below. The sorted column has its
   arrow on a round `--selectedBackground`, up for ascending.
 - **Breadcrumbs**: `--text-2xl`, the open folder in `--textPrimary` with an arrow for its menu.
+- **Search**: opens on top of the search bar, as a full page on phones. Outlined menus
+  (`PickMenu`) narrow the search, on `--selectedBackground` once they do. Every condition is
+  in the search options, also those without a menu; a dot on their button tells when one is set.
 - **File symbols**: outlined, without a plate. Only previews have one.
 - **Notices**: `.warning-banner`, `.warning-message`, `.success-message`, `.error-banner`.
 - **Loading and empty**: `StatusMessage` for a whole view, `EmptyState` for a panel or

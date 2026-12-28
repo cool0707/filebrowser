@@ -103,9 +103,9 @@ function normalizeDate(date: DateInput, unit: TimestampUnit = "milliseconds"): D
 }
 
 /**
- * YYYY-MM-DD from `<input type="date">` → Unix seconds at 00:00:00 UTC (search date filters).
+ * YYYY-MM-DD from `<input type="date">` → Unix seconds at 00:00:00 in the time zone of the browser (search date filters).
  */
-export function utcStartOfDaySecondsFromDateInput(isoDate: unknown): number | null {
+export function startOfDaySecondsFromDateInput(isoDate: unknown): number | null {
   if (isoDate === "" || typeof isoDate !== "string") {
     return null;
   }
@@ -119,14 +119,12 @@ export function utcStartOfDaySecondsFromDateInput(isoDate: unknown): number | nu
   if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) {
     return null;
   }
-  const utc = new Date(0);
-  utc.setUTCFullYear(y, m - 1, d);
-  const time = utc.getTime();
+  const time = new Date(y, m - 1, d).getTime();
   return Number.isNaN(time) ? null : Math.floor(time / 1000);
 }
 
 export default {
   formatTimestamp,
   fromNow,
-  utcStartOfDaySecondsFromDateInput,
+  startOfDaySecondsFromDateInput,
 };

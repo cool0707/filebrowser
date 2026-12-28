@@ -532,7 +532,6 @@
     "confirmPasswordToSaveUser": "Voer uw huidige wachtwoord in om deze gebruikerswijzigingen op te slaan."
   },
   "search": {
-    "searchContext": "Zoekcontext: {context}",
     "onlyFolders": "Alleen mappen",
     "onlyFiles": "Alleen bestanden",
     "filesAndFolders": "Bestanden en mappen",
@@ -552,7 +551,12 @@
     "caseExactDescription": "Zoek overeenkomende bestands- en mapnamen met exacte letterovereenkomst in plaats van hoofd- en kleine letters te negeren.",
     "helpText1": "Er wordt gezocht op elk teken dat je typt (minimaal {minSearchLength} tekens).",
     "helpText2": "Substring match alleen op bestands- of mapnamen (geen volledige paden). case:exact voor hoofdlettergevoelig matchen\n\n voor OR tussen termen gebruik je het teken pipe; dubbele aanhalingstekens voor één zin.\n\nSchakel wildcard zoeken in voor meer geavanceerde opties.",
-    "openInAdvancedSearch": "Openen in geavanceerd zoeken"
+    "options": "Zoekopties",
+    "allResults": "Alle resultaten",
+    "location": "Locatie",
+    "anyTime": "Altijd",
+    "lastDays": "Laatste {days} dagen",
+    "customDates": "Aangepaste datums"
   },
   "profileSettings": {
     "promptRightCloseButton": "Toon sluitknop van prompts rechts",

@@ -532,7 +532,6 @@
     "confirmPasswordToSaveUser": "Introduza a sua palavra-passe atual para guardar estas alterações de utilizador."
   },
   "search": {
-    "searchContext": "Contexto de pesquisa: {context}",
     "onlyFolders": "Apenas pastas",
     "onlyFiles": "Apenas ficheiros",
     "filesAndFolders": "Ficheiros e pastas",
@@ -552,7 +551,12 @@
     "caseExactDescription": "Comparar os nomes dos ficheiros e pastas utilizando a maiúscula e minúscula exatas, em vez de ignorar as maiúsculas e minúsculas.",
     "helpText1": "A pesquisa ocorre em cada carácter que escrever ({minSearchLength} carácter mínimo).",
     "helpText2": "Correspondência de subcadeia de caracteres apenas em nomes de ficheiros ou pastas (não em caminhos completos). case:exact para correspondência sensível a maiúsculas e minúsculas\n\n para OU entre termos, utilizar o carácter pipe; aspas duplas para uma frase.\n\nAtivar a pesquisa de wildcards para opções mais avançadas.",
-    "openInAdvancedSearch": "Abrir na Pesquisa Avançada"
+    "options": "Opções de pesquisa",
+    "allResults": "Todos os resultados",
+    "location": "Localização",
+    "anyTime": "Qualquer data",
+    "lastDays": "Últimos {days} dias",
+    "customDates": "Datas personalizadas"
   },
   "profileSettings": {
     "promptRightCloseButton": "Mostrar botão de fecho de prompts à direita",

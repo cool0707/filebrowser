@@ -532,7 +532,6 @@
     "confirmPasswordToSaveUser": "Wprowadź aktualne hasło, aby zapisać zmiany użytkownika."
   },
   "search": {
-    "searchContext": "Kontekst wyszukiwania: {context}",
     "onlyFolders": "Tylko foldery",
     "onlyFiles": "Tylko pliki",
     "filesAndFolders": "Pliki i foldery",
@@ -552,7 +551,12 @@
     "caseExactDescription": "Porównuj nazwy plików i folderów, uwzględniając dokładną wielkość liter, zamiast ignorować różnicę między wielkimi a małymi literami.",
     "helpText1": "Wyszukiwanie odbywa się po każdym wpisanym znaku (minimum{minSearchLength} znaków).",
     "helpText2": "Dopasowanie podciągu tylko do nazw plików lub folderów (nie pełnych ścieżek). case:exact dla dopasowania z uwzględnieniem wielkości liter.\n\n dla OR między wyrażeniami użyj znaku potoku; podwójne cudzysłowy dla jednej frazy.\n\nWłącz wyszukiwanie wieloznaczne, aby uzyskać bardziej zaawansowane opcje.",
-    "openInAdvancedSearch": "Otwórz w wyszukiwaniu zaawansowanym"
+    "options": "Opcje wyszukiwania",
+    "allResults": "Wszystkie wyniki",
+    "location": "Lokalizacja",
+    "anyTime": "Dowolny czas",
+    "lastDays": "Ostatnie {days} dni",
+    "customDates": "Własny zakres dat"
   },
   "profileSettings": {
     "promptRightCloseButton": "Pokaż przycisk zamykania okien dialogowych po prawej stronie",

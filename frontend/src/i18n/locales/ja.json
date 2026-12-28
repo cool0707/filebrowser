@@ -532,7 +532,6 @@
     "confirmPasswordToSaveUser": "現在のパスワードを入力して、ユーザーの変更を保存します。"
   },
   "search": {
-    "searchContext": "検索コンテキスト：{context}",
     "onlyFolders": "フォルダのみ",
     "onlyFiles": "ファイルのみ",
     "filesAndFolders": "ファイルとフォルダ",
@@ -552,7 +551,12 @@
     "caseExactDescription": "大文字と小文字を区別せずに処理するのではなく、ファイル名とフォルダ名の文字の大文字・小文字を厳密に一致させる。",
     "helpText1": "検索は入力した文字ごとに行われます（{minSearchLength} 文字以上）。",
     "helpText2": "ファイル名またはフォルダ名のみ（フルパスではない）の部分文字列マッチ case:exactで大文字小文字を区別してマッチング\n\n パイプ文字を使用し、1つのフレーズを二重引用符で囲みます。\n\nワイルドカード検索を有効にすると、より高度なオプションを使用できます。",
-    "openInAdvancedSearch": "詳細検索で開く"
+    "options": "検索オプション",
+    "allResults": "すべての検索結果",
+    "location": "場所",
+    "anyTime": "全期間",
+    "lastDays": "過去 {days} 日間",
+    "customDates": "期間を指定"
   },
   "profileSettings": {
     "promptRightCloseButton": "ダイアログの閉じるボタンを右側に置く",

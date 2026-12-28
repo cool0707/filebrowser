@@ -532,7 +532,6 @@
     "confirmPasswordToSaveUser": "Introduceți parola curentă pentru a salva aceste modificări de utilizator."
   },
   "search": {
-    "searchContext": "Context de căutare: {context}",
     "onlyFolders": "Numai foldere",
     "onlyFiles": "Numai fișiere",
     "filesAndFolders": "Fișiere și dosare",
@@ -552,7 +551,12 @@
     "caseExactDescription": "Compară numele fișierelor și folderelor folosind exact litere mari și mici, în loc să ignore diferențele dintre ele.",
     "helpText1": "Căutarea are loc pe fiecare caracter tastat ({minSearchLength} caracter minim).",
     "helpText2": "Potrivire de substringuri numai pe nume de fișiere sau de foldere (nu pe căi complete). case:exact pentru potrivire în funcție de caz\n\n pentru OR între termeni utilizați caracterul pipă; ghilimele duble pentru o frază.\n\nActivați căutarea wildcard pentru opțiuni mai avansate.",
-    "openInAdvancedSearch": "Deschidere în căutarea avansată"
+    "options": "Opțiuni de căutare",
+    "allResults": "Toate rezultatele",
+    "location": "Locație",
+    "anyTime": "Oricând",
+    "lastDays": "Ultimele {days} zile",
+    "customDates": "Date personalizate"
   },
   "profileSettings": {
     "promptRightCloseButton": "Afișează butonul de închidere al solicitărilor în dreapta",

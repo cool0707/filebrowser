@@ -509,7 +509,6 @@ export interface MessageParams {
   "prompts.operationFailed": never;
   "prompts.partialSuccess": "succeeded" | "failed";
   "prompts.confirmPasswordToSaveUser": never;
-  "search.searchContext": "context";
   "search.onlyFolders": never;
   "search.onlyFiles": never;
   "search.filesAndFolders": never;
@@ -529,7 +528,12 @@ export interface MessageParams {
   "search.caseExactDescription": never;
   "search.helpText1": "minSearchLength";
   "search.helpText2": never;
-  "search.openInAdvancedSearch": never;
+  "search.options": never;
+  "search.allResults": never;
+  "search.location": never;
+  "search.anyTime": never;
+  "search.lastDays": "days";
+  "search.customDates": never;
   "profileSettings.promptRightCloseButton": never;
   "profileSettings.enforcedByAdmin": never;
   "profileSettings.hideFileExt": never;

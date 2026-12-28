@@ -196,6 +196,31 @@ async function quickSearch(page: Page, term: string) {
   return entries;
 }
 
+test("the search options narrow the search and open all results", async({ page, checkForErrors }) => {
+  const entries = await quickSearch(page, "sample");
+  await page.locator('.search-chip[data-chip="type"] button').click();
+  await page.locator('.pick-item[data-id="type:video"]').click();
+  await expect(page.locator('#result-list li[aria-label="sample-640x480.mp4"]')).toBeVisible();
+  await expect(page.locator('#result-list li[aria-label="gray-sample.jpg"]')).toHaveCount(0);
+
+  // the options have the same type, and a reset clears it
+  await page.locator('.search-options-button').click();
+  const options = page.locator('form.search-options');
+  await expect(options.locator('button[aria-label="All File Types"]')).toHaveText(/Videos/);
+  await options.locator('button[aria-label="Reset"]').click();
+  await expect(options.locator('button[aria-label="All File Types"]')).toHaveText(/All File Types/);
+  await expect(options.locator('button[aria-label="Search"]')).toBeDisabled();
+
+  await page.keyboard.press("Escape");
+  await expect(options).toHaveCount(0);
+  await page.locator('#search-input').fill("gray-sample");
+  await expect(entries.first()).toBeVisible();
+  await page.locator('#search-input').press("Enter");
+  await expect(page).toHaveURL(/tools\/advancedSearch\?.*term=gray-sample/);
+  await expect(page.locator('a.listing-item[aria-label="gray-sample.jpg"]')).toBeVisible();
+  checkForErrors();
+});
+
 test("next/previous follow the quick search result order", async({ page, checkForErrors }) => {
   const entries = await quickSearch(page, "jpg");
   const names = await entries.evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")));

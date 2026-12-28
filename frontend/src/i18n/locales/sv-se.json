@@ -532,7 +532,6 @@
     "confirmPasswordToSaveUser": "Ange ditt nuvarande lösenord för att spara ändringarna för användaren."
   },
   "search": {
-    "searchContext": "Sök i: {context}",
     "onlyFolders": "Endast mappar",
     "onlyFiles": "Endast filer",
     "filesAndFolders": "Filer och mappar",
@@ -552,7 +551,12 @@
     "caseExactDescription": "Sök efter fil- och mappnamn med samma kombination av stora och små bokstäver som i söktexten.",
     "helpText1": "Sökningen uppdateras för varje tecken du skriver när du har angett minst {minSearchLength} tecken.",
     "helpText2": "Sökningen hittar delar av fil- och mappnamn oavsett stora och små bokstäver. Hela sökvägar ingår inte. Mellanslag i söktexten matchar även punkt, understreck och bindestreck. Exempelvis hittar ”Blade Runner” filen Blade.Runner.mkv. Ange case:exact om du vill skilja på stora och små bokstäver.\n\nSkilj sökord åt med ett lodstreck för att hitta något av dem. Sätt en fras inom dubbla citattecken för att söka efter den med mellanslagen kvar.\n\nAktivera sökning med jokertecken för att använda mönster som *, ? och [a-z].",
-    "openInAdvancedSearch": "Öppna i avancerad sökning"
+    "options": "Sökalternativ",
+    "allResults": "Alla resultat",
+    "location": "Plats",
+    "anyTime": "När som helst",
+    "lastDays": "Senaste {days} dagarna",
+    "customDates": "Egna datum"
   },
   "profileSettings": {
     "promptRightCloseButton": "Visa stängknappen till höger i dialogrutor",

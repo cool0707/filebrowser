@@ -79,20 +79,27 @@
             </div>
 
             <div v-if="!disableSearchOptions" class="advanced-search-options-section">
-              <SearchFilters v-model:expanded="filtersExpanded" :filters="filters">
-                <template #extra-settings>
-                  <SettingsNumberInput
-                    :model-value="resultLimit"
-                    @update:model-value="resultLimit = $event ?? 1"
-                    input-id="advanced-search-limit"
-                    :label="t('tools.advancedSearch.resultLimit')"
-                    range
-                    :min="1"
-                    :max="maxSearchResults"
-                    :disabled="loading"
-                  />
-                </template>
-              </SearchFilters>
+              <SettingsItem
+                :title="filtersExpanded ? t('buttons.showLess') : t('buttons.showMore')"
+                collapsable
+                :start-collapsed="!filtersExpanded"
+                @toggled="filtersExpanded = !!$event"
+              >
+                <SearchFilters v-model:custom-dates="customDates" :filters="filters">
+                  <template #extra-settings>
+                    <SettingsNumberInput
+                      :model-value="resultLimit"
+                      @update:model-value="resultLimit = $event ?? 1"
+                      input-id="advanced-search-limit"
+                      :label="t('tools.advancedSearch.resultLimit')"
+                      range
+                      :min="1"
+                      :max="maxSearchResults"
+                      :disabled="loading"
+                    />
+                  </template>
+                </SearchFilters>
+              </SettingsItem>
             </div>
 
             <div class="advanced-search-actions-row">
@@ -185,6 +192,7 @@ import { router } from "@/router/index.ts";
 import { state, getters, mutations } from "@/store/index.ts";
 import { eventBus } from "@/store/eventBus.ts";
 import { globalVars } from "@/utils/constants.ts";
+import SettingsItem from "@/components/settings/SettingsItem.vue";
 import SettingsNumberInput from "@/components/settings/SettingsNumberInput.vue";
 import ToggleSwitch from "@/components/settings/ToggleSwitch.vue";
 import ExpandDropdown from "@/components/settings/ExpandDropdown.vue";
@@ -400,6 +408,7 @@ const searchExecuted = ref(false);
 const resultsEmpty = ref(false);
 const headerHidden = ref(false);
 const filtersExpanded = ref(false);
+const customDates = ref(false);
 
 // Updates the URL whenever a filter changes.
 const { filters, buildRequest, toRouteQuery, applyRouteQuery, hasRouteFilters } = useSearchFilters({ onChange: scheduleAdvancedSearchUrlUpdate });
@@ -1368,12 +1377,5 @@ onBeforeUnmount(() => {
 
 .advanced-search-inner:has(.listing-items:is(.list, .compact)) {
   padding: 0 var(--space-3);
-}
-
-.advanced-search-options-section :deep(.constraints) {
-  box-sizing: border-box;
-  margin-left: var(--space-4);
-  margin-right: var(--space-4);
-  width: calc(100% - 2em);
 }
 </style>
