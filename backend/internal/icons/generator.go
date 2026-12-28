@@ -8,6 +8,7 @@ import (
 	"image"
 	"image/color"
 	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -206,9 +207,12 @@ func generateMaskableIcon(sourceData []byte, icon iconSize) error {
 		return fmt.Errorf("failed to decode source: %w", err)
 	}
 
-	// Android adaptive-icon content ratio (72/108 ≈ 2/3) keeps square art inside every mask shape
-	inner := icon.size * 2 / 3
-	art := imaging.Fit(img, inner, inner, imaging.Lanczos)
+	// Not imaging.Fit, which leaves art smaller than the box at its size
+	bounds := img.Bounds()
+	scale := maskableArtRatio(img) * float64(icon.size) / float64(max(bounds.Dx(), bounds.Dy()))
+	width := max(1, int(math.Round(float64(bounds.Dx())*scale)))
+	height := max(1, int(math.Round(float64(bounds.Dy())*scale)))
+	art := imaging.Resize(img, width, height, imaging.Lanczos)
 	canvas := imaging.OverlayCenter(imaging.New(icon.size, icon.size, maskableBackground(img)), art, 1)
 
 	outputPath := filepath.Join(settings.PWAIconsCacheDir(), icon.name)
@@ -225,7 +229,30 @@ func generateMaskableIcon(sourceData []byte, icon iconSize) error {
 	return nil
 }
 
-// maskableBackground samples the art's corners then edge midpoints for an opaque pad color, else white
+// maskableArtRatio returns the part of the icon the art may fill. A mask never cuts into the
+// circle with 80% of the size, which round art fills. Square art gets 2/3, like in Android's own icons.
+func maskableArtRatio(img image.Image) float64 {
+	const safeZone, square = 0.8, 2.0 / 3
+	b := img.Bounds()
+	cx, cy := float64(b.Min.X+b.Max.X-1)/2, float64(b.Min.Y+b.Max.Y-1)/2
+	radius := 0.0
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			if _, _, _, a := img.At(x, y).RGBA(); a >= 0x8000 {
+				radius = max(radius, math.Hypot(float64(x)-cx, float64(y)-cy)+0.5)
+			}
+		}
+	}
+	if radius == 0 {
+		return square
+	}
+	half := float64(max(b.Dx(), b.Dy())) / 2
+	return min(max(safeZone*half/radius, square), safeZone)
+}
+
+// maskableBackground samples the art's corners then edge midpoints for an opaque pad color.
+// The edge of a round icon is not fully opaque, so the color just inside counts as well when
+// it is the same on all sides. Otherwise it is white.
 func maskableBackground(img image.Image) color.Color {
 	b := img.Bounds()
 	cx, cy := (b.Min.X+b.Max.X)/2, (b.Min.Y+b.Max.Y)/2
@@ -234,12 +261,26 @@ func maskableBackground(img image.Image) color.Color {
 		{cx, b.Min.Y}, {cx, b.Max.Y - 1}, {b.Min.X, cy}, {b.Max.X - 1, cy},
 	}
 	for _, p := range points {
-		r, g, bl, a := img.At(p.X, p.Y).RGBA()
-		if a == 0xffff {
-			return color.NRGBA{R: uint8(r >> 8), G: uint8(g >> 8), B: uint8(bl >> 8), A: 255}
+		if c, ok := opaqueColor(img, p); ok {
+			return c
 		}
 	}
-	return color.White
+	dx, dy := b.Dx()/32, b.Dy()/32
+	inside, ok := opaqueColor(img, image.Pt(cx, b.Min.Y+dy))
+	if !ok {
+		return color.White
+	}
+	for _, p := range []image.Point{{cx, b.Max.Y - 1 - dy}, {b.Min.X + dx, cy}, {b.Max.X - 1 - dx, cy}} {
+		if c, ok := opaqueColor(img, p); !ok || c != inside {
+			return color.White
+		}
+	}
+	return inside
+}
+
+func opaqueColor(img image.Image, p image.Point) (color.NRGBA, bool) {
+	r, g, b, a := img.At(p.X, p.Y).RGBA()
+	return color.NRGBA{R: uint8(r >> 8), G: uint8(g >> 8), B: uint8(b >> 8), A: 255}, a == 0xffff
 }
 
 // generateSingleIcon generates a single icon file at the specified size
