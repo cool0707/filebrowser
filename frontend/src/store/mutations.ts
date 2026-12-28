@@ -169,6 +169,19 @@ export const mutations = {
       );
     });
   },
+  /** Before a file of such a list is opened: closing it leads back to the list */
+  rememberMixedList: ({ name, source, path }: { name?: string; source?: string; path?: string }) => {
+    state.pendingHighlight = { path: path ?? "", source };
+    if (state.searchResults) {
+      state.searchResults.sorting = { ...getters.sorting() };
+    }
+    mutations.setPreviousHistoryItem({
+      name: name ?? "",
+      source: source ?? "",
+      path: path ?? "",
+      returnTo: state.route.fullPath,
+    });
+  },
   setPreviousHistoryItem: (value: StoreState['previousHistoryItem'] | null) => {
     if (value === state.previousHistoryItem) {
       return;
@@ -1142,11 +1155,14 @@ export const mutations = {
     state.route = value;
   },
   updateListingSortConfig: ({ field, asc }: { field: string; asc: boolean }) => {
-    if (!state.user.sorting) {
-      state.user.sorting = {} as { by: string; asc: boolean };
+    // The order of the recent files says nothing about folders
+    if (!getters.isRecent()) {
+      if (!state.user.sorting) {
+        state.user.sorting = {} as { by: string; asc: boolean };
+      }
+      state.user.sorting.by = field;
+      state.user.sorting.asc = asc;
     }
-    state.user.sorting.by = field;
-    state.user.sorting.asc = asc;
     mutations.updateDisplayPreferences({ sorting: { by: field, asc: asc } });
   },
   updateNavigationSortConfig: ({ field, asc }: { field: string; asc: boolean }) => {

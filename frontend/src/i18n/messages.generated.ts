@@ -170,6 +170,7 @@ export interface MessageParams {
   "general.shareTitle": never;
   "general.allUsers": never;
   "general.allSources": never;
+  "general.recentlyUpdated": never;
   "general.allShares": never;
   "general.playPause": never;
   "general.clearSelection": never;

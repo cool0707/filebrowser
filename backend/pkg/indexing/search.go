@@ -101,3 +101,33 @@ func newSearchResults(items []dbsql.SearchItem) []*SearchResult {
 	}
 	return results
 }
+
+// RecentFile is a file with the time it was added or changed, whichever came last.
+type RecentFile struct {
+	*SearchResult
+	Changed string `json:"changed"`
+}
+
+// RecentFiles returns the files that were added or changed last, newest first. scopes maps
+// each source to the folder to look in.
+func RecentFiles(ctx context.Context, scopes map[string]string, showHidden bool, limit int) ([]*RecentFile, error) {
+	db := GetIndexDB()
+	if db == nil {
+		return nil, nil
+	}
+	query := dbsql.SearchQuery{Scopes: make(map[string]string, len(scopes)), Recent: true, ShowHidden: showHidden, Limit: limit}
+	for source, scope := range scopes {
+		query.Scopes[source] = utils.AddTrailingSlashIfNotExists(scope)
+	}
+	items, err := db.Search(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	now := time.Now().Unix()
+	files := make([]*RecentFile, len(items))
+	for i, result := range newSearchResults(items) {
+		changed := dbsql.RecentTime(items[i].ModTime, items[i].CreatedTime, now)
+		files[i] = &RecentFile{SearchResult: result, Changed: time.Unix(changed, 0).Format(time.RFC3339)}
+	}
+	return files, nil
+}

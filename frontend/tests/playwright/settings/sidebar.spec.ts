@@ -29,9 +29,13 @@ test("check sidebar source links are formatted correctly", async ({ page, checkF
     await expect(pwFiles).toHaveClass(/source-button/);
     await expect(pwFiles).toHaveClass(/sidebar-link-button/);
 
-    // Only a source that is not up to date is marked
     await expect(pwFiles.locator(".sidebar-item__icon")).toHaveText("hard_drive");
-    await expect(pwFiles.locator(".source-status")).toHaveCount(0);
+
+    // The state of the index is always there, with the details in a tooltip
+    const status = page.locator(".sidebar-row", { has: pwFiles }).locator(".source-status");
+    await expect(status).toHaveAttribute("data-status", "ready");
+    await status.hover();
+    await expect(page.locator(".floating-tooltip .index-info-table")).toBeVisible();
 
     checkForErrors();
 });

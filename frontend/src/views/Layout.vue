@@ -69,7 +69,7 @@ const invalidShare = computed(() => getters.isShare() && getters.isInvalidShare(
 const scrollable = computed(() => getters.isScrollable());
 
 /** These pages are a panel with round corners on one surface with the top bar and the sidebar. Previews use the whole width. */
-const FRAMED_VIEWS = ["listingView", "homeView", "archiveViewer", "settings", "tools"];
+const FRAMED_VIEWS = ["listingView", "homeView", "recentView", "archiveViewer", "settings", "tools"];
 const framed = ref(false);
 watch(() => getters.currentView(), (view) => {
   // Stays as it is until the next page is there
@@ -188,7 +188,7 @@ async function initialize() {
 function resetItems() {
   // On phones a row is only selected while its menu is open
   if (getters.isMobile() && !state.multiple && getters.currentPromptName() === "ContextMenu" &&
-    getters.currentView() === "listingView") {
+    ["listingView", "recentView"].includes(getters.currentView())) {
     mutations.resetSelected();
   }
   mutations.closeSidebar();

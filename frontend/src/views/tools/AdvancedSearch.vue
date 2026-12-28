@@ -529,16 +529,7 @@ useListingKeyboard({
   parentNavigation: false,
   virtual: virtual.handle,
   openItem: (item) => {
-    state.pendingHighlight = { path: item.path, source: item.source };
-    if (state.searchResults) {
-      state.searchResults.sorting = { ...getters.sorting() };
-    }
-    mutations.setPreviousHistoryItem({
-      name: item.name,
-      source: item.source as string,
-      path: item.path,
-      returnTo: route.fullPath,
-    });
+    mutations.rememberMixedList(item);
     goToItem(item.source, item.path, null, false, getters.isShare());
   },
 });

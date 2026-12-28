@@ -7,8 +7,9 @@
       :style="moveWithSidebar"
     >
       <Breadcrumbs v-if="showBreadcrumbs" />
-      <SortBar v-if="showListingHeader && isMobile" :hasDuration="hasDuration" />
-      <ListingHeader v-else-if="showListingHeader" :hasDuration="hasDuration" />
+      <RecentBar v-if="isRecent" />
+      <SortBar v-if="showListingHeader && isMobile && !isRecent" :hasDuration="hasDuration" />
+      <ListingHeader v-else-if="showListingHeader && !isMobile" :hasDuration="hasDuration" />
       <DuplicateFinderActions
         v-if="showDuplicateFinderActions"
         :selectedCount="duplicateFinderSelectedCount"
@@ -24,6 +25,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import Breadcrumbs from "@/components/files/Breadcrumbs.vue";
+import RecentBar from "@/components/files/RecentBar.vue";
 import ListingHeader from "@/components/files/ListingHeader.vue";
 import SortBar from "@/components/files/SortBar.vue";
 import DuplicateFinderActions from "@/components/tools/DuplicateFinderActions.vue";
@@ -41,6 +43,7 @@ let scrollElement: Element | null = null;
 let scrollFrame: number | null = null;
 
 const addPadding = computed(() => getters.isStickySidebar() || getters.isShare());
+const isRecent = computed(() => getters.isRecent());
 const isMobile = computed(() => getters.isMobile());
 const showBreadcrumbs = computed(() => getters.showBreadCrumbs());
 const showListingHeader = computed(() => {
@@ -53,7 +56,7 @@ const showListingHeader = computed(() => {
 const showDuplicateFinderActions = computed(() => duplicateFinderSelectedCount.value > 0);
 
 const showShelf = computed(
-  () => showBreadcrumbs.value || showListingHeader.value || showDuplicateFinderActions.value,
+  () => showBreadcrumbs.value || isRecent.value || showListingHeader.value || showDuplicateFinderActions.value,
 );
 
 // Whether any file has duration metadata (scanned once per listing, shared with ListingView)

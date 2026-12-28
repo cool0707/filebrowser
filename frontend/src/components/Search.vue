@@ -80,12 +80,17 @@
       </div>
 
       <div class="search-chips">
-        <div v-for="chip in chips" :key="chip.id" class="search-chip" :class="{ 'search-chip--set': chip.isSet }" :data-chip="chip.id">
-          <PickMenu :label="`${chip.title}: ${chip.label}`" :title="chip.title" :groups="chip.groups" @pick="chip.pick">
-            <span>{{ chip.label }}</span>
-            <i class="material-symbols" aria-hidden="true">arrow_drop_down</i>
-          </PickMenu>
-        </div>
+        <PickChip
+          v-for="chip in chips"
+          :key="chip.id"
+          class="search-chip"
+          :data-chip="chip.id"
+          :title="chip.title"
+          :label="chip.label"
+          :groups="chip.groups"
+          :is-set="chip.isSet"
+          @pick="chip.pick"
+        />
       </div>
 
       <div id="results">
@@ -185,7 +190,8 @@ import DialogActions from "@/components/DialogActions.vue";
 import HelpTooltipIcon from "@/components/HelpTooltipIcon.vue";
 import Icon from "@/components/files/Icon.vue";
 import LoadingSpinner from "@/components/LoadingSpinner.vue";
-import PickMenu, { type PickItem } from "@/components/PickMenu.vue";
+import PickChip from "@/components/PickChip.vue";
+import type { PickItem } from "@/components/PickMenu.vue";
 import SearchFilters from "@/components/tools/SearchFilters.vue";
 import SearchOption from "@/components/tools/SearchOption.vue";
 import ExpandDropdown from "@/components/settings/ExpandDropdown.vue";
@@ -287,9 +293,9 @@ const promptOpen = computed(() =>
 const itemState = computed(() => (hasPrompts.value ? activeStates.value : results.value.map(() => false)));
 const sourceInfo = computed(() => state.sources.info);
 const multipleSources = computed(() => Object.keys(state.sources.info).length > 1);
-/** Home stands above all sources, so a search there covers them all */
+/** Home and the recent files stand above all sources, so a search there covers them all */
 function startSource() {
-  return getters.isHome() ? "__all__" : state.sources.current;
+  return getters.isHome() || (getters.isRecent() && multipleSources.value) ? "__all__" : state.sources.current;
 }
 
 const getContext = computed(() => {
@@ -900,42 +906,6 @@ function selectResultAt(target: EventTarget | null): boolean {
   overflow-x: auto;
   border-bottom: 1px solid var(--divider);
   scrollbar-width: none;
-}
-
-.search-chip {
-  flex-shrink: 0;
-  max-width: 16rem;
-}
-
-.search-chip :deep(.pick-trigger) {
-  max-width: 100%;
-  height: var(--control-height);
-  padding: 0 var(--space-2) 0 var(--space-4);
-  border: var(--borderWidth) solid var(--inputBorder);
-  border-radius: var(--radius-control);
-  font-size: var(--text-sm);
-}
-
-.search-chip--set :deep(.pick-trigger) {
-  border-color: transparent;
-  background: var(--selectedBackground);
-}
-
-.search-chip span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.search-chip i {
-  font-size: var(--symbol-md);
-}
-
-@media (hover: hover) {
-  .search-chip:not(.search-chip--set) :deep(.pick-trigger:hover) {
-    background: var(--hoverOverlay);
-  }
 }
 
 #results {

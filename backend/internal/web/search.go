@@ -183,25 +183,33 @@ func streamSearch(w http.ResponseWriter, r *http.Request, search func(onProgress
 func visibleSearchResults(d *Context, options *searchOptions, results []*indexing.SearchResult) []*indexing.SearchResult {
 	visible := make([]*indexing.SearchResult, 0, len(results))
 	for _, result := range results {
-		index := indexing.GetIndex(result.Source)
-		if index == nil {
-			continue
+		if showSearchResult(d, options.combinedPath, result) {
+			visible = append(visible, result)
 		}
-		isDir := result.Type == "directory"
-		if !state.AccessPermitted(index.Path, utils.IndexPathFromNormalized(result.Path, isDir), d.User.Username) {
-			continue // Silently skip this file/folder
-		}
-		if !isDir && d.User.HideFileExt != "" && utils.HideFileByExt(filepath.Base(result.Path), d.User.HideFileExt) {
-			continue
-		}
-		// Modifying in place is safe, these are fresh allocations.
-		result.Path = strings.TrimPrefix(result.Path, options.combinedPath[result.Source])
-		if result.Path == "" {
-			result.Path = "/"
-		}
-		visible = append(visible, result)
 	}
 	return visible
+}
+
+// showSearchResult reports whether the user may see the result, and makes its path relative
+// to the searched folder.
+func showSearchResult(d *Context, combinedPath map[string]string, result *indexing.SearchResult) bool {
+	index := indexing.GetIndex(result.Source)
+	if index == nil {
+		return false
+	}
+	isDir := result.Type == "directory"
+	if !state.AccessPermitted(index.Path, utils.IndexPathFromNormalized(result.Path, isDir), d.User.Username) {
+		return false // Silently skip this file/folder
+	}
+	if !isDir && d.User.HideFileExt != "" && utils.HideFileByExt(filepath.Base(result.Path), d.User.HideFileExt) {
+		return false
+	}
+	// Modifying in place is safe, these are fresh allocations.
+	result.Path = strings.TrimPrefix(result.Path, combinedPath[result.Source])
+	if result.Path == "" {
+		result.Path = "/"
+	}
+	return true
 }
 
 // parseRepeatedScopeParams interprets repeated "scope" query values as "sourceName:relativePath".

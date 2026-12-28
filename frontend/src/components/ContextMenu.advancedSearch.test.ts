@@ -47,7 +47,7 @@ vi.mock("@/store", () => ({
     sourcePermissions: () => store.perms,
     currentPromptName: () => "ContextMenu",
     currentPrompt: () => ({ props: {} }),
-    currentTool: () => store.tool,
+    isMixedList: () => store.tool?.component === "AdvancedSearch",
     currentView: () => "listingView",
     isMobile: () => store.mobile,
     isSelectionMode: () => false,
