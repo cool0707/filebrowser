@@ -711,14 +711,6 @@ body.rtl .listing-items {
   right: 0.5em;
 }
 
-.search-entry.zebra-row {
-  background: color-mix(
-    in srgb,
-    var(--surfacePrimary) 80%,
-    var(--background) 60%
-  );
-}
-
 .selection-rectangle {
   position: absolute;
   border: 2px solid var(--primaryColor);
@@ -738,9 +730,23 @@ body.rtl .listing-items {
 .listing-view-root
   .listing-items:is(.list, .compact)
   .listing-item.listing-item {
-  border-width: 0;
-  border-radius: 0 !important;
+  /* The transparent border leaves a gap between selected rows without changing the row height */
+  border: 0 solid transparent;
+  border-width: 2px 0;
+  border-radius: 1.1em !important;
+  background-clip: padding-box;
   box-shadow: none;
+}
+
+.listing-view-root
+  .listing-items:is(.list, .compact)
+  .listing-item.listing-item[aria-selected="true"] {
+  background-color: color-mix(in srgb, var(--primaryColor) 25%, transparent);
+  color: var(--textPrimary);
+
+  &::before {
+    display: none;
+  }
 }
 
 #shelf .listing-item-header.card {
