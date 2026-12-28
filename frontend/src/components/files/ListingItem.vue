@@ -126,7 +126,7 @@ const selectedIndexSet = computed(() => {
   return set;
 });
 
-// Touch devices cannot drag to a desktop, and a draggable item would get in the way of the long-press menu.
+// No dragging on touch devices: a draggable item would get in the way of the long-press menu.
 const touchPrimary = isTouchPrimary();
 
 const viewModeValue = computed(() => getters.viewMode());
@@ -338,7 +338,7 @@ export default {
     },
     canMoveByDrag() {
       return (
-        (this.readOnly === undefined && getters.sourcePermissions(this.source).modify)
+        (!this.readOnly && getters.sourcePermissions(this.source).modify)
         || state.shareInfo.allowCreate
       );
     },
@@ -346,11 +346,11 @@ export default {
       // Chromium (Chrome/Edge) supports dragging an item out of the page to
       // download it via the non-standard "DownloadURL" data type. Folders are
       // downloaded as a zip archive streamed by the server.
-      if (touchPrimary || getters.isShare()) return false;
+      if (getters.isShare()) return false;
       return !!getters.sourcePermissions(this.source || state.req?.source).download;
     },
     isDraggable() {
-      return this.canMoveByDrag || this.canDragToDesktop;
+      return !touchPrimary && (this.canMoveByDrag || this.canDragToDesktop);
     },
     canDrop() {
       if (!this.isDir) return false;
