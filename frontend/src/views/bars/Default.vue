@@ -9,8 +9,10 @@
       @action="multiAction"
     />
     <FolderTitle v-if="showFolderTitle" />
+    <!-- Stays in its place while the search is open, which is drawn on top of it -->
     <div class="search-bar-container"
-         v-else-if="showSearch && !isSearchActive" @click="openSearch" >
+         :class="{ 'beside-sidebar': besideSidebar, 'search-open': isSearchActive }"
+         v-else-if="showSearch" @click="openSearch" >
       <i class="material-symbols">search</i>
       <input
         type="text"
@@ -116,6 +118,7 @@ const noItems = computed(() => !state.contextMenuHasItems && !getters.isPreviewV
 const showFolderTitle = computed(() => getters.isMobile() && (isListingView.value || getters.currentView() === "archiveViewer") && state.shareInfo?.shareType !== "upload");
 
 const showSearch = computed(() => getters.isLoggedIn() && isListingView.value && !getters.isShare());
+const besideSidebar = computed(() => getters.isSidebarVisible() && getters.isStickySidebar());
 const isSearchActive = computed(() => state.isSearchActive);
 const overlayShown = computed(() => state.isSearchActive || getters.currentPromptName() !== "");
 const selectionMode = computed(() => getters.isSelectionMode());
@@ -317,11 +320,23 @@ header {
   padding: var(--space-2) var(--space-3);
   transition: background-color 0.2s ease;
   gap: var(--space-2);
-  min-width: 35em;
-  max-width: 300px;
+  min-width: 0;
+  max-width: 45rem;
   flex: 1;
   height: 3em;
   box-sizing: border-box;
+}
+
+/* Starts at the same line as the page */
+.search-bar-container.beside-sidebar {
+  position: absolute;
+  left: var(--sidebar-width);
+  /* the buttons at the end */
+  right: 7rem;
+}
+
+.search-bar-container.search-open {
+  visibility: hidden;
 }
 
 .search-bar-container:hover {
@@ -336,14 +351,6 @@ header {
   width: 100%;
   font-size: var(--text-base);
   user-select: none;
-}
-
-@media (width <= 768px) {
-  .search-bar-container {
-    min-width: unset;
-    max-width: 60%;
-    border-radius: var(--radius-full);
-  }
 }
 
 .search-bar-container .material-symbols {

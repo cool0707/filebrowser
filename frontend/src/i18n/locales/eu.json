@@ -169,6 +169,7 @@
     "shareTitle": "Partekatzearen izenburua",
     "allUsers": "Erabiltzaile guztiak",
     "allSources": "Iturri guztiak",
+    "recentlyUpdated": "Duela gutxi eguneratuak",
     "allShares": "Partekatze guztiak",
     "playPause": "Erreproduzitu/Pausatu",
     "clearSelection": "Garbitu hautapena",
@@ -532,7 +533,6 @@
     "confirmPasswordToSaveUser": "Idatzi zure egungo pasahitza erabiltzailearen aldaketa hauek gordetzeko."
   },
   "search": {
-    "searchContext": "Bilaketaren testuingurua: {context}",
     "onlyFolders": "Karpetak soilik",
     "onlyFiles": "Fitxategiak soilik",
     "filesAndFolders": "Fitxategiak eta karpetak",
@@ -552,7 +552,16 @@
     "caseExactDescription": "Fitxategi eta karpeten izenak bilatzean, maiuskulak eta minuskulak zehazki bereizten ditu, kontuan hartu gabe bilatu beharrean.",
     "helpText1": "Idazten duzun karaktere bakoitzean bilatzen da (gutxienez {minSearchLength} karaktere).",
     "helpText2": "Fitxategi edo karpeten izenetan soilik bilatzen du azpikatea, maiuskulak eta minuskulak bereizi gabe (ez bide osoetan). Zuriunez bereizitako hitzak ohiko bereizleen gainetik bat datoz, hala nola puntuak, azpimarrak eta marratxoak (adib. \"Blade Runner\" bilaketak Blade.Runner.mkv aurkitzen du). Erabili case:exact maiuskulak eta minuskulak bereizteko.\n\nTerminoen artean OR egiteko, erabili barra bertikala; erabili komatxo bikoitzak zuriuneak dituen esaldi zehatz baterako.\n\nGaitu komodin bidezko bilaketa glob eredu aurreratuetarako (*, ?, [a-z]).",
-    "openInAdvancedSearch": "Ireki bilaketa aurreratuan"
+    "options": "Bilaketa-aukerak",
+    "allResults": "Emaitza guztiak",
+    "location": "Kokapena",
+    "anyTime": "Edozein unetan",
+    "lastDays": "Azken {days} egunak",
+    "customDates": "Data pertsonalizatuak",
+    "recent": "Azken bilaketak",
+    "clearRecent": "Garbitu",
+    "editRecent": "Editatu “{term}”",
+    "removeRecent": "Kendu “{term}” azken bilaketetatik"
   },
   "profileSettings": {
     "promptRightCloseButton": "Erakutsi leihoen ixteko botoia eskuinean",

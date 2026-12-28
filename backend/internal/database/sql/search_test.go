@@ -353,3 +353,55 @@ func TestReadsDoNotWaitForWritesInWALMode(t *testing.T) {
 		t.Error("reading waits for the write")
 	}
 }
+
+func TestSearchRecent(t *testing.T) {
+	db := newSearchTestDB(t, "search_recent")
+	now := time.Now().Unix()
+	insert := func(path string, modified, created int64) {
+		t.Helper()
+		info := testFile(path)
+		info.ModTime = time.Unix(modified, 0)
+		if created > 0 {
+			at := time.Unix(created, 0)
+			info.Created = &at
+		}
+		if err := db.InsertItem("s1", path, info); err != nil {
+			t.Fatal(err)
+		}
+	}
+	insert("/docs/", now, 0)
+	insert("/docs/changed", now-10, now-500)
+	insert("/docs/old copied now", now-9000, now-5)
+	insert("/docs/old", now-9000, now-9000)
+	insert("/docs/wrong clock", now+90000, now-20)
+	insert("/docs/.hidden", now-1, 0)
+	insert("/.git/objects/a", now-1, 0)
+	insert("/other", now-30, 0)
+
+	q := SearchQuery{Scopes: map[string]string{"s1": "/"}, Recent: true, Limit: 4}
+	expectPaths(t, "newest first", searchPaths(t, db, q),
+		"s1:/docs/old copied now", "s1:/docs/changed", "s1:/docs/wrong clock", "s1:/other")
+	q.Scopes = map[string]string{"s1": "/docs/"}
+	expectPaths(t, "scope", searchPaths(t, db, q),
+		"s1:/docs/old copied now", "s1:/docs/changed", "s1:/docs/wrong clock", "s1:/docs/old")
+	q.Scopes = map[string]string{"s1": "/.git/"}
+	expectPaths(t, "a scope that is hidden itself", searchPaths(t, db, q), "s1:/.git/objects/a")
+	q = SearchQuery{Scopes: map[string]string{"s1": "/"}, Recent: true, ShowHidden: true, Limit: 2}
+	expectPaths(t, "with hidden files", searchPaths(t, db, q), "s1:/docs/.hidden", "s1:/.git/objects/a")
+}
+
+func BenchmarkSearchRecent(b *testing.B) {
+	index := newSearchIndex()
+	items := make([]SearchItem, 0, 1_000_000)
+	for i := range cap(items) {
+		path := fmt.Sprintf("/user%d/folder%d/some file name %d.jpg", i%50, i/500, i)
+		items = append(items, SearchItem{Source: "s1", Path: path, Name: baseName(path), Type: "image/jpeg",
+			ModTime: rand.Int63n(1e9), CreatedTime: rand.Int63n(1e9)})
+	}
+	index.upsert(items)
+	for b.Loop() {
+		if err := index.search(b.Context(), newSearchRun(SearchQuery{Scopes: map[string]string{"s1": "/"}, Recent: true, Limit: 200})); err != nil {
+			b.Fatal(err)
+		}
+	}
+}

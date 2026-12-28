@@ -119,6 +119,7 @@ export const getters = {
   displayPreferenceKey: (): { source: string; path: string } => {
     // No source is called "/"
     if (getters.isHome()) return { source: "/", path: "/files/" };
+    if (getters.isRecent()) return { source: "/", path: "/recent" };
     return {
       source: getters.isShare() ? getters.currentHash() : state.sources.current,
       path: state.route.path ?? "",
@@ -166,7 +167,8 @@ export const getters = {
     return state.user?.viewMode || "normal";
   },
   sorting: () => {
-    const sorting = getters.displayPreference()?.sorting || state.user?.sorting || { by: "name", asc: true };
+    const usual = getters.isRecent() ? { by: "modified", asc: false } : state.user?.sorting;
+    const sorting = getters.displayPreference()?.sorting || usual || { by: "name", asc: true };
     if ((sorting.by === "kind" && !state.user?.showTypeColumn) ||
         (sorting.by === "created" && !state.user?.showCreationDateColumn)) {
       return { by: "name", asc: sorting.asc };
@@ -235,7 +237,7 @@ export const getters = {
   isMobile: () => isMobileLayout.value,
   /** The mobile listing is picking several items: rows show a check and the top bar shows what can be done */
   isSelectionMode: () =>
-    state.multiple && getters.isMobile() && !state.isSearchActive && getters.currentView() === 'listingView',
+    state.multiple && getters.isMobile() && !state.isSearchActive && ['listingView', 'recentView'].includes(getters.currentView()),
   isLoading: () => Object.keys(state.loading).length > 0,
   isSettings: () => getters.currentView() === 'settings',
   isDarkMode: () => {
@@ -408,7 +410,7 @@ export const getters = {
   },
   showBreadCrumbs: () => {
     // The top bar has the folder name on phones
-    return getters.isFolderView() && state.req.type === 'directory' && !getters.isMobile()
+    return getters.isFolderView() && !getters.isRecent() && state.req.type === 'directory' && !getters.isMobile()
   },
   routePath: (trimModifier = '') => {
     return removePrefix(state.route.path, trimModifier)
@@ -450,8 +452,17 @@ export const getters = {
   hasHome: () => state.sources.count > 1 && !getters.isShare(),
   /** With several sources /files/ lists them like folders; with a single one it opens that source */
   isHome: () => getters.hasHome() && getters.isLoggedIn() && /^\/files\/?$/.test(state.route.path ?? ""),
-  /** A page that lists folders: a real folder or home */
-  isFolderView: () => ["listingView", "homeView"].includes(getters.currentView()),
+  /** The page with the files of all sources that were added or changed last */
+  isRecent: () => /^\/recent\/?$/.test(state.route.path ?? "") && getters.isLoggedIn(),
+  /** The source the recent files are limited to, "" for all */
+  recentSource: () => {
+    const source = getters.isRecent() ? (state.route.query as Record<string, unknown> | undefined)?.source : "";
+    return typeof source === "string" ? source : "";
+  },
+  /** A page that lists files like a folder: a real folder, home or the recent files */
+  isFolderView: () => ["listingView", "homeView", "recentView"].includes(getters.currentView()),
+  /** A list of files from several folders and sources, which is no folder itself */
+  isMixedList: () => getters.isRecent() || getters.currentTool()?.component === "AdvancedSearch",
   currentView: (): string => {
     if (state.navigation.isTransitioning) return 'loading';
     const pathname = getters.routePath();
@@ -459,6 +470,7 @@ export const getters = {
     if (pathname.startsWith(`/settings`)) return 'settings';
     if (pathname.startsWith(`/tools`)) return 'tools';
     if (getters.isHome()) return 'homeView';
+    if (getters.isRecent()) return 'recentView';
 
     if (state.req.type !== undefined) {
       const reqName = state.req.name ?? "";
@@ -779,13 +791,13 @@ export const getters = {
     return (
       getters.isFolderView() ||
       getters.isEditorOrMarkdownView() ||
-      getters.currentTool()?.component === "AdvancedSearch"
+      getters.isMixedList()
     );
   },
   showGallerySizeSlider: () => {
     return (
       getters.isFolderView() ||
-      getters.currentTool()?.component === "AdvancedSearch"
+      getters.isMixedList()
     );
   },
   globalPermissions: () => {

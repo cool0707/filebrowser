@@ -169,6 +169,7 @@
     "shareTitle": "Titel",
     "allUsers": "Alle Benutzer",
     "allSources": "Alle Quellen",
+    "recentlyUpdated": "Zuletzt aktualisiert",
     "allShares": "Alle Freigaben",
     "playPause": "Wiedergabe/Pause",
     "clearSelection": "Auswahl löschen",
@@ -532,7 +533,6 @@
     "confirmPasswordToSaveUser": "Geben Sie Ihr aktuelles Kennwort ein, um die Benutzeränderungen zu speichern."
   },
   "search": {
-    "searchContext": "Suche im Kontext: {context}",
     "onlyFolders": "Nur Ordner",
     "onlyFiles": "Nur Dateien",
     "filesAndFolders": "Dateien und Ordner",
@@ -552,7 +552,16 @@
     "caseExactDescription": "Datei- und Ordnernamen anhand der genauen Groß- und Kleinschreibung abgleichen, anstatt Groß- und Kleinschreibung zu ignorieren.",
     "helpText1": "Die Suche erfolgt bei jedem Zeichen, das Sie eingeben ({minSearchLength} Zeichen Minimum).",
     "helpText2": "Teilstring-Übereinstimmung nur bei Datei- oder Ordnernamen (nicht bei vollständigen Pfaden). case:exact für Übereinstimmung unter Berücksichtigung der Groß-/Kleinschreibung\n\n für ODER zwischen Begriffen Pipe-Zeichen verwenden; doppelte Anführungszeichen für eine Phrase.\n\nAktivieren Sie die Platzhaltersuche für erweiterte Optionen.",
-    "openInAdvancedSearch": "In der erweiterten Suche öffnen"
+    "options": "Suchoptionen",
+    "allResults": "Alle Ergebnisse",
+    "location": "Ort",
+    "anyTime": "Beliebige Zeit",
+    "lastDays": "Letzte {days} Tage",
+    "customDates": "Eigener Zeitraum",
+    "recent": "Letzte Suchanfragen",
+    "clearRecent": "Löschen",
+    "editRecent": "„{term}“ bearbeiten",
+    "removeRecent": "„{term}“ aus den letzten Suchanfragen entfernen"
   },
   "profileSettings": {
     "promptRightCloseButton": "Schaltfläche zum Schließen von Dialogen rechts anzeigen",

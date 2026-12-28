@@ -16,6 +16,7 @@ import Errors from "@/views/Errors.vue";
 import Files from "@/views/Files.vue";
 import Layout from "@/views/Layout.vue";
 import Login from "@/views/Login.vue";
+import Recent from "@/views/Recent.vue";
 import Settings from "@/views/Settings.vue";
 import Tools from "@/views/Tools.vue";
 
@@ -27,6 +28,7 @@ const titles = (): Record<string, string> => ({
   /** Same component as Share; name differs for /public optional-auth routes. */
   PublicShare: t("general.share"),
   Files: t("general.files"),
+  Recent: t("general.recentlyUpdated"),
   Tools: t("tools.title"),
   ChildTool: t("tools.title"),
   Settings: t("general.settings"),
@@ -83,6 +85,20 @@ const routes: RouteRecordRaw[] = [
         path: ":path*",
         name: "Files",
         component: Files,
+      },
+    ],
+  },
+  {
+    path: "/recent",
+    component: Layout,
+    meta: {
+      requiresAuth: true,
+    },
+    children: [
+      {
+        path: "",
+        name: "Recent",
+        component: Recent,
       },
     ],
   },

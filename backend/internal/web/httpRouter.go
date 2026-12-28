@@ -61,6 +61,7 @@ func configureHTTPRouter(router, api, publicRoutes, publicApi *http.ServeMux) {
 	// ========================================
 	api.HandleFunc("GET /resources", withUser(resourceGetHandler))
 	api.HandleFunc("GET /resources/items", withUser(itemsGetHandler))
+	api.HandleFunc("GET /resources/recent", withUser(recentHandler))
 	api.HandleFunc("DELETE /resources", withUser(resourceDeleteHandler))
 	api.HandleFunc("POST /resources", withUser(ResourcePostHandler))
 	api.HandleFunc("PUT /resources", withUser(resourcePutHandler))

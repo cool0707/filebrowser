@@ -1,4 +1,4 @@
-import { checkForNotification, expect, getOrCreateShareViaApi, selectExpandDropdownOption, test } from "../test-setup.ts"
+import { checkForNotification, expect, getOrCreateShareViaApi, test } from "../test-setup.ts"
 
 // Access behavior rules are seeded at image build time in Dockerfile.playwright-settings
 // (see access-behavior-fixture.ts for the expected rule set).
@@ -46,7 +46,8 @@ test.describe("Access rules behavior", () => {
     await page.goto("/files/playwright%20+%20files/");
     await expect(page).toHaveTitle("Graham's Filebrowser - Files - playwright-files");
     await page.locator('#search-bar-input').click()
-    await selectExpandDropdownOption(page, 'search sources dropdown', 'access');
+    await page.locator('.search-chip[data-chip="location"] button').click();
+    await page.locator('.pick-item[data-id="access"]').click();
     await page.locator('#search-input').fill('no-access.txt');
     await expect(page.locator('.searchPrompt p')).toHaveText('No results found.');
     await page.locator('#search-input').fill('showme.txt');

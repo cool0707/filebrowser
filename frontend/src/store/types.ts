@@ -396,7 +396,7 @@ export interface StoreState {
   deletedItem: boolean;
   pendingHighlight: { path: string; source?: string } | null;
   searchResults: {
-    kind: "quick" | "advanced";
+    kind: "quick" | "advanced" | "recent";
     key?: string;
     items: FileListItem[];
     form?: Record<string, unknown>;

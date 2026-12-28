@@ -169,6 +169,7 @@
     "shareTitle": "分享标题",
     "allUsers": "所有用户",
     "allSources": "所有来源",
+    "recentlyUpdated": "最近更新",
     "allShares": "所有分享",
     "playPause": "播放/暂停",
     "clearSelection": "清除选择",
@@ -532,7 +533,6 @@
     "confirmPasswordToSaveUser": "输入您当前的密码以保存这些用户更改。"
   },
   "search": {
-    "searchContext": "搜索上下文：{context}",
     "onlyFolders": "仅文件夹",
     "onlyFiles": "仅文件",
     "filesAndFolders": "文件和文件夹",
@@ -552,7 +552,16 @@
     "caseExactDescription": "匹配文件和文件夹名称时，应严格区分大小写，而非忽略大小写。",
     "helpText1": "您输入的每个字符都会进行搜索（{minSearchLength} 字符最小值）。",
     "helpText2": "仅对文件或文件夹名称（非完整路径）执行不区分大小写的子串匹配。空格分隔的词可跨常见分隔符（如点号、下划线、连字符）匹配；使用 case:exact 可区分大小写。\n\n多个关键词之间可使用竖线字符表示“或”；精确短语请使用双引号。\n\n启用通配符搜索可使用高级通配模式（*、?、[a-z]）。",
-    "openInAdvancedSearch": "在高级搜索中打开"
+    "options": "搜索选项",
+    "allResults": "所有结果",
+    "location": "位置",
+    "anyTime": "任何时间",
+    "lastDays": "过去 {days} 天",
+    "customDates": "自定义日期",
+    "recent": "最近搜索",
+    "clearRecent": "清除",
+    "editRecent": "编辑“{term}”",
+    "removeRecent": "从最近搜索中移除“{term}”"
   },
   "profileSettings": {
     "promptRightCloseButton": "在右侧显示提示框关闭按钮",

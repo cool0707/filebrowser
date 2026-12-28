@@ -169,6 +169,7 @@
     "shareTitle": "Titolo condivisione",
     "allUsers": "Tutti gli utenti",
     "allSources": "Tutte le fonti",
+    "recentlyUpdated": "Aggiornati di recente",
     "allShares": "Tutte le condivisioni",
     "playPause": "Riproduci/Pausa",
     "clearSelection": "Deseleziona",
@@ -532,7 +533,6 @@
     "confirmPasswordToSaveUser": "Immettere la password attuale per salvare le modifiche apportate all'utente."
   },
   "search": {
-    "searchContext": "Contesto di ricerca: {context}",
     "onlyFolders": "Solo cartelle",
     "onlyFiles": "Solo file",
     "filesAndFolders": "File e cartelle",
@@ -552,7 +552,16 @@
     "caseExactDescription": "Abbinare i nomi di file e cartelle utilizzando la distinzione esatta tra maiuscole e minuscole, anziché ignorarla.",
     "helpText1": "La ricerca avviene per ogni carattere digitato ({minSearchLength} minimo).",
     "helpText2": "Corrispondenza di sottostringhe solo sui nomi di file o cartelle (non sui percorsi completi). case:exact per una corrispondenza sensibile alle maiuscole e alle minuscole.\n\n per OR tra termini usare il carattere pipe; doppi apici per una frase.\n\nAbilitare la ricerca con caratteri jolly per opzioni più avanzate.",
-    "openInAdvancedSearch": "Aprire la ricerca avanzata"
+    "options": "Opzioni di ricerca",
+    "allResults": "Tutti i risultati",
+    "location": "Posizione",
+    "anyTime": "Qualsiasi data",
+    "lastDays": "Ultimi {days} giorni",
+    "customDates": "Date personalizzate",
+    "recent": "Ricerche recenti",
+    "clearRecent": "Cancella",
+    "editRecent": "Modifica «{term}»",
+    "removeRecent": "Rimuovi «{term}» dalle ricerche recenti"
   },
   "profileSettings": {
     "promptRightCloseButton": "Mostra il pulsante di chiusura dei prompt a destra",

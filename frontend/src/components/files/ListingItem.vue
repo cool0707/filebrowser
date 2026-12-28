@@ -148,7 +148,7 @@ const showTypeColumnValue = computed(() => isListModeValue.value && state.user?.
 
 const showCreationDateColumnValue = computed(() => isListModeValue.value && state.user?.showCreationDateColumn);
 
-const mobileListingValue = computed(() => getters.isMobile() && getters.currentView() === "listingView");
+const mobileListingValue = computed(() => getters.isMobile() && ["listingView", "recentView"].includes(getters.currentView()));
 
 const selectionModeValue = computed(() => getters.isSelectionMode());
 
@@ -1033,17 +1033,8 @@ function open() {
 
   // Check if state.req.items exists and has the item at this index
   // This prevents errors when ListingItem is used outside of the main file listing (e.g., duplicate finder)
-  if ((state.route.path || "").startsWith("/tools/advancedSearch")) {
-    state.pendingHighlight = { path: props.path, source: props.source };
-    if (state.searchResults) {
-      state.searchResults.sorting = { ...getters.sorting() };
-    }
-    mutations.setPreviousHistoryItem({
-      name: props.name,
-      source: props.source,
-      path: props.path,
-      returnTo: state.route.fullPath,
-    });
+  if (getters.isMixedList()) {
+    mutations.rememberMixedList(props);
   } else {
     if (state.previousHistoryItem?.returnTo) {
       mutations.setPreviousHistoryItem(null);

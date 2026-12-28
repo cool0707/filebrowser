@@ -1,5 +1,5 @@
 import { reactive, watch } from "vue";
-import { utcStartOfDaySecondsFromDateInput } from "@/utils/moment.ts";
+import { startOfDaySecondsFromDateInput } from "@/utils/moment.ts";
 
 export interface SearchFilters {
   largerThan: string | number;
@@ -93,11 +93,11 @@ export function useSearchFilters(options: { onChange?: () => void } = {}) {
       prefix = `${prefix}type:smallerThan=${filters.smallerThan} `;
     }
     const dateParams: { olderThan?: number; newerThan?: number; useWildcard?: boolean } = {};
-    const olderUnix = utcStartOfDaySecondsFromDateInput(filters.modifiedOlderThan);
+    const olderUnix = startOfDaySecondsFromDateInput(filters.modifiedOlderThan);
     if (olderUnix !== null) {
       dateParams.olderThan = olderUnix;
     }
-    const newerUnix = utcStartOfDaySecondsFromDateInput(filters.modifiedNewerThan);
+    const newerUnix = startOfDaySecondsFromDateInput(filters.modifiedNewerThan);
     if (newerUnix !== null) {
       dateParams.newerThan = newerUnix;
     }

@@ -83,6 +83,19 @@ async function fetchMockDataListing(numDirs, numFiles, seed) {
   return res.json();
 }
 
+/** The files that were added or changed last, newest first. Without a source, of all of them. */
+export async function fetchRecent(source, signal) {
+  const res = await fetchURL(getApiPath('resources/recent', source ? { source } : {}), { signal });
+  const files = await res.json();
+  return files.map(({ path, changed, ...file }) => ({
+    ...file,
+    name: path.split('/').pop(),
+    path: `/${path.replace(/^\/+/, '')}`,
+    // A copy keeps the old time of the file, but here it is about when it came to this place
+    modified: changed,
+  }));
+}
+
 function onUploadResponse(request, headers, handleResponse) {
   if (headers["X-File-Chunk-Offset"] === undefined) {
     request.onload = handleResponse;

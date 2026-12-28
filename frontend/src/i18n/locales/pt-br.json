@@ -169,6 +169,7 @@
     "shareTitle": "Título da ação",
     "allUsers": "Todos os usuários",
     "allSources": "Todas as fontes",
+    "recentlyUpdated": "Atualizados recentemente",
     "allShares": "Todas as ações",
     "playPause": "Reproduzir/Pausar",
     "clearSelection": "Limpar seleção",
@@ -532,7 +533,6 @@
     "confirmPasswordToSaveUser": "Digite sua senha atual para salvar essas alterações de usuário."
   },
   "search": {
-    "searchContext": "Contexto da pesquisa: {context}",
     "onlyFolders": "Somente pastas",
     "onlyFiles": "Somente arquivos",
     "filesAndFolders": "Arquivos e pastas",
@@ -552,7 +552,16 @@
     "caseExactDescription": "Compare nomes de arquivos e pastas usando a maiúscula e minúscula exatas, em vez de ignorar a diferença entre maiúsculas e minúsculas.",
     "helpText1": "A pesquisa ocorre em cada caractere digitado ({minSearchLength} caractere mínimo).",
     "helpText2": "Correspondência de subcadeia somente em nomes de arquivos ou pastas (não em caminhos completos). case:exact para correspondência com distinção entre maiúsculas e minúsculas\n\n para OU entre termos, use o caractere pipe; aspas duplas para uma frase.\n\nAtive a pesquisa curinga para obter opções mais avançadas.",
-    "openInAdvancedSearch": "Abrir na pesquisa avançada"
+    "options": "Opções de pesquisa",
+    "allResults": "Todos os resultados",
+    "location": "Local",
+    "anyTime": "Qualquer data",
+    "lastDays": "Últimos {days} dias",
+    "customDates": "Datas personalizadas",
+    "recent": "Pesquisas recentes",
+    "clearRecent": "Limpar",
+    "editRecent": "Editar “{term}”",
+    "removeRecent": "Remover “{term}” das pesquisas recentes"
   },
   "profileSettings": {
     "promptRightCloseButton": "Mostrar botão de fechamento de prompts à direita",

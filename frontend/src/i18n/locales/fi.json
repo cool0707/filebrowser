@@ -169,6 +169,7 @@
     "shareTitle": "Jaon otsikko",
     "allUsers": "Kaikki käyttäjät",
     "allSources": "Kaikki tiedostolähteet",
+    "recentlyUpdated": "Äskettäin päivitetyt",
     "allShares": "Kaikki jaot",
     "playPause": "Toista tai keskeytä",
     "clearSelection": "Tyhjennä valinta",
@@ -532,7 +533,6 @@
     "confirmPasswordToSaveUser": "Tallenna muutokset kirjoittamalla nykyinen salasanasi."
   },
   "search": {
-    "searchContext": "Haun kohde: {context}",
     "onlyFolders": "Vain kansiot",
     "onlyFiles": "Vain tiedostot",
     "filesAndFolders": "Tiedostot ja kansiot",
@@ -552,7 +552,16 @@
     "caseExactDescription": "Erota isot ja pienet kirjaimet tiedostojen ja kansioiden nimien haussa.",
     "helpText1": "Haku päivittyy jokaisen kirjoittamasi merkin jälkeen, kun merkkejä on vähintään {minSearchLength}.",
     "helpText2": "Haku etsii merkkijonoa tiedostojen ja kansioiden nimistä, ei koko polusta. Kirjainkokoa ei huomioida. Välilyönneillä erotetut sanat voivat vastata nimen osia myös pisteiden, alaviivojen ja yhdysmerkkien yli. Esimerkiksi ”Blade Runner” löytää tiedoston Blade.Runner.mkv. Huomioi kirjainkoko lisäämällä hakuun case:exact.\n\nErota vaihtoehtoiset hakusanat pystyviivalla {'|'}. Käytä suoria lainausmerkkejä \", kun haet täsmällistä ilmausta, jossa on välilyöntejä.\n\nOta yleismerkkihaku käyttöön, jos haluat käyttää hakumalleja (*, ?, [a-z]).",
-    "openInAdvancedSearch": "Avaa tarkennetussa haussa"
+    "options": "Hakuasetukset",
+    "allResults": "Kaikki tulokset",
+    "location": "Sijainti",
+    "anyTime": "Milloin tahansa",
+    "lastDays": "Viimeiset {days} päivää",
+    "customDates": "Omat päivämäärät",
+    "recent": "Viimeisimmät haut",
+    "clearRecent": "Tyhjennä",
+    "editRecent": "Muokkaa hakua ”{term}”",
+    "removeRecent": "Poista ”{term}” viimeisimmistä hauista"
   },
   "profileSettings": {
     "promptRightCloseButton": "Näytä valintaikkunoiden sulkemispainike oikealla",

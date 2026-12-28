@@ -22,9 +22,11 @@ vi.mock("@/store/index.ts", async () => {
 vi.mock("@/i18n/index.ts", () => ({
   default: { global: { t: (key: string) => key } },
   useI18n: () => ({ t: (key: string) => key }),
+  toStandardLocale: (locale: string) => locale,
 }));
 vi.mock("@/api/index.js", () => ({ toolsApi: { search }, resourcesApi: {} }));
-vi.mock("@/router/index.ts", () => ({ router: {} }));
+const { push } = vi.hoisted(() => ({ push: vi.fn(() => Promise.resolve()) }));
+vi.mock("@/router/index.ts", () => ({ router: { push } }));
 vi.mock("@/utils/constants.ts", async (original) => ({
   ...(await original<typeof import("@/utils/constants.ts")>()),
   globalVars: { minSearchLength: 1, baseURL: "/" },
@@ -130,5 +132,17 @@ describe("typing in the search field", () => {
     await type("");
     expect(names()).toEqual([]);
     expect(search).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens all results on Enter, but not on the one that confirms the text of an input method", async () => {
+    search.mockResolvedValue([]);
+    await type("書類");
+    const enter = (init: KeyboardEventInit = {}) =>
+      input().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, ...init }));
+    enter({ isComposing: true });
+    enter({ keyCode: 229 });
+    expect(push).not.toHaveBeenCalled();
+    enter();
+    expect(push).toHaveBeenCalledWith({ path: "/tools/advancedSearch", query: { term: "書類", scope: "files:/" } });
   });
 });

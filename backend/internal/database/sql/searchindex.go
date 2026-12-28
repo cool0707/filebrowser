@@ -228,6 +228,10 @@ type SearchQuery struct {
 	UseWildcard bool
 	// Largest ignores names and returns the largest items first.
 	Largest bool
+	// Recent ignores names and returns the files that were added or changed last, without
+	// hidden ones unless ShowHidden is set.
+	Recent     bool
+	ShowHidden bool
 	// Limit caps the number of results; 0 means no limit.
 	Limit int
 	// OnProgress, when set, receives the best matches so far while a search takes longer
@@ -265,6 +269,34 @@ func compareSizeDesc(a, b searchCandidate) int {
 	return cmp.Or(cmp.Compare(b.entry.size, a.entry.size), compareRelevance(a, b))
 }
 
+// RecentTime tells when a file was added or changed, whichever came last: a copy often keeps
+// the old modification time. Times in the future, from a wrong clock, do not count.
+func RecentTime(modified, created, now int64) int64 {
+	if modified > now {
+		modified = 0
+	}
+	if created > now {
+		created = 0
+	}
+	return max(modified, created)
+}
+
+func compareRecent(now int64) func(a, b searchCandidate) int {
+	recent := func(e *searchEntry) int64 { return RecentTime(e.modified, e.created, now) }
+	return func(a, b searchCandidate) int {
+		// Not with cmp.Or: comparing the names takes most of the time and is rarely needed.
+		if order := cmp.Compare(recent(b.entry), recent(a.entry)); order != 0 {
+			return order
+		}
+		return compareRelevance(a, b)
+	}
+}
+
+// isHiddenPath reports whether the file or a folder it is in, below the scope, starts with a dot.
+func isHiddenPath(scope, parent, leaf string) bool {
+	return strings.HasPrefix(leaf, ".") || strings.Contains("/"+strings.TrimPrefix(parent, scope), "/.")
+}
+
 // topCandidates keeps the first `limit` candidates in `compare` order without sorting
 // (or holding on to) everything that matched.
 type topCandidates struct {
@@ -274,8 +306,12 @@ type topCandidates struct {
 	full    bool // items[:limit] is sorted and worse candidates can be skipped
 }
 
+func (t *topCandidates) accepts(c searchCandidate) bool {
+	return !t.full || t.compare(c, t.items[t.limit-1]) < 0
+}
+
 func (t *topCandidates) add(c searchCandidate) {
-	if t.full && t.compare(c, t.items[t.limit-1]) >= 0 {
+	if !t.accepts(c) {
 		return
 	}
 	t.items = append(t.items, c)
@@ -314,6 +350,10 @@ func newSearchRun(q SearchQuery) *searchRun {
 		run.top.compare = compareSizeDesc
 		return run
 	}
+	if q.Recent {
+		run.top.compare = compareRecent(time.Now().Unix())
+		return run
+	}
 	run.matcher = iteminfo.NewNameMatcher(q.Options, q.UseWildcard)
 	if run.matcher == nil && !q.Options.HasFilters() {
 		return nil
@@ -329,9 +369,15 @@ func (r *searchRun) consider(source, parent string, depth int, e *searchEntry) {
 			return
 		}
 	}
-	if e.matchesFilters(&r.query) {
-		r.top.add(searchCandidate{rank, depth, source, parent, e})
+	if !e.matchesFilters(&r.query) {
+		return
 	}
+	c := searchCandidate{rank, depth, source, parent, e}
+	// Few files get this far, so the paths of the others are not looked at.
+	if r.query.Recent && !r.query.ShowHidden && r.top.accepts(c) && isHiddenPath(r.query.Scopes[source], parent, e.leaf) {
+		return
+	}
+	r.top.add(c)
 }
 
 // reportProgress is called regularly during a search.
@@ -411,6 +457,9 @@ func (e *searchEntry) matchesFilters(q *SearchQuery) bool {
 		return e.isDir == q.Options.Conditions["dir"] &&
 			(q.Options.LargerThan == 0 || e.size > int64(q.Options.LargerThan)*1024*1024) &&
 			q.Options.MatchesModified(e.modified)
+	}
+	if q.Recent {
+		return !e.isDir
 	}
 	return q.Options.MatchesFilters(e.name, e.mimeType.Value(), e.size, e.modified)
 }

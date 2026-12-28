@@ -169,6 +169,7 @@
     "shareTitle": "공유 제목",
     "allUsers": "모든 사용자",
     "allSources": "모든 소스",
+    "recentlyUpdated": "최근 업데이트된 항목",
     "allShares": "모든 공유",
     "playPause": "재생/일시 중지",
     "clearSelection": "선택 해제",
@@ -532,7 +533,6 @@
     "confirmPasswordToSaveUser": "사용자 변경 사항을 저장하려면 현재 비밀번호를 입력하세요."
   },
   "search": {
-    "searchContext": "검색 범위: {context}",
     "onlyFolders": "폴더만",
     "onlyFiles": "파일만",
     "filesAndFolders": "파일과 폴더",
@@ -552,7 +552,16 @@
     "caseExactDescription": "파일과 폴더 이름을 검색할 때 영문 대소문자를 구분합니다.",
     "helpText1": "{minSearchLength}자 이상 입력하면 입력할 때마다 검색합니다.",
     "helpText2": "전체 경로를 제외한 파일이나 폴더 이름에서 검색어가 일부 일치하는 항목을 찾습니다. 기본적으로 대소문자를 구분하지 않습니다. 공백으로 나눈 단어는 마침표, 밑줄, 하이픈 같은 구분 기호로 나뉜 이름과도 일치합니다(예: \"Blade Runner\"로 Blade.Runner.mkv 검색). 대소문자를 구분하려면 case:exact를 사용하세요.\n\n여러 검색어 중 하나라도 일치하는 항목을 찾으려면 파이프 문자로 구분하세요. 공백을 포함한 구문을 그대로 검색하려면 큰따옴표로 감싸세요.\n\n*, ?, [a-z] 같은 고급 패턴을 쓰려면 와일드카드 검색을 켜세요.",
-    "openInAdvancedSearch": "고급 검색에서 열기"
+    "options": "검색 옵션",
+    "allResults": "모든 결과",
+    "location": "위치",
+    "anyTime": "전체 기간",
+    "lastDays": "지난 {days}일",
+    "customDates": "기간 지정",
+    "recent": "최근 검색",
+    "clearRecent": "지우기",
+    "editRecent": "‘{term}’ 수정",
+    "removeRecent": "최근 검색에서 ‘{term}’ 삭제"
   },
   "profileSettings": {
     "promptRightCloseButton": "대화 상자 닫기 버튼을 오른쪽에 표시",

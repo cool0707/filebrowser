@@ -24,6 +24,19 @@
       </button>
     </div>
 
+    <div v-if="isLoggedIn && !isShare" class="sidebar-row">
+      <a
+        class="sidebar-item"
+        :class="{ active: getters.isRecent() }"
+        :href="`${globalVars.baseURL || '/'}recent`"
+        data-link="recent"
+        @click.prevent="openRecent"
+      >
+        <i aria-hidden="true" class="material-symbols-outlined sidebar-item__icon">schedule</i>
+        <span class="sidebar-item__label">{{ t("general.recentlyUpdated") }}</span>
+      </a>
+    </div>
+
     <!-- The folders of the open share -->
     <template v-if="shareRoot">
       <div class="sidebar-row">
@@ -94,15 +107,8 @@
               />
               <i v-else aria-hidden="true" :class="`${iconClass(link)} sidebar-item__icon link-icon`">{{ linkIcon(link) }}</i>
               <span class="sidebar-item__label">{{ isSourceLocation(link) ? t("buttons.goToSource") : link.name }}</span>
-              <span
-                v-if="sourceProblem(link)"
-                class="source-status"
-                :class="`source-status--${sourceProblem(link)}`"
-                role="img"
-                :title="getStatusLabel(sourceInfoOf(link.sourceName)?.status)"
-                :aria-label="getStatusLabel(sourceInfoOf(link.sourceName)?.status)"
-              ></span>
             </a>
+            <SourceStatus v-if="isSource(link) && isLinkAccessible(link)" :source-name="link.sourceName" />
           </div>
           <div v-if="canExpand(link) && isExpanded(link)" class="file-tree-container">
             <FileTree
@@ -127,8 +133,8 @@ import { hideInteractiveTooltip } from "@/utils/tooltipHelp.js";
 import { goToItem } from "@/utils/url.js";
 import { getIconClass } from "@/utils/material-symbols.js";
 import { isSourceSidebarCategory } from "@/utils/sidebarCategory.ts";
-import { displayedSidebarLinks, isLinkAccessible, sourceInfoOf } from "@/utils/sidebarLinks.ts";
-import { getStatusLabel } from "@/components/files/IndexInfo.vue";
+import { displayedSidebarLinks, isLinkAccessible } from "@/utils/sidebarLinks.ts";
+import SourceStatus from "@/components/sidebar/SourceStatus.vue";
 import { globalVars } from "@/utils/constants.ts";
 import { showShareDownloadPrompt } from "@/utils/download.js";
 import ShareInfo from "@/components/files/ShareInfo.vue";
@@ -173,14 +179,6 @@ function linkIcon(link) {
 
 function iconClass(link) {
   return isSourceLocation(link) || !link.icon ? "material-symbols-outlined" : getIconClass(link.icon);
-}
-
-/** A source that is not up to date is marked, a ready one is not */
-function sourceProblem(link) {
-  if (!isSource(link) || !isLinkAccessible(link)) return null;
-  const status = sourceInfoOf(link.sourceName)?.status;
-  if (status === "ready") return null;
-  return status === "indexing" ? "warning" : "danger";
 }
 
 function treeKey(link) {
@@ -259,6 +257,11 @@ function handleLinkClick(link) {
     router.push(link.target);
   }
   mutations.closeTopPrompt();
+}
+
+function openRecent() {
+  mutations.closeTopPrompt();
+  void router.push("/recent");
 }
 
 function goToDownload() {
@@ -366,21 +369,5 @@ onBeforeUnmount(() => {
   opacity: 0.5;
   cursor: not-allowed;
   pointer-events: none;
-}
-
-.source-status {
-  flex-shrink: 0;
-  width: 0.5rem;
-  height: 0.5rem;
-  margin-inline-start: auto;
-  border-radius: 50%;
-}
-
-.source-status--warning {
-  background: var(--warning);
-}
-
-.source-status--danger {
-  background: var(--danger);
 }
 </style>

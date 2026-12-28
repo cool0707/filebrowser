@@ -246,7 +246,8 @@ const permissions = computed(() => {
 
 const isLoggedIn = computed(() => getters.isLoggedIn());
 const isSearchActive = computed(() => state.isSearchActive);
-const isAdvancedSearch = computed(() => getters.currentTool()?.component === "AdvancedSearch");
+/** The files come from several folders, so nothing can be created here */
+const isMixedList = computed(() => getters.isMixedList());
 
 const showContext = computed(() => getters.currentPromptName() === "ContextMenu");
 const showOverflow = computed(() => getters.currentPromptName() === "OverflowMenu");
@@ -277,7 +278,7 @@ const canOpenCreatePanel = computed(() => {
 
 /** New folder / new file / upload requires permissions.create only (not admin alone) */
 const showCreateFileActions = computed(() => {
-  if (limitedOptions.value || isAdvancedSearch.value) return false;
+  if (limitedOptions.value || isMixedList.value) return false;
   if (!permissions.value.create) return false;
   return creating.value && !isSearchActive.value;
 });
@@ -313,7 +314,7 @@ const showArchive = computed(() => {
 
 const showShareAction = computed(() => {
   if (limitedOptions.value) return false;
-  if (isAdvancedSearch.value && selectedCount.value === 0) return false;
+  if (isMixedList.value && selectedCount.value === 0) return false;
   return selectedCount.value <= 1 && !getters.isShare() && !!permissions.value.share;
 });
 
@@ -373,7 +374,7 @@ const showOpenParentFolder = computed(
     !creating.value &&
     selectedCount.value === 1 &&
     !props.breadcrumb &&
-    (isSearchActive.value || props.showLimitedOptions || isAdvancedSearch.value),
+    (isSearchActive.value || props.showLimitedOptions || isMixedList.value),
 );
 
 const showGoToItem = computed(() => props.showLimitedOptions && selectedCount.value === 1);
@@ -400,7 +401,7 @@ const showDelete = computed(() => {
 const showSelectMultiple = computed(() => {
   if (limitedOptions.value) return false;
   if (state.multiple || isSearchActive.value) return false;
-  if (isAdvancedSearch.value) return true;
+  if (isMixedList.value) return true;
   if (state.user?.showSelectMultiple) return true;
   return getters.isMobile();
 });
@@ -416,7 +417,7 @@ const showQuotaAction = computed(() => {
   if (!getters.isAdmin() || !creating.value || isSearchActive.value) return false;
   if (selectedCount.value > 1) return false;
   if (selectedCount.value === 1) return isFolderItem(firstSelected.value);
-  return !isAdvancedSearch.value;
+  return !isMixedList.value;
 });
 
 /** + control in listing / share directory context; disabled when the panel cannot be opened. */
@@ -474,11 +475,11 @@ const showPreviewButton = computed(() => {
 
 const showParentFolderInPreview = computed(() => isPreview.value && state.req.path !== "/");
 
-// The header overflow button only exists outside the listing and advanced search views.
+// The header overflow button only exists outside the views that list files.
 const hasOverflowItems = computed(
   () =>
     getters.currentView() !== "listingView" &&
-    !isAdvancedSearch.value &&
+    !isMixedList.value &&
     (showDelete.value ||
       showGoToRaw.value ||
       hasDownload.value ||
@@ -876,7 +877,7 @@ function onCreateToggleMouseEnter(event: MouseEvent) {
 
 function initializeCreateState() {
   showNewFileTemplate.value = false;
-  showCreate.value = props.createOnly && !isAdvancedSearch.value;
+  showCreate.value = props.createOnly && !isMixedList.value;
 }
 
 function setPositions() {

@@ -169,6 +169,7 @@
     "shareTitle": "Share title",
     "allUsers": "All users",
     "allSources": "All sources",
+    "recentlyUpdated": "Recently updated",
     "allShares": "All shares",
     "playPause": "Play/Pause",
     "clearSelection": "Clear selection",
@@ -532,7 +533,6 @@
     "confirmPasswordToSaveUser": "Enter your current password to save these user changes."
   },
   "search": {
-    "searchContext": "Search Context: {context}",
     "onlyFolders": "Only Folders",
     "onlyFiles": "Only Files",
     "filesAndFolders": "Files and Folders",
@@ -552,7 +552,16 @@
     "caseExactDescription": "Match file and folder names using exact letter casing instead of ignoring upper and lower case.",
     "helpText1": "Search occurs on each character you type ({minSearchLength} character minimum).",
     "helpText2": "Case-insensitive substring match on file or folder names only (not full paths). Space-separated words match across common delimiters like periods, underscores, and hyphens (e.g. \"Blade Runner\" finds Blade.Runner.mkv). Use case:exact for case-sensitive matching.\n\nFor OR between terms use the pipe character; use double quotes for an exact phrase with spaces.\n\nEnable wildcard search for advanced glob patterns (*, ?, [a-z]).",
-    "openInAdvancedSearch": "Open in Advanced Search"
+    "options": "Search options",
+    "allResults": "All results",
+    "location": "Location",
+    "anyTime": "Any time",
+    "lastDays": "Last {days} days",
+    "customDates": "Custom dates",
+    "recent": "Recent searches",
+    "clearRecent": "Clear",
+    "editRecent": "Edit “{term}”",
+    "removeRecent": "Remove “{term}” from the recent searches"
   },
   "profileSettings": {
     "promptRightCloseButton": "Close button of dialogs on the right",

@@ -169,6 +169,7 @@
     "shareTitle": "Titre du partage",
     "allUsers": "Tous les utilisateurs",
     "allSources": "Toutes les sources",
+    "recentlyUpdated": "Mis à jour récemment",
     "allShares": "Tous les partages",
     "playPause": "Lecture/Pause",
     "clearSelection": "Effacer la sélection",
@@ -532,7 +533,6 @@
     "confirmPasswordToSaveUser": "Saisissez votre mot de passe actuel pour enregistrer ces modifications de l'utilisateur."
   },
   "search": {
-    "searchContext": "Contexte de la recherche : {context}",
     "onlyFolders": "Dossiers uniquement",
     "onlyFiles": "Fichiers uniquement",
     "filesAndFolders": "Fichiers et dossiers",
@@ -552,7 +552,16 @@
     "caseExactDescription": "Comparer les noms de fichiers et de dossiers en tenant compte de la casse exacte, plutôt qu'en ignorant la distinction entre majuscules et minuscules.",
     "helpText1": "La recherche s'effectue sur chaque caractère que vous tapez ({minSearchLength} caractère minimum).",
     "helpText2": "Correspondance de sous-chaîne insensible à la casse, uniquement sur les noms de fichiers ou de dossiers (pas sur les chemins complets). Les mots séparés par des espaces correspondent à travers les séparateurs courants comme les points, tirets bas et tirets (par exemple « Blade Runner » trouve Blade.Runner.mkv). Utilisez case:exact pour une correspondance sensible à la casse.\n\nPour un OU entre des termes, utilisez le caractère pipe ; utilisez des guillemets doubles pour une expression exacte contenant des espaces.\n\nActivez la recherche par caractères génériques pour des motifs glob avancés (*, ?, [a-z]).",
-    "openInAdvancedSearch": "Ouvrir en recherche avancée"
+    "options": "Options de recherche",
+    "allResults": "Tous les résultats",
+    "location": "Emplacement",
+    "anyTime": "Toute période",
+    "lastDays": "{days} derniers jours",
+    "customDates": "Dates personnalisées",
+    "recent": "Recherches récentes",
+    "clearRecent": "Effacer",
+    "editRecent": "Modifier « {term} »",
+    "removeRecent": "Retirer « {term} » des recherches récentes"
   },
   "profileSettings": {
     "promptRightCloseButton": "Afficher le bouton de fermeture des boîtes de dialogue à droite",

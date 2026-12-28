@@ -169,6 +169,7 @@
     "shareTitle": "Cím megosztása",
     "allUsers": "Minden felhasználó",
     "allSources": "Minden forrás",
+    "recentlyUpdated": "Nemrég frissített",
     "allShares": "Minden részvény",
     "playPause": "Lejátszás/Szünet",
     "clearSelection": "Kiválasztás törlése",
@@ -532,7 +533,6 @@
     "confirmPasswordToSaveUser": "A felhasználói módosítások mentéséhez adja meg az aktuális jelszavát."
   },
   "search": {
-    "searchContext": "Keresési kontextus: {context}",
     "onlyFolders": "Csak mappák",
     "onlyFiles": "Csak fájlok",
     "filesAndFolders": "Fájlok és mappák",
@@ -552,7 +552,16 @@
     "caseExactDescription": "A fájl- és mappanevek összehasonlításakor vegye figyelembe a betűk pontos írásmódját, ne pedig a kis- és nagybetűk közötti különbséget.",
     "helpText1": "A keresés minden egyes beírt karakterre történik ({minSearchLength} minimum karakter).",
     "helpText2": "Csak fájl- vagy mappanevek (nem teljes elérési utak) részlánc-illesztése. case:exact a nagy- és kisbetű-érzékeny illesztéshez.\n\n a kifejezések közötti VAGY-hoz használja a pipe karaktert; dupla idézőjelek egy kifejezéshez.\n\nEngedélyezze a vadkártyás keresést a fejlettebb lehetőségekhez.",
-    "openInAdvancedSearch": "Megnyitás a bővített keresőben"
+    "options": "Keresési beállítások",
+    "allResults": "Összes találat",
+    "location": "Hely",
+    "anyTime": "Bármikor",
+    "lastDays": "Elmúlt {days} nap",
+    "customDates": "Egyéni dátumok",
+    "recent": "Legutóbbi keresések",
+    "clearRecent": "Törlés",
+    "editRecent": "„{term}” szerkesztése",
+    "removeRecent": "„{term}” eltávolítása a legutóbbi keresésekből"
   },
   "profileSettings": {
     "promptRightCloseButton": "A kérések bezáró gombjának megjelenítése a jobb oldalon",

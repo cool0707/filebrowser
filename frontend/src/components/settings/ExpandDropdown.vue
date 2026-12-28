@@ -28,7 +28,7 @@
         @keydown.down.prevent="openPanel"
         @keydown.enter.prevent="togglePanel"
         @keydown.space.prevent="togglePanel"
-        @keydown.esc.prevent="close"
+        @keydown.esc="onEscape"
       >
         <span class="expand-dropdown-trigger-label">{{ displayLabel }}</span>
         <i
@@ -62,7 +62,7 @@
             :aria-label="resolvedAriaLabel"
             :disabled="disabled"
             @click="togglePanel"
-            @keydown.esc.prevent="close"
+            @keydown.esc="onEscape"
           >
             <span class="expand-dropdown-trigger-label">{{ displayLabel }}</span>
             <i class="material-symbols expand-dropdown-chevron expand-dropdown-chevron--open">expand_more</i>
@@ -418,6 +418,13 @@ function togglePanel() {
     return;
   }
   openPanel();
+}
+
+/** Without an open list the key is for the dialog around it */
+function onEscape(event) {
+  if (!isExpanded.value) return;
+  event.preventDefault();
+  close();
 }
 
 function close() {

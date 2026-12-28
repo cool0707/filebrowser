@@ -169,6 +169,7 @@
     "shareTitle": "分享標題",
     "allUsers": "所有使用者",
     "allSources": "所有來源",
+    "recentlyUpdated": "最近更新",
     "allShares": "所有股份",
     "playPause": "播放／暫停",
     "clearSelection": "清除選取項目",
@@ -532,7 +533,6 @@
     "confirmPasswordToSaveUser": "輸入您目前的密碼以儲存這些使用者變更。"
   },
   "search": {
-    "searchContext": "搜尋範圍：{context}",
     "onlyFolders": "僅資料夾",
     "onlyFiles": "僅檔案",
     "filesAndFolders": "檔案與資料夾",
@@ -552,7 +552,16 @@
     "caseExactDescription": "在比對檔案和資料夾名稱時，應嚴格區分大小寫，而非忽略大小寫差異。",
     "helpText1": "搜尋會發生在您輸入的每個字元上（{minSearchLength} 字元最小值）。",
     "helpText2": "僅對檔案或資料夾名稱進行子串匹配（而非完整路徑）。\n\n 對於詞彙之間的 OR，使用管道符號；對於單一詞組，使用雙引號。\n\n啟用通配符搜尋以獲得更多進階選項。",
-    "openInAdvancedSearch": "在進階搜尋中開啟"
+    "options": "搜尋選項",
+    "allResults": "所有結果",
+    "location": "位置",
+    "anyTime": "任何時間",
+    "lastDays": "過去 {days} 天",
+    "customDates": "自訂日期",
+    "recent": "最近的搜尋",
+    "clearRecent": "清除",
+    "editRecent": "編輯「{term}」",
+    "removeRecent": "從最近的搜尋中移除「{term}」"
   },
   "profileSettings": {
     "promptRightCloseButton": "在右側顯示提示框關閉按鈕",

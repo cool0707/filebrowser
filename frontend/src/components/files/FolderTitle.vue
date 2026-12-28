@@ -26,6 +26,7 @@ const allSources = computed(() => ({ name: t("general.home"), url: "/files/", pa
 /** Home, then every folder down to the open one */
 const links = computed<(FolderLink & { icon?: string })[]>(() => {
   if (getters.isHome()) return [allSources.value];
+  if (getters.isRecent()) return [allSources.value, { name: t("general.recentlyUpdated"), url: "/recent", path: "", icon: "schedule" }];
   const isShare = getters.isShare();
   const base = isShare ? getters.sharePathBase() : `/files/${state.req.source}/`;
   const home = (isShare ? state.shareInfo?.title : state.req.source) || t("general.home");

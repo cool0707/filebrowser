@@ -1,141 +1,125 @@
 <template>
-  <SettingsItem
-    :title="expanded ? t('buttons.showLess') : t('buttons.showMore')"
-    :collapsable="true"
-    :start-collapsed="!expanded"
-    @toggled="expanded = $event"
-  >
-    <div class="search-filters-inner">
-      <div class="search-filter-dropdowns">
-        <ExpandDropdown
-          v-model="filters.entryTypeFilter"
-          :options="entryTypeOptions"
-          all-value="all"
-          :all-selected-label="t('search.filesAndFolders')"
-          :aria-label="t('search.filesAndFolders')"
-        />
-        <ExpandDropdown
-          v-model="filters.selectedMediaTypes"
-          :options="mediaTypeOptions"
-          allow-multiple
-          empty-means-all
-          :all-selected-label="t('search.allFileTypes')"
-          :disabled="foldersOnly"
-          :aria-label="t('search.allFileTypes')"
-        />
-      </div>
-      <div class="constraints">
-        <div class="sizeInputWrapper">
-          <p>{{ t("search.smallerThan") }}</p>
-          <!-- i18n-ignore -->
-          <input
-            class="sizeInput input"
-            v-model="filters.smallerThan"
-            type="number"
-            min="0"
-            placeholder="MB"
-          />
-          <p>{{ t("search.largerThan") }}</p>
-          <!-- i18n-ignore -->
-          <input class="sizeInput input" v-model="filters.largerThan" type="number" placeholder="MB" />
-        </div>
-        <div class="sizeInputWrapper">
-          <p>{{ t("search.olderThanDate") }}</p>
-          <input class="sizeInput input" v-model="filters.modifiedOlderThan" type="date" />
-          <p>{{ t("search.newerThanDate") }}</p>
+  <div class="search-filters">
+    <slot name="before" />
+    <SearchOption :label="t('general.type', { suffix: '' })">
+      <ExpandDropdown
+        v-model="filters.selectedMediaTypes"
+        :options="mediaTypeOptions"
+        allow-multiple
+        empty-means-all
+        :all-selected-label="t('search.allFileTypes')"
+        :disabled="foldersOnly"
+        :aria-label="t('search.allFileTypes')"
+      />
+      <ExpandDropdown
+        v-model="filters.entryTypeFilter"
+        :options="entryTypeOptions"
+        all-value="all"
+        :all-selected-label="t('search.filesAndFolders')"
+        :aria-label="t('search.filesAndFolders')"
+      />
+    </SearchOption>
+    <SearchOption :label="t('files.lastModified')">
+      <ExpandDropdown v-model="datePreset" :options="dateOptions" :aria-label="t('files.lastModified')" />
+      <div v-if="datePreset === 'custom'" class="search-filters__pair">
+        <label class="sizeInputWrapper">
+          <span>{{ t("search.newerThanDate") }}</span>
           <input class="sizeInput input" v-model="filters.modifiedNewerThan" type="date" />
-        </div>
+        </label>
+        <label class="sizeInputWrapper">
+          <span>{{ t("search.olderThanDate") }}</span>
+          <input class="sizeInput input" v-model="filters.modifiedOlderThan" type="date" />
+        </label>
       </div>
-      <div class="settings-items">
-        <slot name="extra-settings" />
-        <ToggleSwitch
-          class="item"
-          v-model="filters.useWildcardSearch"
-          :name="t('search.useWildcardSearch')"
-          :description="t('search.useWildcardSearchDescription')"
-        />
-        <ToggleSwitch
-          class="item"
-          v-model="filters.caseExactSearch"
-          :name="t('search.caseExact')"
-          :description="t('search.caseExactDescription')"
-        />
+    </SearchOption>
+    <SearchOption :label="t('general.size', { suffix: '' })">
+      <div class="search-filters__pair">
+        <label class="sizeInputWrapper">
+          <span>{{ t("search.largerThan") }}</span>
+          <!-- i18n-ignore -->
+          <input class="sizeInput input" v-model="filters.largerThan" type="number" min="0" placeholder="MB" />
+        </label>
+        <label class="sizeInputWrapper">
+          <span>{{ t("search.smallerThan") }}</span>
+          <!-- i18n-ignore -->
+          <input class="sizeInput input" v-model="filters.smallerThan" type="number" min="0" placeholder="MB" />
+        </label>
       </div>
+    </SearchOption>
+    <div class="settings-items">
+      <slot name="extra-settings" />
+      <ToggleSwitch
+        class="item"
+        v-model="filters.useWildcardSearch"
+        :name="t('search.useWildcardSearch')"
+        :description="t('search.useWildcardSearchDescription')"
+      />
+      <ToggleSwitch
+        class="item"
+        v-model="filters.caseExactSearch"
+        :name="t('search.caseExact')"
+        :description="t('search.caseExactDescription')"
+      />
     </div>
-  </SettingsItem>
+  </div>
 </template>
 
 <script setup vapor lang="ts">
 import { computed } from "vue";
 import { useI18n } from "@/i18n/index.ts";
-import SettingsItem from "@/components/settings/SettingsItem.vue";
 import ExpandDropdown from "@/components/settings/ExpandDropdown.vue";
 import ToggleSwitch from "@/components/settings/ToggleSwitch.vue";
+import SearchOption from "@/components/tools/SearchOption.vue";
+import { useSearchFilterOptions } from "@/composables/useSearchFilterOptions.ts";
 import type { SearchFilters } from "@/composables/useSearchFilters.ts";
 
-// Whether the options are open
-const expanded = defineModel<boolean>("expanded", { required: true });
+/** The date fields are open although their range is one of the presets */
+const customDates = defineModel<boolean>("customDates", { required: true });
 const props = defineProps<{ filters: SearchFilters }>();
-defineSlots<{ "extra-settings"?(): unknown }>();
+defineSlots<{ before?(): unknown; "extra-settings"?(): unknown }>();
 defineOptions({ name: "search-filters" });
 const filters = props.filters;
 
 const { t } = useI18n();
+const { entryTypeOptions, mediaTypeOptions, dateOptions, currentDatePreset, setDatePreset } = useSearchFilterOptions(filters);
 
 const foldersOnly = computed(() => filters.entryTypeFilter === "type:folder");
-const entryTypeOptions = computed(() => [
-  { value: "all", label: t("search.filesAndFolders") },
-  { value: "type:file", label: t("search.onlyFiles") },
-  { value: "type:folder", label: t("search.onlyFolders") },
-]);
-const mediaTypeOptions = computed(() => [
-  { value: "type:image", label: t("general.photos") },
-  { value: "type:audio", label: t("general.audio") },
-  { value: "type:video", label: t("general.videos") },
-  { value: "type:doc", label: t("general.documents") },
-  { value: "type:archive", label: t("general.archives") },
-]);
+const datePreset = computed({
+  get: () => (customDates.value ? "custom" : currentDatePreset.value),
+  set: (id: string) => {
+    customDates.value = id === "custom";
+    setDatePreset(id);
+  },
+});
 </script>
 
 <style scoped>
-.search-filters-inner {
+.search-filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
   box-sizing: border-box;
   width: 100%;
 }
 
-.search-filter-dropdowns {
+.search-filters__pair {
   display: flex;
+  flex: 1 1 100%;
   flex-wrap: wrap;
   gap: var(--space-2);
-  align-items: flex-start;
-  justify-content: center;
-  margin-bottom: var(--space-2);
 }
 
-.search-filter-dropdowns :deep(.expand-dropdown) {
-  width: auto;
-  flex: 0 1 auto;
-  min-width: 15em;
-  max-width: 15em;
+.sizeInputWrapper {
+  flex: 1 1 12rem;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 var(--space-1) 0 var(--space-4);
+  font-size: var(--text-sm);
+  white-space: nowrap;
 }
 
-.search-filter-dropdowns :deep(.expand-dropdown-anchor.menu-panel) {
+.sizeInputWrapper .sizeInput {
+  flex: 1;
   min-width: 0;
-}
-
-@media (width <= 768px) {
-  .constraints .sizeInputWrapper {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: var(--space-2);
-    flex: 1 1 100%;
-  }
-
-  .constraints .sizeInputWrapper .sizeInput {
-    box-sizing: border-box;
-    width: 100%;
-    min-width: 0;
-    margin: 0;
-  }
 }
 </style>
