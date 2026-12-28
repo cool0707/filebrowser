@@ -199,7 +199,7 @@ export const state: StoreState = reactive({
   notificationHistory: loadNotificationHistory(), // Session-based notification history (persists across refreshes)
   sidebar: {
     width: getSidebarWidth(), // in em
-    mode: getSidebarMode(),
+    expanded: getExpandedSidebarLinks(),
     isResizing: false,
     minWidth: 17, // in em
     maxWidth: 48, // in em
@@ -234,9 +234,13 @@ function getSidebarWidth() {
   return savedWidth ? Number.parseFloat(savedWidth) : 20; // 20em
 }
 
-function getSidebarMode() {
-  const savedMode = localStorage.getItem('sidebarMode');
-  return savedMode === 'navigation' ? 'navigation' : 'links'; // default 'links'
+function getExpandedSidebarLinks(): string[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem("sidebarExpanded") ?? "[]");
+    return Array.isArray(saved) ? saved.filter((key) => typeof key === "string") : [];
+  } catch {
+    return [];
+  }
 }
 
 function stickyStartup() {

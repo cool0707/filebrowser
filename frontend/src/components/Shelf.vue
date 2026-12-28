@@ -150,18 +150,18 @@ onBeforeUnmount(() => {
 
 <style scoped>
 #shelf {
-  overflow: hidden visible;
   position: fixed;
-  padding: var(--space-2) var(--space-3) 0;
+  padding: var(--space-1) var(--space-3) 0;
+  background: var(--background);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   z-index: 1000;
-  right: 0;
-  left: 0;
+  right: var(--frame-margin);
+  left: var(--frame-margin);
   transition: left 0.22s cubic-bezier(0.2, 0, 0, 1);
   box-sizing: border-box;
   height: auto;
   min-height: 0;
   pointer-events: auto;
-  backdrop-filter: blur(5px);
 }
 
 .shelf-slide-enter-active,

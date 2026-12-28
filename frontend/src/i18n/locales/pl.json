@@ -590,7 +590,6 @@
     "disableHideSidebar": "Zawsze wyświetlaj pasek boczny",
     "autoplayMedia": "Automatyczne odtwarzanie plików multimedialnych podczas przeglądania",
     "sidebarOptions": "Opcje paska bocznego",
-    "disableQuickToggles": "Wyłączanie szybkich przełączników",
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Wyłącz opcje wyszukiwania",
     "hideSidebarFileActions": "Ukryj przycisk akcji na pasku bocznym",
@@ -747,7 +746,6 @@
     "dividerNamePlaceholder": "Tekst podziału (pozostaw pusty, aby wyświetlić linię)",
     "updateIsAvailable": "Aktualizacja jest już dostępna!",
     "fileActions": "Działania na plikach",
-    "switchMode": "Przełączanie między linkami a drzewem nawigacyjnym",
     "customizeLinks": "Dostosowywanie linków paska bocznego",
     "customizeLinksDescription": "Dostosuj linki wyświetlane na pasku bocznym. Przeciągnij i upuść, aby zmienić kolejność.",
     "customizeShareLinksDescription": "Dostosuj łącza wyświetlane na pasku bocznym dla tego udziału. Przeciągnij i upuść, aby zmienić kolejność.",
@@ -785,7 +783,9 @@
     "sidebarLinkDefaults": "Domyślne ustawienia linków w pasku bocznym",
     "sidebarLinkDefaultsHelp": "Są to domyślne linki, które zostaną dodane dla wszystkich nowych użytkowników. Jeśli ustawisz link jako obowiązkowy, zostanie on dodany dla wszystkich użytkowników i nie będzie można go usunąć, jeśli nie jest się administratorem.",
     "sidebarLinkDefaultSourceHelp": "Ma zastosowanie wyłącznie wtedy, gdy użytkownik ma dostęp do tego źródła.",
-    "sidebarLinkDefaultsYamlInvalid": "Nieprawidłowy plik YAML. Sprawdź format i spróbuj ponownie."
+    "sidebarLinkDefaultsYamlInvalid": "Nieprawidłowy plik YAML. Sprawdź format i spróbuj ponownie.",
+    "storage": "Miejsce na dane",
+    "storageUsed": "Wykorzystano {used} z {total}"
   },
   "api": {
     "title": "Tokeny API",
@@ -817,10 +817,7 @@
     "lastScanned": "Ostatnio skanowane",
     "quickScan": "Sekundy szybkiego skanowania",
     "fullScan": "Sekundy pełnego skanowania",
-    "settingsHover": "Ustawienia dla użytkownika",
-    "toggleClick": "Przełączanie jednym kliknięciem",
     "toggleDark": "Przełączanie trybu ciemnego",
-    "toggleSticky": "Przełączanie trybu samoprzylepnego",
     "noSources": "Brak dostępnych źródeł dla tego użytkownika. Dodaj źródło dla tego użytkownika lub skonfiguruj źródło z defaultEnabled: true."
   },
   "otp": {

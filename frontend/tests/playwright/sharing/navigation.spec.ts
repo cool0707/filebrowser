@@ -6,7 +6,7 @@ test("share folder breadcrumbs navigation checks", async ({ page, checkForErrors
     let spanChildrenCount = await page.locator('#breadcrumbs > ul > li.item').count();
     expect(spanChildrenCount).toBe(2); // the source and the folder
     let breadCrumbLink = page.locator('a[aria-label="breadcrumb-link-share"]')
-    await expect(breadCrumbLink).toHaveText("share");
+    await expect(breadCrumbLink.locator('.breadcrumb-text')).toHaveText("share");
 
     // click breadcrumb link
     await breadCrumbLink.click()
@@ -15,7 +15,7 @@ test("share folder breadcrumbs navigation checks", async ({ page, checkForErrors
     spanChildrenCount = await page.locator('#breadcrumbs > ul > li.item').count();
     expect(spanChildrenCount).toBe(2); // the source and the folder
     breadCrumbLink = page.locator('a[aria-label="breadcrumb-link-share"]')
-    await expect(breadCrumbLink).toHaveText("share");
+    await expect(breadCrumbLink.locator('.breadcrumb-text')).toHaveText("share");
 
     checkForErrors();
 });

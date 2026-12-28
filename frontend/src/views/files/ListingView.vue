@@ -183,17 +183,10 @@ const loading = computed(() => getters.isLoading());
 const containerStyles = computed(() => {
   // Dynamic padding-top: applied to the entire container (loading spinner + listing items)
   const isEmpty = numDirs.value + numFiles.value + numPinned.value === 0;
-  const isRootPath = state.req.path === "/" || !state.req.path;
-  const hasBreadcrumbs = !isRootPath || getters.hasHome();
-  if (isEmpty) {
-    return { "padding-top": "4.1em" }; // Empty - no files or folders
-  } else if (getters.isMobile()) {
-    return { "padding-top": "3.4em" }; // Sort bar only
-  } else if (!hasBreadcrumbs) {
-    return { "padding-top": "4.29em" }; // No breadcrumbs showing
-  } else {
-    return { "padding-top": "7.51em" }; // Breadcrumbs + listing header
+  if (getters.isMobile()) {
+    return { "padding-top": isEmpty ? "4.1em" : "3.4em" }; // Sort bar only
   }
+  return { "padding-top": isEmpty ? "4.1em" : "7.25rem" }; // Breadcrumbs + listing header
 });
 const isListingView = () => getters.currentView() === "listingView";
 

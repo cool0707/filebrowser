@@ -3,7 +3,7 @@ import { expect, test } from "../test-setup.ts";
 test("check default sidebar links are added to sidebar", async ({ page, checkForErrors }) => {
     await page.goto("/files/playwright%20+%20files/");
     await expect(page).toHaveTitle("Graham's Filebrowser - Files - playwright-files");
-    const sidebarAnchors = page.locator(".sidebar-links .inner-card > a");
+    const sidebarAnchors = page.locator(".sidebar-links .inner-card a.sidebar-link-button");
     await expect(sidebarAnchors).toHaveCount(4);
 
     const pwFiles = page.getByRole("link", { name: "playwright + files", exact: true });
@@ -29,16 +29,27 @@ test("check sidebar source links are formatted correctly", async ({ page, checkF
     await expect(pwFiles).toHaveClass(/source-button/);
     await expect(pwFiles).toHaveClass(/sidebar-link-button/);
 
-    // Indexing / realtime status (Links.vue): svg.realtime-pulse.ready when source is ready
-    await expect(pwFiles.locator("svg.realtime-pulse.ready")).toBeVisible();
+    // Only a source that is not up to date is marked
+    await expect(pwFiles.locator(".sidebar-item__icon")).toHaveText("hard_drive");
+    await expect(pwFiles.locator(".source-status")).toHaveCount(0);
 
-    // ProgressBar.vue renders vue-simple-progress under .usage-info
-    const progress = pwFiles.locator(".usage-info .vue-simple-progress");
-    await expect(progress).toBeVisible();
-    // At 0% fill the inner bar has no layout box; Playwright reports it hidden (esp. Firefox).
-    await expect(progress.locator(".vue-simple-progress-bar").first()).toBeAttached();
-    await expect(progress).toContainText(/\d/);
-    await expect(progress).toContainText(/MB|GB|%/);
+    checkForErrors();
+});
+
+test("storage lists one usage bar per source, below each other", async ({ page, checkForErrors }) => {
+    await page.goto("/files/playwright%20+%20files/");
+    const storage = page.locator(".sidebar-storage");
+    const bars = storage.locator(".usage-info");
+    await expect(bars.first()).toBeVisible();
+    await expect(bars.first()).toHaveAttribute("data-source", "playwright + files");
+    await expect(bars.first().locator(".usage-info__name")).toHaveText("playwright + files");
+    await expect(bars.first().locator(".vue-simple-progress")).toBeVisible();
+    await expect(bars.first().locator(".usage-info__text")).toHaveText(/^[\d.]+ \w+ of [\d.]+ \w+ used$/);
+
+    await expect.poll(() => bars.count()).toBeGreaterThan(1);
+    const [first, second] = [await bars.nth(0).boundingBox(), await bars.nth(1).boundingBox()];
+    expect(second?.x).toBe(first?.x);
+    expect(second?.y ?? 0).toBeGreaterThanOrEqual((first?.y ?? 0) + (first?.height ?? 0));
 
     checkForErrors();
 });
@@ -47,10 +58,7 @@ test("source info icon shows tooltip without navigating", async ({ page, checkFo
     await page.goto("/files/playwright%20+%20files/");
     await expect(page).toHaveTitle("Graham's Filebrowser - Files - playwright-files");
 
-    const pwFiles = page.getByRole("link", { name: "playwright + files", exact: true });
-    await expect(pwFiles).toBeVisible();
-
-    const infoIcon = pwFiles.locator(".tooltip-info-icon");
+    const infoIcon = page.locator('.usage-info[data-source="playwright + files"] .tooltip-info-icon');
     await expect(infoIcon).toBeVisible();
 
     const urlBefore = page.url();
@@ -63,15 +71,33 @@ test("source info icon shows tooltip without navigating", async ({ page, checkFo
     checkForErrors();
 });
 
-test("navigation mode has no source card", async ({ page, checkForErrors }) => {
+test("the arrow of a source opens its folders and stays open after a reload", async ({ page, checkForErrors }) => {
     await page.goto("/files/playwright%20+%20files/");
+    await expect(page.locator(".file-tree-container")).toHaveCount(0);
+
+    // A source that is not the open one
+    const arrow = page.getByRole("button", { name: "Folders: docker", exact: true });
+    await arrow.click();
     await expect(page).toHaveTitle("Graham's Filebrowser - Files - playwright-files");
+    const tree = page.locator(".file-tree-container");
+    await expect(tree.locator(".tree-node").first()).toBeVisible();
+    await expect(tree.locator(".tree-node").first()).toHaveAttribute("href", /\/files\/docker\//);
 
-    // Icon-mode ToggleSwitch keeps the checkbox visually hidden; click the visible track.
-    await page.locator(".sidebar-mode-toggle label.switch").click();
+    await page.reload();
+    await expect(tree.locator(".tree-node").first()).toBeVisible();
+    await arrow.click();
+    await expect(tree).toHaveCount(0);
 
-    await expect(page.locator(".navigation-source-card")).toHaveCount(0);
-    await expect(page.locator(".file-tree-container")).toBeVisible();
+    checkForErrors();
+});
+
+test("the user menu is at the top right and has no quick toggles", async ({ page, checkForErrors }) => {
+    await page.goto("/files/playwright%20+%20files/");
+    await page.locator("header .user-menu button").click();
+    await expect(page.locator(".pick-title")).toHaveText("admin");
+    await expect(page.locator(".pick-item")).toHaveText([/Settings/, /Logout/]);
+    await page.locator('.pick-item[data-id="settings"]').click();
+    await expect(page).toHaveURL(/\/settings/);
 
     checkForErrors();
 });
@@ -82,15 +108,11 @@ test("check sidebar Tools link is formatted correctly", async ({ page, checkForE
 
     await expect(tools).toBeVisible();
     await expect(tools).toHaveAttribute("href", /\/tools\/?$/);
-    await expect(tools).toHaveClass(/action/);
-    await expect(tools).toHaveClass(/button/);
     await expect(tools).toHaveClass(/sidebar-link-button/);
     await expect(tools).not.toHaveClass("active");
 
-    const container = tools.locator(".link-container");
-    await expect(container).toBeVisible();
-    await expect(container.locator("i.material-symbols.link-icon")).toHaveText("build");
-    await expect(container.locator("span")).toHaveText("Tools");
+    await expect(tools.locator("i.material-symbols.link-icon")).toHaveText("build");
+    await expect(tools.locator("span")).toHaveText("Tools");
 
     // Router path must match link.target "/tools" exactly (no trailing slash) or `active` is not applied.
     await page.goto("/tools");

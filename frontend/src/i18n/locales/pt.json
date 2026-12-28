@@ -590,7 +590,6 @@
     "disableHideSidebar": "Mostrar sempre a barra lateral",
     "autoplayMedia": "Reprodução automática de ficheiros multimédia durante a visualização",
     "sidebarOptions": "Opções da barra lateral",
-    "disableQuickToggles": "Desativar as alternâncias rápidas",
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Desativar opções de pesquisa",
     "hideSidebarFileActions": "Ocultar o botão de acções de ficheiros na barra lateral",
@@ -747,7 +746,6 @@
     "dividerNamePlaceholder": "Texto do separador (deixar em branco para mostrar uma linha)",
     "updateIsAvailable": "Está disponível uma atualização!",
     "fileActions": "Acções do ficheiro",
-    "switchMode": "Alternar entre os links e a árvore de navegação",
     "customizeLinks": "Personalizar ligações da barra lateral",
     "customizeLinksDescription": "Personalize os links apresentados na sua barra lateral. Arraste e largue para reordenar.",
     "customizeShareLinksDescription": "Personalize as ligações apresentadas na barra lateral para esta partilha. Arraste e largue para reordenar.",
@@ -785,7 +783,9 @@
     "sidebarLinkDefaults": "Definições predefinidas dos links da barra lateral",
     "sidebarLinkDefaultsHelp": "Estes são os links predefinidos que serão adicionados para todos os novos utilizadores. Se definir um link como obrigatório, este será adicionado para todos os utilizadores e não poderá ser removido por utilizadores que não sejam administradores.",
     "sidebarLinkDefaultSourceHelp": "Aplica-se apenas quando o utilizador tem acesso a esta fonte.",
-    "sidebarLinkDefaultsYamlInvalid": "YAML inválido. Verifique o formato e tente novamente."
+    "sidebarLinkDefaultsYamlInvalid": "YAML inválido. Verifique o formato e tente novamente.",
+    "storage": "Armazenamento",
+    "storageUsed": "{used} de {total} utilizados"
   },
   "api": {
     "title": "Tokens API",
@@ -817,10 +817,7 @@
     "lastScanned": "Última digitalização",
     "quickScan": "Segundos de leitura rápida",
     "fullScan": "Segundos de varrimento completo",
-    "settingsHover": "Definições para o utilizador",
-    "toggleClick": "Alternar clique único",
     "toggleDark": "Alternar o modo escuro",
-    "toggleSticky": "Alternar o modo de aderência",
     "noSources": "Não existem fontes disponíveis para este utilizador. Adicione uma fonte para este utilizador ou configure uma fonte com defaultEnabled: true"
   },
   "otp": {

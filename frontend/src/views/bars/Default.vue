@@ -27,22 +27,25 @@
       :label="t('general.search', { suffix: '' })"
       @action="openSearch"
     />
-    <Action
-      v-if="showHeaderSwitchView && !disableNavButtons"
-      class="menu-button button"
-      :icon="viewIcon"
-      :label="viewModeActionLabel"
-      @action="switchView"
-      :disabled="viewModeChangeLocked"
-    />
-    <template v-else>
+    <div class="header-end">
       <Action
-        class="overflow-menu-button button"
-        :icon="iconName"
-        :disabled="noItems || isSidebarFloating"
-        @click="toggleOverflow"
+        v-if="showHeaderSwitchView && !disableNavButtons"
+        class="menu-button button"
+        :icon="viewIcon"
+        :label="viewModeActionLabel"
+        @action="switchView"
+        :disabled="viewModeChangeLocked"
       />
-    </template>
+      <template v-else>
+        <Action
+          class="overflow-menu-button button"
+          :icon="iconName"
+          :disabled="noItems || isSidebarFloating"
+          @click="toggleOverflow"
+        />
+      </template>
+      <UserMenu />
+    </div>
   </header>
 </template>
 
@@ -53,6 +56,7 @@ import { router } from "@/router/index.ts";
 import { getters, state, mutations } from "@/store/index.ts";
 import Action from "@/components/Action.vue";
 import FolderTitle from "@/components/files/FolderTitle.vue";
+import UserMenu from "@/components/UserMenu.vue";
 import { globalVars } from "@/utils/constants.ts";
 import { archiveUpQuery } from "@/utils/archiveTree.ts";
 import { url } from "@/utils/index.ts";
@@ -296,6 +300,13 @@ header {
 :deep(.action.overflow-menu-button) {
   stroke: var(--textPrimary);
   color: var(--textPrimary);
+}
+
+.header-end {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .search-bar-container {

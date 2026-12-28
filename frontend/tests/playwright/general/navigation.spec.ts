@@ -39,21 +39,21 @@ test("breadcrumbs navigation checks", async({ page, checkForErrors }) => {
   let spanChildrenCount = await page.locator('#breadcrumbs > ul > li.item').count();
   expect(spanChildrenCount).toBe(2); // the source and the folder
   let breadCrumbLink = page.locator('a[aria-label="breadcrumb-link-myfolder"]')
-  await expect(breadCrumbLink).toHaveText("myfolder");
+  await expect(breadCrumbLink.locator('.breadcrumb-text')).toHaveText("myfolder");
 
   await page.goto("/files/playwright%20+%20files/myfolder/testdata");
   await page.locator('#breadcrumbs').waitFor();
   spanChildrenCount = await page.locator('#breadcrumbs > ul > li.item').count();
   expect(spanChildrenCount).toBe(3);
   breadCrumbLink = page.locator('a[aria-label="breadcrumb-link-testdata"]')
-  await expect(breadCrumbLink).toHaveText("testdata");
+  await expect(breadCrumbLink.locator('.breadcrumb-text')).toHaveText("testdata");
 
   await page.goto("/files/playwright%20+%20files/files");
   await page.locator('#breadcrumbs').waitFor();
   spanChildrenCount = await page.locator('#breadcrumbs > ul > li.item').count();
   expect(spanChildrenCount).toBe(2); // the source and the folder
   breadCrumbLink = page.locator('a[aria-label="breadcrumb-link-files"]')
-  await expect(breadCrumbLink).toHaveText("files");
+  await expect(breadCrumbLink.locator('.breadcrumb-text')).toHaveText("files");
   checkForErrors();
 });
 
@@ -127,6 +127,14 @@ test("next/previous follow the name order of the folder", async({ page, checkFor
   await previous.click();
   await expect(page).toHaveTitle("Graham's Filebrowser - Files - 20130612_142406.jpg");
   await expect(previous).toBeHidden();
+  checkForErrors();
+});
+
+test("the last breadcrumb opens the menu of the folder", async({ page, checkForErrors }) => {
+  await page.goto(`${TEST_PATH}/`);
+  await page.locator('#breadcrumbs > ul > li.item').last().locator('a').click();
+  await expect(page.locator('#context-menu button[aria-label="Info"]')).toBeVisible();
+  await expect(page).toHaveTitle("Graham's Filebrowser - Files - testdata");
   checkForErrors();
 });
 

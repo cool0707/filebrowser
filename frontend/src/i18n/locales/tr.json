@@ -590,7 +590,6 @@
     "disableHideSidebar": "Kenar çubuğunu her zaman göster",
     "autoplayMedia": "Medya dosyalarını görüntülerken otomatik oynat",
     "sidebarOptions": "Kenar çubuğu seçenekleri",
-    "disableQuickToggles": "Hızlı geçişleri devre dışı bırak",
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Arama seçeneklerini devre dışı bırak",
     "hideSidebarFileActions": "Kenar çubuğundaki dosya eylemleri düğmesini gizle",
@@ -747,7 +746,6 @@
     "dividerNamePlaceholder": "Ayırıcı metin (bir çizgi göstermek için boş bırakın)",
     "updateIsAvailable": "Bir güncelleme mevcut!",
     "fileActions": "Dosya işlemleri",
-    "switchMode": "Bağlantılar ile gezinme ağacı arasında geçiş yap",
     "customizeLinks": "Kenar Çubuğu Bağlantılarını Özelleştir",
     "customizeLinksDescription": "Kenar çubuğunuzda gösterilen bağlantıları özelleştirin. Yeniden sıralamak için sürükleyip bırakın.",
     "customizeShareLinksDescription": "Bu paylaşım için kenar çubuğunda gösterilen bağlantıları özelleştirin. Yeniden sıralamak için sürükleyip bırakın.",
@@ -785,7 +783,9 @@
     "sidebarLinkDefaults": "Kenar çubuğu bağlantılarının varsayılan ayarları",
     "sidebarLinkDefaultsHelp": "Bunlar, tüm yeni kullanıcılar için eklenecek varsayılan bağlantılardır. Bir bağlantıyı zorunlu kılarsanız, bu bağlantı tüm kullanıcılar için eklenecek ve yönetici olmayan kullanıcılar tarafından kaldırılamayacaktır.",
     "sidebarLinkDefaultSourceHelp": "Bu, yalnızca kullanıcının bu kaynağa erişimi olması durumunda geçerlidir.",
-    "sidebarLinkDefaultsYamlInvalid": "YAML geçersiz. Biçimi kontrol edin ve tekrar deneyin."
+    "sidebarLinkDefaultsYamlInvalid": "YAML geçersiz. Biçimi kontrol edin ve tekrar deneyin.",
+    "storage": "Depolama alanı",
+    "storageUsed": "{used} / {total} kullanıldı"
   },
   "api": {
     "title": "API Belirteçleri",
@@ -817,10 +817,7 @@
     "lastScanned": "Son Tarama",
     "quickScan": "Hızlı Tarama Saniyeleri",
     "fullScan": "Tam Tarama Saniyeleri",
-    "settingsHover": "Kullanıcı Ayarları",
-    "toggleClick": "Tek Tıklamayı Aç/Kapat",
     "toggleDark": "Koyu Modu Aç/Kapat",
-    "toggleSticky": "Sabit Modu Aç/Kapat",
     "noSources": "Bu kullanıcı için kullanılabilir kaynak yok. Ya bu kullanıcı için bir kaynak ekleyin ya da defaultEnabled: true ile bir kaynak yapılandırın"
   },
   "otp": {

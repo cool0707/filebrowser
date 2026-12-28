@@ -590,7 +590,6 @@
     "disableHideSidebar": "הצג תמיד את סרגל הצד",
     "autoplayMedia": "הפעל קבצי מדיה באופן אוטומטי בעת הצפייה",
     "sidebarOptions": "אפשרויות סרגל צד",
-    "disableQuickToggles": "השבת מתגים מהירים",
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "השבת אפשרויות חיפוש",
     "hideSidebarFileActions": "הסתר את כפתור פעולות הקובץ בסרגל הצד",
@@ -747,7 +746,6 @@
     "dividerNamePlaceholder": "טקסט מפריד (השאר ריק כדי להציג קו)",
     "updateIsAvailable": "עדכון זמין!",
     "fileActions": "פעולות קובץ",
-    "switchMode": "החלפה בין קישורים לעץ הניווט",
     "customizeLinks": "התאמה אישית של קישורי סרגל הצד",
     "customizeLinksDescription": "התאם אישית את הקישורים המוצגים בסרגל הצדדי. גרור ושחרר כדי לשנות את הסדר.",
     "customizeShareLinksDescription": "התאם אישית את הקישורים המוצגים בסרגל הצדדי עבור שיתוף זה. גרור ושחרר כדי לשנות את הסדר.",
@@ -785,7 +783,9 @@
     "sidebarLinkDefaults": "הגדרות ברירת מחדל לקישורים בסרגל הצדדי",
     "sidebarLinkDefaultsHelp": "אלה הם הקישורים המוגדרים כברירת מחדל שייתווספו לכל המשתמשים החדשים. אם תגדיר קישור כמחויב, הוא יתווסף לכל המשתמשים ולא ניתן יהיה להסיר אותו על ידי משתמשים שאינם מנהלים.",
     "sidebarLinkDefaultSourceHelp": "חל רק כאשר למשתמש יש גישה למקור זה.",
-    "sidebarLinkDefaultsYamlInvalid": "YAML לא תקין. בדוק את הפורמט ונסה שוב."
+    "sidebarLinkDefaultsYamlInvalid": "YAML לא תקין. בדוק את הפורמט ונסה שוב.",
+    "storage": "נפח אחסון",
+    "storageUsed": "בשימוש: {used} מתוך {total}"
   },
   "api": {
     "title": "אסימוני API",
@@ -817,10 +817,7 @@
     "lastScanned": "נסרק לאחרונה",
     "quickScan": "סריקה מהירה בשניות",
     "fullScan": "שניות סריקה מלאה",
-    "settingsHover": "הגדרות למשתמש",
-    "toggleClick": "החלף לחיצה אחת",
     "toggleDark": "הפעל מצב כהה",
-    "toggleSticky": "הפעל/כבה מצב דביק",
     "noSources": "אין מקורות זמינים עבור משתמש זה. הוסף מקור עבור משתמש זה או הגדר מקור עם defaultEnabled: true"
   },
   "otp": {

@@ -337,19 +337,14 @@ export async function disableAndCloseHalloweenPrompt(page: Page): Promise<void> 
 }
 
 /**
- * Persist dark/light mode for the logged-in user via the sidebar toggle.
+ * Persist dark/light mode for the logged-in user in the settings.
  * The Playwright `theme` fixture only labels the project; light setup can leave
  * darkMode=false on the shared admin user. Prefer the UI over a hardcoded API
  * host so this works with screenshot docker (localhost:8080 + http.baseURL /files/).
  */
 export async function ensureUserDarkMode(page: Page, darkMode: boolean): Promise<void> {
-  await page.goto("/files/");
-  const toggle = page.locator('div[aria-label="Toggle Theme"]');
-  await expect(toggle).toBeVisible();
-  const isDark = await toggle.evaluate((el) => el.classList.contains("active"));
-  if (isDark !== darkMode) {
-    await toggle.click();
-  }
+  await openPreferences(page, "themeLanguage");
+  await selectExpandDropdownOption(page, "Dark mode", darkMode ? "Dark" : "Light");
   if (darkMode) {
     await expect(page.locator("html")).toHaveClass(/dark-mode/);
   } else {
@@ -588,7 +583,7 @@ export async function ensureListingViewMode(
 
 /** Opens settings and lands on the profile page. */
 export async function openProfileSettings(page: Page): Promise<void> {
-  await page.locator('i[aria-label="settings"]').click();
+  await page.locator("#sidebar").getByRole("link", { name: "Settings", exact: true }).click();
   await expect(page).toHaveTitle(/Settings/);
 }
 

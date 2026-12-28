@@ -590,7 +590,6 @@
     "disableHideSidebar": "Seitenleiste immer anzeigen",
     "autoplayMedia": "Autoplay von Mediendateien bei der Anzeige",
     "sidebarOptions": "Seitenleiste",
-    "disableQuickToggles": "Schnelleinstellungen ausblenden",
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Suchoptionen deaktivieren",
     "hideSidebarFileActions": "Schaltfläche \"Dateiaktionen\" in der Seitenleiste ausblenden",
@@ -747,7 +746,6 @@
     "dividerNamePlaceholder": "Teilertext (leer lassen, um eine Zeile anzuzeigen)",
     "updateIsAvailable": "Ein Update ist verfügbar!",
     "fileActions": "Datei-Aktionen",
-    "switchMode": "Zwischen Links und Navigationsbaum umschalten",
     "customizeLinks": "Links in der Seitenleiste anpassen",
     "customizeLinksDescription": "Passen Sie die in Ihrer Seitenleiste angezeigten Links an. Durch Ziehen und Ablegen können Sie die Reihenfolge ändern.",
     "customizeShareLinksDescription": "Passen Sie die in der Seitenleiste angezeigten Links für diese Freigabe an. Durch Ziehen und Ablegen können Sie die Reihenfolge ändern.",
@@ -785,7 +783,9 @@
     "sidebarLinkDefaults": "Standardwerte für Links in der Seitenleiste",
     "sidebarLinkDefaultsHelp": "Dies sind die Standard-Links, die für alle neuen Benutzer hinzugefügt werden. Wenn Sie einen Link als obligatorisch festlegen, wird er für alle Benutzer hinzugefügt und kann von Benutzern ohne Administratorrechte nicht entfernt werden.",
     "sidebarLinkDefaultSourceHelp": "Gilt nur, wenn der Benutzer Zugriff auf diese Quelle hat.",
-    "sidebarLinkDefaultsYamlInvalid": "Ungültiges YAML. Überprüfen Sie das Format und versuchen Sie es erneut."
+    "sidebarLinkDefaultsYamlInvalid": "Ungültiges YAML. Überprüfen Sie das Format und versuchen Sie es erneut.",
+    "storage": "Speicherplatz",
+    "storageUsed": "{used} von {total} belegt"
   },
   "api": {
     "title": "API-Tokens",
@@ -817,10 +817,7 @@
     "lastScanned": "Zuletzt gescannt",
     "quickScan": "Schnell-Scan (Sekunden)",
     "fullScan": "Vollständiger Scan (Sekunden)",
-    "settingsHover": "Einstellungen",
-    "toggleClick": "Einzelklick umschalten",
     "toggleDark": "Dunkelmodus umschalten",
-    "toggleSticky": "Sticky-Modus umschalten",
     "noSources": "Für diesen Benutzer sind keine Quellen verfügbar. Entweder eine Quelle für diesen Benutzer hinzufügen oder eine Quelle mit defaultEnabled: true konfigurieren"
   },
   "otp": {

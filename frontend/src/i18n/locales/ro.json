@@ -590,7 +590,6 @@
     "disableHideSidebar": "Afișează întotdeauna bara laterală",
     "autoplayMedia": "Redarea automată a fișierelor media la vizualizare",
     "sidebarOptions": "Opțiuni pentru bara laterală",
-    "disableQuickToggles": "Dezactivați comutatoarele rapide",
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Dezactivați opțiunile de căutare",
     "hideSidebarFileActions": "Ascundeți butonul de acțiuni pentru fișiere în bara laterală",
@@ -747,7 +746,6 @@
     "dividerNamePlaceholder": "Textul separatorului (lăsați gol pentru a afișa o linie)",
     "updateIsAvailable": "O actualizare este disponibilă!",
     "fileActions": "Acțiuni de fișier",
-    "switchMode": "Comutare între linkuri și arborele de navigare",
     "customizeLinks": "Personalizarea linkurilor din bara laterală",
     "customizeLinksDescription": "Personalizați legăturile afișate în bara dvs. laterală. Glisați și fixați pentru a le reordona.",
     "customizeShareLinksDescription": "Personalizați linkurile afișate în bara laterală pentru această partajare. Glisați și fixați pentru a le reordona.",
@@ -785,7 +783,9 @@
     "sidebarLinkDefaults": "Setări implicite pentru linkurile din bara laterală",
     "sidebarLinkDefaultsHelp": "Acestea sunt linkurile implicite care vor fi adăugate pentru toți utilizatorii noi. Dacă impui un link, acesta va fi adăugat pentru toți utilizatorii și nu poate fi eliminat de către utilizatorii care nu sunt administratori.",
     "sidebarLinkDefaultSourceHelp": "Se aplică numai în cazul în care utilizatorul are acces la această sursă.",
-    "sidebarLinkDefaultsYamlInvalid": "YAML nevalid. Verificați formatul și încercați din nou."
+    "sidebarLinkDefaultsYamlInvalid": "YAML nevalid. Verificați formatul și încercați din nou.",
+    "storage": "Spațiu de stocare",
+    "storageUsed": "{used} din {total} utilizați"
   },
   "api": {
     "title": "Token-uri API",
@@ -817,10 +817,7 @@
     "lastScanned": "Ultima scanare",
     "quickScan": "Scanare rapidă secunde",
     "fullScan": "Scanare completă secunde",
-    "settingsHover": "Setări pentru utilizator",
-    "toggleClick": "Comutare clic unic",
     "toggleDark": "Comutarea modului întunecat",
-    "toggleSticky": "Schimbarea modului lipicios",
     "noSources": "Nu există surse disponibile pentru acest utilizator. Adăugați o sursă pentru acest utilizator sau configurați o sursă cu defaultEnabled: true"
   },
   "otp": {

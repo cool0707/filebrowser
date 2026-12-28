@@ -405,7 +405,7 @@ test.describe("Migration fixture verification", () => {
         await page.goto("/files/playwright%20+%20files/");
         await expect(page).toHaveTitle("Graham's Filebrowser - Files - playwright-files");
 
-        const sidebarAnchors = page.locator(".sidebar-links .inner-card > a");
+        const sidebarAnchors = page.locator(".sidebar-links .inner-card a.sidebar-link-button");
         await expect(sidebarAnchors).toHaveCount(EXPECTED_ADMIN_SIDEBAR_LINKS.length);
         const sidebarLabels = await sidebarAnchors.evaluateAll((anchors) =>
             anchors.map((anchor) => anchor.getAttribute("aria-label")),

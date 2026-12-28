@@ -1,96 +1,19 @@
 <template>
-  <div class="listing-item-header card" :class="{ 'desktop-view': !isMobile }">
+  <div class="listing-item-header" :class="{ 'desktop-view': !isMobile }">
     <p
-      :class="{ active: nameSorted }"
-      class="name"
+      v-for="column in columns"
+      :key="column.field"
+      :class="[column.field, { active: column.active }]"
       role="button"
       tabindex="0"
-      @click="sort('name')"
-      @keydown.enter.prevent="sort('name')"
-      @keydown.space.prevent="sort('name')"
-      :title="t('files.sortByName')"
-      :aria-label="t('files.sortByName')"
+      @click="sort(column)"
+      @keydown.enter.prevent.stop="sort(column)"
+      @keydown.space.prevent.stop="sort(column)"
+      :title="column.title"
+      :aria-label="column.title"
     >
-      <span>{{ t("general.name") }}</span>
-      <i class="material-symbols">{{ nameIcon }}</i>
-    </p>
-
-    <p
-      :class="{ active: sizeSorted }"
-      class="size"
-      role="button"
-      tabindex="0"
-      @click="sort('size')"
-      @keydown.enter.prevent="sort('size')"
-      @keydown.space.prevent="sort('size')"
-      :title="t('files.sortBySize')"
-      :aria-label="t('files.sortBySize')"
-    >
-      <i class="material-symbols">{{ sizeIcon }}</i>
-      <span>{{ t("general.size") }}</span>
-    </p>
-
-    <p
-      :class="{ active: modifiedSorted }"
-      class="modified"
-      role="button"
-      tabindex="0"
-      @click="sort('modified')"
-      @keydown.enter.prevent="sort('modified')"
-      @keydown.space.prevent="sort('modified')"
-      :title="t('files.sortByLastModified')"
-      :aria-label="t('files.sortByLastModified')"
-    >
-      <i class="material-symbols">{{ modifiedIcon }}</i>
-      <span>{{ t("files.lastModified") }}</span>
-    </p>
-
-    <p
-      v-if="showKindColumn"
-      :class="{ active: kindSorted }"
-      class="kind"
-      role="button"
-      tabindex="0"
-      @click="sort('kind')"
-      @keydown.enter.prevent.stop="sort('kind')"
-      @keydown.space.prevent.stop="sort('kind')"
-      :title="t('files.sortByType')"
-      :aria-label="t('files.sortByType')"
-    >
-      <span>{{ t("general.type") }}</span>
-      <i class="material-symbols">{{ kindIcon }}</i>
-    </p>
-
-    <p
-      v-if="showCreatedColumn"
-      :class="{ active: createdSorted }"
-      class="created"
-      role="button"
-      tabindex="0"
-      @click="sort('created')"
-      @keydown.enter.prevent.stop="sort('created')"
-      @keydown.space.prevent.stop="sort('created')"
-      :title="t('files.sortByCreationTime')"
-      :aria-label="t('files.sortByCreationTime')"
-    >
-      <i class="material-symbols">{{ createdIcon }}</i>
-      <span>{{ t("files.creationTime") }}</span>
-    </p>
-
-    <p
-      v-if="hasDuration"
-      :class="{ active: durationSorted }"
-      class="duration"
-      role="button"
-      tabindex="0"
-      @click="sort('duration')"
-      @keydown.enter.prevent="sort('duration')"
-      @keydown.space.prevent="sort('duration')"
-      :title="t('files.sortByDuration')"
-      :aria-label="t('files.sortByDuration')"
-    >
-      <i class="material-symbols">{{ durationIcon }}</i>
-      <span>{{ t("files.duration") }}</span>
+      <span>{{ column.label }}</span>
+      <i class="material-symbols">{{ column.icon }}</i>
     </p>
     <span v-if="quickDownloadEnabled" class="placeholder"></span>
   </div>
@@ -126,13 +49,6 @@ const sortConfig = computed(() => {
   return props.usePickerSorting ? getters.pickerSorting() : getters.sorting();
 });
 
-const nameSorted = computed(() => sortConfig.value.by === "name");
-const sizeSorted = computed(() => sortConfig.value.by === "size");
-const modifiedSorted = computed(() => sortConfig.value.by === "modified");
-const createdSorted = computed(() => sortConfig.value.by === "created");
-const kindSorted = computed(() => sortConfig.value.by === "kind");
-const durationSorted = computed(() => sortConfig.value.by === "duration");
-const ascOrdered = computed(() => sortConfig.value.asc);
 const galleryView = computed(() => getters.viewMode() === "gallery");
 
 const isListMode = computed(() => {
@@ -143,47 +59,20 @@ const isListMode = computed(() => {
 const showKindColumn = computed(() => isListMode.value && !props.usePickerSorting && !props.useNavigationSorting && state.user?.showTypeColumn);
 const showCreatedColumn = computed(() => isListMode.value && !props.usePickerSorting && !props.useNavigationSorting && state.user?.showCreationDateColumn);
 
-const nameIcon = computed(() => {
-  if (nameSorted.value && !ascOrdered.value) {
-    return "arrow_upward";
-  }
-  return "arrow_downward";
-});
-
-const sizeIcon = computed(() => {
-  if (sizeSorted.value && ascOrdered.value) {
-    return "arrow_downward";
-  }
-  return "arrow_upward";
-});
-
-const modifiedIcon = computed(() => {
-  if (modifiedSorted.value && ascOrdered.value) {
-    return "arrow_downward";
-  }
-  return "arrow_upward";
-});
-
-const createdIcon = computed(() => {
-  if (createdSorted.value && ascOrdered.value) {
-    return "arrow_downward";
-  }
-  return "arrow_upward";
-});
-
-const kindIcon = computed(() => {
-  if (kindSorted.value && ascOrdered.value) {
-    return "arrow_downward";
-  }
-  return "arrow_upward";
-});
-
-const durationIcon = computed(() => {
-  if (durationSorted.value && ascOrdered.value) {
-    return "arrow_downward";
-  }
-  return "arrow_upward";
-});
+const columns = computed(() => [
+  { field: "name", label: t("general.name"), title: t("files.sortByName"), show: true },
+  { field: "size", label: t("general.size"), title: t("files.sortBySize"), show: true },
+  { field: "modified", label: t("files.lastModified"), title: t("files.sortByLastModified"), show: true },
+  { field: "kind", label: t("general.type"), title: t("files.sortByType"), show: showKindColumn.value },
+  { field: "created", label: t("files.creationTime"), title: t("files.sortByCreationTime"), show: showCreatedColumn.value },
+  { field: "duration", label: t("files.duration"), title: t("files.sortByDuration"), show: props.hasDuration },
+].filter((column) => column.show).map((column) => {
+  const active = sortConfig.value.by === column.field;
+  // A click turns the order of the sorted column around; the others show the order they would start with
+  const nextAsc = active ? !sortConfig.value.asc : column.field !== "name";
+  const shownAsc = active ? sortConfig.value.asc : nextAsc;
+  return { ...column, active, nextAsc, icon: shownAsc ? "arrow_upward" : "arrow_downward" };
+}));
 
 const quickDownloadEnabled = computed(() => {
   if (props.usePickerSorting || props.useNavigationSorting) {
@@ -198,18 +87,7 @@ const quickDownloadEnabled = computed(() => {
   return state.user?.quickDownload && !galleryView.value;
 });
 
-function sort(field) {
-  let asc = false;
-  if (
-    (field === "name" && nameIcon.value === "arrow_upward") ||
-    (field === "size" && sizeIcon.value === "arrow_upward") ||
-    (field === "modified" && modifiedIcon.value === "arrow_upward") ||
-    (field === "created" && createdIcon.value === "arrow_upward") ||
-    (field === "kind" && kindIcon.value === "arrow_upward") ||
-    (field === "duration" && durationIcon.value === "arrow_upward")
-  ) {
-    asc = true;
-  }
+function sort({ field, nextAsc: asc }) {
   // Commit the updateSort mutation
   if (props.useNavigationSorting) {
     mutations.updateNavigationSortConfig({ field, asc });
@@ -227,35 +105,35 @@ function sort(field) {
 <style scoped>
 .listing-item-header {
   display: flex;
-  background: var(--surfacePrimary);
-  border: 1px solid var(--divider);
-  z-index: 999;
-  padding: var(--space-3);
-  width: 100%;
   box-sizing: border-box;
-  margin-bottom: 0 !important;
-  justify-content: space-between;
+  width: 100%;
+  height: 3rem;
+  padding: 0 var(--space-2);
+  border-bottom: 1px solid var(--divider);
+  color: var(--textPrimary);
+  font-size: var(--text-sm);
   user-select: none;
-  color: var(--textSecondary);
 }
 
 p {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-1);
+  box-sizing: border-box;
   margin: 0;
   cursor: pointer;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  width: 100%;
 }
 
 span {
-  vertical-align: middle;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  min-width: 0;
 }
 
+/* Column widths are shared with the list/compact rows (see listing.css) so the
+   header lines up with the items and the name column gets the remaining space. */
 .name {
   flex: 1;
   min-width: 0;
@@ -263,14 +141,32 @@ span {
 
 .size,
 .modified,
+.kind,
+.created,
 .duration {
-  flex: 1;
-  justify-content: flex-end;
-  text-align: end;
+  padding-left: var(--listing-col-gap);
 }
 
-/* Column widths are shared with the list/compact rows (see listing.css) so the
-   header lines up with the items and the name column gets the remaining space. */
+.size {
+  width: var(--listing-col-size);
+}
+
+.modified {
+  width: var(--listing-col-modified);
+}
+
+.kind {
+  width: var(--listing-col-kind);
+}
+
+.created {
+  width: var(--listing-col-created);
+}
+
+.duration {
+  width: var(--listing-col-duration);
+}
+
 .desktop-view {
   /* same right inset as the list/compact rows */
   padding-right: var(--listing-col-gap);
@@ -286,61 +182,35 @@ span {
   width: calc(var(--listing-col-gap) + 2.4rem);
 }
 
-.desktop-view .size,
-.desktop-view .modified,
-.desktop-view .kind,
-.desktop-view .created,
-.desktop-view .duration {
-  flex: 0 0 auto;
-  padding-left: var(--listing-col-gap);
-  justify-content: flex-end;
-  text-align: right;
-}
-
-.desktop-view .size {
-  width: var(--listing-col-size);
-}
-
-.desktop-view .modified {
-  width: var(--listing-col-modified);
-}
-
-.desktop-view .kind {
-  width: var(--listing-col-kind);
-  padding-left: calc(var(--listing-col-gap) + 0.5rem);
-  justify-content: flex-start;
-  text-align: left;
-}
-
-.desktop-view .kind span {
-  flex-shrink: 0;
-}
-
-.desktop-view .created {
-  width: var(--listing-col-created);
-}
-
-.desktop-view .duration {
-  width: var(--listing-col-duration);
-}
-
 i {
-  font-size: var(--symbol-md);
-  vertical-align: middle;
-  margin-left: var(--space-half);
-  opacity: 0;
-  transition: opacity 0.1s ease;
+  display: flex;
   flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  font-size: var(--symbol-sm);
+  opacity: 0;
+  transition: opacity 0.2s ease, background-color 0.2s ease;
 }
 
-.active i,
-p:hover i,
-.active:hover i {
+.active i {
+  background: var(--selectedBackground);
   opacity: 1;
 }
 
-.active,
-p:hover {
-  color: var(--textPrimary);
+p:focus-visible i {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  p:hover i {
+    opacity: 1;
+  }
+
+  p:not(.active):hover i {
+    background: var(--hoverOverlay);
+  }
 }
 </style>

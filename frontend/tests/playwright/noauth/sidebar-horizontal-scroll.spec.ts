@@ -5,11 +5,11 @@ import { expect, test } from "../test-setup.ts";
  * Regression test for issue #3351.
  *
  * Defect: when the folder tree in the sidebar overflows horizontally, the
- * source path selector (rendered inside the same scroll container,
- * `.sidebar-links-content`) moves with the tree instead of staying fixed.
+ * source row (rendered inside the same scroll container,
+ * `.file-tree-container`) moves with the tree instead of staying fixed.
  *
  * The no-auth configuration already provides two enabled sources (`exclude`
- * and `include`), so the path selector renders. The nested fixture is created
+ * and `include`), so the source row renders. The nested fixture is created
  * through the application's own API before each test and removed afterwards.
  */
 
@@ -106,32 +106,28 @@ test.afterEach(async ({ page }) => {
   await deleteFixture(page);
 });
 
-test("sidebar path selector stays stationary while the folder tree scrolls horizontally", async ({ page, checkForErrors }) => {
-  const sidebarContent = page.locator(".sidebar-links-content");
-  const pathSelector = page.locator(".sidebar-source-switcher");
+test("sidebar source row stays stationary while the folder tree scrolls horizontally", async ({ page, checkForErrors }) => {
+  const sidebarContent = page.locator(".file-tree-container");
+  const sourceRow = page.locator(".source-button.sidebar-link-button", { hasText: SOURCE });
   const homeButton = page.getByLabel("Navigate Home");
   const fileTree = page.locator(".file-tree-container");
   const deepestRow = page.locator(".tree-node", { hasText: DEEPEST_LEVEL_NAME });
   const sidebar = page.locator(".sidebar-links");
-  const modeToggle = page.locator(".sidebar-mode-toggle");
-  const editButton = page.locator('.sidebar-links-header i[aria-label="Edit Links"]');
+  const editButton = page.getByLabel("Edit Links");
   const levelOneRow = page.locator(".tree-node", { hasText: LEVEL_NAMES[0] });
   const levelTwoRow = page.locator(".tree-node", { hasText: LEVEL_NAMES[1] });
 
   await page.goto(`/files/${SOURCE}${DEEP_PATH}`);
 
-  // The sidebar opens in links mode; the folder tree renders only in navigation mode.
-  await page.locator(".sidebar-mode-toggle label.switch").click();
+  // The folder tree is closed at first.
+  await page.getByRole("button", { name: `Folders: ${SOURCE}`, exact: true }).click();
   await expect(fileTree).toBeVisible();
   await expect(deepestRow).toBeVisible();
   await waitForSidebarToSettle(sidebarContent, deepestRow);
 
-  // Two enabled sources must render the path selector. Fail if it is absent.
-  await expect(pathSelector, "path selector must render with two enabled sources").toBeVisible();
-
   // Overflow precondition: the scroll container that holds the tree must overflow by >= 100px.
   const overflowX = await sidebarContent.evaluate((el) => getComputedStyle(el).overflowX);
-  expect(overflowX, ".sidebar-links-content must be a horizontal scroll container").toMatch(/auto|scroll/);
+  expect(overflowX, ".file-tree-container must be a horizontal scroll container").toMatch(/auto|scroll/);
   const overflowPx = await sidebarContent.evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(overflowPx, "horizontal overflow precondition").toBeGreaterThanOrEqual(MIN_OVERFLOW_PX);
 
@@ -142,13 +138,12 @@ test("sidebar path selector stays stationary while the folder tree scrolls horiz
     .toBeGreaterThanOrEqual(MIN_TREE_SCROLL_PX);
 
   const homeBefore = await requireBox(homeButton, "home button");
-  const pathBefore = await requireBox(pathSelector, "path selector");
+  const sourceBefore = await requireBox(sourceRow, "source row");
   const treeRowBefore = await requireBox(deepestRow, "deepest tree row");
-  const modeToggleBefore = await requireBox(modeToggle, "mode toggle");
   const editButtonBefore = await requireBox(editButton, "edit links button");
 
   // Scroll the actual overflowing container horizontally with a wheel gesture over its content.
-  const contentBox = await requireBox(sidebarContent, ".sidebar-links-content");
+  const contentBox = await requireBox(sidebarContent, ".file-tree-container");
   await page.mouse.move(contentBox.x + contentBox.width / 2, contentBox.y + contentBox.height / 2);
   await page.mouse.wheel(200, 0);
 
@@ -165,30 +160,25 @@ test("sidebar path selector stays stationary while the folder tree scrolls horiz
   const homeAfter = await requireBox(homeButton, "home button");
   expect(Math.abs(homeAfter.x - homeBefore.x), "home button must not move").toBeLessThanOrEqual(STATIONARY_TOLERANCE_PX);
 
-  // Regression assertion: the path selector must stay stationary. Fails on the pre-fix code.
-  const pathAfter = await requireBox(pathSelector, "path selector");
+  // Regression assertion: the source row must stay stationary. Fails on the pre-fix code.
+  const sourceAfter = await requireBox(sourceRow, "source row");
   expect(
-    Math.abs(pathAfter.x - pathBefore.x),
-    "path selector moved horizontally with the folder tree (issue #3351)",
+    Math.abs(sourceAfter.x - sourceBefore.x),
+    "source row moved horizontally with the folder tree (issue #3351)",
   ).toBeLessThanOrEqual(STATIONARY_TOLERANCE_PX);
 
-  // Mode toggle and edit links button must also stay put.
-  const modeToggleAfter = await requireBox(modeToggle, "mode toggle");
-  expect(Math.abs(modeToggleAfter.x - modeToggleBefore.x), "mode toggle must not move").toBeLessThanOrEqual(
-    STATIONARY_TOLERANCE_PX,
-  );
+  // The edit links button must also stay put.
   const editButtonAfter = await requireBox(editButton, "edit links button");
   expect(Math.abs(editButtonAfter.x - editButtonBefore.x), "edit links button must not move").toBeLessThanOrEqual(
     STATIONARY_TOLERANCE_PX,
   );
 
-  // Header controls and the path selector must stay inside the sidebar's visible bounds.
+  // Header controls and the source row must stay inside the sidebar's visible bounds.
   const sidebarAfter = await requireBox(sidebar, ".sidebar-links");
   const controlsAfter = [
     ["home button", homeAfter],
-    ["mode toggle", modeToggleAfter],
     ["edit links button", editButtonAfter],
-    ["path selector", pathAfter],
+    ["source row", sourceAfter],
   ] as const;
   for (const [name, box] of controlsAfter) {
     expect(box.x, `${name} must not be clipped on the left`).toBeGreaterThanOrEqual(
@@ -202,16 +192,17 @@ test("sidebar path selector stays stationary while the folder tree scrolls horiz
   // The active folder keeps its highlight after horizontal scrolling.
   await expect(deepestRow, "active folder keeps the current-item class").toHaveClass(/current-item/);
 
-  // Vertical scrolling still works on the tall tree.
-  const verticalOverflowPx = await sidebarContent.evaluate((el) => el.scrollHeight - el.clientHeight);
-  expect(verticalOverflowPx, "tree must be tall enough to scroll vertically").toBeGreaterThanOrEqual(
+  // The whole sidebar scrolls vertically, also with the pointer on the tree.
+  const scroller = page.locator(".sidebar-content");
+  const verticalOverflowPx = await scroller.evaluate((el) => el.scrollHeight - el.clientHeight);
+  expect(verticalOverflowPx, "sidebar must be tall enough to scroll vertically").toBeGreaterThanOrEqual(
     MIN_VERTICAL_SCROLL_PX,
   );
-  const scrollTopBefore = await sidebarContent.evaluate((el) => el.scrollTop);
+  await scroller.evaluate((el) => el.scrollTo(0, 0));
   await page.mouse.wheel(0, 200);
   await expect
-    .poll(() => sidebarContent.evaluate((el) => el.scrollTop), { message: "sidebar should scroll vertically" })
-    .toBeGreaterThanOrEqual(scrollTopBefore + MIN_VERTICAL_SCROLL_PX);
+    .poll(() => scroller.evaluate((el) => el.scrollTop), { message: "sidebar should scroll vertically" })
+    .toBeGreaterThanOrEqual(MIN_VERTICAL_SCROLL_PX);
 
   // Expand and collapse still work: collapsing a folder removes its child row, expanding restores it.
   const levelOneExpandIcon = levelOneRow.locator(".expand-icon");

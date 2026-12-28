@@ -55,6 +55,7 @@ rounded:
   sm: 0.25rem
   md: 0.5rem
   lg: 0.75rem
+  xl: 1rem
   control: 1.125rem
   full: 9999px
 spacing:
@@ -183,10 +184,13 @@ Spacing is a multiple of 4px: `--space-1` (4px), `2` (8px), `3` (12px), `4` (16p
 - Inside a control: `2` and `4`. Between a symbol and its label: `2` or `3`.
 - Padding of cards and setting rows: `4`. Between groups: `6`.
 - Titles, labels, table headers and cells start at the left edge of the content.
-  All rows of a page share that edge. Dates and sizes in lists end at the right.
+  All rows of a page share that edge. Dates and sizes in lists start below their title.
 - Only these are centered: empty and loading states, the login card, names under
   icons, text in buttons and number fields.
 - Rows in lists and menus are at least 44px high on phones, 36px with a mouse.
+- Lists, tools and settings are a panel (`--background`, `--radius-xl`) on the surface of
+  the top bar, sidebar and status bar, with no line between them (`.framed` in
+  `Layout.vue`). Previews and editors use the whole width.
 - Below 768px there is one column, and the sidebar covers the page.
 
 ### Control sizes
@@ -224,7 +228,8 @@ Only what floats above the page has a shadow.
 | `--radius-md` | 8px | Banners, icon tiles, panels inside a card |
 | `--radius-control` | 18px | Controls: buttons, inputs, selects, tabs, button groups |
 | `--radius-lg` | 12px | Cards, dialogs, menus, selected rows |
-| `--radius-full` | | Switches, badges, the search bar, menu items of the sidebar |
+| `--radius-xl` | 16px | The panel of the page |
+| `--radius-full` | | Switches, badges, breadcrumbs, the search bar, menu items of the sidebar |
 
 Controls are pills: `--radius-control` is half of the control height, so the ends are
 round. It is not `--radius-full`, because a control that grows (a text area, a wrapped
@@ -257,6 +262,9 @@ hover. Movement is for things that come and go, such as the sidebar and dialogs.
 - **Number in the settings**: `SettingsNumberInput`, a field or a slider in a row.
 - **List row**: transparent, no stripes and no lines. The selected row is a rounded
   `--selectedBackground`.
+- **List header**: `ListingHeader`, `--text-sm` with a line below. The sorted column has its
+  arrow on a round `--selectedBackground`, up for ascending.
+- **Breadcrumbs**: `--text-2xl`, the open folder in `--textPrimary` with an arrow for its menu.
 - **File symbols**: outlined, without a plate. Only previews have one.
 - **Notices**: `.warning-banner`, `.warning-message`, `.success-message`, `.error-banner`.
 - **Loading and empty**: `StatusMessage` for a whole view, `EmptyState` for a panel or

@@ -4,7 +4,7 @@
   --listing-col-gap: 1rem;
   --listing-col-size: 6.5rem;
   --listing-col-modified: 10rem;
-  --listing-col-kind: 4.8rem;
+  --listing-col-kind: 5.5rem;
   --listing-col-created: 8.35rem;
   --listing-col-duration: 6.75rem;
 }
@@ -515,7 +515,7 @@ body.rtl .listing-items {
   flex-shrink: 0;
   box-sizing: border-box;
   padding-left: var(--listing-col-gap);
-  text-align: right;
+  text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -534,9 +534,6 @@ body.rtl .listing-items {
 .listing-items.list .listing-item .kind,
 .listing-items.compact .listing-item .kind {
   width: var(--listing-col-kind);
-  /* extra room after the right-aligned Last modified dates */
-  padding-left: calc(var(--listing-col-gap) + 0.5rem);
-  text-align: left;
 }
 
 .listing-items.list .listing-item .created,
@@ -736,12 +733,6 @@ body.rtl .listing-items {
   &::before {
     display: none;
   }
-}
-
-#shelf .listing-item-header.card {
-  border-width: 0 0 1px;
-  border-radius: 0;
-  box-shadow: none;
 }
 
 /* Only a preview needs white text on top of it */

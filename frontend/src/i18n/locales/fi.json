@@ -590,7 +590,6 @@
     "disableHideSidebar": "Näytä sivupalkki aina",
     "autoplayMedia": "Toista mediatiedostot automaattisesti",
     "sidebarOptions": "Sivupalkin asetukset",
-    "disableQuickToggles": "Poista pikakytkimet käytöstä",
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Poista hakuasetukset käytöstä",
     "hideSidebarFileActions": "Piilota sivupalkin tiedostotoimintojen painike",
@@ -747,7 +746,6 @@
     "dividerNamePlaceholder": "Erottimen teksti (jätä tyhjäksi, jos haluat pelkän viivan)",
     "updateIsAvailable": "Päivitys on saatavilla.",
     "fileActions": "Tiedostotoiminnot",
-    "switchMode": "Vaihda linkkien ja kansiopuun välillä",
     "customizeLinks": "Muokkaa sivupalkin linkkejä",
     "customizeLinksDescription": "Muokkaa sivupalkin linkkejä. Vaihda järjestystä vetämällä ja pudottamalla.",
     "customizeShareLinksDescription": "Muokkaa tämän jaon sivupalkin linkkejä. Vaihda järjestystä vetämällä ja pudottamalla.",
@@ -785,7 +783,9 @@
     "sidebarLinkDefaults": "Sivupalkin linkkien oletusasetukset",
     "sidebarLinkDefaultsHelp": "Nämä linkit lisätään oletuksena uusille käyttäjille. Pakotettu linkki lisätään kaikille käyttäjille, ja vain ylläpitäjät voivat poistaa sen.",
     "sidebarLinkDefaultSourceHelp": "Koskee vain käyttäjiä, joilla on käyttöoikeus tähän lähteeseen.",
-    "sidebarLinkDefaultsYamlInvalid": "Virheellinen YAML. Tarkista muotoilu ja yritä uudelleen."
+    "sidebarLinkDefaultsYamlInvalid": "Virheellinen YAML. Tarkista muotoilu ja yritä uudelleen.",
+    "storage": "Tallennustila",
+    "storageUsed": "{used} / {total} käytetty"
   },
   "api": {
     "title": "API-tunnisteet",
@@ -817,10 +817,7 @@
     "lastScanned": "Tarkistettu viimeksi",
     "quickScan": "Pikatarkistuksen kesto (s)",
     "fullScan": "Täyden tarkistuksen kesto (s)",
-    "settingsHover": "Käyttäjän asetukset",
-    "toggleClick": "Ota yhden napsautuksen avaus käyttöön tai pois käytöstä",
     "toggleDark": "Ota tumma tila käyttöön tai pois käytöstä",
-    "toggleSticky": "Kiinnitä sivupalkki tai vapauta kiinnitys",
     "noSources": "Tällä käyttäjällä ei ole käytettävissä lähteitä. Lisää käyttäjälle lähde tai määritä lähteen asetukseksi defaultEnabled: true."
   },
   "otp": {

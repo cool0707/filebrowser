@@ -1,5 +1,5 @@
 <template>
-  <div ref="treeEl" class="file-tree file-tree-root">
+  <div class="file-tree file-tree-root">
     <!-- Loading root -->
     <div v-if="loading" class="tree-loading">
       <LoadingSpinner size="small" mode="placeholder" />
@@ -162,7 +162,6 @@ const props = withDefaults(
 
 const t = i18n.global.t.bind(i18n.global);
 
-const treeEl = useTemplateRef<HTMLElement>("treeEl");
 const listEl = useTemplateRef<HTMLElement>("listEl");
 const rootNodes = ref<TreeNode[]>([]);
 const loading = ref(false);
@@ -414,7 +413,10 @@ async function expandToPath(targetPath: string) {
     if (!rootNodes.value.length) {
       await loadRoot();
     }
-    const pathParts = targetPath.split('/').filter(p => p);
+    // The tree starts below its root path
+    const root = normalizePath(props.rootPath);
+    if (root !== '/' && !targetPath.startsWith(`${root}/`)) return;
+    const pathParts = targetPath.slice(root.length).split('/').filter(p => p);
     if (pathParts.length === 0) return;
 
     let currentLevel = rootNodes.value;
@@ -442,17 +444,6 @@ async function expandToPath(targetPath: string) {
         return tryExpandNodes();
       });
     }
-  }
-}
-
-function scrollToTop() {
-  let el: HTMLElement | null = treeEl.value?.parentElement ?? null;
-  while (el) {
-    if (el.scrollTop > 0 && /(auto|scroll)/.test(getComputedStyle(el).overflowY)) {
-      el.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-    el = el.parentElement;
   }
 }
 
@@ -808,8 +799,6 @@ watch(() => props.currentPath, (newPath) => {
   if (newPath !== '/') {
     pendingExpandPath.value = newPath;
     void tryExpandNodes();
-  } else {
-    void nextTick(scrollToTop);
   }
 }, { immediate: true });
 

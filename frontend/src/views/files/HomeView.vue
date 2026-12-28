@@ -1,5 +1,5 @@
 <template>
-  <div class="listing-view-root no-select" :style="{ 'padding-top': isMobile ? '3.4em' : '4.29em' }">
+  <div class="listing-view-root no-select" :style="{ 'padding-top': isMobile ? '3.4em' : '7.25rem' }">
     <div ref="list" class="listing-items" :class="viewMode" :style="itemStyles">
       <div><h2>{{ t("general.folders") }}</h2></div>
       <div class="folder-items firstGroup lastGroup" role="group" :aria-label="t('general.folders')">

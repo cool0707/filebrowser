@@ -2,7 +2,7 @@ import { checkForNotification, expect, openProfileSettings, selectExpandDropdown
 import type { Page } from '@playwright/test';
 
 async function openSystemAdminSettings(page: Page) {
-  await page.locator('i[aria-label="settings"]').click();
+  await page.locator("#sidebar").getByRole("link", { name: "Settings", exact: true }).click();
   await expect(page).toHaveTitle("Graham's Filebrowser - Settings");
   const analyticsResponse = page.waitForResponse(
     (response) => response.url().includes("/api/settings/analytics") && response.ok(),

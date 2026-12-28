@@ -28,7 +28,8 @@ test("logout", async ({ browser }) => {
   await expect(page).toHaveTitle(/Graham's Filebrowser - Files/);
   let cookies = await context.cookies();
   expect(cookies.find((c) => c.name === "filebrowser_quantum_jwt")?.value).toBeDefined();
-  await page.locator('button[aria-label="logout-button"]').click();
+  await page.locator(".user-menu button").click();
+  await page.locator('.pick-item[data-id="logout"]').click();
   await page.waitForURL("**/login", { timeout: 2000 });
   await expect(page).toHaveTitle("Graham's Filebrowser - Login");
   cookies = await context.cookies();

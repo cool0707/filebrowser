@@ -127,6 +127,8 @@ export interface ReqObject {
 }
 
 export interface ShareInfoObject {
+  disableLoginOption?: boolean;
+  sidebarLinks?: SidebarLink[];
   /** Public link of the share. */
   shareURL?: string;
   isShare: boolean;
@@ -184,6 +186,8 @@ export interface DisplayPreference {
 }
 
 export interface SidebarLink {
+  name?: string;
+  target?: string;
   category?: string;
   sourceName?: string;
   [key: string]: unknown;
@@ -567,7 +571,8 @@ export interface StoreState {
   notificationHistory: unknown[];
   sidebar: {
     width: number;
-    mode: string;
+    /** Keys of the links whose folder tree is open */
+    expanded: string[];
     isResizing: boolean;
     minWidth: number;
     maxWidth: number;

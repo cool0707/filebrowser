@@ -22,7 +22,7 @@
               :key="item.id"
               type="button"
               class="pick-item"
-              role="menuitemradio"
+              :role="item.checked === undefined ? 'menuitem' : 'menuitemradio'"
               :aria-checked="item.checked"
               :data-id="item.id"
               :style="{ paddingLeft: `${1 + (item.level ?? 0) * 0.9}em` }"
@@ -42,7 +42,8 @@
 export interface PickItem {
   id: string;
   label: string;
-  checked: boolean;
+  /** Left out for items that do something instead of being a choice */
+  checked?: boolean;
   /** Shown instead of the check mark */
   icon?: string;
   /** Depth in a tree */
@@ -51,12 +52,14 @@ export interface PickItem {
 </script>
 
 <script setup vapor lang="ts">
-import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
+import { type CSSProperties, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
 import { state } from "@/store/index.ts";
 
-defineProps<{
+const props = defineProps<{
   label: string;
   title?: string;
+  /** The side of the button the menu lines up with */
+  align?: "start" | "end";
   /** A line is drawn between the groups */
   groups: PickItem[][];
 }>();
@@ -68,7 +71,7 @@ defineOptions({ name: "PickMenu" });
 
 const trigger = useTemplateRef<HTMLElement>("trigger");
 const open = ref(false);
-const position = ref({ top: "0px", left: "0px", maxHeight: "none" });
+const position = ref<CSSProperties>({});
 
 function toggle() {
   const rect = trigger.value?.getBoundingClientRect();
@@ -76,7 +79,9 @@ function toggle() {
     const top = rect.bottom + 4;
     position.value = {
       top: `${top}px`,
-      left: `${Math.max(8, rect.left)}px`,
+      ...(props.align === "end"
+        ? { right: `${Math.max(8, document.documentElement.clientWidth - rect.right)}px` }
+        : { left: `${Math.max(8, rect.left)}px` }),
       maxHeight: `${window.innerHeight - top - 16}px`,
     };
   }
