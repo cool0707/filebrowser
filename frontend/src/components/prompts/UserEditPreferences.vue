@@ -21,10 +21,12 @@
       @changed="onPreferenceChange"
     />
   </div>
-  <DialogActions no-cancel :confirm-label="$t('general.close')" @confirm="closeTopPrompt" />
+  <DialogActions no-cancel :confirm-label="t('general.close')" @confirm="closeTopPrompt" />
 </template>
 
-<script>
+<script setup vapor>
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { mutations, state } from "@/store/index.ts";
 import UserDefaultsAccountSection from "@/components/settings/UserDefaultsAccountSection.vue";
 import UserProfilePreferences from "@/components/settings/UserProfilePreferences.vue";
@@ -41,123 +43,112 @@ import {
 } from "@/utils/userProfileSections.js";
 import DialogActions from "@/components/DialogActions.vue";
 
-export default {
-  name: "user-edit-preferences",
-  components: {
-    DialogActions,
-    UserDefaultsAccountSection,
-    UserProfilePreferences,
+const { t } = useI18n();
+
+const session = ref(null);
+const sessionUnsubscribe = ref(null);
+const editAccount = ref({
+  lockPassword: false,
+  requirePasswordChange: false,
+  disableSettings: false,
+  disableUpdateNotifications: false,
+  showAdvancedProfile: false,
+  permissions: {
+    admin: false,
+    share: false,
+    api: false,
+    realtime: false,
   },
-  data() {
-    return {
-      session: null,
-      sessionUnsubscribe: null,
-      editAccount: {
-        lockPassword: false,
-        requirePasswordChange: false,
-        disableSettings: false,
-        disableUpdateNotifications: false,
-        showAdvancedProfile: false,
-        permissions: {
-          admin: false,
-          share: false,
-          api: false,
-          realtime: false,
-        },
-      },
-    };
+});
+
+const profileSections = computed({
+  get: () => {
+    return sectionsFromFlatUser(session.value?.profileUser || {});
   },
-  mounted() {
-    this.session = getUserEditSession();
-    this.syncEditAccountForm();
-    this.sessionUnsubscribe = subscribeUserEditSession((session) => {
-      this.session = session;
-      this.syncEditAccountForm();
-    });
+  set: (sections) => {
+    const profileUser = cloneUserEditSessionValue(session.value?.profileUser || {});
+    applySectionsToFlatUser(profileUser, sections);
+    updateUserEditSession({ profileUser });
   },
-  beforeUnmount() {
-    if (this.sessionUnsubscribe) {
-      this.sessionUnsubscribe();
-      this.sessionUnsubscribe = null;
-    }
-  },
-  computed: {
-    profileSections: {
-      get() {
-        return sectionsFromFlatUser(this.session?.profileUser || {});
-      },
-      set(sections) {
-        const profileUser = cloneUserEditSessionValue(this.session?.profileUser || {});
-        applySectionsToFlatUser(profileUser, sections);
-        updateUserEditSession({ profileUser });
-      },
+});
+
+const enforcedPreferences = computed(() => state.enforcedUserDefaults || {});
+const enforcedAccount = computed(() => enforcedPreferences.value.account || {});
+const enforcedAccountPermissions = computed(() => enforcedAccount.value.permissions || {});
+
+function syncEditAccountForm() {
+  const user = session.value?.user || {};
+  const permissions = user.permissions || {};
+  editAccount.value.lockPassword = !!user.lockPassword;
+  editAccount.value.requirePasswordChange = !!user.requirePasswordChange;
+  editAccount.value.disableSettings = !!user.disableSettings;
+  editAccount.value.disableUpdateNotifications = !!user.disableUpdateNotifications;
+  editAccount.value.showAdvancedProfile = !!user.showAdvancedProfile;
+  editAccount.value.permissions = {
+    admin: !!permissions.admin,
+    share: !!permissions.share,
+    api: !!permissions.api,
+    realtime: !!permissions.realtime,
+  };
+}
+
+function persistAccountEdits() {
+  if (!session.value?.user) {
+    return;
+  }
+  const user = {
+    ...session.value.user,
+    lockPassword: editAccount.value.lockPassword,
+    requirePasswordChange: editAccount.value.requirePasswordChange,
+    disableSettings: editAccount.value.disableSettings,
+    disableUpdateNotifications: editAccount.value.disableUpdateNotifications,
+    showAdvancedProfile: editAccount.value.showAdvancedProfile,
+    permissions: {
+      ...(session.value.user.permissions || {}),
+      ...editAccount.value.permissions,
     },
-    enforcedPreferences() {
-      return state.enforcedUserDefaults || {};
-    },
-    enforcedAccount() {
-      return this.enforcedPreferences.account || {};
-    },
-    enforcedAccountPermissions() {
-      return this.enforcedAccount.permissions || {};
-    },
-  },
-  methods: {
-    syncEditAccountForm() {
-      const user = this.session?.user || {};
-      const permissions = user.permissions || {};
-      this.editAccount.lockPassword = !!user.lockPassword;
-      this.editAccount.requirePasswordChange = !!user.requirePasswordChange;
-      this.editAccount.disableSettings = !!user.disableSettings;
-      this.editAccount.disableUpdateNotifications = !!user.disableUpdateNotifications;
-      this.editAccount.showAdvancedProfile = !!user.showAdvancedProfile;
-      this.editAccount.permissions = {
-        admin: !!permissions.admin,
-        share: !!permissions.share,
-        api: !!permissions.api,
-        realtime: !!permissions.realtime,
-      };
-    },
-    persistAccountEdits() {
-      if (!this.session?.user) {
-        return;
-      }
-      const user = {
-        ...this.session.user,
-        lockPassword: this.editAccount.lockPassword,
-        requirePasswordChange: this.editAccount.requirePasswordChange,
-        disableSettings: this.editAccount.disableSettings,
-        disableUpdateNotifications: this.editAccount.disableUpdateNotifications,
-        showAdvancedProfile: this.editAccount.showAdvancedProfile,
-        permissions: {
-          ...(this.session.user.permissions || {}),
-          ...this.editAccount.permissions,
-        },
-      };
-      const profileUser = cloneUserEditSessionValue(this.session.profileUser || {});
-      const sections = sectionsFromFlatUser(profileUser);
-      sections.account = {
-        ...(sections.account || {}),
-        lockPassword: this.editAccount.lockPassword,
-        requirePasswordChange: this.editAccount.requirePasswordChange,
-        disableSettings: this.editAccount.disableSettings,
-        disableUpdateNotifications: this.editAccount.disableUpdateNotifications,
-        showAdvancedProfile: this.editAccount.showAdvancedProfile,
-        permissions: { ...this.editAccount.permissions },
-      };
-      applySectionsToFlatUser(profileUser, sections);
-      updateUserEditSession({ user, profileUser });
-    },
-    onEditAccountChange(field, value) {
-      setAccountField(this.editAccount, field, value);
-      this.persistAccountEdits();
-    },
-    onPreferenceChange() {
-      // profileSections setter persists changes
-    },
-    closeTopPrompt() {
-      mutations.closeTopPrompt();
-    },
-  },
-};
+  };
+  const profileUser = cloneUserEditSessionValue(session.value.profileUser || {});
+  const sections = sectionsFromFlatUser(profileUser);
+  sections.account = {
+    ...(sections.account || {}),
+    lockPassword: editAccount.value.lockPassword,
+    requirePasswordChange: editAccount.value.requirePasswordChange,
+    disableSettings: editAccount.value.disableSettings,
+    disableUpdateNotifications: editAccount.value.disableUpdateNotifications,
+    showAdvancedProfile: editAccount.value.showAdvancedProfile,
+    permissions: { ...editAccount.value.permissions },
+  };
+  applySectionsToFlatUser(profileUser, sections);
+  updateUserEditSession({ user, profileUser });
+}
+
+function onEditAccountChange(field, value) {
+  setAccountField(editAccount.value, field, value);
+  persistAccountEdits();
+}
+
+function onPreferenceChange() {
+  // profileSections setter persists changes
+}
+
+function closeTopPrompt() {
+  mutations.closeTopPrompt();
+}
+
+onMounted(() => {
+  session.value = getUserEditSession();
+  syncEditAccountForm();
+  sessionUnsubscribe.value = subscribeUserEditSession((localSession) => {
+    session.value = localSession;
+    syncEditAccountForm();
+  });
+});
+
+onBeforeUnmount(() => {
+  if (sessionUnsubscribe.value) {
+    sessionUnsubscribe.value();
+    sessionUnsubscribe.value = null;
+  }
+});
 </script>

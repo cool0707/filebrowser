@@ -18,21 +18,18 @@
   </div>
 </template>
 
-<script>
-export default {
-  name: "ProfileEnforceableField",
-  props: {
-    enforceable: {
-      type: Boolean,
-      default: false,
-    },
-    /** Multi-line value block (heading + control). False for SettingsButton value rows. */
-    stacked: {
-      type: Boolean,
-      default: true,
-    },
+<script setup vapor>
+defineProps({
+  enforceable: {
+    type: Boolean,
+    default: false,
   },
-};
+  /** Multi-line value block (heading + control). False for SettingsButton value rows. */
+  stacked: {
+    type: Boolean,
+    default: true,
+  },
+});
 </script>
 
 <style scoped>

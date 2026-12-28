@@ -10,7 +10,8 @@
   />
 </template>
 
-<script>
+<script setup vapor>
+import { computed, onMounted } from "vue";
 import { mutations } from "@/store/index.ts";
 import SidebarLinksEditor from "@/components/sidebar/SidebarLinksEditor.vue";
 import {
@@ -18,45 +19,36 @@ import {
   updateUserEditSession,
 } from "@/utils/userEditSession.js";
 
-export default {
-  name: "user-edit-sidebar-links",
-  components: {
-    SidebarLinksEditor,
-  },
-  computed: {
-    session() {
-      return getUserEditSession();
+const session = computed(() => getUserEditSession());
+
+const sidebarLinks = computed(() => Array.isArray(session.value?.user?.sidebarLinks)
+  ? session.value.user.sidebarLinks
+  : []);
+
+const showToolsInSidebar = computed(() => {
+  const value = session.value?.user?.showToolsInSidebar;
+  return typeof value === "boolean" ? value : true;
+});
+
+function closeTopPrompt() {
+  mutations.closeTopPrompt();
+}
+
+function saveLinks({ links, showToolsInSidebar }) {
+  if (!session.value?.user) {
+    return;
+  }
+  updateUserEditSession({
+    user: {
+      ...session.value.user,
+      sidebarLinks: [...links],
+      showToolsInSidebar,
     },
-    sidebarLinks() {
-      return Array.isArray(this.session?.user?.sidebarLinks)
-        ? this.session.user.sidebarLinks
-        : [];
-    },
-    showToolsInSidebar() {
-      const value = this.session?.user?.showToolsInSidebar;
-      return typeof value === "boolean" ? value : true;
-    },
-  },
-  mounted() {
-    void mutations.syncSidebarLinkDefaultsPolicy();
-  },
-  methods: {
-    closeTopPrompt() {
-      mutations.closeTopPrompt();
-    },
-    saveLinks({ links, showToolsInSidebar }) {
-      if (!this.session?.user) {
-        return;
-      }
-      updateUserEditSession({
-        user: {
-          ...this.session.user,
-          sidebarLinks: [...links],
-          showToolsInSidebar,
-        },
-      });
-      mutations.closeTopPrompt();
-    },
-  },
-};
+  });
+  mutations.closeTopPrompt();
+}
+
+onMounted(() => {
+  void mutations.syncSidebarLinkDefaultsPolicy();
+});
 </script>

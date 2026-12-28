@@ -6,7 +6,7 @@
       @update:model-value="(v) => setPermission('view', v)"
       :enforceable="enforceable"
       :enforced="!!enforcedPermissions.view"
-      @update:enforced="(v) => $emit('enforced-change', { field: 'view', value: v })"
+      @update:enforced="(v) => emit('enforced-change', { field: 'view', value: v })"
       :disabled="isValueDisabled('view')"
       :value-tooltip="configLockTooltip('view')"
       :name="viewPermissionName"
@@ -17,7 +17,7 @@
       @update:model-value="(v) => setPermission('download', v)"
       :enforceable="enforceable"
       :enforced="!!enforcedPermissions.download"
-      @update:enforced="(v) => $emit('enforced-change', { field: 'download', value: v })"
+      @update:enforced="(v) => emit('enforced-change', { field: 'download', value: v })"
       :disabled="isValueDisabled('download')"
       :value-tooltip="configLockTooltip('download')"
       :name="downloadPermissionName"
@@ -28,7 +28,7 @@
       @update:model-value="(v) => setPermission('modify', v)"
       :enforceable="enforceable"
       :enforced="!!enforcedPermissions.modify"
-      @update:enforced="(v) => $emit('enforced-change', { field: 'modify', value: v })"
+      @update:enforced="(v) => emit('enforced-change', { field: 'modify', value: v })"
       :disabled="isValueDisabled('modify')"
       :value-tooltip="configLockTooltip('modify')"
       :name="modifyPermissionName"
@@ -39,7 +39,7 @@
       @update:model-value="(v) => setPermission('create', v)"
       :enforceable="enforceable"
       :enforced="!!enforcedPermissions.create"
-      @update:enforced="(v) => $emit('enforced-change', { field: 'create', value: v })"
+      @update:enforced="(v) => emit('enforced-change', { field: 'create', value: v })"
       :disabled="isValueDisabled('create')"
       :value-tooltip="configLockTooltip('create')"
       :name="createPermissionName"
@@ -50,7 +50,7 @@
       @update:model-value="(v) => setPermission('delete', v)"
       :enforceable="enforceable"
       :enforced="!!enforcedPermissions.delete"
-      @update:enforced="(v) => $emit('enforced-change', { field: 'delete', value: v })"
+      @update:enforced="(v) => emit('enforced-change', { field: 'delete', value: v })"
       :disabled="isValueDisabled('delete')"
       :value-tooltip="configLockTooltip('delete')"
       :name="deletePermissionName"
@@ -58,118 +58,108 @@
   </div>
 </template>
 
-<script>
+<script setup vapor>
+import { computed, nextTick, onMounted, ref } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import ToggleSwitch from "@/components/settings/ToggleSwitch.vue";
 
-export default {
-  name: "source-file-permissions",
-  emits: {
-    changed: (change) => typeof change?.key === "string",
-    "enforced-change": (change) => typeof change?.field === "string",
+const props = defineProps({
+  permissions: {
+    type: Object,
+    required: true,
   },
-  props: {
-    permissions: {
-      type: Object,
-      required: true,
-    },
-    enforceable: {
-      type: Boolean,
-      default: false,
-    },
-    enforcedPermissions: {
-      type: Object,
-      default: () => ({}),
-    },
-    configLockedPaths: {
-      type: Array,
-      default: () => [],
-    },
+  enforceable: {
+    type: Boolean,
+    default: false,
   },
-  components: {
-    ToggleSwitch,
+  enforcedPermissions: {
+    type: Object,
+    default: () => ({}),
   },
-  data() {
-    return {
-      emitChanges: false,
-    };
+  configLockedPaths: {
+    type: Array,
+    default: () => [],
   },
-  async mounted() {
-    await this.$nextTick();
-    this.emitChanges = true;
-  },
-  methods: {
-    isConfigLocked(flag) {
-      return this.configLockedPaths.includes(`defaultPermissions.${flag}`);
-    },
-    isEnforced(flag) {
-      switch (flag) {
-        case "view":
-          return !!this.enforcedPermissions.view;
-        case "download":
-          return !!this.enforcedPermissions.download;
-        case "modify":
-          return !!this.enforcedPermissions.modify;
-        case "create":
-          return !!this.enforcedPermissions.create;
-        case "delete":
-          return !!this.enforcedPermissions.delete;
-        default:
-          return false;
-      }
-    },
-    isValueDisabled(flag) {
-      return this.isEnforced(flag) || this.isConfigLocked(flag);
-    },
-    configLockTooltip(flag) {
-      if (this.isConfigLocked(flag)) {
-        return this.$t("settings.lockedFromConfig");
-      }
-      return "";
-    },
-    setPermission(key, value) {
-      const current = this.permissionValue(key);
-      if (current === undefined || current === value) {
-        return;
-      }
-      if (this.emitChanges) {
-        this.$emit("changed", { key, value });
-      }
-    },
-    permissionValue(key) {
-      switch (key) {
-        case "view":
-          return this.permissions.view;
-        case "download":
-          return this.permissions.download;
-        case "modify":
-          return this.permissions.modify;
-        case "create":
-          return this.permissions.create;
-        case "delete":
-          return this.permissions.delete;
-        default:
-          return undefined;
-      }
-    },
-  },
-  computed: {
-    viewPermissionName() {
-      return this.$t("general.viewFiles");
-    },
-    downloadPermissionName() {
-      return this.$t("general.downloadFiles");
-    },
-    modifyPermissionName() {
-      return this.$t("general.editFiles");
-    },
-    createPermissionName() {
-      return this.$t("general.createFiles");
-    },
-    deletePermissionName() {
-      return this.$t("general.deleteFiles");
-    },
-  },
-};
+});
+
+const emit = defineEmits({
+  changed: (change) => typeof change?.key === "string",
+  "enforced-change": (change) => typeof change?.field === "string",
+});
+
+const { t } = useI18n();
+
+const emitChanges = ref(false);
+
+const viewPermissionName = computed(() => t("general.viewFiles"));
+const downloadPermissionName = computed(() => t("general.downloadFiles"));
+const modifyPermissionName = computed(() => t("general.editFiles"));
+const createPermissionName = computed(() => t("general.createFiles"));
+const deletePermissionName = computed(() => t("general.deleteFiles"));
+
+function isConfigLocked(flag) {
+  return props.configLockedPaths.includes(`defaultPermissions.${flag}`);
+}
+
+function isEnforced(flag) {
+  switch (flag) {
+    case "view":
+      return !!props.enforcedPermissions.view;
+    case "download":
+      return !!props.enforcedPermissions.download;
+    case "modify":
+      return !!props.enforcedPermissions.modify;
+    case "create":
+      return !!props.enforcedPermissions.create;
+    case "delete":
+      return !!props.enforcedPermissions.delete;
+    default:
+      return false;
+  }
+}
+
+function isValueDisabled(flag) {
+  return isEnforced(flag) || isConfigLocked(flag);
+}
+
+function configLockTooltip(flag) {
+  if (isConfigLocked(flag)) {
+    return t("settings.lockedFromConfig");
+  }
+  return "";
+}
+
+function setPermission(key, value) {
+  const current = permissionValue(key);
+  if (current === undefined || current === value) {
+    return;
+  }
+  if (emitChanges.value) {
+    emit("changed", { key, value });
+  }
+}
+
+function permissionValue(key) {
+  switch (key) {
+    case "view":
+      return props.permissions.view;
+    case "download":
+      return props.permissions.download;
+    case "modify":
+      return props.permissions.modify;
+    case "create":
+      return props.permissions.create;
+    case "delete":
+      return props.permissions.delete;
+    default:
+      return undefined;
+  }
+}
+
+onMounted(async () => {
+  await nextTick();
+  emitChanges.value = true;
+});
 </script>
 
 <style scoped>

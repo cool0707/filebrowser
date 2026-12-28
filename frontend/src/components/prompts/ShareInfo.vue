@@ -8,7 +8,7 @@
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import QrcodeVue from "qrcode.vue";
 import { computed } from "vue";
 import ShareDetails from "@/components/files/ShareInfo.vue";

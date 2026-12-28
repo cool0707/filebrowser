@@ -65,7 +65,7 @@
   </SettingsItem>
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { computed } from "vue";
 import { useI18n } from "@/i18n/index.ts";
 import SettingsItem from "@/components/settings/SettingsItem.vue";

@@ -21,7 +21,7 @@
   </div>
 </template>
 
-<script setup lang="ts" generic="Button extends { label: string; className?: string }">
+<script setup vapor lang="ts" generic="Button extends { label: string; className?: string }">
 /** The text and buttons of a notification, both while it pops up and in the history. */
 defineProps<{ notification: { message: string; icon?: string; buttons?: Button[] } }>();
 const emit = defineEmits<{ action: [button: Button] }>();

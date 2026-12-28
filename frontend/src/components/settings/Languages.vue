@@ -2,42 +2,37 @@
   <ExpandDropdown
     :model-value="locale"
     :options="languageOptions"
-    :aria-label="$t('general.language')"
+    :aria-label="t('general.language')"
     :disabled="disabled"
-    @update:model-value="$emit('update:locale', $event)"
+    @update:model-value="emit('update:locale', $event)"
   />
 </template>
 
-<script>
-import { defineComponent } from "vue";
+<script setup vapor>
+import { computed } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { locales } from "@/i18n/locales.ts";
 import ExpandDropdown from "@/components/settings/ExpandDropdown.vue";
 
-export default defineComponent({
-  name: "Languages",
-  components: {
-    ExpandDropdown,
+defineProps({
+  locale: {
+    type: String,
+    required: true,
   },
-  props: {
-    locale: {
-      type: String,
-      required: true,
-    },
-    disabled: {
-      type: Boolean,
-      default: false,
-    },
-  },
-  emits: {
-    "update:locale": (locale) => typeof locale === "string",
-  },
-  computed: {
-    languageOptions() {
-      return Object.entries(locales).map(([id, { name }]) => ({
-        value: id,
-        label: name,
-      }));
-    },
+  disabled: {
+    type: Boolean,
+    default: false,
   },
 });
+
+const emit = defineEmits({
+  "update:locale": (locale) => typeof locale === "string",
+});
+
+const { t } = useI18n();
+
+const languageOptions = computed(() => Object.entries(locales).map(([id, { name }]) => ({
+  value: id,
+  label: name,
+})));
 </script>

@@ -11,21 +11,15 @@
   </transition-group>
 </template>
 
-<script>
+<script setup vapor>
 import { getIconClass } from "@/utils/material-symbols.js";
 
-export default {
-  name: "Toast",
-  props: {
-    toasts: {
-      type: Array,
-      default: () => [],
-    },
+defineProps({
+  toasts: {
+    type: Array,
+    default: () => [],
   },
-  methods: {
-    getIconClass,
-  },
-};
+});
 </script>
 
 <style scoped>

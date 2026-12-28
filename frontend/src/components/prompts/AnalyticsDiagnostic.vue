@@ -11,41 +11,38 @@
   </div>
 </template>
 
-<script>
+<script setup vapor>
+import { onMounted, ref } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { createAsyncComponent } from "@/utils/asyncComponent.js";
 import { notify } from "@/notify/index.ts";
 import { getAnalyticsPreview } from "@/api/settings.js";
 
-export default {
-  name: "AnalyticsDiagnostic",
-  components: {
-    Editor: createAsyncComponent(() => import('@/views/files/Editor.vue')),
+defineProps({
+  promptId: {
+    type: [String, Number],
+    default: null,
   },
-  props: {
-    promptId: {
-      type: [String, Number],
-      default: null,
-    },
-  },
-  data() {
-    return {
-      previewContent: "",
-    };
-  },
-  mounted() {
-    void this.loadPreview();
-  },
-  methods: {
-    async loadPreview() {
-      try {
-        const preview = await getAnalyticsPreview();
-        this.previewContent = JSON.stringify(preview, null, 2);
-      } catch (e) {
-        console.error(e);
-        notify.showErrorToast(this.$t("settings.analyticsPreviewFailed"));
-        this.previewContent = "";
-      }
-    },
-  },
-};
+});
+
+const Editor = createAsyncComponent(() => import('@/views/files/Editor.vue'));
+
+const { t } = useI18n();
+
+const previewContent = ref("");
+
+async function loadPreview() {
+  try {
+    const preview = await getAnalyticsPreview();
+    previewContent.value = JSON.stringify(preview, null, 2);
+  } catch (e) {
+    console.error(e);
+    notify.showErrorToast(t("settings.analyticsPreviewFailed"));
+    previewContent.value = "";
+  }
+}
+
+onMounted(() => {
+  void loadPreview();
+});
 </script>

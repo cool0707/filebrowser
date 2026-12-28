@@ -19,7 +19,7 @@
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from "vue";
 import { useRoute, useRouter, type RouteLocationNormalized } from "vue-router";
 import { useI18n } from "@/i18n/index.ts";
@@ -69,8 +69,8 @@ const { t } = useI18n();
 
 const editorRoot = useTemplateRef<HTMLElement>("editorRoot");
 const editorEl = useTemplateRef<HTMLElement>("editorEl");
-const splitView = useTemplateRef<InstanceType<typeof MarkdownSplitView>>("splitView");
-const toolbar = useTemplateRef<InstanceType<typeof EditorToolbar>>("toolbar");
+const splitView = useTemplateRef("splitView");
+const toolbar = useTemplateRef("toolbar");
 
 const editor = shallowRef<Ace.Editor | null>(null); // The editor instance
 const originalReq = ref<Req | null>(null);
@@ -271,6 +271,10 @@ watch(() => editorConfig.wrapEditorContent, applyWrap);
 
 watch(editorAceOptions, (cfg) => applyAceOptions(cfg));
 
+function getValue(): string {
+  return editor.value?.getValue() ?? editorContent.value;
+}
+
 function scheduleSaveUnlock(delay: number) {
   if (saveUnlockTimer) {
     clearTimeout(saveUnlockTimer);
@@ -430,10 +434,6 @@ function initializeEditor(initialScrollRatio: number = state.editor.scrollRatio)
   } catch (_e) {
     notify.showError(t("editor.uninitialized"));
   }
-}
-
-function getValue(): string {
-  return editor.value?.getValue() ?? editorContent.value;
 }
 
 function getAceMode(mode: string): string {

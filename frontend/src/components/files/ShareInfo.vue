@@ -15,13 +15,13 @@
         <hr v-if="shareInfo.bannerUrl || shareInfo.title || shareInfo.description" />
         <div v-if="showShareInfo">
           <div class="share-info__box__element">
-            <strong>{{ $t("prompts.displayName") }}</strong> {{ req.name }}
+            <strong>{{ t("prompts.displayName") }}</strong> {{ req.name }}
           </div>
           <div class="share-info__box__element" :title="modTime">
-            <strong>{{ $t("files.lastModified", { suffix: ":" }) }}</strong> {{ humanTime }}
+            <strong>{{ t("files.lastModified", { suffix: ":" }) }}</strong> {{ humanTime }}
           </div>
           <div class="share-info__box__element">
-            <strong>{{ $t("general.size", { suffix: ":" }) }}</strong> {{ humanSize }}
+            <strong>{{ t("general.size", { suffix: ":" }) }}</strong> {{ humanSize }}
           </div>
         </div>
       </div>
@@ -29,49 +29,48 @@
   </div>
 </template>
 
-<script>
+<script setup vapor>
+import { computed } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { state, getters } from "@/store/index.ts";
 import { getHumanReadableFilesize } from "@/utils/filesizes.js";
 
-export default {
-  name: "ShareInfo",
-  computed: {
-    showShareInfo() {
-      // Don't show file/folder info if req is not loaded or empty
-      if (!state.req?.name) {
-        return false;
-      }
-      if (state.shareInfo?.shareType !== 'normal') {
-        return false;
-      }
-      if (!state.shareInfo?.isPasswordProtected) {
-        return true
-      }
-      return state.shareInfo?.passwordValid
-    },
-    shareInfo() {
-      return state.shareInfo;
-    },
-    req() {
-      return state.req;
-    },
-    humanSize() {
-      if (!state.req?.modified) return "";
-      if (state.req.type === "directory") {
-        return `${state.req.items.length} items (${getHumanReadableFilesize(state.req.size)})`;
-      }
-      return getHumanReadableFilesize(state.req.size);
-    },
-    humanTime() {
-      if (!state.req?.modified) return "";
-      return getters.getTime(state.req.modified);
-    },
-    modTime() {
-      if (!state.req?.modified) return "";
-      return new Date(Date.parse(state.req.modified)).toLocaleString();
-    },
-  },
-};
+const { t } = useI18n();
+
+const showShareInfo = computed(() => {
+  // Don't show file/folder info if req is not loaded or empty
+  if (!state.req?.name) {
+    return false;
+  }
+  if (state.shareInfo?.shareType !== 'normal') {
+    return false;
+  }
+  if (!state.shareInfo?.isPasswordProtected) {
+    return true
+  }
+  return state.shareInfo?.passwordValid
+});
+
+const shareInfo = computed(() => state.shareInfo);
+const req = computed(() => state.req);
+
+const humanSize = computed(() => {
+  if (!state.req?.modified) return "";
+  if (state.req.type === "directory") {
+    return `${state.req.items.length} items (${getHumanReadableFilesize(state.req.size)})`;
+  }
+  return getHumanReadableFilesize(state.req.size);
+});
+
+const humanTime = computed(() => {
+  if (!state.req?.modified) return "";
+  return getters.getTime(state.req.modified);
+});
+
+const modTime = computed(() => {
+  if (!state.req?.modified) return "";
+  return new Date(Date.parse(state.req.modified)).toLocaleString();
+});
 </script>
 
 <style scoped>

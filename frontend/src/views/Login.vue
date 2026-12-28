@@ -15,7 +15,7 @@
       <!-- i18n-ignore -->
       <span v-if="eventTheme === 'halloween'" class="tombstone-rip" aria-hidden="true">R.I.P.</span>
       <div class="login-brand">
-        <img :src="loginIconUrl" :alt="$t('general.login')" class="login-icon" />
+        <img :src="loginIconUrl" :alt="t('general.login')" class="login-icon" />
       </div>
       <div v-if="!inProgress" class="login-brand brand-text">
         <h3>{{ loginName }}</h3>
@@ -27,28 +27,28 @@
         <div v-else class="loginOptions no-padding" key="loginForm">
           <div v-if="passwordAvailable || ldapAvailable" class="password-entry">
             <div v-if="error !== ''" class="wrong-login card">
-              <span>{{ $t("login.failedLogin") }}</span>
+              <span>{{ t("login.failedLogin") }}</span>
               <HelpTooltipIcon :text="error" />
             </div>
             <div class="field-wrap" :class="{ 'tombstone-field': eventTheme === 'halloween', born: eventTheme === 'halloween' }">
               <span v-if="eventTheme === 'halloween'" class="tombstone-label" aria-hidden="true"></span>
               <input autofocus class="input" type="text" id="username" name="username" autocomplete="username"
                 autocapitalize="off" :spellcheck="false" v-model="username"
-                :placeholder="$t('general.username')" />
+                :placeholder="t('general.username')" />
             </div>
             <div class="field-wrap" :class="{ 'tombstone-field': eventTheme === 'halloween', died: eventTheme === 'halloween' }">
               <span v-if="eventTheme === 'halloween'" class="tombstone-label" aria-hidden="true"></span>
               <input class="input" type="password" id="password" name="password"
                 :autocomplete="createMode ? 'new-password' : 'current-password'"
-                v-model="password" :placeholder="$t('general.password')" />
+                v-model="password" :placeholder="t('general.password')" />
             </div>
             <input class="input" v-if="createMode" type="password" id="password-confirm" name="password-confirm"
               autocomplete="new-password" v-model="passwordConfirm"
-              :placeholder="$t('login.passwordConfirm')" />
+              :placeholder="t('login.passwordConfirm')" />
 
             <div v-if="globalVars.recaptcha" id="globalVars.recaptcha"></div>
             <input class="button button--block" type="submit" :disabled="globalVars.recaptcha && !recaptchaReady"
-              :value="createMode ? $t('general.signup') : getLoginButtonValue()" />
+              :value="createMode ? t('general.signup') : getLoginButtonValue()" />
             <p
               v-if="signup"
               @click="toggleMode"
@@ -58,7 +58,7 @@
               tabindex="0"
               aria-label="sign up toggle"
             >
-              {{ createMode ? $t("login.loginInstead") : $t("login.createAnAccount") }}
+              {{ createMode ? t("login.loginInstead") : t("login.createAnAccount") }}
             </p>
           </div>
           <div v-if="oidcAvailable" class="password-entry">
@@ -215,10 +215,12 @@
       </svg>
     </div>
   </div>
-  <prompts></prompts>
+  <Prompts></Prompts>
 </template>
 
-<script>
+<script setup vapor>
+import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { mutations, state, getters } from "@/store/index.ts";
 import Prompts from "@/components/prompts/Prompts.vue";
 import { authApi } from "@/api/index.js";
@@ -267,210 +269,195 @@ function loadRecaptcha(onReady, onError) {
   waitForRecaptcha();
 }
 
-export default {
-  name: "login",
-  components: {
-    Prompts,
-    HelpTooltipIcon,
-    Tooltip,
-    LoadingSpinner,
-    HalloweenLightning,
-  },
-  computed: {
-    eventTheme: () => getters.eventTheme(),
-    globalVars: () => globalVars,
-    signup: () => globalVars.signup,
-    oidcAvailable: () => globalVars.oidcAvailable,
-    passwordAvailable: () => globalVars.passwordAvailable,
-    ldapAvailable: () => globalVars.ldapAvailable,
-    name: () => globalVars.name || "FileBrowser Quantum",
-    loginIconUrl: () => globalVars.loginIcon,
-    isDarkMode() {
-      return defaultDarkMode();
-    },
-    loginName() {
-      return this.name;
-    },
-  },
-  data: () => ({
-    createMode: false,
-    error: "",
-    username: "",
-    password: "",
-    recaptcha: globalVars.recaptcha,
-    recaptchaReady: false,
-    recaptchaId: null,
-    passwordConfirm: "",
-    loginURL: `${globalVars.baseURL}api/auth/oidc/login`,
-    inProgress: false,
-  }),
-  watch: {
-    // To render a new captcha whenever the login form is re-created (which can happen with wrong credentials)
-    async inProgress(isInProgress, wasInProgress) {
-      if (!globalVars.recaptcha || !wasInProgress || isInProgress) return;
-      this.recaptchaReady = false;
-      await this.$nextTick();
-      this.renderRecaptcha();
-    },
-  },
-  mounted() {
-    syncDocumentTheme(this.isDarkMode);
-    if (state.route.query.redirect) {
-      const safeRedirect = sanitizePostLoginRedirect(state.route.query.redirect);
-      const redirect = postLoginRedirectForServer(safeRedirect, globalVars.baseURL);
-      this.loginURL += `?redirect=${encodeURIComponent(redirect)}`;
-      // If password auth is disabled and OIDC is available, auto-redirect
-      // Only auto-redirect when there's a valid redirect URL (user needs to go somewhere)
-      if (!globalVars.passwordAvailable && globalVars.oidcAvailable) {
-        window.location.href = this.loginURL;
-        return;
-      }
+const { t } = useI18n();
+
+const createMode = ref(false);
+const error = ref("");
+const username = ref("");
+const password = ref("");
+const recaptchaReady = ref(false);
+const recaptchaId = ref(null);
+const passwordConfirm = ref("");
+const loginURL = ref(`${globalVars.baseURL}api/auth/oidc/login`);
+const inProgress = ref(false);
+
+const eventTheme = computed(() => getters.eventTheme());
+const signup = computed(() => globalVars.signup);
+const oidcAvailable = computed(() => globalVars.oidcAvailable);
+const passwordAvailable = computed(() => globalVars.passwordAvailable);
+const ldapAvailable = computed(() => globalVars.ldapAvailable);
+const name = computed(() => globalVars.name || "FileBrowser Quantum");
+const loginIconUrl = computed(() => globalVars.loginIcon);
+const isDarkMode = computed(() => defaultDarkMode());
+const loginName = computed(() => name.value);
+
+function renderRecaptcha() {
+  const container = document.querySelector('[id="globalVars.recaptcha"]');
+  if (!container) return;
+  window.grecaptcha.ready(() => {
+    recaptchaId.value = window.grecaptcha.render(container, {
+      sitekey: globalVars.recaptchaKey,
+    });
+    recaptchaReady.value = true;
+  });
+}
+
+function getOrLabel() {
+  return t("general.or").toUpperCase();
+}
+
+function getLoginButtonText() {
+  return globalVars.oidcLoginButtonText || "OpenID Connect";
+}
+
+function getLoginButtonValue() {
+  if (globalVars.loginButtonText) {
+    return globalVars.loginButtonText;
+  }
+  return t("general.login");
+}
+
+function toggleMode() {
+  createMode.value = !createMode.value;
+}
+
+async function submit(event) {
+  inProgress.value = true;
+  event.preventDefault();
+  event.stopPropagation();
+  const redirect = sanitizePostLoginRedirect(state.route.query.redirect);
+
+  let captcha = "";
+  if (globalVars.recaptcha) {
+    if (!recaptchaReady.value) {
+      inProgress.value = false;
+      return;
     }
-    if (!globalVars.recaptcha) return;
-    loadRecaptcha(
-      () => this.renderRecaptcha(),
-      (err) => console.error("recaptcha failed to load:", err)
-    );
-  },
-  methods: {
-    collapseEnter,
-    collapseLeave,
-    renderRecaptcha() {
-      const container = document.querySelector('[id="globalVars.recaptcha"]');
-      if (!container) return;
-      window.grecaptcha.ready(() => {
-        this.recaptchaId = window.grecaptcha.render(container, {
-          sitekey: globalVars.recaptchaKey,
-        });
-        this.recaptchaReady = true;
+    captcha = window.grecaptcha.getResponse(recaptchaId.value);
+    if (captcha === "") {
+      error.value = t("login.recaptchaRequired");
+      inProgress.value = false;
+      return;
+    }
+  }
+
+  if (createMode.value) {
+    if (password.value !== passwordConfirm.value) {
+      error.value = t("login.passwordsDontMatch");
+      inProgress.value = false;
+      return;
+    }
+    const policy = evaluatePasswordPolicy(password.value, passwordConfirm.value);
+    if (!policy.valid) {
+      error.value = t("settings.passwordRequirementsMinLength", { min: policy.minLength });
+      inProgress.value = false;
+      return;
+    }
+  }
+  try {
+    if (createMode.value) {
+      await authApi.signup(username.value, password.value);
+    }
+    await authApi.login(username.value, password.value, captcha);
+    await initAuth();
+    window.location.replace(postLoginRedirectForServer(redirect, globalVars.baseURL));
+  } catch (e) {
+    console.log(e);
+    inProgress.value = false;
+    if (e.message.includes("password change is required")) {
+      mutations.showPrompt({
+        name: "requirePasswordChange",
+        pinned: true,
+        props: {
+          username: username.value,
+          password: password.value,
+          redirect: redirect,
+        },
       });
-    },
-    getOrLabel() {
-      return this.$t("general.or").toUpperCase();
-    },
-    getLoginButtonText() {
-      return globalVars.oidcLoginButtonText || "OpenID Connect";
-    },
-    getLoginButtonValue() {
-      if (globalVars.loginButtonText) {
-        return globalVars.loginButtonText;
-      }
-      return this.$t("general.login");
-    },
-    toggleMode() {
-      this.createMode = !this.createMode;
-    },
-    async submit(event) {
-      this.inProgress = true;
-      event.preventDefault();
-      event.stopPropagation();
-      const redirect = sanitizePostLoginRedirect(state.route.query.redirect);
-
-      let captcha = "";
-      if (globalVars.recaptcha) {
-        if (!this.recaptchaReady) {
-          this.inProgress = false;
-          return;
-        }
-        captcha = window.grecaptcha.getResponse(this.recaptchaId);
-        if (captcha === "") {
-          this.error = this.$t("login.recaptchaRequired");
-          this.inProgress = false;
-          return;
-        }
-      }
-
-      if (this.createMode) {
-        if (this.password !== this.passwordConfirm) {
-          this.error = this.$t("login.passwordsDontMatch");
-          this.inProgress = false;
-          return;
-        }
-        const policy = evaluatePasswordPolicy(this.password, this.passwordConfirm);
-        if (!policy.valid) {
-          this.error = this.$t("settings.passwordRequirementsMinLength", { min: policy.minLength });
-          this.inProgress = false;
-          return;
-        }
-      }
+      return;
+    }
+    if (e.message.includes("OTP authentication is enforced")) {
+      mutations.showPrompt({
+        name: "totp",
+        pinned: true,
+        props: {
+          username: username.value,
+          password: password.value,
+          recaptcha: captcha,
+          redirect: redirect,
+        },
+      });
+    }
+    if (e.message.includes("OTP is enforced, but user is not configured")) {
+      mutations.showPrompt({
+        name: "totp",
+        pinned: true,
+        props: {
+          username: username.value,
+          password: password.value,
+          recaptcha: captcha,
+          redirect: redirect,
+          generate: true,
+        },
+      });
+    } else if (e.message.includes("OTP code is required for user")) {
+      mutations.showPrompt({
+        name: "totp",
+        pinned: true,
+        props: {
+          username: username.value,
+          password: password.value,
+          recaptcha: captcha,
+          redirect: redirect,
+          generate: false,
+        },
+      });
+    } else if (e.message.includes("passkey MFA is required")) {
       try {
-        if (this.createMode) {
-          await authApi.signup(this.username, this.password);
-        }
-        await authApi.login(this.username, this.password, captcha);
+        await authApi.beginPasskeyLogin(username.value, password.value);
         await initAuth();
         window.location.replace(postLoginRedirectForServer(redirect, globalVars.baseURL));
-      } catch (e) {
-        console.log(e);
-        this.inProgress = false;
-        if (e.message.includes("password change is required")) {
-          mutations.showPrompt({
-            name: "requirePasswordChange",
-            pinned: true,
-            props: {
-              username: this.username,
-              password: this.password,
-              redirect: redirect,
-            },
-          });
-          return;
-        }
-        if (e.message.includes("OTP authentication is enforced")) {
-          mutations.showPrompt({
-            name: "totp",
-            pinned: true,
-            props: {
-              username: this.username,
-              password: this.password,
-              recaptcha: captcha,
-              redirect: redirect,
-            },
-          });
-        }
-        if (e.message.includes("OTP is enforced, but user is not configured")) {
-          mutations.showPrompt({
-            name: "totp",
-            pinned: true,
-            props: {
-              username: this.username,
-              password: this.password,
-              recaptcha: captcha,
-              redirect: redirect,
-              generate: true,
-            },
-          });
-        } else if (e.message.includes("OTP code is required for user")) {
-          mutations.showPrompt({
-            name: "totp",
-            pinned: true,
-            props: {
-              username: this.username,
-              password: this.password,
-              recaptcha: captcha,
-              redirect: redirect,
-              generate: false,
-            },
-          });
-        } else if (e.message.includes("passkey MFA is required")) {
-          try {
-            await authApi.beginPasskeyLogin(this.username, this.password);
-            await initAuth();
-            window.location.replace(postLoginRedirectForServer(redirect, globalVars.baseURL));
-          } catch (passkeyErr) {
-            this.error = passkeyErr.message;
-            this.inProgress = false;
-          }
-        } else if (e.message === 409) {
-          this.error = this.$t("login.usernameTaken");
-        } else if (e.message === 401) {
-          this.error = this.$t("login.invalidCredentials");
-        } else {
-          this.error = e.message;
-        }
+      } catch (passkeyErr) {
+        error.value = passkeyErr.message;
+        inProgress.value = false;
       }
-    },
-  },
-};
+    } else if (e.message === 409) {
+      error.value = t("login.usernameTaken");
+    } else if (e.message === 401) {
+      error.value = t("login.invalidCredentials");
+    } else {
+      error.value = e.message;
+    }
+  }
+}
+
+// To render a new captcha whenever the login form is re-created (which can happen with wrong credentials)
+watch(inProgress, async (isInProgress, wasInProgress) => {
+  if (!globalVars.recaptcha || !wasInProgress || isInProgress) return;
+  recaptchaReady.value = false;
+  await nextTick();
+  renderRecaptcha();
+});
+
+onMounted(() => {
+  syncDocumentTheme(isDarkMode.value);
+  if (state.route.query.redirect) {
+    const safeRedirect = sanitizePostLoginRedirect(state.route.query.redirect);
+    const redirect = postLoginRedirectForServer(safeRedirect, globalVars.baseURL);
+    loginURL.value += `?redirect=${encodeURIComponent(redirect)}`;
+    // If password auth is disabled and OIDC is available, auto-redirect
+    // Only auto-redirect when there's a valid redirect URL (user needs to go somewhere)
+    if (!globalVars.passwordAvailable && globalVars.oidcAvailable) {
+      window.location.href = loginURL.value;
+      return;
+    }
+  }
+  if (!globalVars.recaptcha) return;
+  loadRecaptcha(
+    () => renderRecaptcha(),
+    (err) => console.error("recaptcha failed to load:", err)
+  );
+});
 </script>
 
 <style >

@@ -9,40 +9,33 @@
   />
 </template>
 
-<script>
+<script setup vapor>
+import { computed } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import SettingsTable from "@/components/settings/Table.vue";
 import { buildActivityDetailRows } from "@/utils/activityDetails.js";
 
-export default {
-  name: "ActivityDetailsInfo",
-  components: {
-    SettingsTable,
+const props = defineProps({
+  row: {
+    type: Object,
+    required: true,
   },
-  props: {
-    row: {
-      type: Object,
-      required: true,
-    },
-    eventLabel: {
-      type: String,
-      default: "",
-    },
+  eventLabel: {
+    type: String,
+    default: "",
   },
-  computed: {
-    headerTitle() {
-      return this.eventLabel || this.$t("general.details");
-    },
-    columns() {
-      return [
-        { key: "label", label: "", sortable: false, align: "left" },
-        { key: "value", label: "", sortable: false, align: "left" },
-      ];
-    },
-    rows() {
-      return buildActivityDetailRows(this.row);
-    },
-  },
-};
+});
+
+const { t } = useI18n();
+
+const headerTitle = computed(() => props.eventLabel || t("general.details"));
+
+const columns = computed(() => [
+  { key: "label", label: "", sortable: false, align: "left" },
+  { key: "value", label: "", sortable: false, align: "left" },
+]);
+
+const rows = computed(() => buildActivityDetailRows(props.row));
 </script>
 
 <style scoped>

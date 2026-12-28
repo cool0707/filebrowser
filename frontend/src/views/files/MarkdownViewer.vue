@@ -32,7 +32,7 @@
   />
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import type { HLJSApi } from 'highlight.js';
 import type { Token } from "marked";
 import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, ref, useTemplateRef, watch } from "vue";

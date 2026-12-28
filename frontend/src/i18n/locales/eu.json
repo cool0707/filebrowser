@@ -652,7 +652,6 @@
     "scopes": "Definitu baimendutako iturriak eta erabiltzailearen esparrua horietan",
     "scopePath": "Esparruaren bidea",
     "userNotAdmin": "Erabiltzailea ez da administratzailea",
-    "avoidChanges": "markatu 'aldatu pasahitza' ere pasahitz hau aplikatzeko",
     "lockPassword": "Eragotzi erabiltzaileak pasahitza aldatzea",
     "requirePasswordChange": "Eskatu pasahitza aldatzeko hurrengo saio-hasieran",
     "permissions": {

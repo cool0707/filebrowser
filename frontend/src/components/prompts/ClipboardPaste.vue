@@ -14,7 +14,7 @@
   <DialogActions :confirm-disabled="text.trim() === ''" @confirm="submitText" />
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { onMounted, ref, useTemplateRef } from "vue";
 import { useI18n } from "@/i18n/index.ts";
 import { getters, mutations } from "@/store/index.ts";

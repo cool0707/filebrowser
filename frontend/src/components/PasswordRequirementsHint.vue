@@ -2,58 +2,55 @@
   <ul v-if="visible" class="password-requirements" aria-live="polite">
     <li :class="{ met: state.passwordsMatch, unmet: state.showMismatch }">
       <i class="material-symbols-outlined" aria-hidden="true">{{ matchIcon }}</i>
-      {{ $t("settings.passwordRequirementsMatch") }}
+      {{ t("settings.passwordRequirementsMatch") }}
     </li>
     <li :class="{ met: state.minLengthMet, unmet: state.showLengthHint && !state.minLengthMet }">
       <i class="material-symbols-outlined" aria-hidden="true">{{ minLengthIcon }}</i>
-      {{ $t("settings.passwordRequirementsMinLength", { min: state.minLength }) }}
+      {{ t("settings.passwordRequirementsMinLength", { min: state.minLength }) }}
     </li>
   </ul>
 </template>
 
-<script>
+<script setup vapor>
+import { computed } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { evaluatePasswordPolicy } from "@/utils/passwordPolicy.js";
 
+const props = defineProps({
+  password: {
+    type: String,
+    default: "",
+  },
+  confirmPassword: {
+    type: String,
+    default: "",
+  },
+  /** When false, hide until the user types in either field. */
+  showWhenEmpty: {
+    type: Boolean,
+    default: false,
+  },
+});
+
 const requirementMetIcon = "check_circle";
+
 const requirementUnmetIcon = "cancel";
 
-export default {
-  name: "PasswordRequirementsHint",
-  props: {
-    password: {
-      type: String,
-      default: "",
-    },
-    confirmPassword: {
-      type: String,
-      default: "",
-    },
-    /** When false, hide until the user types in either field. */
-    showWhenEmpty: {
-      type: Boolean,
-      default: false,
-    },
-  },
-  computed: {
-    state() {
-      return evaluatePasswordPolicy(this.password, this.confirmPassword);
-    },
-    visible() {
-      if (this.showWhenEmpty) {
-        return true;
-      }
-      return (
-        String(this.password ?? "").length > 0 || String(this.confirmPassword ?? "").length > 0
-      );
-    },
-    matchIcon() {
-      return this.state.passwordsMatch ? requirementMetIcon : requirementUnmetIcon;
-    },
-    minLengthIcon() {
-      return this.state.minLengthMet ? requirementMetIcon : requirementUnmetIcon;
-    },
-  },
-};
+const { t } = useI18n();
+
+const state = computed(() => evaluatePasswordPolicy(props.password, props.confirmPassword));
+
+const visible = computed(() => {
+  if (props.showWhenEmpty) {
+    return true;
+  }
+  return (
+    String(props.password ?? "").length > 0 || String(props.confirmPassword ?? "").length > 0
+  );
+});
+
+const matchIcon = computed(() => state.value.passwordsMatch ? requirementMetIcon : requirementUnmetIcon);
+const minLengthIcon = computed(() => state.value.minLengthMet ? requirementMetIcon : requirementUnmetIcon);
 </script>
 
 <style scoped>

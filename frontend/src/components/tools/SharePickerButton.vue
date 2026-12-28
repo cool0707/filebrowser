@@ -24,172 +24,156 @@
   </div>
 </template>
 
-<script>
+<script setup vapor>
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { shareApi } from "@/api/index.js";
 import { mutations } from "@/store/index.ts";
 import { eventBus } from "@/store/eventBus.ts";
+
+const props = defineProps({
+  shareHash: {
+    type: String,
+    default: "",
+  },
+  ariaLabel: {
+    type: String,
+    default: undefined,
+  },
+  placeholder: {
+    type: String,
+    default: undefined,
+  },
+});
+
+const emit = defineEmits({
+  "update:shareHash": (hash) => typeof hash === "string",
+  selected: () => true,
+});
 
 function normalizeContextId() {
   return `share-picker-btn-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
 }
 
-export default {
-  name: "SharePickerButton",
+const { t } = useI18n();
 
-  props: {
-    shareHash: {
-      type: String,
-      default: "",
-    },
-    ariaLabel: {
-      type: String,
-      default: undefined,
-    },
-    placeholder: {
-      type: String,
-      default: undefined,
-    },
-  },
+const pendingContextId = ref(null);
+const selectedLabel = ref("");
 
-  emits: {
-    "update:shareHash": (hash) => typeof hash === "string",
-    selected: () => true,
-  },
+const allSharesLabel = computed(() => t("general.allShares"));
+const resolvedAriaLabel = computed(() => props.ariaLabel || buttonLabel.value);
 
-  data() {
-    return {
-      pendingContextId: null,
-      selectedLabel: "",
-    };
-  },
+const buttonLabel = computed(() => {
+  if (props.shareHash) {
+    if (selectedLabel.value) {
+      return selectedLabel.value;
+    }
+    return props.shareHash;
+  }
+  const placeholder = props.placeholder;
+  if (placeholder !== undefined && placeholder !== null && placeholder !== "") {
+    return placeholder;
+  }
+  return t("sidebar.chooseShare");
+});
 
-  computed: {
-    allSharesLabel() {
-      return this.$t("general.allShares");
+function formatShareLabel(share) {
+  if (!share) {
+    return "";
+  }
+  const path = share.path || "";
+  const title = share.title || "";
+  if (title) {
+    return `${path} (${title})`;
+  }
+  return path || share.hash || "";
+}
+
+async function syncLabelFromHash(hash) {
+  if (!hash) {
+    selectedLabel.value = "";
+    return;
+  }
+  const requestedHash = hash;
+  try {
+    const shares = await shareApi.list();
+    if (requestedHash !== props.shareHash) {
+      return;
+    }
+    const share = shares.find((item) => item.hash === requestedHash);
+    selectedLabel.value = formatShareLabel(share) || requestedHash;
+  } catch {
+    if (requestedHash !== props.shareHash) {
+      return;
+    }
+    selectedLabel.value = requestedHash;
+  }
+}
+
+function openPicker() {
+  pendingContextId.value = normalizeContextId();
+  mutations.showPrompt({
+    name: "sharePicker",
+    props: {
+      currentHash: props.shareHash,
+      selectionContextId: pendingContextId.value,
+      title: t("sidebar.chooseShare"),
     },
-    resolvedAriaLabel() {
-      return this.ariaLabel || this.buttonLabel;
-    },
-    buttonLabel() {
-      if (this.shareHash) {
-        if (this.selectedLabel) {
-          return this.selectedLabel;
-        }
-        return this.shareHash;
-      }
-      const placeholder = this.placeholder;
-      if (placeholder !== undefined && placeholder !== null && placeholder !== "") {
-        return placeholder;
-      }
-      return this.$t("sidebar.chooseShare");
-    },
-  },
+  });
+}
 
-  watch: {
-    shareHash: {
-      immediate: true,
-      handler(hash) {
-        if (!hash) {
-          this.selectedLabel = "";
-          return;
-        }
-        void this.syncLabelFromHash(hash);
-      },
-    },
-  },
+function onShareSelected(data) {
+  if (!pendingContextId.value || !data) {
+    return;
+  }
+  if (data.selectionContextId !== pendingContextId.value) {
+    return;
+  }
+  pendingContextId.value = null;
+  if (typeof data.hash === "string") {
+    emit("update:shareHash", data.hash);
+    selectedLabel.value = formatShareLabel({
+      hash: data.hash,
+      path: data.path,
+      title: data.title,
+    }) || data.hash;
+  }
+  emit("selected");
+}
 
-  mounted() {
-    eventBus.on("shareSelected", this.onShareSelected);
-    eventBus.on("sharePickerCancelled", this.onSharePickerCancelled);
-  },
+function onSharePickerCancelled(data) {
+  if (!pendingContextId.value || !data) {
+    return;
+  }
+  if (data.selectionContextId !== pendingContextId.value) {
+    return;
+  }
+  pendingContextId.value = null;
+}
 
-  beforeUnmount() {
-    eventBus.off("shareSelected", this.onShareSelected);
-    eventBus.off("sharePickerCancelled", this.onSharePickerCancelled);
-  },
+function clearSelection() {
+  selectedLabel.value = "";
+  emit("update:shareHash", "");
+  emit("selected");
+}
 
-  methods: {
-    formatShareLabel(share) {
-      if (!share) {
-        return "";
-      }
-      const path = share.path || "";
-      const title = share.title || "";
-      if (title) {
-        return `${path} (${title})`;
-      }
-      return path || share.hash || "";
-    },
+watch(() => props.shareHash, (hash) => {
+  if (!hash) {
+    selectedLabel.value = "";
+    return;
+  }
+  void syncLabelFromHash(hash);
+}, { immediate: true });
 
-    async syncLabelFromHash(hash) {
-      if (!hash) {
-        this.selectedLabel = "";
-        return;
-      }
-      const requestedHash = hash;
-      try {
-        const shares = await shareApi.list();
-        if (requestedHash !== this.shareHash) {
-          return;
-        }
-        const share = shares.find((item) => item.hash === requestedHash);
-        this.selectedLabel = this.formatShareLabel(share) || requestedHash;
-      } catch {
-        if (requestedHash !== this.shareHash) {
-          return;
-        }
-        this.selectedLabel = requestedHash;
-      }
-    },
+onMounted(() => {
+  eventBus.on("shareSelected", onShareSelected);
+  eventBus.on("sharePickerCancelled", onSharePickerCancelled);
+});
 
-    openPicker() {
-      this.pendingContextId = normalizeContextId();
-      mutations.showPrompt({
-        name: "sharePicker",
-        props: {
-          currentHash: this.shareHash,
-          selectionContextId: this.pendingContextId,
-          title: this.$t("sidebar.chooseShare"),
-        },
-      });
-    },
-
-    onShareSelected(data) {
-      if (!this.pendingContextId || !data) {
-        return;
-      }
-      if (data.selectionContextId !== this.pendingContextId) {
-        return;
-      }
-      this.pendingContextId = null;
-      if (typeof data.hash === "string") {
-        this.$emit("update:shareHash", data.hash);
-        this.selectedLabel = this.formatShareLabel({
-          hash: data.hash,
-          path: data.path,
-          title: data.title,
-        }) || data.hash;
-      }
-      this.$emit("selected");
-    },
-
-    onSharePickerCancelled(data) {
-      if (!this.pendingContextId || !data) {
-        return;
-      }
-      if (data.selectionContextId !== this.pendingContextId) {
-        return;
-      }
-      this.pendingContextId = null;
-    },
-
-    clearSelection() {
-      this.selectedLabel = "";
-      this.$emit("update:shareHash", "");
-      this.$emit("selected");
-    },
-  },
-};
+onBeforeUnmount(() => {
+  eventBus.off("shareSelected", onShareSelected);
+  eventBus.off("sharePickerCancelled", onSharePickerCancelled);
+});
 </script>
 
 <style scoped>

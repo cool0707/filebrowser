@@ -8,10 +8,10 @@
       @click="sort('name')"
       @keydown.enter.prevent="sort('name')"
       @keydown.space.prevent="sort('name')"
-      :title="$t('files.sortByName')"
-      :aria-label="$t('files.sortByName')"
+      :title="t('files.sortByName')"
+      :aria-label="t('files.sortByName')"
     >
-      <span>{{ $t("general.name") }}</span>
+      <span>{{ t("general.name") }}</span>
       <i class="material-symbols">{{ nameIcon }}</i>
     </p>
 
@@ -23,11 +23,11 @@
       @click="sort('size')"
       @keydown.enter.prevent="sort('size')"
       @keydown.space.prevent="sort('size')"
-      :title="$t('files.sortBySize')"
-      :aria-label="$t('files.sortBySize')"
+      :title="t('files.sortBySize')"
+      :aria-label="t('files.sortBySize')"
     >
       <i class="material-symbols">{{ sizeIcon }}</i>
-      <span>{{ $t("general.size") }}</span>
+      <span>{{ t("general.size") }}</span>
     </p>
 
     <p
@@ -38,11 +38,11 @@
       @click="sort('modified')"
       @keydown.enter.prevent="sort('modified')"
       @keydown.space.prevent="sort('modified')"
-      :title="$t('files.sortByLastModified')"
-      :aria-label="$t('files.sortByLastModified')"
+      :title="t('files.sortByLastModified')"
+      :aria-label="t('files.sortByLastModified')"
     >
       <i class="material-symbols">{{ modifiedIcon }}</i>
-      <span>{{ $t("files.lastModified") }}</span>
+      <span>{{ t("files.lastModified") }}</span>
     </p>
 
     <p
@@ -54,10 +54,10 @@
       @click="sort('kind')"
       @keydown.enter.prevent.stop="sort('kind')"
       @keydown.space.prevent.stop="sort('kind')"
-      :title="$t('files.sortByType')"
-      :aria-label="$t('files.sortByType')"
+      :title="t('files.sortByType')"
+      :aria-label="t('files.sortByType')"
     >
-      <span>{{ $t("general.type") }}</span>
+      <span>{{ t("general.type") }}</span>
       <i class="material-symbols">{{ kindIcon }}</i>
     </p>
 
@@ -70,11 +70,11 @@
       @click="sort('created')"
       @keydown.enter.prevent.stop="sort('created')"
       @keydown.space.prevent.stop="sort('created')"
-      :title="$t('files.sortByCreationTime')"
-      :aria-label="$t('files.sortByCreationTime')"
+      :title="t('files.sortByCreationTime')"
+      :aria-label="t('files.sortByCreationTime')"
     >
       <i class="material-symbols">{{ createdIcon }}</i>
-      <span>{{ $t("files.creationTime") }}</span>
+      <span>{{ t("files.creationTime") }}</span>
     </p>
 
     <p
@@ -86,154 +86,142 @@
       @click="sort('duration')"
       @keydown.enter.prevent="sort('duration')"
       @keydown.space.prevent="sort('duration')"
-      :title="$t('files.sortByDuration')"
-      :aria-label="$t('files.sortByDuration')"
+      :title="t('files.sortByDuration')"
+      :aria-label="t('files.sortByDuration')"
     >
       <i class="material-symbols">{{ durationIcon }}</i>
-      <span>{{ $t("files.duration") }}</span>
+      <span>{{ t("files.duration") }}</span>
     </p>
     <span v-if="quickDownloadEnabled" class="placeholder"></span>
   </div>
 </template>
 
-<script>
+<script setup vapor>
+import { computed } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { state, getters, mutations } from "@/store/index.ts";
 
-export default {
-  name: "ListingHeader",
-  props: {
-    hasDuration: {
-      type: Boolean,
-      default: false,
-    },
-    /** When true, sort via pickerSorting (destination pickers) instead of the main listing sort. */
-    usePickerSorting: {
-      type: Boolean,
-      default: false,
-    },
-    useNavigationSorting: {
-      type: Boolean,
-      default: false,
-    },
+const props = defineProps({
+  hasDuration: {
+    type: Boolean,
+    default: false,
   },
-  computed: {
-    isMobile() {
-      return getters.isMobile();
-    },
-    sortConfig() {
-      if (this.useNavigationSorting) return getters.navigationSorting();
-      return this.usePickerSorting ? getters.pickerSorting() : getters.sorting();
-    },
-    nameSorted() {
-      return this.sortConfig.by === "name";
-    },
-    sizeSorted() {
-      return this.sortConfig.by === "size";
-    },
-    modifiedSorted() {
-      return this.sortConfig.by === "modified";
-    },
-    createdSorted() {
-      return this.sortConfig.by === "created";
-    },
-    kindSorted() {
-      return this.sortConfig.by === "kind";
-    },
-    durationSorted() {
-      return this.sortConfig.by === "duration";
-    },
-    ascOrdered() {
-      return this.sortConfig.asc;
-    },
-    galleryView() {
-      return getters.viewMode() === "gallery";
-    },
-    isListMode() {
-      const mode = getters.viewMode();
-      return mode === "list" || mode === "compact";
-    },
-    showKindColumn() {
-      return this.isListMode && !this.usePickerSorting && !this.useNavigationSorting && state.user?.showTypeColumn;
-    },
-    showCreatedColumn() {
-      return this.isListMode && !this.usePickerSorting && !this.useNavigationSorting && state.user?.showCreationDateColumn;
-    },
-    nameIcon() {
-      if (this.nameSorted && !this.ascOrdered) {
-        return "arrow_upward";
-      }
-      return "arrow_downward";
-    },
-    sizeIcon() {
-      if (this.sizeSorted && this.ascOrdered) {
-        return "arrow_downward";
-      }
-      return "arrow_upward";
-    },
-    modifiedIcon() {
-      if (this.modifiedSorted && this.ascOrdered) {
-        return "arrow_downward";
-      }
-      return "arrow_upward";
-    },
-    createdIcon() {
-      if (this.createdSorted && this.ascOrdered) {
-        return "arrow_downward";
-      }
-      return "arrow_upward";
-    },
-    kindIcon() {
-      if (this.kindSorted && this.ascOrdered) {
-        return "arrow_downward";
-      }
-      return "arrow_upward";
-    },
-    durationIcon() {
-      if (this.durationSorted && this.ascOrdered) {
-        return "arrow_downward";
-      }
-      return "arrow_upward";
-    },
-    quickDownloadEnabled() {
-      if (this.usePickerSorting || this.useNavigationSorting) {
-        return false;
-      }
-      if (getters.isMobile()) {
-        return false
-      }
-      if (getters.isShare()) {
-        return state.shareInfo?.quickDownload;
-      }
-      return state.user?.quickDownload && !this.galleryView;
-    },
+  /** When true, sort via pickerSorting (destination pickers) instead of the main listing sort. */
+  usePickerSorting: {
+    type: Boolean,
+    default: false,
   },
-  methods: {
-    sort(field) {
-      let asc = false;
-      if (
-        (field === "name" && this.nameIcon === "arrow_upward") ||
-        (field === "size" && this.sizeIcon === "arrow_upward") ||
-        (field === "modified" && this.modifiedIcon === "arrow_upward") ||
-        (field === "created" && this.createdIcon === "arrow_upward") ||
-        (field === "kind" && this.kindIcon === "arrow_upward") ||
-        (field === "duration" && this.durationIcon === "arrow_upward")
-      ) {
-        asc = true;
-      }
-      // Commit the updateSort mutation
-      if (this.useNavigationSorting) {
-        mutations.updateNavigationSortConfig({ field, asc });
-        return;
-      }
-      if (this.usePickerSorting) {
-        mutations.updatePickerSortConfig({ field, asc });
-        return;
-      }
-      mutations.updateListingSortConfig({ field, asc });
-      mutations.updateListingItems();
-    },
+  useNavigationSorting: {
+    type: Boolean,
+    default: false,
   },
-};
+});
+
+const { t } = useI18n();
+
+const isMobile = computed(() => getters.isMobile());
+
+const sortConfig = computed(() => {
+  if (props.useNavigationSorting) return getters.navigationSorting();
+  return props.usePickerSorting ? getters.pickerSorting() : getters.sorting();
+});
+
+const nameSorted = computed(() => sortConfig.value.by === "name");
+const sizeSorted = computed(() => sortConfig.value.by === "size");
+const modifiedSorted = computed(() => sortConfig.value.by === "modified");
+const createdSorted = computed(() => sortConfig.value.by === "created");
+const kindSorted = computed(() => sortConfig.value.by === "kind");
+const durationSorted = computed(() => sortConfig.value.by === "duration");
+const ascOrdered = computed(() => sortConfig.value.asc);
+const galleryView = computed(() => getters.viewMode() === "gallery");
+
+const isListMode = computed(() => {
+  const mode = getters.viewMode();
+  return mode === "list" || mode === "compact";
+});
+
+const showKindColumn = computed(() => isListMode.value && !props.usePickerSorting && !props.useNavigationSorting && state.user?.showTypeColumn);
+const showCreatedColumn = computed(() => isListMode.value && !props.usePickerSorting && !props.useNavigationSorting && state.user?.showCreationDateColumn);
+
+const nameIcon = computed(() => {
+  if (nameSorted.value && !ascOrdered.value) {
+    return "arrow_upward";
+  }
+  return "arrow_downward";
+});
+
+const sizeIcon = computed(() => {
+  if (sizeSorted.value && ascOrdered.value) {
+    return "arrow_downward";
+  }
+  return "arrow_upward";
+});
+
+const modifiedIcon = computed(() => {
+  if (modifiedSorted.value && ascOrdered.value) {
+    return "arrow_downward";
+  }
+  return "arrow_upward";
+});
+
+const createdIcon = computed(() => {
+  if (createdSorted.value && ascOrdered.value) {
+    return "arrow_downward";
+  }
+  return "arrow_upward";
+});
+
+const kindIcon = computed(() => {
+  if (kindSorted.value && ascOrdered.value) {
+    return "arrow_downward";
+  }
+  return "arrow_upward";
+});
+
+const durationIcon = computed(() => {
+  if (durationSorted.value && ascOrdered.value) {
+    return "arrow_downward";
+  }
+  return "arrow_upward";
+});
+
+const quickDownloadEnabled = computed(() => {
+  if (props.usePickerSorting || props.useNavigationSorting) {
+    return false;
+  }
+  if (getters.isMobile()) {
+    return false
+  }
+  if (getters.isShare()) {
+    return state.shareInfo?.quickDownload;
+  }
+  return state.user?.quickDownload && !galleryView.value;
+});
+
+function sort(field) {
+  let asc = false;
+  if (
+    (field === "name" && nameIcon.value === "arrow_upward") ||
+    (field === "size" && sizeIcon.value === "arrow_upward") ||
+    (field === "modified" && modifiedIcon.value === "arrow_upward") ||
+    (field === "created" && createdIcon.value === "arrow_upward") ||
+    (field === "kind" && kindIcon.value === "arrow_upward") ||
+    (field === "duration" && durationIcon.value === "arrow_upward")
+  ) {
+    asc = true;
+  }
+  // Commit the updateSort mutation
+  if (props.useNavigationSorting) {
+    mutations.updateNavigationSortConfig({ field, asc });
+    return;
+  }
+  if (props.usePickerSorting) {
+    mutations.updatePickerSortConfig({ field, asc });
+    return;
+  }
+  mutations.updateListingSortConfig({ field, asc });
+  mutations.updateListingItems();
+}
 </script>
 
 <style scoped>

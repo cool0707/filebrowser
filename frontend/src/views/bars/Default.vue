@@ -1,10 +1,10 @@
 <template>
   <header v-if="!isOnlyOffice" :class="['flexbar']" :inert="overlayShown || selectionMode">
-    <action
+    <Action
       v-if="!disableNavButtons"
       class="nav-toggle-button button"
       icon="close_back"
-      :label="$t('general.close')"
+      :label="t('general.close')"
       :disabled="isDisabledMultiAction"
       @action="multiAction"
     />
@@ -15,19 +15,19 @@
       <input
         type="text"
         id="search-bar-input"
-        :placeholder="$t('general.search', { suffix: '...' })"
+        :placeholder="t('general.search', { suffix: '...' })"
         readonly
       />
     </div>
     <title v-if="!showSearch && !showFolderTitle" class="topTitle">{{ getTopTitle }}</title>
-    <action
+    <Action
       v-if="showFolderTitle && showSearch"
       class="search-button button"
       icon="search"
-      :label="$t('general.search', { suffix: '' })"
+      :label="t('general.search', { suffix: '' })"
       @action="openSearch"
     />
-    <action
+    <Action
       v-if="showHeaderSwitchView && !disableNavButtons"
       class="menu-button button"
       :icon="viewIcon"
@@ -36,7 +36,7 @@
       :disabled="viewModeChangeLocked"
     />
     <template v-else>
-      <action
+      <Action
         class="overflow-menu-button button"
         :icon="iconName"
         :disabled="noItems || isSidebarFloating"
@@ -46,7 +46,9 @@
   </header>
 </template>
 
-<script>
+<script setup vapor>
+import { computed, ref } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { router } from "@/router/index.ts";
 import { getters, state, mutations } from "@/store/index.ts";
 import Action from "@/components/Action.vue";
@@ -55,263 +57,228 @@ import { globalVars } from "@/utils/constants.ts";
 import { archiveUpQuery } from "@/utils/archiveTree.ts";
 import { url } from "@/utils/index.ts";
 
-export default {
-  name: "UnifiedHeader",
-  components: {
-    Action,
-    FolderTitle,
-  },
-  data() {
-    return {
-      viewModes: ["list", "normal", "icons"],
-    };
-  },
-  computed: {
-    getTopTitle() {
-      if (getters.isSettings()) {
-        return this.$t("general.settings");
-      }
-      if (getters.isShare()) {
-        if (state.req?.type === "directory" || state.shareInfo?.shareType === "upload") {
-          return state.shareInfo?.title;
-        }
-        return state.req.name;
-      }
-      const currentTool = getters.currentTool();
-      if (currentTool) {
-        return currentTool.name;
-      }
-      return state.req.name;
-    },
-    disableNavButtons() {
-      const isShare = getters.isShare();
-      const regularDisabled = globalVars.disableNavButtons && this.isListingView;
-      const shareDisabled = isShare && state.shareInfo?.hideNavButtons && getters.currentView() === "listingView";
-      const uploadShare = isShare && state.shareInfo?.shareType === "upload"
-      return regularDisabled || shareDisabled || uploadShare;
-    },
-    isOnlyOffice() {
-      return ["onlyOfficeEditor", "wopiEditor"].includes(getters.currentView());
-    },
-    isListingView() {
-      return getters.currentView() === "listingView";
-    },
-    isAdvancedSearchRoute() {
-      return (state.route?.path || "") === "/tools/advancedSearch";
-    },
-    showHeaderSwitchView() {
-      return this.isListingView || this.isAdvancedSearchRoute;
-    },
-    iconName() {
-      return getters.currentPromptName() === "OverflowMenu"
-        ? "keyboard_arrow_up"
-        : "more_vert";
-    },
-    viewIcon() {
-      const icons = {
-        list: "view_list",
-        compact: "view_list",
-        normal: "view_module",
-        gallery: "grid_view",
-      };
-      return icons[getters.viewMode()] || "grid_view";
-    },
-    isShare() {
-      return getters.isShare();
-    },
-    isSidebarFloating() {
-      return getters.isSidebarVisible() && !getters.isStickySidebar();
-    },
-    noItems() {
-      return !state.contextMenuHasItems && !getters.isPreviewView();
-    },
-    /** On phones the folder name takes the place of the search box, which becomes an icon */
-    showFolderTitle() {
-      return getters.isMobile() && (this.isListingView || getters.currentView() === "archiveViewer") && state.shareInfo?.shareType !== "upload";
-    },
-    showSearch() {
-      return getters.isLoggedIn() && getters.currentView() === "listingView" && !getters.isShare();
-    },
-    isSearchActive() {
-      return state.isSearchActive;
-    },
-    overlayShown() {
-      return state.isSearchActive || getters.currentPromptName() !== "";
-    },
-    selectionMode() {
-      return getters.isSelectionMode();
-    },
-    viewModeChangeLocked() {
-      return getters.viewModeChangeLocked();
-    },
-    viewModeActionLabel() {
-      if (this.viewModeChangeLocked) {
-        return this.$t("profileSettings.enforcedByAdmin");
-      }
-      return this.$t("buttons.switchView");
-    },
-    isDisabledMultiAction() {
-      const regularDisabled = getters.isStickySidebar() && getters.multibuttonState() === "menu";
-      const shareDisabled = state.shareInfo?.disableSidebar && getters.multibuttonState() === "menu";
-      return regularDisabled || shareDisabled;
-    },
-    showSwitchView() {
-      return this.showHeaderSwitchView;
-    },
-    showSidebarToggle() {
-      return getters.currentView() === "listingView";
-    },
-    req() {
-      return state.req;
-    },
-    isSettings() {
-      return getters.isSettings();
-    },
-  },
-  methods: {
-    openSearch() {
-      if (!state.isSearchActive) {
-        mutations.closeHovers();
-        mutations.closeSidebar();
-        mutations.resetSelected();
-        mutations.setSearch(true);
-        setTimeout(() => {
-          document.querySelector("#search-input").focus();
-        }, 100);
-      }
-    },
-    toggleOverflow() {
-      if (getters.currentPromptName() === "OverflowMenu") {
-        mutations.closeHovers();
-      } else {
-        mutations.showPrompt({ name: "OverflowMenu" });
-      }
-    },
-    /** Match StatusBar.adjustViewMode: list vs compact, icons vs gallery from gallery size. */
-    resolveViewModeForFamily(baseMode) {
-      const size = state.user?.gallerySize ?? 5;
-      if (baseMode === "list") {
-        return size <= 3 ? "compact" : "list";
-      }
-      if (baseMode === "icons") {
-        return size <= 4 ? "icons" : "gallery";
-      }
-      return baseMode;
-    },
-    /** Map concrete viewMode to one of the three switch-view families (list|compact → list, etc.). */
-    viewModeCycleIndex(mode) {
-      if (mode === "list" || mode === "compact") {
-        return 0;
-      }
-      if (mode === "normal") {
-        return 1;
-      }
-      if (mode === "gallery" || mode === "icons") {
-        return 2;
-      }
-      return 1;
-    },
-    switchView() {
-      mutations.closeHovers();
-      const current = getters.viewMode();
-      const cycleIndex = this.viewModeCycleIndex(current);
-      const nextIndex = (cycleIndex + 1) % this.viewModes.length;
-      const baseMode = this.viewModes.at(nextIndex);
-      const newViewMode = this.resolveViewModeForFamily(baseMode);
-      mutations.updateDisplayPreferences({ viewMode: newViewMode });
-      void mutations.updateCurrentUser({ viewMode: newViewMode });
-    },
-    multiAction() {
-      const cv = getters.currentView();
+const { t } = useI18n();
 
-      // Check for unsaved editor changes before navigation
-      if (cv === "editor" && state.editor.dirty) {
-        this.showSaveBeforeExitPrompt(() => this.performNavigation(cv));
+const viewModes = ref(["list", "normal", "icons"]);
+
+const getTopTitle = computed(() => {
+  if (getters.isSettings()) {
+    return t("general.settings");
+  }
+  if (getters.isShare()) {
+    if (state.req?.type === "directory" || state.shareInfo?.shareType === "upload") {
+      return state.shareInfo?.title;
+    }
+    return state.req.name;
+  }
+  const currentTool = getters.currentTool();
+  if (currentTool) {
+    return currentTool.name;
+  }
+  return state.req.name;
+});
+
+const disableNavButtons = computed(() => {
+  const isShare = getters.isShare();
+  const regularDisabled = globalVars.disableNavButtons && isListingView.value;
+  const shareDisabled = isShare && state.shareInfo?.hideNavButtons && getters.currentView() === "listingView";
+  const uploadShare = isShare && state.shareInfo?.shareType === "upload"
+  return regularDisabled || shareDisabled || uploadShare;
+});
+
+const isOnlyOffice = computed(() => ["onlyOfficeEditor", "wopiEditor"].includes(getters.currentView()));
+const isListingView = computed(() => getters.currentView() === "listingView");
+const isAdvancedSearchRoute = computed(() => (state.route?.path || "") === "/tools/advancedSearch");
+const showHeaderSwitchView = computed(() => isListingView.value || isAdvancedSearchRoute.value);
+
+const iconName = computed(() => getters.currentPromptName() === "OverflowMenu"
+  ? "keyboard_arrow_up"
+  : "more_vert");
+
+const viewIcon = computed(() => {
+  const icons = {
+    list: "view_list",
+    compact: "view_list",
+    normal: "view_module",
+    gallery: "grid_view",
+  };
+  return icons[getters.viewMode()] || "grid_view";
+});
+
+const isSidebarFloating = computed(() => getters.isSidebarVisible() && !getters.isStickySidebar());
+const noItems = computed(() => !state.contextMenuHasItems && !getters.isPreviewView());
+
+/** On phones the folder name takes the place of the search box, which becomes an icon */
+const showFolderTitle = computed(() => getters.isMobile() && (isListingView.value || getters.currentView() === "archiveViewer") && state.shareInfo?.shareType !== "upload");
+
+const showSearch = computed(() => getters.isLoggedIn() && getters.currentView() === "listingView" && !getters.isShare());
+const isSearchActive = computed(() => state.isSearchActive);
+const overlayShown = computed(() => state.isSearchActive || getters.currentPromptName() !== "");
+const selectionMode = computed(() => getters.isSelectionMode());
+const viewModeChangeLocked = computed(() => getters.viewModeChangeLocked());
+
+const viewModeActionLabel = computed(() => {
+  if (viewModeChangeLocked.value) {
+    return t("profileSettings.enforcedByAdmin");
+  }
+  return t("buttons.switchView");
+});
+
+const isDisabledMultiAction = computed(() => {
+  const regularDisabled = getters.isStickySidebar() && getters.multibuttonState() === "menu";
+  const shareDisabled = state.shareInfo?.disableSidebar && getters.multibuttonState() === "menu";
+  return regularDisabled || shareDisabled;
+});
+
+function openSearch() {
+  if (!state.isSearchActive) {
+    mutations.closeHovers();
+    mutations.closeSidebar();
+    mutations.resetSelected();
+    mutations.setSearch(true);
+    setTimeout(() => {
+      document.querySelector("#search-input").focus();
+    }, 100);
+  }
+}
+
+function toggleOverflow() {
+  if (getters.currentPromptName() === "OverflowMenu") {
+    mutations.closeHovers();
+  } else {
+    mutations.showPrompt({ name: "OverflowMenu" });
+  }
+}
+
+/** Match StatusBar.adjustViewMode: list vs compact, icons vs gallery from gallery size. */
+function resolveViewModeForFamily(baseMode) {
+  const size = state.user?.gallerySize ?? 5;
+  if (baseMode === "list") {
+    return size <= 3 ? "compact" : "list";
+  }
+  if (baseMode === "icons") {
+    return size <= 4 ? "icons" : "gallery";
+  }
+  return baseMode;
+}
+
+/** Map concrete viewMode to one of the three switch-view families (list|compact → list, etc.). */
+function viewModeCycleIndex(mode) {
+  if (mode === "list" || mode === "compact") {
+    return 0;
+  }
+  if (mode === "normal") {
+    return 1;
+  }
+  if (mode === "gallery" || mode === "icons") {
+    return 2;
+  }
+  return 1;
+}
+
+function switchView() {
+  mutations.closeHovers();
+  const current = getters.viewMode();
+  const cycleIndex = viewModeCycleIndex(current);
+  const nextIndex = (cycleIndex + 1) % viewModes.value.length;
+  const baseMode = viewModes.value.at(nextIndex);
+  const newViewMode = resolveViewModeForFamily(baseMode);
+  mutations.updateDisplayPreferences({ viewMode: newViewMode });
+  void mutations.updateCurrentUser({ viewMode: newViewMode });
+}
+
+function multiAction() {
+  const cv = getters.currentView();
+
+  // Check for unsaved editor changes before navigation
+  if (cv === "editor" && state.editor.dirty) {
+    showSaveBeforeExitPrompt(() => performNavigation(cv));
+    return;
+  }
+
+  performNavigation(cv);
+}
+
+function performNavigation(cv) {
+  if (cv === "listingView" || ( getters.isShare() && getters.multibuttonState() !== "close") || cv === "tools") {
+    mutations.toggleSidebar();
+  } else if (cv === "settings" && getters.isMobile() && state.activeSettingsView) {
+    // From a page to the list of pages
+    if (window.history.state?.back === "/settings") router.back();
+    else void router.replace({ path: "/settings" });
+  } else {
+    mutations.closeHovers();
+    if (cv === "settings") {
+      if (state.previousHistoryItem?.name) {
+        const prev = state.previousHistoryItem;
+        mutations.setPreviousHistoryItem(null);
+        url.goToItem(prev.source, prev.path, prev, false, prev.isShare);
         return;
       }
-
-      this.performNavigation(cv);
-    },
-    performNavigation(cv) {
-      if (cv === "listingView" || ( getters.isShare() && getters.multibuttonState() !== "close") || cv === "tools") {
-        mutations.toggleSidebar();
-      } else if (cv === "settings" && getters.isMobile() && state.activeSettingsView) {
-        // From a page to the list of pages
-        if (window.history.state?.back === "/settings") router.back();
-        else void router.replace({ path: "/settings" });
-      } else {
-        mutations.closeHovers();
-        if (cv === "settings") {
-          if (state.previousHistoryItem?.name) {
-            const prev = state.previousHistoryItem;
-            mutations.setPreviousHistoryItem(null);
-            url.goToItem(prev.source, prev.path, prev, false, prev.isShare);
-            return;
-          }
-          if (state.shareInfo?.hash && state.req?.source === state.shareInfo.hash) {
-            url.goToItem(state.shareInfo.hash, state.req.path, {}, false, true);
-            return;
-          }
-          // otherwise navigate to files
-          void router.push({ path: "/files" });
-          return;
-        }
-        if (getters.isPreviewView()) {
-          // Inside an archive go up one folder at a time, like in a real folder
-          const up = cv === "archiveViewer" ? archiveUpQuery(state.route.query) : null;
-          if (up) {
-            void router.push({ path: state.route.path, query: up });
-            return;
-          }
-          const prev = state.previousHistoryItem;
-          // Consume the remembered item: leaving it set would send the next
-          // close back to this same file instead of its parent directory.
-          mutations.setPreviousHistoryItem(null);
-          if (prev?.name && !this.isCurrentPreviewItem(prev)) {
-            url.goToItem(prev.source, prev.path, prev, false, prev.isShare);
-            return;
-          }
-          // navigate to parent directory of current url
-          const parentPath = url.removeLastDir(state.route.path);
-          void router.push({ path: parentPath });
-          return;
-        }
-
-        router.go(-1);
+      if (state.shareInfo?.hash && state.req?.source === state.shareInfo.hash) {
+        url.goToItem(state.shareInfo.hash, state.req.path, {}, false, true);
+        return;
       }
+      // otherwise navigate to files
+      void router.push({ path: "/files" });
+      return;
+    }
+    if (getters.isPreviewView()) {
+      // Inside an archive go up one folder at a time, like in a real folder
+      const up = cv === "archiveViewer" ? archiveUpQuery(state.route.query) : null;
+      if (up) {
+        void router.push({ path: state.route.path, query: up });
+        return;
+      }
+      const prev = state.previousHistoryItem;
+      // Consume the remembered item: leaving it set would send the next
+      // close back to this same file instead of its parent directory.
+      mutations.setPreviousHistoryItem(null);
+      if (prev?.name && !isCurrentPreviewItem(prev)) {
+        url.goToItem(prev.source, prev.path, prev, false, prev.isShare);
+        return;
+      }
+      // navigate to parent directory of current url
+      const parentPath = url.removeLastDir(state.route.path);
+      void router.push({ path: parentPath });
+      return;
+    }
+
+    router.go(-1);
+  }
+}
+
+/** True when a remembered history item points at the file being previewed. */
+function isCurrentPreviewItem(item) {
+  const current = state.req;
+  if (!item?.path || !current?.path || item.returnTo) return false;
+  return item.source === current.source && item.path === current.path;
+}
+
+function showSaveBeforeExitPrompt(onConfirmAction) {
+  mutations.showPrompt({
+    name: "SaveBeforeExit",
+    pinned: true,
+    confirm: async () => {
+      // Save and exit - trigger the save action
+      // If save fails, this will throw and be caught by SaveBeforeExit component
+      if (!state.editor.saveHandler) {
+        throw new Error("No editor save handler registered");
+      }
+      await state.editor.saveHandler();
+      mutations.setEditorDirty(false);
+      onConfirmAction();
     },
-    /** True when a remembered history item points at the file being previewed. */
-    isCurrentPreviewItem(item) {
-      const current = state.req;
-      if (!item?.path || !current?.path || item.returnTo) return false;
-      return item.source === current.source && item.path === current.path;
+    discard: () => {
+      // Discard changes and exit
+      mutations.setEditorDirty(false);
+      onConfirmAction();
     },
-    showSaveBeforeExitPrompt(onConfirmAction) {
-      mutations.showPrompt({
-        name: "SaveBeforeExit",
-        pinned: true,
-        confirm: async () => {
-          // Save and exit - trigger the save action
-          // If save fails, this will throw and be caught by SaveBeforeExit component
-          if (!state.editor.saveHandler) {
-            throw new Error("No editor save handler registered");
-          }
-          await state.editor.saveHandler();
-          mutations.setEditorDirty(false);
-          onConfirmAction();
-        },
-        discard: () => {
-          // Discard changes and exit
-          mutations.setEditorDirty(false);
-          onConfirmAction();
-        },
-        cancel: () => {
-          // Keep editing - do nothing
-        },
-      });
+    cancel: () => {
+      // Keep editing - do nothing
     },
-  },
-};
+  });
+}
 </script>
 
 <style scoped>

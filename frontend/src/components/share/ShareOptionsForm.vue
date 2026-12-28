@@ -6,13 +6,13 @@
         :class="{ 'preference-field-block--enforceable': enforceable }"
       >
         <p>
-          {{ $t("share.shareType") }}
-          <HelpTooltipIcon :text="$t('share.shareTypeDescription')" />
+          {{ t("share.shareType") }}
+          <HelpTooltipIcon :text="t('share.shareTypeDescription')" />
         </p>
         <ExpandDropdown
           :model-value="modelValue.shareType"
           :options="shareTypeOptions"
-          :aria-label="$t('share.shareType')"
+          :aria-label="t('share.shareType')"
           :disabled="fieldDisabled('shareType')"
           @update:model-value="setField('shareType', $event)"
         />
@@ -30,10 +30,10 @@
         type="button"
         class="button button--flat customize-sidebar-links-button"
         :disabled="fieldDisabled('sidebarLinks')"
-        @click="$emit('customize-sidebar-links')"
+        @click="emit('customize-sidebar-links')"
       >
         <i class="material-symbols">link</i>
-        {{ $t("share.customizeSidebarLinksButton") }}
+        {{ t("share.customizeSidebarLinksButton") }}
       </button>
       <ProfileEnforceSwitch
         :visible="enforceable"
@@ -46,8 +46,8 @@
           v-if="modelValue.shareType === 'normal'"
           class="item"
           :model-value="modelValue.allowModify"
-          :name="$t('share.allowModify')"
-          :description="$t('share.allowModifyDescription')"
+          :name="t('share.allowModify')"
+          :description="t('share.allowModifyDescription')"
           aria-label="allow editing files toggle"
           :disabled="fieldDisabled('allowModify')"
           :enforceable="enforceable"
@@ -62,8 +62,8 @@
           v-if="modelValue.shareType === 'normal'"
           class="item"
           :model-value="modelValue.allowCreate"
-          :name="$t('share.allowCreate')"
-          :description="$t('share.allowCreateDescription')"
+          :name="t('share.allowCreate')"
+          :description="t('share.allowCreateDescription')"
           aria-label="allow creating and uploading files and folders toggle"
           :disabled="fieldDisabled('allowCreate')"
           :enforceable="enforceable"
@@ -78,8 +78,8 @@
           v-if="modelValue.shareType === 'normal'"
           class="item"
           :model-value="modelValue.allowDelete"
-          :name="$t('share.allowDelete')"
-          :description="$t('share.allowDeleteDescription')"
+          :name="t('share.allowDelete')"
+          :description="t('share.allowDeleteDescription')"
           aria-label="allow deleting files toggle"
           :disabled="fieldDisabled('allowDelete')"
           :enforceable="enforceable"
@@ -94,7 +94,7 @@
     </div>
 
     <SettingsItem
-      :title="showMoreExpanded ? $t('buttons.showLess') : $t('buttons.showMore')"
+      :title="showMoreExpanded ? t('buttons.showLess') : t('buttons.showMore')"
       :collapsable="true"
       :start-collapsed="!showMoreExpanded"
       @toggled="showMoreExpanded = $event"
@@ -107,7 +107,7 @@
         >
           <p>
             {{ shareThemeLabel() }}
-            <HelpTooltipIcon :text="$t('share.shareThemeDescription')" />
+            <HelpTooltipIcon :text="t('share.shareThemeDescription')" />
           </p>
           <div v-if="Object.keys(availableThemes).length > 0" class="form-flex-group">
             <ExpandDropdown
@@ -131,13 +131,13 @@
             :class="{ 'preference-field-block--enforceable': enforceable }"
           >
             <p>
-              {{ $t("share.defaultViewMode") }}
-              <HelpTooltipIcon :text="$t('share.defaultViewModeDescription')" />
+              {{ t("share.defaultViewMode") }}
+              <HelpTooltipIcon :text="t('share.defaultViewModeDescription')" />
             </p>
             <ExpandDropdown
               :model-value="modelValue.viewMode"
               :options="viewModeOptions"
-              :aria-label="$t('share.defaultViewMode')"
+              :aria-label="t('share.defaultViewMode')"
               :disabled="fieldDisabled('viewMode')"
               @update:model-value="setField('viewMode', $event)"
             />
@@ -153,8 +153,8 @@
           v-if="createAllowed"
           class="item"
           :model-value="modelValue.allowReplacements"
-          :name="$t('share.allowReplacements')"
-          :description="$t('share.allowReplacementsDescription')"
+          :name="t('share.allowReplacements')"
+          :description="t('share.allowReplacementsDescription')"
           :disabled="fieldDisabled('allowReplacements')"
           :enforceable="enforceable"
           :enforced="enforcedFlag('allowReplacements')"
@@ -168,8 +168,8 @@
           v-if="modelValue.shareType === 'normal'"
           class="item"
           :model-value="modelValue.disableDownload"
-          :name="$t('share.disableDownload')"
-          :description="$t('share.disableDownloadDescription')"
+          :name="t('share.disableDownload')"
+          :description="t('share.disableDownloadDescription')"
           aria-label="disable downloading files toggle"
           :disabled="fieldDisabled('disableDownload')"
           :enforceable="enforceable"
@@ -184,7 +184,7 @@
           v-if="modelValue.shareType === 'normal'"
           class="item"
           :model-value="modelValue.disableFileViewer"
-          :name="$t('share.disableFileViewer')"
+          :name="t('share.disableFileViewer')"
           :disabled="fieldDisabled('disableFileViewer')"
           :enforceable="enforceable"
           :enforced="enforcedFlag('disableFileViewer')"
@@ -198,8 +198,8 @@
           v-if="modelValue.shareType === 'normal'"
           class="item"
           :model-value="modelValue.quickDownload"
-          :name="$t('profileSettings.showQuickDownload')"
-          :description="$t('profileSettings.showQuickDownloadDescription')"
+          :name="t('profileSettings.showQuickDownload')"
+          :description="t('profileSettings.showQuickDownloadDescription')"
           :disabled="fieldDisabled('quickDownload')"
           :enforceable="enforceable"
           :enforced="enforcedFlag('quickDownload')"
@@ -212,8 +212,8 @@
         <ToggleSwitch
           class="item"
           :model-value="modelValue.disableAnonymous"
-          :name="$t('share.disableAnonymous')"
-          :description="$t('share.disableAnonymousDescription')"
+          :name="t('share.disableAnonymous')"
+          :description="t('share.disableAnonymousDescription')"
           :disabled="fieldDisabled('disableAnonymous')"
           :enforceable="enforceable"
           :enforced="enforcedFlag('disableAnonymous')"
@@ -226,8 +226,8 @@
         <ToggleSwitch
           class="item"
           :model-value="modelValue.enableAllowedUsernames"
-          :name="$t('share.enableAllowedUsernames')"
-          :description="$t('share.enableAllowedUsernamesDescription')"
+          :name="t('share.enableAllowedUsernames')"
+          :description="t('share.enableAllowedUsernamesDescription')"
           :disabled="fieldDisabled('allowedUsernames')"
           @update:model-value="setField('enableAllowedUsernames', $event)"
         />
@@ -241,7 +241,7 @@
               class="input"
               type="text"
               :value="modelValue.allowedUsernames"
-              :placeholder="$t('share.allowedUsernamesPlaceholder')"
+              :placeholder="t('share.allowedUsernamesPlaceholder')"
               :disabled="fieldDisabled('allowedUsernames')"
               @input="setField('allowedUsernames', $event.target.value)"
             />
@@ -257,8 +257,8 @@
           v-if="modelValue.shareType === 'normal' && onlyOfficeAvailable"
           class="item"
           :model-value="modelValue.enableOnlyOffice"
-          :name="$t('share.enableOnlyOffice')"
-          :description="$t('share.enableOnlyOfficeDescription')"
+          :name="t('share.enableOnlyOffice')"
+          :description="t('share.enableOnlyOfficeDescription')"
           :disabled="fieldDisabled('enableOnlyOffice')"
           :enforceable="enforceable"
           :enforced="enforcedFlag('enableOnlyOffice')"
@@ -274,13 +274,13 @@
           :class="{ 'preference-field-block--enforceable': enforceable }"
         >
           <p>
-            {{ $t("share.enforceDarkLightMode") }}
-            <HelpTooltipIcon :text="$t('share.enforceDarkLightModeDescription')" />
+            {{ t("share.enforceDarkLightMode") }}
+            <HelpTooltipIcon :text="t('share.enforceDarkLightModeDescription')" />
           </p>
           <ExpandDropdown
             :model-value="modelValue.enforceDarkLightMode"
             :options="enforceDarkLightModeOptions"
-            :aria-label="$t('share.enforceDarkLightMode')"
+            :aria-label="t('share.enforceDarkLightMode')"
             :disabled="fieldDisabled('enforceDarkLightMode')"
             @update:model-value="setField('enforceDarkLightMode', $event)"
           />
@@ -294,8 +294,8 @@
         <ToggleSwitch
           class="item"
           :model-value="modelValue.keepAfterExpiration"
-          :name="$t('share.keepAfterExpiration')"
-          :description="$t('share.keepAfterExpirationDescription')"
+          :name="t('share.keepAfterExpiration')"
+          :description="t('share.keepAfterExpirationDescription')"
           :disabled="fieldDisabled('keepAfterExpiration')"
           :enforceable="enforceable"
           :enforced="enforcedFlag('keepAfterExpiration')"
@@ -309,8 +309,8 @@
           v-if="modelValue.shareType === 'normal'"
           class="item"
           :model-value="modelValue.disableThumbnails"
-          :name="$t('share.disableThumbnails')"
-          :description="$t('share.disableThumbnailsDescription')"
+          :name="t('share.disableThumbnails')"
+          :description="t('share.disableThumbnailsDescription')"
           :disabled="fieldDisabled('disableThumbnails')"
           :enforceable="enforceable"
           :enforced="enforcedFlag('disableThumbnails')"
@@ -324,8 +324,8 @@
           v-if="modelValue.shareType === 'normal'"
           class="item"
           :model-value="modelValue.showHidden"
-          :name="$t('profileSettings.showHiddenFiles')"
-          :description="$t('profileSettings.showHiddenFilesDescription')"
+          :name="t('profileSettings.showHiddenFiles')"
+          :description="t('profileSettings.showHiddenFilesDescription')"
           :disabled="fieldDisabled('showHidden')"
           :enforceable="enforceable"
           :enforced="enforcedFlag('showHidden')"
@@ -341,14 +341,14 @@
           :class="{ 'preference-field-block--enforceable': enforceable }"
         >
           <p>
-            {{ $t("profileSettings.hideFileExt") }}
-            <HelpTooltipIcon :text="$t('profileSettings.hideFileExtDescription')" />
+            {{ t("profileSettings.hideFileExt") }}
+            <HelpTooltipIcon :text="t('profileSettings.hideFileExtDescription')" />
           </p>
           <input
             class="input"
             :class="{ 'form-invalid': !validateExtensions(modelValue.hideFileExt) }"
             type="text"
-            :placeholder="$t('profileSettings.disableFileExtensions')"
+            :placeholder="t('profileSettings.disableFileExtensions')"
             :value="modelValue.hideFileExt"
             :disabled="fieldDisabled('hideFileExt')"
             @input="setField('hideFileExt', $event.target.value)"
@@ -364,8 +364,8 @@
           v-if="modelValue.shareType !== 'upload'"
           class="item"
           :model-value="modelValue.hideNavButtons"
-          :name="$t('share.hideNavButtons')"
-          :description="$t('share.hideNavButtonsDescription')"
+          :name="t('share.hideNavButtons')"
+          :description="t('share.hideNavButtonsDescription')"
           :disabled="fieldDisabled('hideNavButtons')"
           :enforceable="enforceable"
           :enforced="enforcedFlag('hideNavButtons')"
@@ -378,8 +378,8 @@
         <ToggleSwitch
           class="item"
           :model-value="modelValue.disableShareCard"
-          :name="$t('share.disableShareCard')"
-          :description="$t('share.disableShareCardDescription')"
+          :name="t('share.disableShareCard')"
+          :description="t('share.disableShareCardDescription')"
           :disabled="fieldDisabled('disableShareCard')"
           :enforceable="enforceable"
           :enforced="enforcedFlag('disableShareCard')"
@@ -392,8 +392,8 @@
         <ToggleSwitch
           class="item"
           :model-value="modelValue.disableSidebar"
-          :name="$t('share.disableSidebar')"
-          :description="$t('share.disableSidebarDescription')"
+          :name="t('share.disableSidebar')"
+          :description="t('share.disableSidebarDescription')"
           :disabled="fieldDisabled('disableSidebar')"
           :enforceable="enforceable"
           :enforced="enforcedFlag('disableSidebar')"
@@ -407,8 +407,8 @@
           v-if="modelValue.shareType === 'normal'"
           class="item"
           :model-value="modelValue.perUserDownloadLimit"
-          :name="$t('share.perUserDownloadLimit')"
-          :description="$t('share.perUserDownloadLimitDescription')"
+          :name="t('share.perUserDownloadLimit')"
+          :description="t('share.perUserDownloadLimitDescription')"
           :disabled="fieldDisabled('perUserDownloadLimit')"
           :enforceable="enforceable"
           :enforced="enforcedFlag('perUserDownloadLimit')"
@@ -421,8 +421,8 @@
         <ToggleSwitch
           class="item"
           :model-value="modelValue.disableLoginOption"
-          :name="$t('share.disableLoginOption')"
-          :description="$t('share.disableLoginOptionDescription')"
+          :name="t('share.disableLoginOption')"
+          :description="t('share.disableLoginOptionDescription')"
           :disabled="fieldDisabled('disableLoginOption')"
           :enforceable="enforceable"
           :enforced="enforcedFlag('disableLoginOption')"
@@ -440,8 +440,8 @@
           :class="{ 'preference-field-block--enforceable': enforceable }"
         >
           <p>
-            {{ $t("prompts.downloadsLimit") }}
-            <HelpTooltipIcon :text="$t('share.downloadsLimitDescription')" />
+            {{ t("prompts.downloadsLimit") }}
+            <HelpTooltipIcon :text="t('share.downloadsLimitDescription')" />
           </p>
           <input
             class="input"
@@ -462,8 +462,8 @@
           :class="{ 'preference-field-block--enforceable': enforceable }"
         >
           <p>
-            {{ $t("prompts.maxBandwidth") }}
-            <HelpTooltipIcon :text="$t('share.maxBandwidthDescription')" />
+            {{ t("prompts.maxBandwidth") }}
+            <HelpTooltipIcon :text="t('share.maxBandwidthDescription')" />
           </p>
           <input
             class="input"
@@ -486,8 +486,8 @@
           <ToggleSwitch
             class="item"
             :model-value="modelValue.quotaEnabled"
-            :name="$t('quotas.shareLimit')"
-            :description="$t('quotas.shareLimitDescription')"
+            :name="t('quotas.shareLimit')"
+            :description="t('quotas.shareLimitDescription')"
             :disabled="fieldDisabled('quotaLimitBytes')"
             :enforceable="enforceable"
             :enforced="enforcedFlag('quotaLimitBytes')"
@@ -499,11 +499,11 @@
           />
         </div>
         <div v-if="modelValue.quotaEnabled" class="quota-share-fields">
-          <p>{{ $t("general.limit") }}</p>
+          <p>{{ t("general.limit") }}</p>
           <QuotaCustomLimitInput
             :amount="modelValue.quotaCustomAmount"
             :unit="modelValue.quotaCustomUnit"
-            :aria-label="$t('general.limit')"
+            :aria-label="t('general.limit')"
             :disabled="fieldDisabled('quotaLimitBytes')"
             @update:amount="setField('quotaCustomAmount', $event)"
             @update:unit="setField('quotaCustomUnit', $event)"
@@ -523,8 +523,8 @@
         :class="{ 'preference-field-block--enforceable': enforceable }"
       >
         <p>
-          {{ $t("prompts.shareThemeColor") }}
-          <HelpTooltipIcon :text="$t('share.shareThemeColorDescription')" />
+          {{ t("prompts.shareThemeColor") }}
+          <HelpTooltipIcon :text="t('share.shareThemeColorDescription')" />
         </p>
         <input
           class="input"
@@ -546,7 +546,7 @@
       >
         <p>
           {{ shareTitleLabel() }}
-          <HelpTooltipIcon :text="$t('share.shareTitleDescription')" />
+          <HelpTooltipIcon :text="t('share.shareTitleDescription')" />
         </p>
         <input
           class="input"
@@ -567,8 +567,8 @@
         :class="{ 'preference-field-block--enforceable': enforceable }"
       >
         <p>
-          {{ $t("prompts.shareDescription") }}
-          <HelpTooltipIcon :text="$t('share.shareDescriptionHelp')" />
+          {{ t("prompts.shareDescription") }}
+          <HelpTooltipIcon :text="t('share.shareDescriptionHelp')" />
         </p>
         <textarea
           class="input"
@@ -588,8 +588,8 @@
         :class="{ 'preference-field-block--enforceable': enforceable }"
       >
         <p>
-          {{ $t("prompts.shareBanner") }}
-          <HelpTooltipIcon :text="$t('share.shareBannerDescription')" />
+          {{ t("prompts.shareBanner") }}
+          <HelpTooltipIcon :text="t('share.shareBannerDescription')" />
         </p>
         <div class="form-flex-group form-grow">
           <input
@@ -602,9 +602,9 @@
           <button
             type="button"
             class="button form-button flat-left"
-            :title="$t('share.browseFiles')"
-            :aria-label="$t('share.browseFiles')"
-            @click="$emit('pick-banner')"
+            :title="t('share.browseFiles')"
+            :aria-label="t('share.browseFiles')"
+            @click="emit('pick-banner')"
           >
             <i class="material-symbols-outlined">folder_open</i>
           </button>
@@ -621,8 +621,8 @@
         :class="{ 'preference-field-block--enforceable': enforceable }"
       >
         <p>
-          {{ $t("prompts.shareFavicon") }}
-          <HelpTooltipIcon :text="$t('share.shareFaviconDescription')" />
+          {{ t("prompts.shareFavicon") }}
+          <HelpTooltipIcon :text="t('share.shareFaviconDescription')" />
         </p>
         <div class="form-flex-group form-grow">
           <input
@@ -635,9 +635,9 @@
           <button
             type="button"
             class="button form-button flat-left"
-            :title="$t('share.browseFiles')"
-            :aria-label="$t('share.browseFiles')"
-            @click="$emit('pick-favicon')"
+            :title="t('share.browseFiles')"
+            :aria-label="t('share.browseFiles')"
+            @click="emit('pick-favicon')"
           >
             <i class="material-symbols-outlined">folder_open</i>
           </button>
@@ -653,6 +653,18 @@
 </template>
 
 <script>
+const READ_ONLY_RESTRICTED_FIELDS = new Set([
+  "allowModify",
+  "allowCreate",
+  "allowDelete",
+  "allowReplacements",
+  "enableOnlyOffice",
+]);
+</script>
+
+<script setup vapor>
+import { computed, ref } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { getters } from "@/store/index.ts";
 import { getObjectProperty } from "@/utils/object.js";
 import { globalVars } from "@/utils/constants.ts";
@@ -665,184 +677,164 @@ import QuotaCustomLimitInput from "@/components/settings/QuotaCustomLimitInput.v
 import ProgressBar from "@/components/ProgressBar.vue";
 import ProfileEnforceSwitch from "@/components/settings/ProfileEnforceSwitch.vue";
 
-const READ_ONLY_RESTRICTED_FIELDS = new Set([
-  "allowModify",
-  "allowCreate",
-  "allowDelete",
-  "allowReplacements",
-  "enableOnlyOffice",
+const props = defineProps({
+  modelValue: {
+    type: Object,
+    required: true,
+  },
+  enforced: {
+    type: Object,
+    default: () => ({}),
+  },
+  enforceable: {
+    type: Boolean,
+    default: false,
+  },
+  readOnlySource: {
+    type: Boolean,
+    default: false,
+  },
+  showQuotaUsage: {
+    type: Boolean,
+    default: false,
+  },
+  quotaUsedBytes: {
+    type: Number,
+    default: 0,
+  },
+  quotaReservedBytes: {
+    type: Number,
+    default: 0,
+  },
+  showBasicOptions: {
+    type: Boolean,
+    default: true,
+  },
+  // Opens the advanced section on mount, e.g. when the share already has a custom URL to show.
+  advancedExpanded: {
+    type: Boolean,
+    default: false,
+  },
+});
+
+const emit = defineEmits({
+  "update:modelValue": (values) => typeof values === "object" && values !== null,
+  "enforced-change": (change) => typeof change?.field === "string",
+  "customize-sidebar-links": () => true,
+  "pick-banner": () => true,
+  "pick-favicon": () => true,
+  changed: () => true,
+});
+
+const { t } = useI18n();
+
+const showMoreExpanded = ref(props.advancedExpanded);
+
+const createAllowed = computed(() => props.modelValue.allowCreate);
+
+const quotaLimitBytes = computed(() => {
+  if (!props.modelValue.quotaEnabled) {
+    return 0;
+  }
+  return bytesFromCustomAmount(
+    props.modelValue.quotaCustomAmount,
+    props.modelValue.quotaCustomUnit,
+  );
+});
+
+const onlyOfficeAvailable = computed(() => globalVars.onlyOfficeUrl !== "");
+const availableThemes = computed(() => globalVars.userSelectableThemes || {});
+
+const shareTypeOptions = computed(() => [
+  { value: "normal", label: t("share.normalShare") },
+  {
+    value: "upload",
+    label: t("share.uploadShare"),
+    disabled: props.readOnlySource,
+  },
 ]);
 
-export default {
-  name: "ShareOptionsForm",
-  components: {
-    HelpTooltipIcon,
-    ToggleSwitch,
-    SettingsItem,
-    ExpandDropdown,
-    QuotaCustomLimitInput,
-    ProgressBar,
-    ProfileEnforceSwitch,
-  },
-  props: {
-    modelValue: {
-      type: Object,
-      required: true,
-    },
-    enforced: {
-      type: Object,
-      default: () => ({}),
-    },
-    enforceable: {
-      type: Boolean,
-      default: false,
-    },
-    readOnlySource: {
-      type: Boolean,
-      default: false,
-    },
-    showQuotaUsage: {
-      type: Boolean,
-      default: false,
-    },
-    quotaUsedBytes: {
-      type: Number,
-      default: 0,
-    },
-    quotaReservedBytes: {
-      type: Number,
-      default: 0,
-    },
-    showBasicOptions: {
-      type: Boolean,
-      default: true,
-    },
-    // Opens the advanced section on mount, e.g. when the share already has a custom URL to show.
-    advancedExpanded: {
-      type: Boolean,
-      default: false,
-    },
-  },
-  emits: {
-    "update:modelValue": (values) => typeof values === "object" && values !== null,
-    "enforced-change": (change) => typeof change?.field === "string",
-    "customize-sidebar-links": () => true,
-    "pick-banner": () => true,
-    "pick-favicon": () => true,
-    changed: () => true,
-  },
-  data() {
-    return {
-      showMoreExpanded: this.advancedExpanded,
-    };
-  },
-  computed: {
-    createAllowed() {
-      return this.modelValue.allowCreate;
-    },
-    quotaLimitBytes() {
-      if (!this.modelValue.quotaEnabled) {
-        return 0;
-      }
-      return bytesFromCustomAmount(
-        this.modelValue.quotaCustomAmount,
-        this.modelValue.quotaCustomUnit,
-      );
-    },
-    onlyOfficeAvailable() {
-      return globalVars.onlyOfficeUrl !== "";
-    },
-    availableThemes() {
-      return globalVars.userSelectableThemes || {};
-    },
-    shareTypeOptions() {
-      return [
-        { value: "normal", label: this.$t("share.normalShare") },
-        {
-          value: "upload",
-          label: this.$t("share.uploadShare"),
-          disabled: this.readOnlySource,
-        },
-      ];
-    },
-    shareThemeOptions() {
-      return Object.entries(this.availableThemes).map(([key, theme]) => ({
-        value: key,
-        label: String(key) === "default"
-          ? this.$t("profileSettings.defaultThemeDescription")
-          : `${key} - ${theme.description}`,
-      }));
-    },
-    viewModeOptions() {
-      return [
-        { value: "normal", label: this.$t("buttons.normalView") },
-        { value: "list", label: this.$t("buttons.listView") },
-        { value: "gallery", label: this.$t("buttons.galleryView") },
-      ];
-    },
-    enforceDarkLightModeOptions() {
-      return [
-        { value: "default", label: this.$t("share.default") },
-        { value: "dark", label: this.$t("share.dark") },
-        { value: "light", label: this.$t("share.light") },
-      ];
-    },
-  },
-  methods: {
-    setField(field, value) {
-      this.$emit("update:modelValue", { ...this.modelValue, [field]: value });
-      this.$emit("changed");
-    },
-    emitEnforced(field, value) {
-      this.$emit("enforced-change", { field, value });
-    },
-    enforcedFlag(field) {
-      return !!getObjectProperty(this.enforced, field);
-    },
-    fieldLocked(field) {
-      return !this.enforceable && !getters.isAdmin() && getObjectProperty(this.enforced, field);
-    },
-    fieldDisabled(field) {
-      if (this.fieldLocked(field)) {
-        return true;
-      }
-      if (this.readOnlySource && READ_ONLY_RESTRICTED_FIELDS.has(field)) {
-        return true;
-      }
-      return false;
-    },
-    isEnforcementLocked(field) {
-      if (getters.isAdmin() || this.enforceable) {
-        return false;
-      }
-      return this.enforcedFlag(field);
-    },
-    enforcementDisabled(field) {
-      return this.isEnforcementLocked(field);
-    },
-    enforcementLockTooltip(field) {
-      if (this.isEnforcementLocked(field)) {
-        return this.$t("profileSettings.enforcedByAdmin");
-      }
-      return "";
-    },
-    shareThemeLabel() {
-      return this.$t("general.shareTheme");
-    },
-    shareTitleLabel() {
-      return this.$t("general.shareTitle");
-    },
-    validateExtensions(value) {
-      const normalized = String(value || "").trim();
-      if (normalized === "" || normalized === "*") {
-        return true;
-      }
-      const parts = normalized.split(/\s+/);
-      const extensionRegex = /^\.\w+$/;
-      return parts.every((part) => extensionRegex.test(part));
-    },
-  },
-};
+const shareThemeOptions = computed(() => Object.entries(availableThemes.value).map(([key, theme]) => ({
+  value: key,
+  label: String(key) === "default"
+    ? t("profileSettings.defaultThemeDescription")
+    : `${key} - ${theme.description}`,
+})));
+
+const viewModeOptions = computed(() => [
+  { value: "normal", label: t("buttons.normalView") },
+  { value: "list", label: t("buttons.listView") },
+  { value: "gallery", label: t("buttons.galleryView") },
+]);
+
+const enforceDarkLightModeOptions = computed(() => [
+  { value: "default", label: t("share.default") },
+  { value: "dark", label: t("share.dark") },
+  { value: "light", label: t("share.light") },
+]);
+
+function setField(field, value) {
+  emit("update:modelValue", { ...props.modelValue, [field]: value });
+  emit("changed");
+}
+
+function emitEnforced(field, value) {
+  emit("enforced-change", { field, value });
+}
+
+function enforcedFlag(field) {
+  return !!getObjectProperty(props.enforced, field);
+}
+
+function fieldLocked(field) {
+  return !props.enforceable && !getters.isAdmin() && getObjectProperty(props.enforced, field);
+}
+
+function fieldDisabled(field) {
+  if (fieldLocked(field)) {
+    return true;
+  }
+  if (props.readOnlySource && READ_ONLY_RESTRICTED_FIELDS.has(field)) {
+    return true;
+  }
+  return false;
+}
+
+function isEnforcementLocked(field) {
+  if (getters.isAdmin() || props.enforceable) {
+    return false;
+  }
+  return enforcedFlag(field);
+}
+
+function enforcementDisabled(field) {
+  return isEnforcementLocked(field);
+}
+
+function enforcementLockTooltip(field) {
+  if (isEnforcementLocked(field)) {
+    return t("profileSettings.enforcedByAdmin");
+  }
+  return "";
+}
+
+function shareThemeLabel() {
+  return t("general.shareTheme");
+}
+
+function shareTitleLabel() {
+  return t("general.shareTitle");
+}
+
+function validateExtensions(value) {
+  const normalized = String(value || "").trim();
+  if (normalized === "" || normalized === "*") {
+    return true;
+  }
+  const parts = normalized.split(/\s+/);
+  const extensionRegex = /^\.\w+$/;
+  return parts.every((part) => extensionRegex.test(part));
+}
 </script>
 
 <style scoped>

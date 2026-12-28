@@ -14,6 +14,7 @@ const store = vi.hoisted(() => {
     state: { shareInfo: {} },
   };
 });
+vi.mock("@/i18n/index.ts", () => ({ useI18n: () => ({ t: (key: string) => key }) }));
 vi.mock("@/store/index.ts", () => store);
 
 import ReplaceRename from "./ReplaceRename.vue";
@@ -32,7 +33,6 @@ it("submits only one conflict action while confirmation is pending", async () =>
   const root = document.createElement("div");
   document.body.append(root);
   app = createApp(ReplaceRename, { promptId: 1 });
-  app.config.globalProperties.$t = (key: string) => key;
   app.mount(root);
   const overwrite = root.querySelector<HTMLButtonElement>(".button--red");
   const rename = root.querySelector<HTMLButtonElement>(".button--blue");

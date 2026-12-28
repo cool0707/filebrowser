@@ -652,7 +652,6 @@
     "scopes": "Définir les sources autorisées et la portée de l'utilisateur au sein de celles-ci",
     "scopePath": "Chemin de la portée",
     "userNotAdmin": "L'utilisateur n'est pas un administrateur",
-    "avoidChanges": "cochez aussi « changer le mot de passe » pour appliquer ce mot de passe",
     "lockPassword": "Empêcher l'utilisateur de changer son mot de passe",
     "requirePasswordChange": "Exiger le changement de mot de passe lors de la prochaine connexion",
     "permissions": {

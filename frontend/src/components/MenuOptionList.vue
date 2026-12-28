@@ -7,8 +7,8 @@
         type="search"
         class="input menu-option-list-search-input"
         :placeholder="resolvedSearchPlaceholder"
-        @input="$emit('update:searchQuery', $event.target.value)"
-        @keydown.esc.prevent="$emit('close')"
+        @input="emit('update:searchQuery', $event.target.value)"
+        @keydown.esc.prevent="emit('close')"
       />
     </div>
     <div class="menu-option-list-scroll" :style="scrollStyle">
@@ -24,7 +24,7 @@
         }"
         :aria-selected="isSelected(option.value) ? 'true' : 'false'"
         :disabled="option.disabled"
-        @click="$emit('option-select', option)"
+        @click="emit('option-select', option)"
       >
         <span>{{ option.label }}</span>
       </button>
@@ -35,88 +35,89 @@
   </div>
 </template>
 
-<script>
-export default {
-  name: "MenuOptionList",
+<script setup vapor>
+import { computed, useTemplateRef } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 
-  props: {
-    options: {
-      type: Array,
-      default: () => [],
-    },
-    selectedKeys: {
-      type: Array,
-      default: () => [],
-    },
-    allowSearch: {
-      type: Boolean,
-      default: false,
-    },
-    searchQuery: {
-      type: String,
-      default: "",
-    },
-    searchPlaceholder: {
-      type: String,
-      default: "",
-    },
-    emptyLabel: {
-      type: String,
-      default: "",
-    },
-    maxHeight: {
-      type: Number,
-      default: undefined,
-    },
+const props = defineProps({
+  options: {
+    type: Array,
+    default: () => [],
   },
-  emits: {
-    "option-select": (_option) => true,
-    "update:searchQuery": (_query) => true,
-    close: () => true,
+  selectedKeys: {
+    type: Array,
+    default: () => [],
   },
-  computed: {
-    resolvedSearchPlaceholder() {
-      return this.searchPlaceholder || this.$t("general.search");
-    },
-    resolvedEmptyLabel() {
-      return this.emptyLabel || this.$t("search.noResults");
-    },
-    normalizedOptions() {
-      return (this.options || []).map((option) => ({
-        value: option.value,
-        label: option.label,
-        disabled: !!option.disabled,
-      }));
-    },
-    filteredOptions() {
-      const query = this.searchQuery.trim().toLowerCase();
-      if (!this.allowSearch || !query) {
-        return this.normalizedOptions;
-      }
-      return this.normalizedOptions.filter((option) => {
-        return String(option.label).toLowerCase().includes(query);
-      });
-    },
-    scrollStyle() {
-      if (this.maxHeight !== undefined  && this.maxHeight !== null) {
-        return { maxHeight: `${this.maxHeight}px` };
-      }
-      return {};
-    },
+  allowSearch: {
+    type: Boolean,
+    default: false,
   },
+  searchQuery: {
+    type: String,
+    default: "",
+  },
+  searchPlaceholder: {
+    type: String,
+    default: "",
+  },
+  emptyLabel: {
+    type: String,
+    default: "",
+  },
+  maxHeight: {
+    type: Number,
+    default: undefined,
+  },
+});
 
-  methods: {
-    optionKey(value) {
-      return String(value);
-    },
-    isSelected(value) {
-      return this.selectedKeys.includes(this.optionKey(value));
-    },
-    focusSearch() {
-      this.$refs.searchInput?.focus();
-    },
-  },
-};
+const emit = defineEmits({
+  "option-select": (_option) => true,
+  "update:searchQuery": (_query) => true,
+  close: () => true,
+});
+
+const { t } = useI18n();
+const searchInputRef = useTemplateRef("searchInput");
+
+const resolvedSearchPlaceholder = computed(() => props.searchPlaceholder || t("general.search"));
+const resolvedEmptyLabel = computed(() => props.emptyLabel || t("search.noResults"));
+
+const normalizedOptions = computed(() => (props.options || []).map((option) => ({
+  value: option.value,
+  label: option.label,
+  disabled: !!option.disabled,
+})));
+
+const filteredOptions = computed(() => {
+  const query = props.searchQuery.trim().toLowerCase();
+  if (!props.allowSearch || !query) {
+    return normalizedOptions.value;
+  }
+  return normalizedOptions.value.filter((option) => {
+    return String(option.label).toLowerCase().includes(query);
+  });
+});
+
+const scrollStyle = computed(() => {
+  if (props.maxHeight !== undefined  && props.maxHeight !== null) {
+    return { maxHeight: `${props.maxHeight}px` };
+  }
+  return {};
+});
+
+function optionKey(value) {
+  return String(value);
+}
+
+function isSelected(value) {
+  return props.selectedKeys.includes(optionKey(value));
+}
+
+function focusSearch() {
+  searchInputRef.value?.focus();
+}
+
+defineExpose({ focusSearch });
 </script>
 
 <style scoped>

@@ -652,7 +652,6 @@
     "scopes": "Definiowanie dozwolonych źródeł i zakresu użytkowników w ich obrębie",
     "scopePath": "Ścieżka zakresu",
     "userNotAdmin": "Użytkownik nie jest administratorem",
-    "avoidChanges": "(pozostaw puste aby nie zosatało zmienione)",
     "lockPassword": "Zablokuj użytkownikowi możliwość zmiany hasła",
     "requirePasswordChange": "Wymagaj zmiany hasła przy następnym logowaniu",
     "permissions": {

@@ -87,7 +87,7 @@
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { computed, onBeforeUnmount, useTemplateRef, watch } from "vue";
 import { useI18n } from "@/i18n/index.ts";
 import { getters } from "@/store/index.ts";

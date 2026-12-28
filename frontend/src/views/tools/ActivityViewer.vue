@@ -3,7 +3,7 @@
     <div class="card activity-scope-card padding-normal">
       <div class="config-grid" :class="{ mobile: isMobile }">
         <div class="config-field">
-          <h4>{{ $t("tools.activityViewer.activityScope") }}</h4>
+          <h4>{{ t("tools.activityViewer.activityScope") }}</h4>
           <ExpandDropdown
             input-id="activity-scope"
             v-model="activityScope"
@@ -14,7 +14,7 @@
         </div>
 
         <div class="config-field">
-          <h4>{{ $t("tools.activityViewer.timeRange") }}</h4>
+          <h4>{{ t("tools.activityViewer.timeRange") }}</h4>
           <ExpandDropdown
             v-model="timePreset"
             :options="timePresetOptions"
@@ -23,7 +23,7 @@
         </div>
 
         <div v-if="timePreset === 'custom'" class="config-field config-field-wide">
-          <h4>{{ $t("tools.activityViewer.customRange") }}</h4>
+          <h4>{{ t("tools.activityViewer.customRange") }}</h4>
           <div class="custom-range">
             <input v-model="customFrom" type="datetime-local" class="input" />
             <input v-model="customTo" type="datetime-local" class="input" />
@@ -31,7 +31,7 @@
         </div>
 
         <div v-if="showUserFilter" class="config-field">
-          <h4>{{ $t("general.user") }}</h4>
+          <h4>{{ t("general.user") }}</h4>
           <ExpandDropdown
             v-model="selectedUsername"
             :options="usernameOptions"
@@ -40,7 +40,7 @@
         </div>
 
         <div class="config-field">
-          <h4>{{ $t("tools.activityViewer.viewType") }}</h4>
+          <h4>{{ t("tools.activityViewer.viewType") }}</h4>
           <ExpandDropdown
             v-model="viewType"
             :options="viewTypeOptions"
@@ -53,7 +53,7 @@
     <div class="card activity-viewer-config padding-normal">
       <div class="card-content config-grid" :class="{ mobile: isMobile }">
         <div v-if="showEventTypeFilter" class="config-field">
-          <h4>{{ $t("tools.activityViewer.eventType") }}</h4>
+          <h4>{{ t("tools.activityViewer.eventType") }}</h4>
           <ExpandDropdown
             v-model="selectedEventTypes"
             :options="eventTypeOptions"
@@ -64,7 +64,7 @@
         </div>
 
         <div v-if="showTimeSeriesOptions" class="config-field">
-          <h4>{{ $t("tools.activityViewer.interval") }}</h4>
+          <h4>{{ t("tools.activityViewer.interval") }}</h4>
           <ExpandDropdown
             v-model="chartInterval"
             :options="chartIntervalOptions"
@@ -73,7 +73,7 @@
         </div>
 
         <div v-if="showChartOptions" class="config-field">
-          <h4>{{ $t("tools.activityViewer.splitBy") }}</h4>
+          <h4>{{ t("tools.activityViewer.splitBy") }}</h4>
           <ExpandDropdown
             v-model="splitBy"
             :options="splitByOptions"
@@ -82,9 +82,9 @@
         </div>
 
         <div v-if="showFileFilters" class="config-field config-field-wide path-filters">
-          <h4>{{ $t("tools.activityViewer.pathFilter") }}</h4>
+          <h4>{{ t("tools.activityViewer.pathFilter") }}</h4>
           <div class="config-field">
-            <h4>{{ $t("tools.activityViewer.pathFilterMode") }}</h4>
+            <h4>{{ t("tools.activityViewer.pathFilterMode") }}</h4>
             <ExpandDropdown
               v-model="filePathFilterMode"
               :options="filePathFilterModeOptions"
@@ -98,23 +98,23 @@
               aria-label="activity-file-path"
               :show-files="true"
               :show-folders="true"
-              :placeholder="$t('sidebar.chooseSource')"
+              :placeholder="t('sidebar.chooseSource')"
               @navigate="resetPageAndLoad"
             />
           </div>
           <div v-else class="path-filter-glob">
             <div class="glob-fields">
               <div class="config-field glob-field">
-                <h4>{{ $t("general.source") }}</h4>
+                <h4>{{ t("general.source") }}</h4>
                 <ExpandDropdown
                   v-model="filterSource"
                   :options="filterSourceOptions"
                   default-value=""
-                  :default-placeholder-if-empty="$t('general.allSources')"
+                  :default-placeholder-if-empty="t('general.allSources')"
                 />
               </div>
               <div class="config-field glob-field glob-field-wide">
-                <h4>{{ $t("tools.activityViewer.pathGlob") }}</h4>
+                <h4>{{ t("tools.activityViewer.pathGlob") }}</h4>
                 <!-- i18n-ignore -->
                 <input
                   v-model="filterPathGlob"
@@ -128,7 +128,7 @@
         </div>
 
         <div v-if="showShareFilters" class="config-field config-field-wide path-filters">
-          <h4>{{ $t("tools.activityViewer.shareFilter") }}</h4>
+          <h4>{{ t("tools.activityViewer.shareFilter") }}</h4>
           <SharePickerButton
             v-model:shareHash="filterShareHash"
             aria-label="activity-share-picker"
@@ -138,7 +138,7 @@
         </div>
 
         <div v-if="viewType === 'table'" class="config-field">
-          <h4>{{ $t("tools.activityViewer.tableColumns") }}</h4>
+          <h4>{{ t("tools.activityViewer.tableColumns") }}</h4>
           <ExpandDropdown
             v-model="selectedOptionalColumns"
             :options="optionalTableColumnOptions"
@@ -151,7 +151,7 @@
         <div class="config-actions">
           <button type="button" class="button" @click="loadData" :disabled="loading">
             <i v-if="loading" class="material-symbols spin">autorenew</i>
-            <span v-else>{{ $t("buttons.refresh") }}</span>
+            <span v-else>{{ t("buttons.refresh") }}</span>
           </button>
           <button
             v-if="viewType === 'table'"
@@ -160,7 +160,7 @@
             @click="exportCsv"
             :disabled="loading"
           >
-            {{ $t("tools.activityViewer.exportCsv") }}
+            {{ t("tools.activityViewer.exportCsv") }}
           </button>
         </div>
       </div>
@@ -175,9 +175,9 @@
 
       <div v-else-if="viewType === 'table'" class="results-table">
         <div v-if="totalEvents > 0" class="results-stats">
-          <span>{{ $t("tools.activityViewer.totalEvents", { suffix: ": " }) }}<strong>{{ totalEvents }}</strong></span>
+          <span>{{ t("tools.activityViewer.totalEvents", { suffix: ": " }) }}<strong>{{ totalEvents }}</strong></span>
           <span v-if="totalEvents > items.length">
-            {{ $t("tools.activityViewer.showingPage", { shown: items.length, total: totalEvents, page: currentPage, pages: totalPages }) }}
+            {{ t("tools.activityViewer.showingPage", { shown: items.length, total: totalEvents, page: currentPage, pages: totalPages }) }}
           </span>
         </div>
         <div class="results-table-scroll">
@@ -189,8 +189,8 @@
             default-sort-dir="desc"
             :loading="loading"
             row-clickable
-            :aria-label="$t('tools.activityViewer.name')"
-            :lonely-message="!loading && items.length === 0 ? $t('files.lonely') : undefined"
+            :aria-label="t('tools.activityViewer.name')"
+            :lonely-message="!loading && items.length === 0 ? t('files.lonely') : undefined"
             @row-click="openEventDetails"
           >
           <template #cell-createdAt="{ row, column }">
@@ -253,23 +253,23 @@
             :disabled="loading || currentPage <= 1"
             @click="goToPage(currentPage - 1)"
           >
-            {{ $t("general.previous") }}
+            {{ t("general.previous") }}
           </button>
-          <span class="page-label">{{ $t("tools.activityViewer.pageOf", { page: currentPage, pages: totalPages }) }}</span>
+          <span class="page-label">{{ t("tools.activityViewer.pageOf", { page: currentPage, pages: totalPages }) }}</span>
           <button
             type="button"
             class="button button--flat"
             :disabled="loading || currentPage >= totalPages"
             @click="goToPage(currentPage + 1)"
           >
-            {{ $t("general.next") }}
+            {{ t("general.next") }}
           </button>
         </div>
       </div>
 
       <div v-else-if="showChartPanel" class="results-chart">
         <div class="results-stats">
-          <span>{{ $t("tools.activityViewer.totalEvents", { suffix: ": " }) }}<strong>{{ totalEventCount }}</strong></span>
+          <span>{{ t("tools.activityViewer.totalEvents", { suffix: ": " }) }}<strong>{{ totalEventCount }}</strong></span>
         </div>
         <div class="chart-panel border-radius">
           <canvas
@@ -282,7 +282,7 @@
 
       <div v-else-if="viewType !== 'table' && !loading" class="results-empty">
         <StatusMessage class="lonely-message" />
-        <p class="results-empty-hint">{{ $t("files.lonely") }}</p>
+        <p class="results-empty-hint">{{ t("files.lonely") }}</p>
       </div>
     </section>
   </div>
@@ -305,46 +305,6 @@ import {
   Tooltip,
   Filler,
 } from "chart.js";
-import { toolsApi, usersApi } from "@/api/index.js";
-import ActivityDetailsInfo from "@/components/tools/ActivityDetailsInfo.vue";
-import ActivityTableValueCell from "@/components/tools/ActivityTableValueCell.vue";
-import SettingsTable from "@/components/settings/Table.vue";
-import Errors from "@/views/Errors.vue";
-import {
-  hideInteractiveTooltip,
-  showHoverComponentTooltip,
-} from "@/utils/tooltipHelp.js";
-import { getters, mutations, state } from "@/store/index.ts";
-import { toStandardLocale } from "@/i18n/index.ts";
-import {
-  buildActivityDetailBadges,
-  activityEventLabel,
-  activityEventTypeBadgeClass,
-  activityTokenDisplay,
-  activityChartTitle,
-  hasActivityDetails,
-  normalizeActivityTableRow,
-  ACTIVITY_OPTIONAL_ROW_KEYS,
-  parseActivityRowsParam,
-  formatActivityRowsParam,
-  optionalColumnsFromRowsState,
-  rowsStateFromOptionalColumns,
-  allOptionalColumnsSelected,
-  formatOptionalColumnsParam,
-} from "@/utils/activityDetails.js";
-import {
-  generateActivityTimeline,
-  activityBucketLookup,
-  chartAxisMaxTicks,
-  chartBarLayout,
-  clampActivityChartInterval,
-  activityChartIntervalAllowed,
-} from "@/utils/activityChartTime.js";
-import { formatTimestamp } from "@/utils/moment.ts";
-import ExpandDropdown from "@/components/settings/ExpandDropdown.vue";
-import SharePickerButton from "@/components/tools/SharePickerButton.vue";
-import PathPickerButton from "@/components/files/PathPickerButton.vue";
-import { globalVars } from "@/utils/constants.ts";
 import { getObjectProperty } from "@/utils/object.js";
 import {
   filterEventTypesForScope,
@@ -352,7 +312,6 @@ import {
   formatActivityViewerQueryString,
   normalizeEventTypeQueryValue,
 } from "@/utils/activityViewerQuery.js";
-import StatusMessage from "@/components/StatusMessage.vue";
 
 function queryValuePresent(value) {
   return value !== undefined && value !== null;
@@ -548,12 +507,19 @@ Chart.register(
 );
 
 const TIME_SERIES_VIEWS = new Set(["chart", "line"]);
+
 const VALID_RANGES = new Set(["1h", "24h", "7d", "30d", "custom"]);
+
 const VALID_VIEWS = new Set(["table", "chart", "line", "pie", "summary"]);
+
 const VALID_INTERVALS = new Set(["minute", "hour", "day"]);
+
 const VALID_SPLITS = new Set(["eventType", "user", "none"]);
+
 const VALID_SCOPES = new Set(["all", "files", "access", "quotas", "shares"]);
+
 const ANONYMOUS_USERNAME = "anonymous";
+
 const ACTIVITY_QUERY_KEYS = [
   "range",
   "scope",
@@ -573,899 +539,735 @@ const ACTIVITY_QUERY_KEYS = [
   "page",
   "rows",
 ];
+</script>
 
-export default {
-  name: "ActivityViewer",
-  components: {
-    StatusMessage,
-    SettingsTable,
-    ActivityTableValueCell,
-    Errors,
-    ExpandDropdown,
-    SharePickerButton,
-    PathPickerButton,
+<script setup vapor>
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { useI18n } from "@/i18n/index.ts";
+import { toolsApi, usersApi } from "@/api/index.js";
+import ActivityDetailsInfo from "@/components/tools/ActivityDetailsInfo.vue";
+import ActivityTableValueCell from "@/components/tools/ActivityTableValueCell.vue";
+import SettingsTable from "@/components/settings/Table.vue";
+import Errors from "@/views/Errors.vue";
+import {
+  hideInteractiveTooltip,
+  showHoverComponentTooltip,
+} from "@/utils/tooltipHelp.js";
+import { getters, mutations, state } from "@/store/index.ts";
+import i18n, { toStandardLocale } from "@/i18n/index.ts";
+import {
+  buildActivityDetailBadges,
+  activityEventLabel,
+  activityEventTypeBadgeClass,
+  activityTokenDisplay,
+  activityChartTitle,
+  hasActivityDetails,
+  normalizeActivityTableRow,
+  ACTIVITY_OPTIONAL_ROW_KEYS,
+  parseActivityRowsParam,
+  formatActivityRowsParam,
+  optionalColumnsFromRowsState,
+  rowsStateFromOptionalColumns,
+  allOptionalColumnsSelected,
+  formatOptionalColumnsParam,
+} from "@/utils/activityDetails.js";
+import {
+  generateActivityTimeline,
+  activityBucketLookup,
+  chartAxisMaxTicks,
+  chartBarLayout,
+  clampActivityChartInterval,
+  activityChartIntervalAllowed,
+} from "@/utils/activityChartTime.js";
+import { formatTimestamp } from "@/utils/moment.ts";
+import ExpandDropdown from "@/components/settings/ExpandDropdown.vue";
+import SharePickerButton from "@/components/tools/SharePickerButton.vue";
+import PathPickerButton from "@/components/files/PathPickerButton.vue";
+import { globalVars } from "@/utils/constants.ts";
+import StatusMessage from "@/components/StatusMessage.vue";
+
+const { t } = useI18n();
+const route = useRoute();
+const router = useRouter();
+const chartCanvasRef = useTemplateRef("chartCanvas");
+
+const loading = ref(false);
+const error = ref(null);
+const items = ref([]);
+const totalEvents = ref(0);
+const statsBuckets = ref([]);
+const viewType = ref("table");
+const activityScope = ref("all");
+const timePreset = ref("24h");
+const customFrom = ref("");
+const customTo = ref("");
+const selectedEventTypes = ref([]);
+const selectedUsername = ref("");
+const anonymousUsername = ref(ANONYMOUS_USERNAME);
+const filterSource = ref("");
+const filterPath = ref("");
+const filterPathGlob = ref("");
+const filterShareHash = ref("");
+const filePathFilterMode = ref("picker");
+const chartInterval = ref("hour");
+const splitBy = ref("eventType");
+const currentPage = ref(1);
+const totalPages = ref(1);
+const users = ref([]);
+const chart = ref(null);
+const chartMountKey = ref(0);
+const chartRenderToken = ref(0);
+const isInitializing = ref(true);
+const skipNextRouteQuerySync = ref(false);
+const loadRequestId = ref(0);
+const loadDebounceTimer = ref(null);
+const selectedOptionalColumns = ref([...ACTIVITY_OPTIONAL_ROW_KEYS]);
+
+const visibleEventTypes = computed(() => {
+  if (activityScope.value === "files") return FILE_EVENT_TYPES;
+  if (activityScope.value === "access") return ACCESS_EVENT_TYPES;
+  if (activityScope.value === "quotas") return QUOTA_EVENT_TYPES;
+  if (activityScope.value === "shares") return [...SHARE_EVENT_TYPES, "download"];
+  return EVENT_TYPES;
+});
+
+const showEventTypeFilter = computed(() => activityScope.value === "all");
+
+const showFileFilters = computed(() => activityScope.value === "files"
+  || activityScope.value === "access"
+  || activityScope.value === "quotas");
+
+const showShareFilters = computed(() => activityScope.value === "shares");
+const isMobile = computed(() => getters.isMobile());
+const showUserFilter = computed(() => state.user?.permissions?.admin === true);
+const isDarkMode = computed(() => getters.isDarkMode());
+const sourceNames = computed(() => Object.keys(state.sources?.info || {}).sort());
+
+const activityScopeOptions = computed(() => ["all", "files", "access", "quotas", "shares"].map((scope) => ({
+  value: scope,
+  label: activityScopeLabel(scope),
+})));
+
+const timePresetOptions = computed(() => [
+  { value: "1h", label: t("tools.activityViewer.last1h") },
+  { value: "24h", label: t("tools.activityViewer.last24h") },
+  { value: "7d", label: t("tools.activityViewer.last7d") },
+  { value: "30d", label: t("tools.activityViewer.last30d") },
+  { value: "custom", label: t("tools.activityViewer.customRange") },
+]);
+
+const usernameOptions = computed(() => [
+  { value: "", label: t("general.allUsers") },
+  { value: anonymousUsername.value, label: t("general.anonymous") },
+  ...users.value.map((user) => ({
+    value: user.username,
+    label: user.username,
+  })),
+]);
+
+const viewTypeOptions = computed(() => [
+  { value: "chart", label: t("tools.activityViewer.chartView") },
+  { value: "line", label: t("tools.activityViewer.lineView") },
+  { value: "pie", label: t("tools.activityViewer.pieView") },
+  { value: "summary", label: t("tools.activityViewer.summaryView") },
+  { value: "table", label: t("tools.activityViewer.tableView") },
+]);
+
+const eventTypeOptions = computed(() => visibleEventTypes.value.map((eventType) => ({
+  value: eventType,
+  label: eventTypeLabel(eventType),
+})));
+
+const chartIntervalOptions = computed(() => [
+  {
+    value: "minute",
+    label: chartIntervalDisplayLabel("minute"),
+    disabled: !chartIntervalAllowed.value.minute,
   },
-  data() {
-    return {
-      loading: false,
-      error: null,
-      items: [],
-      totalEvents: 0,
-      statsBuckets: [],
-      viewType: "table",
-      activityScope: "all",
-      timePreset: "24h",
-      customFrom: "",
-      customTo: "",
-      selectedEventTypes: [],
-      selectedUsername: "",
-      anonymousUsername: ANONYMOUS_USERNAME,
-      filterSource: "",
-      filterPath: "",
-      filterPathGlob: "",
-      filterShareHash: "",
-      filePathFilterMode: "picker",
-      chartInterval: "hour",
-      splitBy: "eventType",
-      currentPage: 1,
-      totalPages: 1,
-      users: [],
-      chart: null,
-      chartMountKey: 0,
-      chartRenderToken: 0,
-      isInitializing: true,
-      skipNextRouteQuerySync: false,
-      loadRequestId: 0,
-      loadDebounceTimer: null,
-      selectedOptionalColumns: [...ACTIVITY_OPTIONAL_ROW_KEYS],
-    };
+  {
+    value: "hour",
+    label: chartIntervalDisplayLabel("hour"),
+    disabled: !chartIntervalAllowed.value.hour,
   },
-  computed: {
-    visibleEventTypes() {
-      if (this.activityScope === "files") return FILE_EVENT_TYPES;
-      if (this.activityScope === "access") return ACCESS_EVENT_TYPES;
-      if (this.activityScope === "quotas") return QUOTA_EVENT_TYPES;
-      if (this.activityScope === "shares") return [...SHARE_EVENT_TYPES, "download"];
-      return EVENT_TYPES;
-    },
-    showEventTypeFilter() {
-      return this.activityScope === "all";
-    },
-    showFileFilters() {
-      return this.activityScope === "files"
-        || this.activityScope === "access"
-        || this.activityScope === "quotas";
-    },
-    showShareFilters() {
-      return this.activityScope === "shares";
-    },
-    isMobile() {
-      return getters.isMobile();
-    },
-    isAdmin() {
-      return getters.isAdmin();
-    },
-    showUserFilter() {
-      return state.user?.permissions?.admin === true;
-    },
-    isDarkMode() {
-      return getters.isDarkMode();
-    },
-    sourceNames() {
-      return Object.keys(state.sources?.info || {}).sort();
-    },
-    activityScopeOptions() {
-      return ["all", "files", "access", "quotas", "shares"].map((scope) => ({
-        value: scope,
-        label: this.activityScopeLabel(scope),
-      }));
-    },
-    timePresetOptions() {
-      return [
-        { value: "1h", label: this.$t("tools.activityViewer.last1h") },
-        { value: "24h", label: this.$t("tools.activityViewer.last24h") },
-        { value: "7d", label: this.$t("tools.activityViewer.last7d") },
-        { value: "30d", label: this.$t("tools.activityViewer.last30d") },
-        { value: "custom", label: this.$t("tools.activityViewer.customRange") },
-      ];
-    },
-    usernameOptions() {
-      return [
-        { value: "", label: this.$t("general.allUsers") },
-        { value: this.anonymousUsername, label: this.$t("general.anonymous") },
-        ...this.users.map((user) => ({
-          value: user.username,
-          label: user.username,
-        })),
-      ];
-    },
-    viewTypeOptions() {
-      return [
-        { value: "chart", label: this.$t("tools.activityViewer.chartView") },
-        { value: "line", label: this.$t("tools.activityViewer.lineView") },
-        { value: "pie", label: this.$t("tools.activityViewer.pieView") },
-        { value: "summary", label: this.$t("tools.activityViewer.summaryView") },
-        { value: "table", label: this.$t("tools.activityViewer.tableView") },
-      ];
-    },
-    eventTypeOptions() {
-      return this.visibleEventTypes.map((eventType) => ({
-        value: eventType,
-        label: this.eventTypeLabel(eventType),
-      }));
-    },
-    chartIntervalOptions() {
-      return [
-        {
-          value: "minute",
-          label: this.chartIntervalDisplayLabel("minute"),
-          disabled: !this.chartIntervalAllowed.minute,
-        },
-        {
-          value: "hour",
-          label: this.chartIntervalDisplayLabel("hour"),
-          disabled: !this.chartIntervalAllowed.hour,
-        },
-        {
-          value: "day",
-          label: this.chartIntervalDisplayLabel("day"),
-        },
-      ];
-    },
-    splitByOptions() {
-      const options = [
-        { value: "eventType", label: this.$t("tools.activityViewer.eventType") },
-      ];
-      if (this.showUserFilter) {
-        options.push({ value: "user", label: this.$t("general.user") });
-      }
-      if (this.showTimeSeriesOptions) {
-        options.push({
-          value: "none",
-          label: this.$t("tools.activityViewer.splitByTotal"),
-        });
-      }
-      return options;
-    },
-    filePathFilterModeOptions() {
-      return [
-        { value: "picker", label: this.$t("general.browse") },
-        { value: "glob", label: this.$t("tools.activityViewer.pathFilterPattern") },
-      ];
-    },
-    filterSourceOptions() {
-      return [
-        { value: "", label: this.$t("general.allSources") },
-        ...this.sourceNames.map((name) => ({ value: name, label: name })),
-      ];
-    },
-    optionalTableColumnOptions() {
-      return ACTIVITY_OPTIONAL_ROW_KEYS.map((key) => ({
-        value: key,
-        label: this.optionalRowLabel(key),
-      }));
-    },
-    tableColumnsPlaceholder() {
-      return this.$t("tools.activityViewer.tableColumns");
-    },
-    showChartOptions() {
-      return this.viewType !== "table";
-    },
-    showTimeSeriesOptions() {
-      return TIME_SERIES_VIEWS.has(this.viewType);
-    },
-    effectiveInterval() {
-      if (!this.showTimeSeriesOptions) {
-        return "none";
-      }
-      const range = this.queryRange.to - this.queryRange.from;
-      return clampActivityChartInterval(this.chartInterval, range);
-    },
-    chartIntervalAllowed() {
-      const range = this.queryRange.to - this.queryRange.from;
-      return activityChartIntervalAllowed(range);
-    },
-    tableColumns() {
-      const cols = [
-        {
-          key: "createdAt",
-          label: this.$t("time.time"),
-          sortable: true,
-          sortFn: (a, b) => (a.createdAt || 0) - (b.createdAt || 0),
-        },
-        {
-          key: "username",
-          label: this.$t("general.username"),
-          sortable: true,
-        },
-        {
-          key: "eventType",
-          label: this.$t("tools.activityViewer.eventType"),
-          sortable: true,
-        },
-      ];
-      const optionalDefs = {
-        source: {
-          key: "source",
-          label: this.$t("general.source"),
-          sortable: true,
-        },
-        path: {
-          key: "path",
-          label: this.$t("general.path"),
-          sortable: true,
-        },
-        shareHash: {
-          key: "shareHash",
-          label: this.$t("general.hash"),
-          sortable: true,
-        },
-        tokenName: {
-          key: "tokenDisplay",
-          label: this.$t("prompts.token"),
-          sortable: true,
-        },
-        details: {
-          key: "details",
-          label: this.$t("general.details"),
-          sortable: false,
-        },
-        ipAddress: {
-          key: "ipAddress",
-          label: this.$t("general.ipAddress"),
-          sortable: true,
-        },
-      };
-      const enabled = new Set(this.selectedOptionalColumns);
-      if (enabled.has("source")) cols.push(optionalDefs.source);
-      if (enabled.has("path")) cols.push(optionalDefs.path);
-      if (enabled.has("shareHash")) cols.push(optionalDefs.shareHash);
-      if (enabled.has("tokenName")) cols.push(optionalDefs.tokenName);
-      if (enabled.has("details")) cols.push(optionalDefs.details);
-      if (enabled.has("ipAddress")) cols.push(optionalDefs.ipAddress);
-      return cols;
-    },
-    queryRange() {
-      const now = Math.floor(Date.now() / 1000);
-      if (this.timePreset === "1h") {
-        return { from: now - 3600, to: now };
-      }
-      if (this.timePreset === "24h") {
-        return { from: now - 86400, to: now };
-      }
-      if (this.timePreset === "7d") {
-        return { from: now - 7 * 86400, to: now };
-      }
-      if (this.timePreset === "30d") {
-        return { from: now - 30 * 86400, to: now };
-      }
-      const fromRaw = this.customFrom ? Math.floor(new Date(this.customFrom).getTime() / 1000) : now - 86400;
-      const toRaw = this.customTo ? Math.floor(new Date(this.customTo).getTime() / 1000) : now;
-      const from = Number.isFinite(fromRaw) ? fromRaw : now - 86400;
-      const to = Number.isFinite(toRaw) ? toRaw : now;
-      return { from, to };
-    },
-    filterParams() {
-      const params = {
-        ...this.queryRange,
-        scope: this.activityScope,
-        limit: 500,
-        page: this.currentPage,
-      };
-      if (this.selectedEventTypes.length > 0) {
-        params.eventType = formatEventTypeQueryValue(this.selectedEventTypes);
-      }
-      if (this.showUserFilter && this.selectedUsername) {
-        params.username = this.selectedUsername;
-      }
-      if (this.showFileFilters) {
-        if (this.filePathFilterMode === "picker") {
-          if (this.filterSource) {
-            params.source = this.filterSource;
-          }
-          if (this.filterPath && this.filterPath !== "/") {
-            params.path = this.filterPath;
-          }
-        } else if (this.filterSource) {
-          params.source = this.filterSource;
-          if (this.filterPathGlob) {
-            params.pathGlob = this.filterPathGlob;
-          }
-        }
-      } else if (this.activityScope === "shares") {
-        if (this.filterSource) {
-          params.source = this.filterSource;
-        }
-        if (this.filterPath && this.filterPath !== "/") {
-          params.path = this.filterPath;
-        }
-      }
-      if (this.showShareFilters && this.filterShareHash) {
-        params.shareHash = this.filterShareHash;
-      }
-      if (this.viewType !== "table") {
-        params.interval = this.effectiveInterval;
-        params.splitBy = this.splitBy;
-      }
-      return params;
-    },
-    hasResults() {
-      return this.viewType === "table" ? this.items.length > 0 : this.hasChartData;
-    },
-    hasChartData() {
-      return (this.statsBuckets || []).some((b) => b.count > 0);
-    },
-    showChartPanel() {
-      return this.viewType !== "table" && !this.loading && this.hasChartData;
-    },
-    totalEventCount() {
-      return (this.statsBuckets || []).reduce((sum, b) => sum + b.count, 0);
-    },
-    chartAriaLabel() {
-      return this.viewTypeOptions.find((option) => option.value === this.viewType)?.label ?? "";
-    },
-    chartTitle() {
-      return activityChartTitle({ viewType: this.viewType, splitBy: this.splitBy });
-    },
+  {
+    value: "day",
+    label: chartIntervalDisplayLabel("day"),
   },
-  watch: {
-    "$route.query": {
-      handler(newQuery, oldQuery) {
-        if (this.isInitializing) {
-          return;
-        }
-        if (this.skipNextRouteQuerySync) {
-          this.skipNextRouteQuerySync = false;
-          return;
-        }
-        if (!this.routeQueryChanged(newQuery, oldQuery)) {
-          return;
-        }
-        void this.applyRouteQuery().then(() => {
-          this.updateUrl();
-        });
-      },
-      deep: true,
+]);
+
+const splitByOptions = computed(() => {
+  const options = [
+    { value: "eventType", label: t("tools.activityViewer.eventType") },
+  ];
+  if (showUserFilter.value) {
+    options.push({ value: "user", label: t("general.user") });
+  }
+  if (showTimeSeriesOptions.value) {
+    options.push({
+      value: "none",
+      label: t("tools.activityViewer.splitByTotal"),
+    });
+  }
+  return options;
+});
+
+const filePathFilterModeOptions = computed(() => [
+  { value: "picker", label: t("general.browse") },
+  { value: "glob", label: t("tools.activityViewer.pathFilterPattern") },
+]);
+
+const filterSourceOptions = computed(() => [
+  { value: "", label: t("general.allSources") },
+  ...sourceNames.value.map((name) => ({ value: name, label: name })),
+]);
+
+const optionalTableColumnOptions = computed(() => ACTIVITY_OPTIONAL_ROW_KEYS.map((key) => ({
+  value: key,
+  label: optionalRowLabel(key),
+})));
+
+const tableColumnsPlaceholder = computed(() => t("tools.activityViewer.tableColumns"));
+const showChartOptions = computed(() => viewType.value !== "table");
+const showTimeSeriesOptions = computed(() => TIME_SERIES_VIEWS.has(viewType.value));
+
+const effectiveInterval = computed(() => {
+  if (!showTimeSeriesOptions.value) {
+    return "none";
+  }
+  const range = queryRange.value.to - queryRange.value.from;
+  return clampActivityChartInterval(chartInterval.value, range);
+});
+
+const chartIntervalAllowed = computed(() => {
+  const range = queryRange.value.to - queryRange.value.from;
+  return activityChartIntervalAllowed(range);
+});
+
+const tableColumns = computed(() => {
+  const cols = [
+    {
+      key: "createdAt",
+      label: t("time.time"),
+      sortable: true,
+      sortFn: (a, b) => (a.createdAt || 0) - (b.createdAt || 0),
     },
-    activityScope() {
-      if (!this.isInitializing) {
-        this.updateUrl();
-      }
+    {
+      key: "username",
+      label: t("general.username"),
+      sortable: true,
     },
-    viewType() {
-      this.chartRenderToken += 1;
-      this.destroyChartInstance();
-      let splitByWillReload = false;
-      if (this.viewType === "table") {
-        if (!this.isInitializing && this.items.length === 0) {
-          void this.loadData();
-        }
-      } else if (!TIME_SERIES_VIEWS.has(this.viewType) && this.splitBy === "none") {
-        this.splitBy = "eventType";
-        splitByWillReload = true;
-      }
-      if (!this.isInitializing) {
-        this.updateUrl();
-        if (this.viewType !== "table" && !splitByWillReload) {
-          void this.loadData();
-        }
-      }
+    {
+      key: "eventType",
+      label: t("tools.activityViewer.eventType"),
+      sortable: true,
     },
-    chartInterval() {
-      if (this.isInitializing || this.viewType === "table") {
+  ];
+  const optionalDefs = {
+    source: {
+      key: "source",
+      label: t("general.source"),
+      sortable: true,
+    },
+    path: {
+      key: "path",
+      label: t("general.path"),
+      sortable: true,
+    },
+    shareHash: {
+      key: "shareHash",
+      label: t("general.hash"),
+      sortable: true,
+    },
+    tokenName: {
+      key: "tokenDisplay",
+      label: t("prompts.token"),
+      sortable: true,
+    },
+    details: {
+      key: "details",
+      label: t("general.details"),
+      sortable: false,
+    },
+    ipAddress: {
+      key: "ipAddress",
+      label: t("general.ipAddress"),
+      sortable: true,
+    },
+  };
+  const enabled = new Set(selectedOptionalColumns.value);
+  if (enabled.has("source")) cols.push(optionalDefs.source);
+  if (enabled.has("path")) cols.push(optionalDefs.path);
+  if (enabled.has("shareHash")) cols.push(optionalDefs.shareHash);
+  if (enabled.has("tokenName")) cols.push(optionalDefs.tokenName);
+  if (enabled.has("details")) cols.push(optionalDefs.details);
+  if (enabled.has("ipAddress")) cols.push(optionalDefs.ipAddress);
+  return cols;
+});
+
+const queryRange = computed(() => {
+  const now = Math.floor(Date.now() / 1000);
+  if (timePreset.value === "1h") {
+    return { from: now - 3600, to: now };
+  }
+  if (timePreset.value === "24h") {
+    return { from: now - 86400, to: now };
+  }
+  if (timePreset.value === "7d") {
+    return { from: now - 7 * 86400, to: now };
+  }
+  if (timePreset.value === "30d") {
+    return { from: now - 30 * 86400, to: now };
+  }
+  const fromRaw = customFrom.value ? Math.floor(new Date(customFrom.value).getTime() / 1000) : now - 86400;
+  const toRaw = customTo.value ? Math.floor(new Date(customTo.value).getTime() / 1000) : now;
+  const from = Number.isFinite(fromRaw) ? fromRaw : now - 86400;
+  const to = Number.isFinite(toRaw) ? toRaw : now;
+  return { from, to };
+});
+
+const filterParams = computed(() => {
+  const params = {
+    ...queryRange.value,
+    scope: activityScope.value,
+    limit: 500,
+    page: currentPage.value,
+  };
+  if (selectedEventTypes.value.length > 0) {
+    params.eventType = formatEventTypeQueryValue(selectedEventTypes.value);
+  }
+  if (showUserFilter.value && selectedUsername.value) {
+    params.username = selectedUsername.value;
+  }
+  if (showFileFilters.value) {
+    if (filePathFilterMode.value === "picker") {
+      if (filterSource.value) {
+        params.source = filterSource.value;
+      }
+      if (filterPath.value && filterPath.value !== "/") {
+        params.path = filterPath.value;
+      }
+    } else if (filterSource.value) {
+      params.source = filterSource.value;
+      if (filterPathGlob.value) {
+        params.pathGlob = filterPathGlob.value;
+      }
+    }
+  } else if (activityScope.value === "shares") {
+    if (filterSource.value) {
+      params.source = filterSource.value;
+    }
+    if (filterPath.value && filterPath.value !== "/") {
+      params.path = filterPath.value;
+    }
+  }
+  if (showShareFilters.value && filterShareHash.value) {
+    params.shareHash = filterShareHash.value;
+  }
+  if (viewType.value !== "table") {
+    params.interval = effectiveInterval.value;
+    params.splitBy = splitBy.value;
+  }
+  return params;
+});
+
+const hasResults = computed(() => viewType.value === "table" ? items.value.length > 0 : hasChartData.value);
+const hasChartData = computed(() => (statsBuckets.value || []).some((b) => b.count > 0));
+const showChartPanel = computed(() => viewType.value !== "table" && !loading.value && hasChartData.value);
+const totalEventCount = computed(() => (statsBuckets.value || []).reduce((sum, b) => sum + b.count, 0));
+const chartAriaLabel = computed(() => viewTypeOptions.value.find((option) => option.value === viewType.value)?.label ?? "");
+const chartTitle = computed(() => activityChartTitle({ viewType: viewType.value, splitBy: splitBy.value }));
+
+function formatTime(ts) {
+  return formatTimestamp(ts * 1000);
+}
+
+function destroyChartInstance() {
+  const instance = chart.value;
+  chart.value = null;
+  if (!instance) {
+    return;
+  }
+  try {
+    instance.stop();
+  } catch {
+    // Chart may already be torn down.
+  }
+  try {
+    instance.destroy();
+  } catch {
+    // Ignore destroy errors during rapid view switches.
+  }
+}
+
+function destroyChart() {
+  chartRenderToken.value += 1;
+  destroyChartInstance();
+  chartMountKey.value += 1;
+}
+
+function scheduleChartRender() {
+  const token = ++chartRenderToken.value;
+  void nextTick().then(() => {
+    requestAnimationFrame(() => {
+      if (!isCurrentChartRenderToken(token)) {
         return;
       }
-      if (this.syncChartIntervalToRange()) {
-        return;
-      }
-      this.updateUrl();
-      this.loadData();
-    },
-    splitBy() {
-      if (!this.isInitializing && this.viewType !== "table") {
-        this.updateUrl();
-        this.loadData();
-      }
-    },
-    timePreset() {
-      this.clampChartInterval();
-      if (!this.isInitializing) {
-        this.updateUrl();
-      }
-    },
-    customFrom() {
-      if (!this.isInitializing && this.timePreset === "custom") {
-        this.resetPageAndLoad();
-        this.updateUrl();
-      }
-    },
-    customTo() {
-      if (!this.isInitializing && this.timePreset === "custom") {
-        this.resetPageAndLoad();
-        this.updateUrl();
-      }
-    },
-    selectedEventTypes: {
-      deep: true,
-      handler() {
-        if (!this.isInitializing) {
-          this.updateUrl();
-          this.resetPageAndLoad();
+      renderChart();
+    });
+  });
+}
+
+function isCurrentChartRenderToken(token) {
+  return chartRenderToken.value === token;
+}
+
+function onScopeChange() {
+  if (!eventTypesAllowed(selectedEventTypes.value)) {
+    selectedEventTypes.value = filterEventTypesForScope(
+      selectedEventTypes.value,
+      visibleEventTypes.value,
+    );
+  }
+  if (activityScope.value === "files" || activityScope.value === "all" || activityScope.value === "access" || activityScope.value === "quotas") {
+    filterShareHash.value = "";
+  }
+  if (activityScope.value === "shares") {
+    filterSource.value = "";
+    filterPath.value = "";
+    filterPathGlob.value = "";
+  }
+  resetPageAndLoad();
+  if (!isInitializing.value) {
+    updateUrl();
+  }
+}
+
+function onTimePresetChange() {
+  if (timePreset.value === "1h" && TIME_SERIES_VIEWS.has(viewType.value)) {
+    chartInterval.value = "minute";
+  }
+  clampChartInterval();
+  if (timePreset.value !== "custom") {
+    resetPageAndLoad();
+    if (!isInitializing.value) {
+      updateUrl();
+    }
+  }
+}
+
+function clampChartInterval() {
+  return syncChartIntervalToRange();
+}
+
+function syncChartIntervalToRange() {
+  const range = queryRange.value.to - queryRange.value.from;
+  const clamped = clampActivityChartInterval(chartInterval.value, range);
+  if (clamped === chartInterval.value) {
+    return false;
+  }
+  chartInterval.value = clamped;
+  return true;
+}
+
+function resetPageAndLoad() {
+  currentPage.value = 1;
+  void loadData();
+}
+
+function debouncedResetPageAndLoad() {
+  clearTimeout(loadDebounceTimer.value);
+  loadDebounceTimer.value = setTimeout(() => {
+    resetPageAndLoad();
+  }, 350);
+}
+
+function goToPage(page) {
+  if (page < 1 || page > totalPages.value) return;
+  currentPage.value = page;
+  void loadData();
+  updateUrl();
+}
+
+function routeQueryChanged(newQuery = {}, oldQuery = {}) {
+  return ACTIVITY_QUERY_KEYS.some((key) => {
+    return queryParamString(newQuery, key) !== queryParamString(oldQuery, key);
+  });
+}
+
+function inferActivityScopeFromQuery(query) {
+  if (queryValuePresent(query.shareSource)
+    || queryValuePresent(query.sharePath)
+    || queryValuePresent(query.shareHash)) {
+    return "shares";
+  }
+  const eventTypes = normalizeEventTypeQueryValue(query.eventType);
+  if (eventTypes.some((type) => ACCESS_EVENT_TYPES.includes(type))) {
+    return "access";
+  }
+  if (eventTypes.some((type) => QUOTA_EVENT_TYPES.includes(type))) {
+    return "quotas";
+  }
+  if (queryValuePresent(query.source)
+    || queryValuePresent(query.path)
+    || queryValuePresent(query.pathGlob)) {
+    return "files";
+  }
+  return null;
+}
+
+async function applyRouteQuery() {
+  initializeFromQuery();
+  clampChartInterval();
+  await loadData();
+}
+
+function fetchAdminUsers() {
+  if (!showUserFilter.value) {
+    users.value = [];
+    return Promise.resolve();
+  }
+  return usersApi.getAllUsers()
+    .then((localUsers) => {
+      users.value = localUsers;
+    })
+    .catch(() => {
+      users.value = [];
+    });
+}
+
+function initializeFromQuery() {
+  const query = route.query;
+
+  if (queryValuePresent(query.range) && VALID_RANGES.has(String(query.range))) {
+    timePreset.value = String(query.range);
+  }
+  if (queryValuePresent(query.scope) && VALID_SCOPES.has(String(query.scope))) {
+    activityScope.value = String(query.scope);
+  } else {
+    const inferredScope = inferActivityScopeFromQuery(query);
+    if (inferredScope) {
+      activityScope.value = inferredScope;
+    }
+  }
+  if (queryValuePresent(query.from)) {
+    customFrom.value = String(query.from);
+  }
+  if (queryValuePresent(query.to)) {
+    customTo.value = String(query.to);
+  }
+  if (queryValuePresent(query.eventType)) {
+    selectedEventTypes.value = parseEventTypesFromQuery(query.eventType);
+  } else {
+    selectedEventTypes.value = [];
+  }
+  if (showUserFilter.value && queryValuePresent(query.username)) {
+    selectedUsername.value = String(query.username);
+  } else {
+    selectedUsername.value = "";
+  }
+  if (queryValuePresent(query.source)) {
+    filterSource.value = String(query.source);
+  }
+  if (queryValuePresent(query.path)) {
+    filterPath.value = String(query.path);
+  }
+  if (queryValuePresent(query.pathGlob)) {
+    filterPathGlob.value = String(query.pathGlob);
+    filePathFilterMode.value = "glob";
+  }
+  if (queryValuePresent(query.shareHash)) {
+    filterShareHash.value = String(query.shareHash);
+  }
+  if (queryValuePresent(query.view) && VALID_VIEWS.has(String(query.view))) {
+    viewType.value = String(query.view);
+  }
+  if (queryValuePresent(query.interval) && VALID_INTERVALS.has(String(query.interval))) {
+    chartInterval.value = String(query.interval);
+  }
+  if (queryValuePresent(query.splitBy) && VALID_SPLITS.has(String(query.splitBy))) {
+    const split = String(query.splitBy);
+    if (split === "user" && !showUserFilter.value) {
+      splitBy.value = "eventType";
+    } else {
+      splitBy.value = split;
+    }
+  }
+  clampUserFiltersForRole();
+  if (queryValuePresent(query.page)) {
+    const page = Number.parseInt(query.page, 10);
+    if (!Number.isNaN(page) && page >= 1) {
+      currentPage.value = page;
+    }
+  }
+  const enabledRows = parseActivityRowsParam(query.rows);
+  selectedOptionalColumns.value = optionalColumnsFromRowsState(enabledRows);
+}
+
+function updateUrl() {
+  if (!route.path.startsWith("/tools/activityViewer")) return;
+
+  void nextTick().then(async () => {
+    const query = {};
+
+    if (timePreset.value !== "24h") {
+      query.range = timePreset.value;
+    }
+    if (activityScope.value !== "all") {
+      query.scope = activityScope.value;
+    }
+    if (timePreset.value === "custom") {
+      if (customFrom.value) query.from = customFrom.value;
+      if (customTo.value) query.to = customTo.value;
+    }
+    const eventType = formatEventTypeQueryValue(selectedEventTypes.value);
+    if (eventType) {
+      query.eventType = eventType;
+    }
+    if (showUserFilter.value && selectedUsername.value) {
+      query.username = selectedUsername.value;
+    }
+    if (showFileFilters.value) {
+      if (filePathFilterMode.value === "picker") {
+        if (filterSource.value) {
+          query.source = filterSource.value;
         }
-      },
-    },
-    selectedUsername() {
-      if (!this.isInitializing) {
-        this.updateUrl();
-        this.resetPageAndLoad();
-      }
-    },
-    filterSource() {
-      if (!this.isInitializing) {
-        this.updateUrl();
-        this.resetPageAndLoad();
-      }
-    },
-    filterPath() {
-      if (!this.isInitializing) {
-        this.updateUrl();
-        this.resetPageAndLoad();
-      }
-    },
-    filterPathGlob() {
-      if (!this.isInitializing) {
-        this.updateUrl();
-        this.debouncedResetPageAndLoad();
-      }
-    },
-    filterShareHash() {
-      if (!this.isInitializing) {
-        this.updateUrl();
-        this.resetPageAndLoad();
-      }
-    },
-    filePathFilterMode() {
-      if (!this.isInitializing) {
-        this.filterPath = "";
-        this.filterPathGlob = "";
-        this.updateUrl();
-      }
-    },
-    selectedOptionalColumns: {
-      deep: true,
-      handler() {
-        if (!this.isInitializing) {
-          this.updateUrl();
+        if (filterPath.value && filterPath.value !== "/") {
+          query.path = filterPath.value;
         }
-      },
-    },
-    isDarkMode() {
-      if (!this.isInitializing && this.showChartPanel) {
-        this.scheduleChartRender();
+      } else {
+        if (filterSource.value) {
+          query.source = filterSource.value;
+        }
+        if (filterPathGlob.value) {
+          query.pathGlob = filterPathGlob.value;
+        }
       }
-    },
-  },
-  async mounted() {
-    document.title = `${globalVars.name} - ${this.$t("tools.title")} - ${this.$t("tools.activityViewer.name")}`;
-    void this.fetchAdminUsers();
-    await this.applyRouteQuery();
-    this.isInitializing = false;
-    this.updateUrl();
-  },
-  beforeUnmount() {
-    clearTimeout(this.loadDebounceTimer);
-    this.destroyChart();
-  },
-  methods: {
-    formatTime(ts) {
-      return formatTimestamp(ts * 1000);
-    },
-    destroyChartInstance() {
-      const instance = this.chart;
-      this.chart = null;
-      if (!instance) {
-        return;
+    } else if (activityScope.value === "shares") {
+      if (filterSource.value) {
+        query.source = filterSource.value;
       }
+      if (filterPath.value && filterPath.value !== "/") {
+        query.path = filterPath.value;
+      }
+    }
+    if (showShareFilters.value && filterShareHash.value) {
+      query.shareHash = filterShareHash.value;
+    }
+    if (viewType.value !== "table") {
+      query.view = viewType.value;
+    }
+    if (viewType.value !== "table" && chartInterval.value !== "hour") {
+      query.interval = chartInterval.value;
+    }
+    if (viewType.value !== "table" && splitBy.value !== "eventType") {
+      const includeSplit = splitBy.value === "none"
+        || (splitBy.value === "user" && showUserFilter.value);
+      if (includeSplit) {
+        query.splitBy = splitBy.value;
+      }
+    }
+    if (viewType.value === "table" && currentPage.value > 1) {
+      query.page = String(currentPage.value);
+    }
+    if (viewType.value === "table" && !allOptionalColumnsSelected(selectedOptionalColumns.value)) {
+      const rows = formatOptionalColumnsParam(selectedOptionalColumns.value);
+      if (rows) {
+        query.rows = rows;
+      }
+    }
+
+    const newQueryString = formatActivityViewerQueryString(query);
+    const currentQuery = route.query || {};
+    const filteredEntries = Object.entries(currentQuery)
+      .filter(([_, value]) => value !== null && value !== undefined)
+      .map(([key, value]) => [key, String(value)]);
+    const currentQueryString = formatActivityViewerQueryString(
+      Object.fromEntries(filteredEntries),
+    );
+
+    if (newQueryString !== currentQueryString) {
+      skipNextRouteQuerySync.value = true;
       try {
-        instance.stop();
-      } catch {
-        // Chart may already be torn down.
-      }
-      try {
-        instance.destroy();
-      } catch {
-        // Ignore destroy errors during rapid view switches.
-      }
-    },
-    destroyChart() {
-      this.chartRenderToken += 1;
-      this.destroyChartInstance();
-      this.chartMountKey += 1;
-    },
-    scheduleChartRender() {
-      const token = ++this.chartRenderToken;
-      void this.$nextTick().then(() => {
-        requestAnimationFrame(() => {
-          if (!this.isCurrentChartRenderToken(token)) {
-            return;
-          }
-          this.renderChart();
+        await router.replace({
+          path: route.path,
+          query: Object.keys(query).length > 0 ? query : undefined,
         });
-      });
-    },
-    isCurrentChartRenderToken(token) {
-      return this.chartRenderToken === token;
-    },
-    onScopeChange() {
-      if (!this.eventTypesAllowed(this.selectedEventTypes)) {
-        this.selectedEventTypes = filterEventTypesForScope(
-          this.selectedEventTypes,
-          this.visibleEventTypes,
-        );
+      } catch {
+        skipNextRouteQuerySync.value = false;
       }
-      if (this.activityScope === "files" || this.activityScope === "all" || this.activityScope === "access" || this.activityScope === "quotas") {
-        this.filterShareHash = "";
-      }
-      if (this.activityScope === "shares") {
-        this.filterSource = "";
-        this.filterPath = "";
-        this.filterPathGlob = "";
-      }
-      this.resetPageAndLoad();
-      if (!this.isInitializing) {
-        this.updateUrl();
-      }
-    },
-    onTimePresetChange() {
-      if (this.timePreset === "1h" && TIME_SERIES_VIEWS.has(this.viewType)) {
-        this.chartInterval = "minute";
-      }
-      this.clampChartInterval();
-      if (this.timePreset !== "custom") {
-        this.resetPageAndLoad();
-        if (!this.isInitializing) {
-          this.updateUrl();
-        }
-      }
-    },
-    clampChartInterval() {
-      return this.syncChartIntervalToRange();
-    },
-    syncChartIntervalToRange() {
-      const range = this.queryRange.to - this.queryRange.from;
-      const clamped = clampActivityChartInterval(this.chartInterval, range);
-      if (clamped === this.chartInterval) {
-        return false;
-      }
-      this.chartInterval = clamped;
-      return true;
-    },
-    resetPageAndLoad() {
-      this.currentPage = 1;
-      void this.loadData();
-    },
-    debouncedResetPageAndLoad() {
-      clearTimeout(this.loadDebounceTimer);
-      this.loadDebounceTimer = setTimeout(() => {
-        this.resetPageAndLoad();
-      }, 350);
-    },
-    goToPage(page) {
-      if (page < 1 || page > this.totalPages) return;
-      this.currentPage = page;
-      void this.loadData();
-      this.updateUrl();
-    },
-    routeQueryChanged(newQuery = {}, oldQuery = {}) {
-      return ACTIVITY_QUERY_KEYS.some((key) => {
-        return queryParamString(newQuery, key) !== queryParamString(oldQuery, key);
-      });
-    },
-    inferActivityScopeFromQuery(query) {
-      if (queryValuePresent(query.shareSource)
-        || queryValuePresent(query.sharePath)
-        || queryValuePresent(query.shareHash)) {
-        return "shares";
-      }
-      const eventTypes = normalizeEventTypeQueryValue(query.eventType);
-      if (eventTypes.some((type) => ACCESS_EVENT_TYPES.includes(type))) {
-        return "access";
-      }
-      if (eventTypes.some((type) => QUOTA_EVENT_TYPES.includes(type))) {
-        return "quotas";
-      }
-      if (queryValuePresent(query.source)
-        || queryValuePresent(query.path)
-        || queryValuePresent(query.pathGlob)) {
-        return "files";
-      }
-      return null;
-    },
-    async applyRouteQuery() {
-      this.initializeFromQuery();
-      this.clampChartInterval();
-      await this.loadData();
-    },
-    fetchAdminUsers() {
-      if (!this.showUserFilter) {
-        this.users = [];
-        return Promise.resolve();
-      }
-      return usersApi.getAllUsers()
-        .then((users) => {
-          this.users = users;
-        })
-        .catch(() => {
-          this.users = [];
-        });
-    },
-    initializeFromQuery() {
-      const query = this.$route.query;
+    }
+  });
+}
 
-      if (queryValuePresent(query.range) && VALID_RANGES.has(String(query.range))) {
-        this.timePreset = String(query.range);
-      }
-      if (queryValuePresent(query.scope) && VALID_SCOPES.has(String(query.scope))) {
-        this.activityScope = String(query.scope);
-      } else {
-        const inferredScope = this.inferActivityScopeFromQuery(query);
-        if (inferredScope) {
-          this.activityScope = inferredScope;
-        }
-      }
-      if (queryValuePresent(query.from)) {
-        this.customFrom = String(query.from);
-      }
-      if (queryValuePresent(query.to)) {
-        this.customTo = String(query.to);
-      }
-      if (queryValuePresent(query.eventType)) {
-        this.selectedEventTypes = this.parseEventTypesFromQuery(query.eventType);
-      } else {
-        this.selectedEventTypes = [];
-      }
-      if (this.showUserFilter && queryValuePresent(query.username)) {
-        this.selectedUsername = String(query.username);
-      } else {
-        this.selectedUsername = "";
-      }
-      if (queryValuePresent(query.source)) {
-        this.filterSource = String(query.source);
-      }
-      if (queryValuePresent(query.path)) {
-        this.filterPath = String(query.path);
-      }
-      if (queryValuePresent(query.pathGlob)) {
-        this.filterPathGlob = String(query.pathGlob);
-        this.filePathFilterMode = "glob";
-      }
-      if (queryValuePresent(query.shareHash)) {
-        this.filterShareHash = String(query.shareHash);
-      }
-      if (queryValuePresent(query.view) && VALID_VIEWS.has(String(query.view))) {
-        this.viewType = String(query.view);
-      }
-      if (queryValuePresent(query.interval) && VALID_INTERVALS.has(String(query.interval))) {
-        this.chartInterval = String(query.interval);
-      }
-      if (queryValuePresent(query.splitBy) && VALID_SPLITS.has(String(query.splitBy))) {
-        const split = String(query.splitBy);
-        if (split === "user" && !this.showUserFilter) {
-          this.splitBy = "eventType";
-        } else {
-          this.splitBy = split;
-        }
-      }
-      this.clampUserFiltersForRole();
-      if (queryValuePresent(query.page)) {
-        const page = Number.parseInt(query.page, 10);
-        if (!Number.isNaN(page) && page >= 1) {
-          this.currentPage = page;
-        }
-      }
-      const enabledRows = parseActivityRowsParam(query.rows);
-      this.selectedOptionalColumns = optionalColumnsFromRowsState(enabledRows);
-    },
-    updateUrl() {
-      if (!this.$route.path.startsWith("/tools/activityViewer")) return;
+function openEventDetails(row) {
+  mutations.showPrompt({
+    name: "ActivityEventDetails",
+    props: { row },
+  });
+}
 
-      void this.$nextTick().then(async () => {
-        const query = {};
+function detailBadges(row) {
+  return buildActivityDetailBadges(row);
+}
 
-        if (this.timePreset !== "24h") {
-          query.range = this.timePreset;
-        }
-        if (this.activityScope !== "all") {
-          query.scope = this.activityScope;
-        }
-        if (this.timePreset === "custom") {
-          if (this.customFrom) query.from = this.customFrom;
-          if (this.customTo) query.to = this.customTo;
-        }
-        const eventType = formatEventTypeQueryValue(this.selectedEventTypes);
-        if (eventType) {
-          query.eventType = eventType;
-        }
-        if (this.showUserFilter && this.selectedUsername) {
-          query.username = this.selectedUsername;
-        }
-        if (this.showFileFilters) {
-          if (this.filePathFilterMode === "picker") {
-            if (this.filterSource) {
-              query.source = this.filterSource;
-            }
-            if (this.filterPath && this.filterPath !== "/") {
-              query.path = this.filterPath;
-            }
-          } else {
-            if (this.filterSource) {
-              query.source = this.filterSource;
-            }
-            if (this.filterPathGlob) {
-              query.pathGlob = this.filterPathGlob;
-            }
-          }
-        } else if (this.activityScope === "shares") {
-          if (this.filterSource) {
-            query.source = this.filterSource;
-          }
-          if (this.filterPath && this.filterPath !== "/") {
-            query.path = this.filterPath;
-          }
-        }
-        if (this.showShareFilters && this.filterShareHash) {
-          query.shareHash = this.filterShareHash;
-        }
-        if (this.viewType !== "table") {
-          query.view = this.viewType;
-        }
-        if (this.viewType !== "table" && this.chartInterval !== "hour") {
-          query.interval = this.chartInterval;
-        }
-        if (this.viewType !== "table" && this.splitBy !== "eventType") {
-          const includeSplit = this.splitBy === "none"
-            || (this.splitBy === "user" && this.showUserFilter);
-          if (includeSplit) {
-            query.splitBy = this.splitBy;
-          }
-        }
-        if (this.viewType === "table" && this.currentPage > 1) {
-          query.page = String(this.currentPage);
-        }
-        if (this.viewType === "table" && !allOptionalColumnsSelected(this.selectedOptionalColumns)) {
-          const rows = formatOptionalColumnsParam(this.selectedOptionalColumns);
-          if (rows) {
-            query.rows = rows;
-          }
-        }
+function hasRowDetails(row) {
+  return hasActivityDetails(row);
+}
 
-        const newQueryString = formatActivityViewerQueryString(query);
-        const currentQuery = this.$route.query || {};
-        const filteredEntries = Object.entries(currentQuery)
-          .filter(([_, value]) => value !== null && value !== undefined)
-          .map(([key, value]) => [key, String(value)]);
-        const currentQueryString = formatActivityViewerQueryString(
-          Object.fromEntries(filteredEntries),
-        );
+function showDetailsTooltip(event, row) {
+  showHoverComponentTooltip({
+    component: ActivityDetailsInfo,
+    componentProps: {
+      row,
+      eventLabel: eventTypeLabel(row.eventType),
+    },
+    event,
+    width: "22rem",
+  });
+}
 
-        if (newQueryString !== currentQueryString) {
-          this.skipNextRouteQuerySync = true;
-          try {
-            await this.$router.replace({
-              path: this.$route.path,
-              query: Object.keys(query).length > 0 ? query : undefined,
-            });
-          } catch {
-            this.skipNextRouteQuerySync = false;
-          }
-        }
-      });
-    },
-    openEventDetails(row) {
-      mutations.showPrompt({
-        name: "ActivityEventDetails",
-        props: { row },
-      });
-    },
-    detailBadges(row) {
-      return buildActivityDetailBadges(row);
-    },
-    hasRowDetails(row) {
-      return hasActivityDetails(row);
-    },
-    showDetailsTooltip(event, row) {
-      showHoverComponentTooltip({
-        component: ActivityDetailsInfo,
-        componentProps: {
-          row,
-          eventLabel: this.eventTypeLabel(row.eventType),
-        },
-        event,
-        width: "22rem",
-      });
-    },
-    hideDetailsTooltip() {
-      hideInteractiveTooltip();
-    },
-    chartTheme() {
-      const root = chartThemeStyles();
-      const text = root.getPropertyValue("--textPrimary").trim() || "#333333";
-      const textMuted = root.getPropertyValue("--textSecondary").trim() || "#666666";
-      const divider = root.getPropertyValue("--divider").trim() || "lightgray";
-      const surface = root.getPropertyValue("--surfacePrimary").trim()
-        || root.getPropertyValue("--background").trim()
-        || "#ffffff";
-      return {
-        text,
-        textMuted,
-        divider,
-        surface,
-        gridLine: cssColorWithAlpha(textMuted, 0.15),
-        tooltipBg: surface,
-      };
-    },
-    chartPluginOptions(theme, { title = "", showLegend = true, tooltipCallbacks = null } = {}) {
-      const tooltip = {
-        backgroundColor: theme.tooltipBg,
-        titleColor: theme.text,
-        bodyColor: theme.text,
-        borderColor: theme.divider,
-        borderWidth: 1,
-        padding: 12,
-        cornerRadius: 10,
-        displayColors: true,
-        titleFont: { family: '"Roboto", sans-serif' },
-        bodyFont: { family: '"Roboto", sans-serif' },
-      };
-      if (tooltipCallbacks) {
-        tooltip.callbacks = tooltipCallbacks;
-      }
-      return {
-        legend: showLegend
-          ? {
-              position: "bottom",
-              labels: {
-                boxWidth: 12,
-                boxHeight: 12,
-                padding: 18,
-                color: theme.text,
-                font: { size: 12, weight: "500", family: '"Roboto", sans-serif' },
-                usePointStyle: true,
-                pointStyle: "circle",
-              },
-            }
-          : { display: false },
-        title: {
-          display: Boolean(title),
-          text: title,
-          color: theme.text,
-          font: { size: 15, weight: "600", family: '"Roboto", sans-serif' },
-          padding: { top: 4, bottom: 18 },
-          align: "start",
-        },
-        tooltip,
-      };
-    },
-    pieChartPluginOptions(theme, { title = "", totalCount = 0 } = {}) {
-      const formatShare = (value) => {
-        const count = Number(value) || 0;
-        if (totalCount <= 0) {
-          return "0%";
-        }
-        return `${Math.round((count / totalCount) * 100)}%`;
-      };
-      const base = this.chartPluginOptions(theme, {
-        title,
-        tooltipCallbacks: {
-          label(context) {
-            const value = Number(context.raw || 0);
-            return `${value} (${formatShare(value)})`;
-          },
-        },
-      });
-      return {
-        ...base,
-        legend: {
+function hideDetailsTooltip() {
+  hideInteractiveTooltip();
+}
+
+function chartTheme() {
+  const root = chartThemeStyles();
+  const text = root.getPropertyValue("--textPrimary").trim() || "#333333";
+  const textMuted = root.getPropertyValue("--textSecondary").trim() || "#666666";
+  const divider = root.getPropertyValue("--divider").trim() || "lightgray";
+  const surface = root.getPropertyValue("--surfacePrimary").trim()
+    || root.getPropertyValue("--background").trim()
+    || "#ffffff";
+  return {
+    text,
+    textMuted,
+    divider,
+    surface,
+    gridLine: cssColorWithAlpha(textMuted, 0.15),
+    tooltipBg: surface,
+  };
+}
+
+function chartPluginOptions(theme, { title = "", showLegend = true, tooltipCallbacks = null } = {}) {
+  const tooltip = {
+    backgroundColor: theme.tooltipBg,
+    titleColor: theme.text,
+    bodyColor: theme.text,
+    borderColor: theme.divider,
+    borderWidth: 1,
+    padding: 12,
+    cornerRadius: 10,
+    displayColors: true,
+    titleFont: { family: '"Roboto", sans-serif' },
+    bodyFont: { family: '"Roboto", sans-serif' },
+  };
+  if (tooltipCallbacks) {
+    tooltip.callbacks = tooltipCallbacks;
+  }
+  return {
+    legend: showLegend
+      ? {
           position: "bottom",
           labels: {
             boxWidth: 12,
@@ -1475,560 +1277,784 @@ export default {
             font: { size: 12, weight: "500", family: '"Roboto", sans-serif' },
             usePointStyle: true,
             pointStyle: "circle",
-            generateLabels(chart) {
-              const dataset = chart.data.datasets[0];
-              return chart.getDatasetMeta(0).data.map((_arc, index) => {
-                const value = Number(dataset.data[index] || 0);
-                const text = `${chart.data.labels[index]} (${formatShare(value)})`;
-                return {
-                  text,
-                  fillStyle: dataset.backgroundColor[index],
-                  strokeStyle: dataset.borderColor[index],
-                  lineWidth: dataset.borderWidth,
-                  hidden: !chart.getDataVisibility(index),
-                  fontColor: theme.text,
-                  index,
-                };
-              });
-            },
           },
-        },
-      };
-    },
-    stackedBarBorderRadius(ctx, barRadius, stacked) {
-      const { chart, datasetIndex, dataIndex } = ctx;
-      const value = Number(chart.data.datasets[datasetIndex].data[dataIndex] || 0);
-      if (value <= 0) {
-        return 0;
-      }
-      const topOnly = { topLeft: barRadius, topRight: barRadius, bottomLeft: 0, bottomRight: 0 };
-      if (!stacked) {
-        return topOnly;
-      }
-      const datasets = chart.data.datasets;
-      let topIndex = -1;
-      for (let i = datasets.length - 1; i >= 0; i -= 1) {
-        if (Number(datasets[i].data[dataIndex] || 0) > 0) {
-          topIndex = i;
-          break;
         }
-      }
-      return datasetIndex === topIndex ? topOnly : 0;
+      : { display: false },
+    title: {
+      display: Boolean(title),
+      text: title,
+      color: theme.text,
+      font: { size: 15, weight: "600", family: '"Roboto", sans-serif' },
+      padding: { top: 4, bottom: 18 },
+      align: "start",
     },
-    axisScaleOptions(theme, { stacked = false, beginAtZero = true, bucketCount = 0 } = {}) {
-      return {
-        x: {
-          stacked,
-          border: { display: false },
-          grid: { display: false },
-          ticks: {
-            color: theme.textMuted,
-            font: { size: 11, family: '"Roboto", sans-serif' },
-            maxRotation: 45,
-            padding: 8,
-            autoSkip: true,
-            maxTicksLimit: bucketCount > 0 ? chartAxisMaxTicks(bucketCount) : 12,
-          },
+    tooltip,
+  };
+}
+
+function pieChartPluginOptions(theme, { title = "", totalCount = 0 } = {}) {
+  const formatShare = (value) => {
+    const count = Number(value) || 0;
+    if (totalCount <= 0) {
+      return "0%";
+    }
+    return `${Math.round((count / totalCount) * 100)}%`;
+  };
+  const base = chartPluginOptions(theme, {
+    title,
+    tooltipCallbacks: {
+      label(context) {
+        const value = Number(context.raw || 0);
+        return `${value} (${formatShare(value)})`;
+      },
+    },
+  });
+  return {
+    ...base,
+    legend: {
+      position: "bottom",
+      labels: {
+        boxWidth: 12,
+        boxHeight: 12,
+        padding: 18,
+        color: theme.text,
+        font: { size: 12, weight: "500", family: '"Roboto", sans-serif' },
+        usePointStyle: true,
+        pointStyle: "circle",
+        generateLabels(chart) {
+          const dataset = chart.data.datasets[0];
+          return chart.getDatasetMeta(0).data.map((_arc, index) => {
+            const value = Number(dataset.data[index] || 0);
+            const text = `${chart.data.labels[index]} (${formatShare(value)})`;
+            return {
+              text,
+              fillStyle: dataset.backgroundColor[index],
+              strokeStyle: dataset.borderColor[index],
+              lineWidth: dataset.borderWidth,
+              hidden: !chart.getDataVisibility(index),
+              fontColor: theme.text,
+              index,
+            };
+          });
         },
-        y: {
-          stacked,
-          beginAtZero,
+      },
+    },
+  };
+}
+
+function stackedBarBorderRadius(ctx, barRadius, stacked) {
+  const { chart, datasetIndex, dataIndex } = ctx;
+  const value = Number(chart.data.datasets[datasetIndex].data[dataIndex] || 0);
+  if (value <= 0) {
+    return 0;
+  }
+  const topOnly = { topLeft: barRadius, topRight: barRadius, bottomLeft: 0, bottomRight: 0 };
+  if (!stacked) {
+    return topOnly;
+  }
+  const datasets = chart.data.datasets;
+  let topIndex = -1;
+  for (let i = datasets.length - 1; i >= 0; i -= 1) {
+    if (Number(datasets[i].data[dataIndex] || 0) > 0) {
+      topIndex = i;
+      break;
+    }
+  }
+  return datasetIndex === topIndex ? topOnly : 0;
+}
+
+function axisScaleOptions(theme, { stacked = false, beginAtZero = true, bucketCount = 0 } = {}) {
+  return {
+    x: {
+      stacked,
+      border: { display: false },
+      grid: { display: false },
+      ticks: {
+        color: theme.textMuted,
+        font: { size: 11, family: '"Roboto", sans-serif' },
+        maxRotation: 45,
+        padding: 8,
+        autoSkip: true,
+        maxTicksLimit: bucketCount > 0 ? chartAxisMaxTicks(bucketCount) : 12,
+      },
+    },
+    y: {
+      stacked,
+      beginAtZero,
+      border: { display: false },
+      grid: {
+        color: theme.gridLine,
+        drawBorder: false,
+        lineWidth: 1,
+      },
+      ticks: {
+        precision: 0,
+        color: theme.textMuted,
+        font: { size: 11, family: '"Roboto", sans-serif' },
+        padding: 8,
+      },
+    },
+  };
+}
+
+function createLineFillGradient(ctx, color, height) {
+  const gradient = ctx.createLinearGradient(0, 0, 0, height || 400);
+  gradient.addColorStop(0, hexToRgba(color, 0.28));
+  gradient.addColorStop(1, hexToRgba(color, 0.02));
+  return gradient;
+}
+
+async function loadData() {
+  if (viewType.value !== "table" && syncChartIntervalToRange()) {
+    return;
+  }
+  const requestId = ++loadRequestId.value;
+  chartRenderToken.value += 1;
+  destroyChartInstance();
+  loading.value = true;
+  error.value = null;
+  try {
+    if (viewType.value === "table") {
+      const listRes = await toolsApi.activityList(filterParams.value);
+      if (requestId !== loadRequestId.value) return;
+      items.value = (listRes.items || []).map((row) => {
+        const normalized = normalizeActivityTableRow(row);
+        return {
+          ...normalized,
+          tokenDisplay: activityTokenDisplay(normalized),
+        };
+      });
+      totalEvents.value = listRes.total || 0;
+      totalPages.value = listRes.totalPages || 1;
+      currentPage.value = listRes.page || currentPage.value;
+      statsBuckets.value = [];
+    } else {
+      const statsRes = await toolsApi.activityGrouped(filterParams.value);
+      if (requestId !== loadRequestId.value) return;
+      statsBuckets.value = statsRes.buckets || [];
+      items.value = [];
+      totalEvents.value = 0;
+    }
+  } catch (e) {
+    if (requestId !== loadRequestId.value) return;
+    error.value = e;
+    if (viewType.value !== "table") {
+      statsBuckets.value = [];
+    }
+  } finally {
+    if (requestId === loadRequestId.value) {
+      loading.value = false;
+      if (showChartPanel.value) {
+        scheduleChartRender();
+      }
+    }
+  }
+}
+
+function exportCsv() {
+  const params = { ...filterParams.value };
+  delete params.interval;
+  delete params.splitBy;
+  delete params.groupBy;
+  const rows = formatActivityRowsParam(rowsStateFromOptionalColumns(selectedOptionalColumns.value));
+  if (rows) {
+    params.rows = rows;
+  }
+  const url = toolsApi.activityExportUrl(params);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "";
+  a.rel = "noopener noreferrer";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function chartLocale() {
+  return toStandardLocale(i18n.global.locale.value);
+}
+
+function formatAxisLabelForSpan(date, spanSec, interval, locale) {
+  if (spanSec <= 3600) {
+    return new Intl.DateTimeFormat(locale, {
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(date);
+  }
+  if (spanSec <= 2 * 86400) {
+    if (interval === "day") {
+      return new Intl.DateTimeFormat(locale, {
+        month: "short",
+        day: "numeric",
+      }).format(date);
+    }
+    return new Intl.DateTimeFormat(locale, {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+    }).format(date);
+  }
+  if (spanSec <= 14 * 86400) {
+    return new Intl.DateTimeFormat(locale, {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    }).format(date);
+  }
+  return new Intl.DateTimeFormat(locale, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(date);
+}
+
+function colorForIndex(idx) {
+  return CHART_COLORS[idx % CHART_COLORS.length];
+}
+
+function colorForSeriesKey(_seriesKey, idx) {
+  return colorForIndex(idx);
+}
+
+function bucketSeriesKey(bucket) {
+  return bucket.seriesKey || bucket.eventType || "total";
+}
+
+function seriesDisplayLabel(seriesKey, buckets) {
+  if (splitBy.value === "user") {
+    const match = buckets.find((b) => bucketSeriesKey(b) === seriesKey);
+    return match?.seriesLabel || seriesKey;
+  }
+  if (seriesKey === "total") {
+    return t("tools.activityViewer.totalEvents");
+  }
+  return eventTypeLabel(seriesKey);
+}
+
+function formatBucketLabel(bucketTs) {
+  const n = Number(bucketTs);
+  if (n === 0) {
+    return t("tools.activityViewer.ungrouped");
+  }
+
+  const date = new Date(n * 1000);
+  const locale = chartLocale();
+  const interval = effectiveInterval.value;
+
+  if (timePreset.value === "custom") {
+    const span = queryRange.value.to - queryRange.value.from;
+    return formatAxisLabelForSpan(date, span, interval, locale);
+  }
+
+  if (timePreset.value === "1h") {
+    return new Intl.DateTimeFormat(locale, {
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(date);
+  }
+
+  if (timePreset.value === "24h") {
+    if (interval === "day") {
+      return new Intl.DateTimeFormat(locale, {
+        month: "short",
+        day: "numeric",
+      }).format(date);
+    }
+    if (interval === "minute") {
+      return new Intl.DateTimeFormat(locale, {
+        hour: "numeric",
+        minute: "2-digit",
+      }).format(date);
+    }
+    return new Intl.DateTimeFormat(locale, {
+      hour: "numeric",
+    }).format(date);
+  }
+
+  if (timePreset.value === "7d") {
+    if (interval === "hour") {
+      return new Intl.DateTimeFormat(locale, {
+        weekday: "short",
+        hour: "numeric",
+      }).format(date);
+    }
+    return new Intl.DateTimeFormat(locale, {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    }).format(date);
+  }
+
+  if (timePreset.value === "30d") {
+    if (interval === "hour") {
+      return new Intl.DateTimeFormat(locale, {
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+      }).format(date);
+    }
+    return new Intl.DateTimeFormat(locale, {
+      month: "short",
+      day: "numeric",
+    }).format(date);
+  }
+
+  return formatTime(n);
+}
+
+function eventTypeLabel(eventType) {
+  return activityEventLabel(eventType);
+}
+
+function eventTypeBadgeClass(eventType) {
+  return activityEventTypeBadgeClass(eventType);
+}
+
+function activityScopeLabel(scope) {
+  if (scope === "files") {
+    return t("tools.activityViewer.scopeFiles");
+  }
+  if (scope === "access") {
+    return t("tools.activityViewer.scopeAccess");
+  }
+  if (scope === "quotas") {
+    return t("quotas.title");
+  }
+  if (scope === "shares") {
+    return t("tools.activityViewer.scopeShares");
+  }
+  return t("tools.activityViewer.scopeAll");
+}
+
+function activityAllSharesLabel() {
+  return t("general.allShares");
+}
+
+function chartIntervalDisplayLabel(interval) {
+  if (interval === "minute") {
+    return t("time.minute", { prefix: "1 " });
+  }
+  if (interval === "hour") {
+    return t("time.hour", { prefix: "1 " });
+  }
+  if (interval === "day") {
+    return t("time.day", { prefix: "1 " });
+  }
+  return interval;
+}
+
+function optionalRowLabel(key) {
+  switch (key) {
+    case "source":
+      return t("general.source");
+    case "path":
+      return t("general.path");
+    case "shareHash":
+      return t("general.hash");
+    case "tokenName":
+      return t("prompts.token");
+    case "details":
+      return t("general.details");
+    case "ipAddress":
+      return t("general.ipAddress");
+    default:
+      return key;
+  }
+}
+
+function clampUserFiltersForRole() {
+  if (showUserFilter.value) {
+    return;
+  }
+  selectedUsername.value = "";
+  if (splitBy.value === "user") {
+    splitBy.value = "eventType";
+  }
+}
+
+function parseEventTypesFromQuery(eventType) {
+  return filterEventTypesForScope(
+    normalizeEventTypeQueryValue(eventType),
+    visibleEventTypes.value,
+  );
+}
+
+function eventTypesAllowed(value) {
+  const types = Array.isArray(value)
+    ? value
+    : normalizeEventTypeQueryValue(value);
+  if (types.length === 0) {
+    return true;
+  }
+  return types.every((type) => visibleEventTypes.value.includes(type));
+}
+
+function buildTimeSeriesChart(canvas) {
+  const buckets = statsBuckets.value || [];
+  const interval = effectiveInterval.value;
+  const { from, to } = queryRange.value;
+  const timeline = generateActivityTimeline(from, to, interval);
+  const timelineKeys = timeline.map(String);
+  const seriesKeys = [...new Set(buckets.map((b) => bucketSeriesKey(b)))];
+  const isLine = viewType.value === "line";
+  const chartLabels = timeline.map((ts) => formatBucketLabel(ts));
+  const theme = chartTheme();
+  const ctx = canvas.getContext("2d");
+  const chartHeight = canvas.parentElement?.clientHeight || 400;
+  const chartWidth = canvas.parentElement?.clientWidth || 960;
+  const lookup = activityBucketLookup(buckets, (row) => bucketSeriesKey(row));
+  const stacked = splitBy.value !== "none" && !isLine;
+  const barLayout = chartBarLayout(timeline.length, chartWidth);
+  const barRadius = barLayout.barRadius;
+
+  const datasets = seriesKeys.map((seriesKey, idx) => {
+    const color = colorForSeriesKey(seriesKey, idx);
+    const data = timelineKeys.map((bucketKey) => lookup.get(`${bucketKey}:${seriesKey}`) || 0);
+    const label = seriesDisplayLabel(seriesKey, buckets);
+    return isLine
+      ? {
+          label,
+          data,
+          borderColor: color,
+          backgroundColor: ctx
+            ? createLineFillGradient(ctx, color, chartHeight)
+            : hexToRgba(color, 0.15),
+          borderWidth: 2.5,
+          pointBackgroundColor: color,
+          pointBorderColor: theme.surface,
+          pointBorderWidth: 2,
+          pointRadius: data.map((value) => (value > 0 ? 4 : 0)),
+          pointHoverRadius: 6,
+          tension: 0.35,
+          fill: true,
+        }
+      : {
+          label,
+          data,
+          backgroundColor: hexToRgba(color, 0.88),
+          borderColor: color,
+          borderWidth: 1,
+          borderRadius: (chartCtx) => stackedBarBorderRadius(chartCtx, barRadius, stacked),
+          borderSkipped: false,
+          minBarLength: 0,
+          stack: stacked ? "activity" : undefined,
+        };
+  });
+
+  const localChartTitle = chartTitle.value;
+  return {
+    type: isLine ? "line" : "bar",
+    data: { labels: chartLabels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: chartPluginOptions(theme, { title: localChartTitle }),
+      datasets: {
+        bar: {
+          barPercentage: barLayout.barPercentage,
+          categoryPercentage: barLayout.categoryPercentage,
+        },
+      },
+      scales: axisScaleOptions(theme, { stacked, bucketCount: timeline.length }),
+    },
+  };
+}
+
+function buildDimensionTotals() {
+  const totals = new Map();
+  for (const b of statsBuckets.value || []) {
+    const key = bucketSeriesKey(b);
+    const label = seriesDisplayLabel(key, statsBuckets.value);
+    const prev = totals.get(key);
+    totals.set(key, {
+      label,
+      count: (prev?.count || 0) + b.count,
+    });
+  }
+  return [...totals.entries()]
+    .map(([key, { label, count }]) => ({ key, label, count }))
+    .sort((a, b) => b.count - a.count);
+}
+
+function buildPieChart(_canvas) {
+  const totals = buildDimensionTotals();
+  const totalCount = totals.reduce((sum, entry) => sum + entry.count, 0);
+  const theme = chartTheme();
+  const localChartTitle = chartTitle.value;
+  return {
+    type: "pie",
+    data: {
+      labels: totals.map((t) => t.label),
+      datasets: [{
+        data: totals.map((t) => t.count),
+        backgroundColor: totals.map((t, idx) => hexToRgba(colorForSeriesKey(t.key, idx), 0.9)),
+        borderColor: theme.divider,
+        borderWidth: 2,
+        hoverOffset: 10,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: { padding: { top: 8, bottom: 4 } },
+      plugins: pieChartPluginOptions(theme, { title: localChartTitle, totalCount }),
+    },
+  };
+}
+
+function buildSummaryChart(_canvas) {
+  const totals = buildDimensionTotals();
+  const theme = chartTheme();
+  const localChartTitle = chartTitle.value;
+  return {
+    type: "bar",
+    data: {
+      labels: totals.map((t) => t.label),
+      datasets: [{
+        label: t("tools.activityViewer.totalEvents"),
+        data: totals.map((t) => t.count),
+        backgroundColor: totals.map((t, idx) => hexToRgba(colorForSeriesKey(t.key, idx), 0.88)),
+        borderColor: totals.map((t, idx) => colorForSeriesKey(t.key, idx)),
+        borderWidth: 1,
+        borderRadius: 6,
+        borderSkipped: false,
+      }],
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: chartPluginOptions(theme, { title: localChartTitle, showLegend: false }),
+      datasets: {
+        bar: {
+          barPercentage: 0.65,
+          categoryPercentage: 0.85,
+        },
+      },
+      scales: {
+        x: {
+          beginAtZero: true,
           border: { display: false },
           grid: {
             color: theme.gridLine,
             drawBorder: false,
             lineWidth: 1,
           },
-          ticks: {
-            precision: 0,
-            color: theme.textMuted,
-            font: { size: 11, family: '"Roboto", sans-serif' },
-            padding: 8,
-          },
+          ticks: { precision: 0, color: theme.textMuted, font: { size: 11 }, padding: 8 },
         },
-      };
+        y: {
+          border: { display: false },
+          grid: { display: false },
+          ticks: { color: theme.textMuted, font: { size: 11 }, padding: 8 },
+        },
+      },
     },
-    createLineFillGradient(ctx, color, height) {
-      const gradient = ctx.createLinearGradient(0, 0, 0, height || 400);
-      gradient.addColorStop(0, hexToRgba(color, 0.28));
-      gradient.addColorStop(1, hexToRgba(color, 0.02));
-      return gradient;
-    },
-    async loadData() {
-      if (this.viewType !== "table" && this.syncChartIntervalToRange()) {
-        return;
-      }
-      const requestId = ++this.loadRequestId;
-      this.chartRenderToken += 1;
-      this.destroyChartInstance();
-      this.loading = true;
-      this.error = null;
-      try {
-        if (this.viewType === "table") {
-          const listRes = await toolsApi.activityList(this.filterParams);
-          if (requestId !== this.loadRequestId) return;
-          this.items = (listRes.items || []).map((row) => {
-            const normalized = normalizeActivityTableRow(row);
-            return {
-              ...normalized,
-              tokenDisplay: activityTokenDisplay(normalized),
-            };
-          });
-          this.totalEvents = listRes.total || 0;
-          this.totalPages = listRes.totalPages || 1;
-          this.currentPage = listRes.page || this.currentPage;
-          this.statsBuckets = [];
-        } else {
-          const statsRes = await toolsApi.activityGrouped(this.filterParams);
-          if (requestId !== this.loadRequestId) return;
-          this.statsBuckets = statsRes.buckets || [];
-          this.items = [];
-          this.totalEvents = 0;
-        }
-      } catch (e) {
-        if (requestId !== this.loadRequestId) return;
-        this.error = e;
-        if (this.viewType !== "table") {
-          this.statsBuckets = [];
-        }
-      } finally {
-        if (requestId === this.loadRequestId) {
-          this.loading = false;
-          if (this.showChartPanel) {
-            this.scheduleChartRender();
+  };
+}
+
+function renderChart(retryCount = 0) {
+  const renderToken = chartRenderToken.value;
+  if (loading.value || viewType.value === "table" || !hasChartData.value) {
+    destroyChartInstance();
+    return;
+  }
+
+  const canvas = chartCanvasRef.value;
+  if (!canvas || typeof canvas.getContext !== "function" || !canvas.isConnected) {
+    if (retryCount < 5 && isCurrentChartRenderToken(renderToken)) {
+      void nextTick().then(() => {
+        requestAnimationFrame(() => {
+          if (isCurrentChartRenderToken(renderToken)) {
+            renderChart(retryCount + 1);
           }
-        }
-      }
-    },
-    exportCsv() {
-      const params = { ...this.filterParams };
-      delete params.interval;
-      delete params.splitBy;
-      delete params.groupBy;
-      const rows = formatActivityRowsParam(rowsStateFromOptionalColumns(this.selectedOptionalColumns));
-      if (rows) {
-        params.rows = rows;
-      }
-      const url = toolsApi.activityExportUrl(params);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "";
-      a.rel = "noopener noreferrer";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    },
-    chartLocale() {
-      return toStandardLocale(this.$i18n.locale);
-    },
-    formatAxisLabelForSpan(date, spanSec, interval, locale) {
-      if (spanSec <= 3600) {
-        return new Intl.DateTimeFormat(locale, {
-          hour: "numeric",
-          minute: "2-digit",
-        }).format(date);
-      }
-      if (spanSec <= 2 * 86400) {
-        if (interval === "day") {
-          return new Intl.DateTimeFormat(locale, {
-            month: "short",
-            day: "numeric",
-          }).format(date);
-        }
-        return new Intl.DateTimeFormat(locale, {
-          month: "short",
-          day: "numeric",
-          hour: "numeric",
-        }).format(date);
-      }
-      if (spanSec <= 14 * 86400) {
-        return new Intl.DateTimeFormat(locale, {
-          weekday: "short",
-          month: "short",
-          day: "numeric",
-        }).format(date);
-      }
-      return new Intl.DateTimeFormat(locale, {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      }).format(date);
-    },
-    colorForIndex(idx) {
-      return CHART_COLORS[idx % CHART_COLORS.length];
-    },
-    colorForSeriesKey(_seriesKey, idx) {
-      return this.colorForIndex(idx);
-    },
-    bucketSeriesKey(bucket) {
-      return bucket.seriesKey || bucket.eventType || "total";
-    },
-    seriesDisplayLabel(seriesKey, buckets) {
-      if (this.splitBy === "user") {
-        const match = buckets.find((b) => this.bucketSeriesKey(b) === seriesKey);
-        return match?.seriesLabel || seriesKey;
-      }
-      if (seriesKey === "total") {
-        return this.$t("tools.activityViewer.totalEvents");
-      }
-      return this.eventTypeLabel(seriesKey);
-    },
-    formatBucketLabel(bucketTs) {
-      const n = Number(bucketTs);
-      if (n === 0) {
-        return this.$t("tools.activityViewer.ungrouped");
-      }
-
-      const date = new Date(n * 1000);
-      const locale = this.chartLocale();
-      const interval = this.effectiveInterval;
-
-      if (this.timePreset === "custom") {
-        const span = this.queryRange.to - this.queryRange.from;
-        return this.formatAxisLabelForSpan(date, span, interval, locale);
-      }
-
-      if (this.timePreset === "1h") {
-        return new Intl.DateTimeFormat(locale, {
-          hour: "numeric",
-          minute: "2-digit",
-        }).format(date);
-      }
-
-      if (this.timePreset === "24h") {
-        if (interval === "day") {
-          return new Intl.DateTimeFormat(locale, {
-            month: "short",
-            day: "numeric",
-          }).format(date);
-        }
-        if (interval === "minute") {
-          return new Intl.DateTimeFormat(locale, {
-            hour: "numeric",
-            minute: "2-digit",
-          }).format(date);
-        }
-        return new Intl.DateTimeFormat(locale, {
-          hour: "numeric",
-        }).format(date);
-      }
-
-      if (this.timePreset === "7d") {
-        if (interval === "hour") {
-          return new Intl.DateTimeFormat(locale, {
-            weekday: "short",
-            hour: "numeric",
-          }).format(date);
-        }
-        return new Intl.DateTimeFormat(locale, {
-          weekday: "short",
-          month: "short",
-          day: "numeric",
-        }).format(date);
-      }
-
-      if (this.timePreset === "30d") {
-        if (interval === "hour") {
-          return new Intl.DateTimeFormat(locale, {
-            month: "short",
-            day: "numeric",
-            hour: "numeric",
-          }).format(date);
-        }
-        return new Intl.DateTimeFormat(locale, {
-          month: "short",
-          day: "numeric",
-        }).format(date);
-      }
-
-      return this.formatTime(n);
-    },
-    eventTypeLabel(eventType) {
-      return activityEventLabel(eventType);
-    },
-    eventTypeBadgeClass(eventType) {
-      return activityEventTypeBadgeClass(eventType);
-    },
-    activityScopeLabel(scope) {
-      if (scope === "files") {
-        return this.$t("tools.activityViewer.scopeFiles");
-      }
-      if (scope === "access") {
-        return this.$t("tools.activityViewer.scopeAccess");
-      }
-      if (scope === "quotas") {
-        return this.$t("quotas.title");
-      }
-      if (scope === "shares") {
-        return this.$t("tools.activityViewer.scopeShares");
-      }
-      return this.$t("tools.activityViewer.scopeAll");
-    },
-    activityAllSharesLabel() {
-      return this.$t("general.allShares");
-    },
-    chartIntervalDisplayLabel(interval) {
-      if (interval === "minute") {
-        return this.$t("time.minute", { prefix: "1 " });
-      }
-      if (interval === "hour") {
-        return this.$t("time.hour", { prefix: "1 " });
-      }
-      if (interval === "day") {
-        return this.$t("time.day", { prefix: "1 " });
-      }
-      return interval;
-    },
-    optionalRowLabel(key) {
-      switch (key) {
-        case "source":
-          return this.$t("general.source");
-        case "path":
-          return this.$t("general.path");
-        case "shareHash":
-          return this.$t("general.hash");
-        case "tokenName":
-          return this.$t("prompts.token");
-        case "details":
-          return this.$t("general.details");
-        case "ipAddress":
-          return this.$t("general.ipAddress");
-        default:
-          return key;
-      }
-    },
-    clampUserFiltersForRole() {
-      if (this.showUserFilter) {
-        return;
-      }
-      this.selectedUsername = "";
-      if (this.splitBy === "user") {
-        this.splitBy = "eventType";
-      }
-    },
-    parseEventTypesFromQuery(eventType) {
-      return filterEventTypesForScope(
-        normalizeEventTypeQueryValue(eventType),
-        this.visibleEventTypes,
-      );
-    },
-    eventTypesAllowed(value) {
-      const types = Array.isArray(value)
-        ? value
-        : normalizeEventTypeQueryValue(value);
-      if (types.length === 0) {
-        return true;
-      }
-      return types.every((type) => this.visibleEventTypes.includes(type));
-    },
-    buildTimeSeriesChart(canvas) {
-      const buckets = this.statsBuckets || [];
-      const interval = this.effectiveInterval;
-      const { from, to } = this.queryRange;
-      const timeline = generateActivityTimeline(from, to, interval);
-      const timelineKeys = timeline.map(String);
-      const seriesKeys = [...new Set(buckets.map((b) => this.bucketSeriesKey(b)))];
-      const isLine = this.viewType === "line";
-      const chartLabels = timeline.map((ts) => this.formatBucketLabel(ts));
-      const theme = this.chartTheme();
-      const ctx = canvas.getContext("2d");
-      const chartHeight = canvas.parentElement?.clientHeight || 400;
-      const chartWidth = canvas.parentElement?.clientWidth || 960;
-      const lookup = activityBucketLookup(buckets, (row) => this.bucketSeriesKey(row));
-      const stacked = this.splitBy !== "none" && !isLine;
-      const barLayout = chartBarLayout(timeline.length, chartWidth);
-      const barRadius = barLayout.barRadius;
-
-      const datasets = seriesKeys.map((seriesKey, idx) => {
-        const color = this.colorForSeriesKey(seriesKey, idx);
-        const data = timelineKeys.map((bucketKey) => lookup.get(`${bucketKey}:${seriesKey}`) || 0);
-        const label = this.seriesDisplayLabel(seriesKey, buckets);
-        return isLine
-          ? {
-              label,
-              data,
-              borderColor: color,
-              backgroundColor: ctx
-                ? this.createLineFillGradient(ctx, color, chartHeight)
-                : hexToRgba(color, 0.15),
-              borderWidth: 2.5,
-              pointBackgroundColor: color,
-              pointBorderColor: theme.surface,
-              pointBorderWidth: 2,
-              pointRadius: data.map((value) => (value > 0 ? 4 : 0)),
-              pointHoverRadius: 6,
-              tension: 0.35,
-              fill: true,
-            }
-          : {
-              label,
-              data,
-              backgroundColor: hexToRgba(color, 0.88),
-              borderColor: color,
-              borderWidth: 1,
-              borderRadius: (chartCtx) => this.stackedBarBorderRadius(chartCtx, barRadius, stacked),
-              borderSkipped: false,
-              minBarLength: 0,
-              stack: stacked ? "activity" : undefined,
-            };
-      });
-
-      const chartTitle = this.chartTitle;
-      return {
-        type: isLine ? "line" : "bar",
-        data: { labels: chartLabels, datasets },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: { mode: "index", intersect: false },
-          plugins: this.chartPluginOptions(theme, { title: chartTitle }),
-          datasets: {
-            bar: {
-              barPercentage: barLayout.barPercentage,
-              categoryPercentage: barLayout.categoryPercentage,
-            },
-          },
-          scales: this.axisScaleOptions(theme, { stacked, bucketCount: timeline.length }),
-        },
-      };
-    },
-    buildDimensionTotals() {
-      const totals = new Map();
-      for (const b of this.statsBuckets || []) {
-        const key = this.bucketSeriesKey(b);
-        const label = this.seriesDisplayLabel(key, this.statsBuckets);
-        const prev = totals.get(key);
-        totals.set(key, {
-          label,
-          count: (prev?.count || 0) + b.count,
         });
-      }
-      return [...totals.entries()]
-        .map(([key, { label, count }]) => ({ key, label, count }))
-        .sort((a, b) => b.count - a.count);
-    },
-    buildPieChart(_canvas) {
-      const totals = this.buildDimensionTotals();
-      const totalCount = totals.reduce((sum, entry) => sum + entry.count, 0);
-      const theme = this.chartTheme();
-      const chartTitle = this.chartTitle;
-      return {
-        type: "pie",
-        data: {
-          labels: totals.map((t) => t.label),
-          datasets: [{
-            data: totals.map((t) => t.count),
-            backgroundColor: totals.map((t, idx) => hexToRgba(this.colorForSeriesKey(t.key, idx), 0.9)),
-            borderColor: theme.divider,
-            borderWidth: 2,
-            hoverOffset: 10,
-          }],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          layout: { padding: { top: 8, bottom: 4 } },
-          plugins: this.pieChartPluginOptions(theme, { title: chartTitle, totalCount }),
-        },
-      };
-    },
-    buildSummaryChart(_canvas) {
-      const totals = this.buildDimensionTotals();
-      const theme = this.chartTheme();
-      const chartTitle = this.chartTitle;
-      return {
-        type: "bar",
-        data: {
-          labels: totals.map((t) => t.label),
-          datasets: [{
-            label: this.$t("tools.activityViewer.totalEvents"),
-            data: totals.map((t) => t.count),
-            backgroundColor: totals.map((t, idx) => hexToRgba(this.colorForSeriesKey(t.key, idx), 0.88)),
-            borderColor: totals.map((t, idx) => this.colorForSeriesKey(t.key, idx)),
-            borderWidth: 1,
-            borderRadius: 6,
-            borderSkipped: false,
-          }],
-        },
-        options: {
-          indexAxis: "y",
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: this.chartPluginOptions(theme, { title: chartTitle, showLegend: false }),
-          datasets: {
-            bar: {
-              barPercentage: 0.65,
-              categoryPercentage: 0.85,
-            },
-          },
-          scales: {
-            x: {
-              beginAtZero: true,
-              border: { display: false },
-              grid: {
-                color: theme.gridLine,
-                drawBorder: false,
-                lineWidth: 1,
-              },
-              ticks: { precision: 0, color: theme.textMuted, font: { size: 11 }, padding: 8 },
-            },
-            y: {
-              border: { display: false },
-              grid: { display: false },
-              ticks: { color: theme.textMuted, font: { size: 11 }, padding: 8 },
-            },
-          },
-        },
-      };
-    },
-    renderChart(retryCount = 0) {
-      const renderToken = this.chartRenderToken;
-      if (this.loading || this.viewType === "table" || !this.hasChartData) {
-        this.destroyChartInstance();
-        return;
-      }
+      });
+    }
+    return;
+  }
 
-      const canvas = this.$refs.chartCanvas;
-      if (!canvas || typeof canvas.getContext !== "function" || !canvas.isConnected) {
-        if (retryCount < 5 && this.isCurrentChartRenderToken(renderToken)) {
-          void this.$nextTick().then(() => {
-            requestAnimationFrame(() => {
-              if (this.isCurrentChartRenderToken(renderToken)) {
-                this.renderChart(retryCount + 1);
-              }
-            });
-          });
-        }
-        return;
-      }
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    return;
+  }
 
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        return;
-      }
+  destroyChartInstance();
 
-      this.destroyChartInstance();
+  let config;
+  if (viewType.value === "pie") {
+    config = buildPieChart(canvas);
+  } else if (viewType.value === "summary") {
+    config = buildSummaryChart(canvas);
+  } else {
+    config = buildTimeSeriesChart(canvas);
+  }
 
-      let config;
-      if (this.viewType === "pie") {
-        config = this.buildPieChart(canvas);
-      } else if (this.viewType === "summary") {
-        config = this.buildSummaryChart(canvas);
-      } else {
-        config = this.buildTimeSeriesChart(canvas);
-      }
+  if (!config?.data?.datasets?.length) {
+    return;
+  }
+  if (!isCurrentChartRenderToken(renderToken)) {
+    return;
+  }
 
-      if (!config?.data?.datasets?.length) {
-        return;
-      }
-      if (!this.isCurrentChartRenderToken(renderToken)) {
-        return;
-      }
+  chart.value = new Chart(canvas, config);
+}
 
-      this.chart = new Chart(canvas, config);
-    },
-  },
-};
+watch(() => route.query, (newQuery, oldQuery) => {
+  if (isInitializing.value) {
+    return;
+  }
+  if (skipNextRouteQuerySync.value) {
+    skipNextRouteQuerySync.value = false;
+    return;
+  }
+  if (!routeQueryChanged(newQuery, oldQuery)) {
+    return;
+  }
+  void applyRouteQuery().then(() => {
+    updateUrl();
+  });
+}, { deep: true });
+
+watch(activityScope, () => {
+  if (!isInitializing.value) {
+    updateUrl();
+  }
+});
+
+watch(viewType, () => {
+  chartRenderToken.value += 1;
+  destroyChartInstance();
+  let splitByWillReload = false;
+  if (viewType.value === "table") {
+    if (!isInitializing.value && items.value.length === 0) {
+      void loadData();
+    }
+  } else if (!TIME_SERIES_VIEWS.has(viewType.value) && splitBy.value === "none") {
+    splitBy.value = "eventType";
+    splitByWillReload = true;
+  }
+  if (!isInitializing.value) {
+    updateUrl();
+    if (viewType.value !== "table" && !splitByWillReload) {
+      void loadData();
+    }
+  }
+});
+
+watch(chartInterval, () => {
+  if (isInitializing.value || viewType.value === "table") {
+    return;
+  }
+  if (syncChartIntervalToRange()) {
+    return;
+  }
+  updateUrl();
+  loadData();
+});
+
+watch(splitBy, () => {
+  if (!isInitializing.value && viewType.value !== "table") {
+    updateUrl();
+    loadData();
+  }
+});
+
+watch(timePreset, () => {
+  clampChartInterval();
+  if (!isInitializing.value) {
+    updateUrl();
+  }
+});
+
+watch(customFrom, () => {
+  if (!isInitializing.value && timePreset.value === "custom") {
+    resetPageAndLoad();
+    updateUrl();
+  }
+});
+
+watch(customTo, () => {
+  if (!isInitializing.value && timePreset.value === "custom") {
+    resetPageAndLoad();
+    updateUrl();
+  }
+});
+
+watch(selectedEventTypes, () => {
+  if (!isInitializing.value) {
+    updateUrl();
+    resetPageAndLoad();
+  }
+}, { deep: true });
+
+watch(selectedUsername, () => {
+  if (!isInitializing.value) {
+    updateUrl();
+    resetPageAndLoad();
+  }
+});
+
+watch(filterSource, () => {
+  if (!isInitializing.value) {
+    updateUrl();
+    resetPageAndLoad();
+  }
+});
+
+watch(filterPath, () => {
+  if (!isInitializing.value) {
+    updateUrl();
+    resetPageAndLoad();
+  }
+});
+
+watch(filterPathGlob, () => {
+  if (!isInitializing.value) {
+    updateUrl();
+    debouncedResetPageAndLoad();
+  }
+});
+
+watch(filterShareHash, () => {
+  if (!isInitializing.value) {
+    updateUrl();
+    resetPageAndLoad();
+  }
+});
+
+watch(filePathFilterMode, () => {
+  if (!isInitializing.value) {
+    filterPath.value = "";
+    filterPathGlob.value = "";
+    updateUrl();
+  }
+});
+
+watch(selectedOptionalColumns, () => {
+  if (!isInitializing.value) {
+    updateUrl();
+  }
+}, { deep: true });
+
+watch(isDarkMode, () => {
+  if (!isInitializing.value && showChartPanel.value) {
+    scheduleChartRender();
+  }
+});
+
+onMounted(async () => {
+  document.title = `${globalVars.name} - ${t("tools.title")} - ${t("tools.activityViewer.name")}`;
+  void fetchAdminUsers();
+  await applyRouteQuery();
+  isInitializing.value = false;
+  updateUrl();
+});
+
+onBeforeUnmount(() => {
+  clearTimeout(loadDebounceTimer.value);
+  destroyChart();
+});
 </script>
 
 <style scoped>

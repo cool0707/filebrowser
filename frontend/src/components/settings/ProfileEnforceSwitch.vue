@@ -22,50 +22,50 @@
 
 <script>
 let idCounter = 0;
+</script>
 
-export default {
-  name: "ProfileEnforceSwitch",
-  props: {
-    enforced: {
-      type: Boolean,
-      default: false,
-    },
-    disabled: {
-      type: Boolean,
-      default: false,
-    },
-    visible: {
-      type: Boolean,
-      default: true,
-    },
-    targetLabel: {
-      type: String,
-      default: "",
-    },
+<script setup vapor>
+import { computed, ref } from "vue";
+import { useI18n } from "@/i18n/index.ts";
+
+const props = defineProps({
+  enforced: {
+    type: Boolean,
+    default: false,
   },
-  emits: {
-    "update:enforced": (enforced) => typeof enforced === "boolean",
+  disabled: {
+    type: Boolean,
+    default: false,
   },
-  data() {
-    idCounter += 1;
-    return {
-      inputId: `profile-enforce-${idCounter}`,
-    };
+  visible: {
+    type: Boolean,
+    default: true,
   },
-  computed: {
-    enforcedLabelText() {
-      if (this.targetLabel) {
-        return `${this.$t("general.enforce")}: ${this.targetLabel}`;
-      }
-      return this.$t("general.enforce");
-    },
+  targetLabel: {
+    type: String,
+    default: "",
   },
-  methods: {
-    onChange(event) {
-      this.$emit("update:enforced", event.target.checked);
-    },
-  },
-};
+});
+
+const emit = defineEmits({
+  "update:enforced": (enforced) => typeof enforced === "boolean",
+});
+
+const { t } = useI18n();
+
+idCounter += 1;
+const inputId = ref(`profile-enforce-${idCounter}`);
+
+const enforcedLabelText = computed(() => {
+  if (props.targetLabel) {
+    return `${t("general.enforce")}: ${props.targetLabel}`;
+  }
+  return t("general.enforce");
+});
+
+function onChange(event) {
+  emit("update:enforced", event.target.checked);
+}
 </script>
 
 <style scoped>

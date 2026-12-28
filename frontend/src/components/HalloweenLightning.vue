@@ -21,7 +21,7 @@
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
 import {
   createLightningStrike,

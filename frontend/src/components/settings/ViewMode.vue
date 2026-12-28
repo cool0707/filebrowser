@@ -4,45 +4,38 @@
       :model-value="viewMode"
       :options="viewModeOptions"
       :disabled="disabled"
-      :aria-label="$t('buttons.normalView')"
-      @update:model-value="$emit('update:viewMode', $event)"
+      :aria-label="t('buttons.normalView')"
+      @update:model-value="emit('update:viewMode', $event)"
     />
   </div>
 </template>
 
-<script>
+<script setup vapor>
+import { computed, ref } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import ExpandDropdown from "@/components/settings/ExpandDropdown.vue";
 
-export default {
-  name: "ViewMode",
-  components: {
-    ExpandDropdown,
+defineProps({
+  viewMode: {
+    type: String,
+    default: "normal",
   },
-  props: {
-    viewMode: {
-      type: String,
-      default: "normal",
-    },
-    disabled: {
-      type: Boolean,
-      default: false,
-    },
+  disabled: {
+    type: Boolean,
+    default: false,
   },
-  emits: {
-    "update:viewMode": (viewMode) => typeof viewMode === "string",
-  },
-  computed: {
-    viewModeOptions() {
-      return this.viewModes.map((mode) => ({
-        value: mode,
-        label: mode,
-      }));
-    },
-  },
-  data() {
-    return {
-      viewModes: ["list", "compact", "normal", "gallery"],
-    };
-  },
-};
+});
+
+const emit = defineEmits({
+  "update:viewMode": (viewMode) => typeof viewMode === "string",
+});
+
+const { t } = useI18n();
+
+const viewModes = ref(["list", "compact", "normal", "gallery"]);
+
+const viewModeOptions = computed(() => viewModes.value.map((mode) => ({
+  value: mode,
+  label: mode,
+})));
 </script>

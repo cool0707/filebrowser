@@ -2,7 +2,7 @@
   <div class="card-content info-content">
     <div class="info-grid">
       <div class="info-section">
-        <h3 class="section-title">{{ $t("tools.activityViewer.eventSummary") }}</h3>
+        <h3 class="section-title">{{ t("tools.activityViewer.eventSummary") }}</h3>
         <div v-for="item in summaryRows" :key="item.key" class="info-item">
           <strong>{{ item.label }}</strong>
           <span class="break-word detail-value">{{ item.value }}</span>
@@ -10,20 +10,22 @@
       </div>
 
       <div v-if="detailRows.length > 0" class="info-section">
-        <h3 class="section-title">{{ $t("general.details") }}</h3>
+        <h3 class="section-title">{{ t("general.details") }}</h3>
         <SettingsTable
           class="activity-details-table"
           :columns="detailColumns"
           :items="detailRows"
           item-key="id"
-          :aria-label="$t('general.details')"
+          :aria-label="t('general.details')"
         />
       </div>
     </div>
   </div>
 </template>
 
-<script>
+<script setup vapor>
+import { computed } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import SettingsTable from "@/components/settings/Table.vue";
 import { formatTimestamp } from "@/utils/moment.ts";
 import {
@@ -33,79 +35,71 @@ import {
   activityRowSource,
 } from "@/utils/activityDetails.js";
 
-export default {
-  name: "ActivityEventDetails",
-  components: {
-    SettingsTable,
+const props = defineProps({
+  promptId: {
+    type: [String, Number],
+    default: null,
   },
-  props: {
-    promptId: {
-      type: [String, Number],
-      default: null,
-    },
-    row: {
-      type: Object,
-      required: true,
-    },
+  row: {
+    type: Object,
+    required: true,
   },
-  computed: {
-    eventLabel() {
-      return activityEventLabel(this.row.eventType);
+});
+
+const { t } = useI18n();
+
+const eventLabel = computed(() => activityEventLabel(props.row.eventType));
+
+const detailColumns = computed(() => [
+  { key: "label", label: t("general.name"), sortable: false, align: "left" },
+  { key: "value", label: t("general.value"), sortable: false, align: "left" },
+]);
+
+const summaryRows = computed(() => {
+  const rows = [
+    {
+      key: "time",
+      label: t("time.time"),
+      value: formatTimestamp(props.row.createdAt * 1000),
     },
-    detailColumns() {
-      return [
-        { key: "label", label: this.$t("general.name"), sortable: false, align: "left" },
-        { key: "value", label: this.$t("general.value"), sortable: false, align: "left" },
-      ];
+    {
+      key: "username",
+      label: t("general.username"),
+      value: props.row.username || "—",
     },
-    summaryRows() {
-      const rows = [
-        {
-          key: "time",
-          label: this.$t("time.time"),
-          value: formatTimestamp(this.row.createdAt * 1000),
-        },
-        {
-          key: "username",
-          label: this.$t("general.username"),
-          value: this.row.username || "—",
-        },
-        {
-          key: "eventType",
-          label: this.$t("tools.activityViewer.eventType"),
-          value: this.eventLabel,
-        },
-      ];
-      const source = activityRowSource(this.row);
-      if (source) {
-        rows.push({
-          key: "source",
-          label: this.$t("general.source"),
-          value: source,
-        });
-      }
-      const path = activityRowPath(this.row);
-      if (path) {
-        rows.push({
-          key: "path",
-          label: this.$t("general.path"),
-          value: path,
-        });
-      }
-      if (this.row.ipAddress) {
-        rows.push({
-          key: "ipAddress",
-          label: this.$t("general.ipAddress"),
-          value: this.row.ipAddress,
-        });
-      }
-      return rows;
+    {
+      key: "eventType",
+      label: t("tools.activityViewer.eventType"),
+      value: eventLabel.value,
     },
-    detailRows() {
-      return buildActivityDetailRows(this.row);
-    },
-  },
-};
+  ];
+  const source = activityRowSource(props.row);
+  if (source) {
+    rows.push({
+      key: "source",
+      label: t("general.source"),
+      value: source,
+    });
+  }
+  const path = activityRowPath(props.row);
+  if (path) {
+    rows.push({
+      key: "path",
+      label: t("general.path"),
+      value: path,
+    });
+  }
+  if (props.row.ipAddress) {
+    rows.push({
+      key: "ipAddress",
+      label: t("general.ipAddress"),
+      value: props.row.ipAddress,
+    });
+  }
+  return rows;
+});
+
+const detailRows = computed(() => buildActivityDetailRows(props.row));
 </script>
 
 <style scoped>

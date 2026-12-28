@@ -11,7 +11,7 @@
   <DialogActions :confirm-label="t('general.create')" :confirm-disabled="busy" @confirm="emit('create', $event)" />
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { useI18n } from "@/i18n/index.ts";
 import DialogActions from "@/components/DialogActions.vue";
 import OperationProgress from "@/components/OperationProgress.vue";

@@ -1,8 +1,9 @@
-import { createApp } from "vue";
+import { createApp, type Directive, vaporInteropPlugin } from "vue";
 import i18n from "@/i18n/index.ts";
 import { state, getters } from "@/store/index.ts";
 // biome-ignore lint/correctness/noUnresolvedImports: disabled temporarily
 import App from "./App.vue";
+import { vFocus } from "./directives.ts";
 import { router } from "./router/index.ts";
 
 import "./css/styles.css";
@@ -23,6 +24,8 @@ watchSystemTheme((systemDark: boolean) => {
 
 const app = createApp(App);
 
+// Vapor components and the router/i18n ones, which still use the virtual DOM, can be mixed
+app.use(vaporInteropPlugin);
 // Install additionals
 app.use(i18n);
 app.use(router);
@@ -31,24 +34,6 @@ app.use(router);
 app.provide("state", state);
 
 // provide v-focus for components
-app.directive("focus", {
-  mounted: (el) => {
-    // A longer timeout is sometimes needed to win a "focus race"
-    // against other parts of the app that might be managing focus.
-    setTimeout(() => {
-      el.focus();
-    }, 100);
-  },
-});
-
-if (import.meta.env.DEV) {
-  app.mixin({
-    mounted() {
-      if (this.$el?.nodeType === 1) {
-        this.$el.__vue__ = this;
-      }
-    },
-  });
-}
+app.directive("focus", vFocus as unknown as Directive);
 
 void router.isReady().then(() => app.mount("#app"));

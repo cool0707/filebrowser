@@ -652,7 +652,6 @@
     "scopes": "Definir fontes permitidas e o escopo do usuário dentro delas",
     "scopePath": "Caminho do escopo",
     "userNotAdmin": "O usuário não é um administrador",
-    "avoidChanges": "(deixe em branco para manter)",
     "lockPassword": "Não permitir que o usuário altere a senha",
     "requirePasswordChange": "Exigir alteração da senha no próximo login",
     "permissions": {

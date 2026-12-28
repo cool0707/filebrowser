@@ -71,7 +71,7 @@
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from "vue";
 import { resourcesApi } from "@/api/index.js";
 import ArchiveFile from "@/components/files/ArchiveFile.vue";

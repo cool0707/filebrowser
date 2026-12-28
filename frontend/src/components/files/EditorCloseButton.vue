@@ -12,7 +12,7 @@
   />
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { useI18n } from "@/i18n/index.ts";
 import FloatingActionButton from "@/components/settings/FloatingActionButton.vue";
 

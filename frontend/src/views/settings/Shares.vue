@@ -1,11 +1,11 @@
 <template>
-  <errors v-if="error" :errorCode="error.status" />
+  <Errors v-if="error" :errorCode="error.status" />
 
   <div class="card-content full">
     <div class="settings-items">
       <ActivityViewerButton class="item" :href="activityViewerHref" />
     </div>
-    <settings-table
+    <SettingsTable
       :columns="sharesTableColumns"
       :items="links"
       item-key="hash"
@@ -18,7 +18,7 @@
       </template>
       <template #cell-expire="{ row }">
         <template v-if="row.expire !== 0">{{ humanTime(row.expire) }}</template>
-        <template v-else>{{ $t("general.permanent") }}</template>
+        <template v-else>{{ t("general.permanent") }}</template>
       </template>
       <template #cell-downloads="{ row }">
         <template v-if="row.quotaLimitBytes && row.quotaLimitBytes > 0">
@@ -31,7 +31,7 @@
         <i
           v-if="!row.pathExists"
           class="material-symbols warning-icon"
-          :title="$t('messages.pathNotFound')"
+          :title="t('messages.pathNotFound')"
         >warning</i>
       </template>
       <template #cell-edit="{ row }">
@@ -39,8 +39,8 @@
           type="button"
           class="action"
           @click="editLink(row)"
-          :aria-label="$t('general.edit')"
-          :title="$t('general.edit')"
+          :aria-label="t('general.edit')"
+          :title="t('general.edit')"
         >
           <i class="material-symbols">edit</i>
         </button>
@@ -50,8 +50,8 @@
           type="button"
           class="action"
           @click="deleteLink($event, row)"
-          :aria-label="$t('general.delete')"
-          :title="$t('general.delete')"
+          :aria-label="t('general.delete')"
+          :title="t('general.delete')"
         >
           <i class="material-symbols">delete</i>
         </button>
@@ -61,8 +61,8 @@
           type="button"
           class="action"
           @click.stop="copyToClipboard(buildLink(row))"
-          :aria-label="$t('buttons.copyToClipboard')"
-          :title="$t('buttons.copyToClipboard')"
+          :aria-label="t('buttons.copyToClipboard')"
+          :title="t('buttons.copyToClipboard')"
         >
           <i class="material-symbols">content_paste</i>
         </button>
@@ -74,189 +74,182 @@
           class="action"
           v-if="row.downloadURL"
           @click.stop="copyToClipboard(row.downloadURL)"
-          :aria-label="$t('buttons.copyDownloadLinkToClipboard')"
-          :title="$t('buttons.copyDownloadLinkToClipboard')"
+          :aria-label="t('buttons.copyDownloadLinkToClipboard')"
+          :title="t('buttons.copyDownloadLinkToClipboard')"
         >
           <i class="material-symbols">content_paste_go</i>
         </button>
       </template>
-    </settings-table>
+    </SettingsTable>
   </div>
 </template>
 
-<script>
+<script setup vapor>
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { notify } from "@/notify/index.ts";
 import { shareApi } from "@/api/index.js";
-import { state, mutations } from "@/store/index.ts";
+import { mutations } from "@/store/index.ts";
 import Errors from "@/views/Errors.vue";
 import SettingsTable from "@/components/settings/Table.vue";
 import ActivityViewerButton from "@/components/settings/ActivityViewerButton.vue";
 import { activityViewerPresets } from "@/utils/activityViewerLink.js";
 import { fromNowSeconds } from "@/utils/moment.ts";
 import { eventBus } from "@/store/eventBus.ts";
-import { copyToClipboard } from "@/utils/clipboard.js";
+import { copyToClipboard as copyToClipboardUtil } from "@/utils/clipboard.js";
 
-export default {
-  name: "shares",
-  components: {
-    Errors,
-    SettingsTable,
-    ActivityViewerButton,
+const { t } = useI18n();
+
+/** @type {any} */
+const error = ref(null);
+/** @type {any[]} */
+const links = ref([]);
+/** Local fetch state; avoids global Settings overlay spinner (table shows its own). */
+const loading = ref(true);
+
+const sharesTableColumns = computed(() => [
+  {
+    key: "hash",
+    label: t("general.hash"),
+    sortable: true,
   },
-  data: () => ({
-    /** @type {any} */
-    error: null,
-    /** @type {any[]} */
-    links: [],
-    /** Local fetch state; avoids global Settings overlay spinner (table shows its own). */
-    loading: true,
-  }),
-  async created() {
-    await this.reloadShares();
+  {
+    key: "path",
+    label: t("general.path"),
+    sortable: true,
   },
-  mounted() {
-    // Listen for share changes
-    eventBus.on('sharesChanged', this.reloadShares);
+  {
+    key: "expire",
+    label: t("general.expiration"),
+    sortable: true,
+    sortFn: (a, b) => (a.expire ?? 0) - (b.expire ?? 0),
   },
-  beforeUnmount() {
-    // Clean up event listener
-    eventBus.off('sharesChanged', this.reloadShares);
+  {
+    key: "downloads",
+    label: t("general.downloads"),
+    sortable: true,
+    sortFn: (a, b) => (a.downloads ?? 0) - (b.downloads ?? 0),
   },
-  computed: {
-    settings() {
-      return state.settings;
+  {
+    key: "username",
+    label: t("general.username"),
+    sortable: true,
+  },
+  { key: "warning", label: "", narrow: true, align: "center" },
+  { key: "edit", label: "", narrow: true, align: "center" },
+  { key: "delete", label: "", narrow: true, align: "center" },
+  { key: "copyShare", label: "", narrow: true, align: "center" },
+  { key: "copyDownload", label: "", narrow: true, align: "center" },
+]);
+
+const activityViewerHref = computed(() => activityViewerPresets.shares());
+
+function shareManagementLabel() {
+  return t("general.shareManagement");
+}
+
+function formatBytes(bytes) {
+  const n = Number(bytes) || 0;
+  if (n < 1024) return `${n} B`;
+  const units = ["KB", "MB", "GB", "TB"];
+  let v = n;
+  let i = -1;
+  do {
+    v /= 1024;
+    i += 1;
+  } while (v >= 1024 && i < units.length - 1);
+  return `${v.toFixed(1)} ${units[i]}`;
+}
+
+async function copyToClipboard(text) {
+  await copyToClipboardUtil(text);
+}
+
+async function reloadShares() {
+  loading.value = true;
+  try {
+    const localLinks = await shareApi.list();
+    if (localLinks.length === 0) {
+      links.value = [];
+      return;
+    }
+    links.value = localLinks;
+    error.value = null; // Clear any previous errors
+  } catch (e) {
+    error.value = e;
+    console.error(e);
+  } finally {
+    loading.value = false;
+  }
+}
+
+function editLink(item) {
+  mutations.showPrompt({
+    name: "share",
+    props: {
+      editing: true,
+      link: item,
     },
-    active() {
-      return state.activeSettingsView === "shares-main";
-    },
-    sharesTableColumns() {
-      return [
+  });
+}
+
+/**
+ * @param {any} event
+ * @param {any} item
+ */
+async function deleteLink(_event, item) {
+  mutations.showPrompt({
+    name: "generic",
+    props: {
+      title: t("general.delete"),
+      body: t("prompts.deleteMessageShare", { path: item.path }),
+      buttons: [
         {
-          key: "hash",
-          label: this.$t("general.hash"),
-          sortable: true,
+          label: t("general.delete"),
+          action: async () => {
+            try {
+              await shareApi.remove(item.hash);
+              links.value = links.value.filter((link) => link.hash !== item.hash);
+              notify.showSuccessToast(t("settings.shareDeleted"));
+              mutations.closeTopPrompt();
+            } catch (e) {
+              console.error(e);
+              notify.showErrorToast(t("share.deleteFailed"));
+            }
+          },
         },
-        {
-          key: "path",
-          label: this.$t("general.path"),
-          sortable: true,
-        },
-        {
-          key: "expire",
-          label: this.$t("general.expiration"),
-          sortable: true,
-          sortFn: (a, b) => (a.expire ?? 0) - (b.expire ?? 0),
-        },
-        {
-          key: "downloads",
-          label: this.$t("general.downloads"),
-          sortable: true,
-          sortFn: (a, b) => (a.downloads ?? 0) - (b.downloads ?? 0),
-        },
-        {
-          key: "username",
-          label: this.$t("general.username"),
-          sortable: true,
-        },
-        { key: "warning", label: "", narrow: true, align: "center" },
-        { key: "edit", label: "", narrow: true, align: "center" },
-        { key: "delete", label: "", narrow: true, align: "center" },
-        { key: "copyShare", label: "", narrow: true, align: "center" },
-        { key: "copyDownload", label: "", narrow: true, align: "center" },
-      ];
+      ],
     },
-    activityViewerHref() {
-      return activityViewerPresets.shares();
-    },
-  },
-  methods: {
-    shareManagementLabel() {
-      return this.$t("general.shareManagement");
-    },
-    formatBytes(bytes) {
-      const n = Number(bytes) || 0;
-      if (n < 1024) return `${n} B`;
-      const units = ["KB", "MB", "GB", "TB"];
-      let v = n;
-      let i = -1;
-      do {
-        v /= 1024;
-        i += 1;
-      } while (v >= 1024 && i < units.length - 1);
-      return `${v.toFixed(1)} ${units[i]}`;
-    },
-    async copyToClipboard(text) {
-      await copyToClipboard(text);
-    },
-    async reloadShares() {
-      this.loading = true;
-      try {
-        const links = await shareApi.list();
-        if (links.length === 0) {
-          this.links = [];
-          return;
-        }
-        this.links = links;
-        this.error = null; // Clear any previous errors
-      } catch (e) {
-        this.error = e;
-        console.error(e);
-      } finally {
-        this.loading = false;
-      }
-    },
-    editLink(item) {
-      mutations.showPrompt({
-        name: "share",
-        props: {
-          editing: true,
-          link: item,
-        },
-      });
-    },
-    /**
-     * @param {any} event
-     * @param {any} item
-     */
-    async deleteLink(_event, item) {
-      mutations.showPrompt({
-        name: "generic",
-        props: {
-          title: this.$t("general.delete"),
-          body: this.$t("prompts.deleteMessageShare", { path: item.path }),
-          buttons: [
-            {
-              label: this.$t("general.delete"),
-              action: async () => {
-                try {
-                  await shareApi.remove(item.hash);
-                  this.links = this.links.filter((link) => link.hash !== item.hash);
-                  notify.showSuccessToast(this.$t("settings.shareDeleted"));
-                  mutations.closeTopPrompt();
-                } catch (e) {
-                  console.error(e);
-                  notify.showErrorToast(this.$t("share.deleteFailed"));
-                }
-              },
-            },
-          ],
-        },
-      });
-    },
-    /**
-     * @param {any} time
-     */
-    humanTime(time) {
-      return fromNowSeconds(time);
-    },
-    /**
-     * @param {any} share
-     */
-    buildLink(share) {
-      return share.shareURL;
-    },
-  },
-};
+  });
+}
+
+/**
+ * @param {any} time
+ */
+function humanTime(time) {
+  return fromNowSeconds(time);
+}
+
+/**
+ * @param {any} share
+ */
+function buildLink(share) {
+  return share.shareURL;
+}
+
+void (async () => {
+  await reloadShares();
+})();
+
+onMounted(() => {
+  // Listen for share changes
+  eventBus.on('sharesChanged', reloadShares);
+});
+
+onBeforeUnmount(() => {
+  // Clean up event listener
+  eventBus.off('sharesChanged', reloadShares);
+});
 </script>
 
 <style scoped>

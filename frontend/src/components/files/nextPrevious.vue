@@ -39,8 +39,8 @@
       'nav-button--hidden': !showNav,
     }"
     :style="previousButtonStyle"
-    :aria-label="$t('general.previous')"
-    :title="$t('general.previous')"
+    :aria-label="t('general.previous')"
+    :title="t('general.previous')"
   >
     <i class="material-symbols">
       {{ dragState.type === 'previous' && dragState.atFullExtent ? 'list_alt' : 'chevron_left' }}
@@ -64,8 +64,8 @@
     class="nav-button nav-next"
     :class="{ dragging: dragState.type === 'next', active: (dragState.atFullExtent && dragState.type === 'next') || (gestureHint === 'next' && gestureHintCommitReady), 'media-mode': isMediaQueueMode, 'nav-button--hidden': !showNav }"
     :style="nextButtonStyle"
-    :aria-label="$t('general.next')"
-    :title="$t('general.next')"
+    :aria-label="t('general.next')"
+    :title="t('general.next')"
   >
     <i class="material-symbols">
       {{ dragState.type === 'next' && dragState.atFullExtent ? 'list_alt' : 'chevron_right' }}
@@ -95,7 +95,10 @@
   <link v-if="nextRaw" rel="prefetch" :href="nextRaw" />
 </template>
 
-<script>
+<script setup vapor>
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useRouter } from "vue-router";
+import { useI18n } from "@/i18n/index.ts";
 import { state, getters, mutations } from "@/store/index.ts";
 import throttle from "@/utils/throttle.js";
 import { previewViews } from "@/utils/constants.ts";
@@ -109,896 +112,876 @@ import {
   isInRightNavTapZone,
 } from "@/utils/navigationEdgeZones.js";
 
-export default {
-  name: "NextPrevious",
-  data() {
-    return {
-      hoverNav: false,
-      dragState: {
-        isDragging: false,
-        type: null, // 'previous' or 'next'
-        startX: 0,
-        startY: 0,
-        deltaX: 0,
-        deltaY: 0,
-        threshold: 0, // Will be calculated as 10em in pixels
-        atFullExtent: false,
-        triggered: false,
-        wasDrag: false,
-      },
-      // State tracking
-      navigationTimeout: null,
-      /** Bumps on each setupNavigationForCurrentItem start; stale async completions skip applying. */
-      navigationSetupGeneration: 0,
-      isSwipe: false,
-      touchStartX: 0,
-      touchStartY: 0,
-      // Button touch handling
-      touchState: {
-        isButtonTouch: false,
-        buttonType: null,
-        startTime: 0,
-        hasMoved: false,
-        tapTimeout: null,
-        triggered: false
-      },
-    };
-  },
-  computed: {
-    navigationSortOverride() {
-      return state.navigation.sorting;
-    },
-    moveWithSidebar() {
-      return getters.isSidebarVisible() && getters.isStickySidebar();
-    },
-    sidebarWidth() {
-      return state.sidebar?.width || 20;
-    },
-    enabled() {
-      // An open archive is a folder, its neighbors are no concern there
-      return state.navigation.enabled && getters.currentPrompt() === null && getters.currentView() !== "archiveViewer";
-    },
-    showNav() {
-      return state.navigation.show || this.hoverNav || !!state.navigation.gestureHint;
-    },
-    gestureHint() {
-      return state.navigation.gestureHint;
-    },
-    gestureHintCommitReady() {
-      return state.navigation.gestureHintCommitReady;
-    },
-    gestureHintFlashClose() {
-      return state.navigation.gestureHintFlashClose;
-    },
-    showPreviewCloseButton() {
-      return (
-        previewViews.includes(this.currentView) &&
-        state.req &&
-        state.req.type !== 'directory'
-      );
-    },
-    autoShowNavForMediaPreview() {
-      return getters.previewType() === 'video';
-    },
-    isImagePreview() {
-      return getters.previewType() === 'image';
-    },
-    /** Close mirrors swipe-down dismiss only (not with prev/next on load or edge hover). */
-    showCloseNavChrome() {
-      return (
-        this.enabled &&
-        this.showPreviewCloseButton &&
-        this.gestureHint === 'close'
-      );
-    },
-    /** Centers on the main column when #main has padding-left matching the sticky sidebar (same offset as StatusBar). */
-    closeButtonStyle() {
-      const styles = { right: 'auto' };
-      if (this.moveWithSidebar) {
-        styles.left = 'calc(50% + var(--sidebar-width) / 2)';
-      } else {
-        styles.left = '50%';
-      }
-      return styles;
-    },
-    hasPrevious() {
-      if (this.isMediaQueueMode) {
-        return getters.playbackQueueCanGoPrevious();
-      }
-      return state.navigation.previousLink !== "";
-    },
-    hasNext() {
-      if (this.isMediaQueueMode) {
-        return getters.playbackQueueCanGoNext();
-      }
-      return state.navigation.nextLink !== "";
-    },
-    previousRaw() {
-      return state.navigation.previousRaw;
-    },
-    nextRaw() {
-      return state.navigation.nextRaw;
-    },
-    navigationRequestKey() {
-      return state.req ? `${state.req.source ?? ""}\u0000${state.req.path ?? ""}` : "";
-    },
-    navigationParentItems() {
-      return state.req?.parentDirItems;
-    },
-    currentView() {
-      const view = getters.currentView();
-      return view;
-    },
-    isMediaFile() {
-      const previewType = getters.previewType();
-      return previewType === 'audio' || previewType === 'video';
-    },
-    isMediaQueueMode() {
-      return getters.isPreviewPlaybackQueueNavMode();
-    },
-    leftZoneStyle() {
-      const styles = {
-        pointerEvents: 'none',
-        zIndex: '-1',
-        background: 'transparent',
-        position: 'fixed',
-        top: '25%',
-        bottom: '25%',
-        width: '5em',
-      };
-      if (this.moveWithSidebar) {
-        styles.left = 'var(--sidebar-width)';
-      } else {
-        styles.left = '0';
-      }
-      return styles;
-    },
-    previousButtonStyle() {
-      const styles = {};
-      if (this.dragState.type === 'previous') {
-        styles.transform = `translateY(-50%) translate(${this.dragState.deltaX}px, 0)`;
-      }
-      // Calculate left position based on sidebar
-      if (this.moveWithSidebar) {
-        styles.left = 'calc(var(--sidebar-width) + 1em)'; // tiny padding next to the sticky sidebar
-      } else {
-        styles.left = '1em';
-      }
-      return styles;
-    },
-    nextButtonStyle() {
-      const styles = {};
-      if (this.dragState.type === 'next') {
-        styles.transform = `translateY(-50%) translate(${this.dragState.deltaX}px, 0)`;
-      }
-      // Next button doesn't need account for the sidebar
-      styles.right = '1em';
-      return styles;
-    }
-  },
-  watch: {
-    async currentView() {
-      this.updateNavigationEnabled();
+const { t } = useI18n();
+const router = useRouter();
 
-      // Also trigger navigation setup if we're now in a preview view
-      await this.$nextTick();
-      if (this.enabled && state.req) {
-        await this.setupNavigationForCurrentItem();
-      }
-    },
-    async enabled(newEnabled) {
-      if (newEnabled && state.req) {
-        await this.$nextTick();
-        await this.setupNavigationForCurrentItem();
-      }
-    },
-    '$route'() {
-      // Give time for state.req to be updated, then setup navigation
-      setTimeout(() => {
-        void this.$nextTick().then(() => {
-          if (this.enabled && state.req) {
-            void this.setupNavigationForCurrentItem();
-          }
-        });
-      }, 100);
-    },
-    navigationRequestKey() {
-      if (this.enabled && state.req) {
-        void this.setupNavigationForCurrentItem();
-      }
-    },
-    navigationParentItems() {
-      if (this.enabled && state.req) {
-        void this.setupNavigationForCurrentItem();
-      }
-    },
-    navigationSortOverride() {
-      if (this.enabled && state.req) {
-        void this.setupNavigationForCurrentItem();
-      }
-    },
-  },
-  async mounted() {
-    window.addEventListener("keydown", this.keyEvent);
-    window.addEventListener("mousemove", this.handleDrag);
-    window.addEventListener("mouseup", this.endDrag);
-    window.addEventListener("touchmove", this.handleDrag, { passive: false });
-    window.addEventListener("touchend", this.endDrag);
-    document.addEventListener("click", this.handleDocumentClick);
-    // Capture phase: run before preview gesture handlers (document-level capture mousemove)
-    // that may stopPropagation, which would skip bubble-phase window listeners.
-    window.addEventListener("mousemove", this.handleGlobalMouseMove, true);
+const hoverNav = ref(false);
+const dragState = ref({
+  isDragging: false,
+  type: null, // 'previous' or 'next'
+  startX: 0,
+  startY: 0,
+  deltaX: 0,
+  deltaY: 0,
+  threshold: 0, // Will be calculated as 10em in pixels
+  atFullExtent: false,
+  triggered: false,
+  wasDrag: false,
+});
+// State tracking
+const navigationTimeout = ref(null);
+/** Bumps on each setupNavigationForCurrentItem start; stale async completions skip applying. */
+const navigationSetupGeneration = ref(0);
+const isSwipe = ref(false);
+const touchStartX = ref(0);
+const touchStartY = ref(0);
+// Button touch handling
+const touchState = ref({
+  isButtonTouch: false,
+  buttonType: null,
+  startTime: 0,
+  hasMoved: false,
+  tapTimeout: null,
+  triggered: false
+});
 
-    // Calculate 10em threshold in pixels
-    const emSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
-    this.dragState.threshold = 10 * emSize;
+const navigationSortOverride = computed(() => state.navigation.sorting);
+const moveWithSidebar = computed(() => getters.isSidebarVisible() && getters.isStickySidebar());
+const sidebarWidth = computed(() => state.sidebar?.width || 20);
 
-    this.updateNavigationEnabled();
+const enabled = computed(() => {
+  // An open archive is a folder, its neighbors are no concern there
+  return state.navigation.enabled && getters.currentPrompt() === null && getters.currentView() !== "archiveViewer";
+});
 
-    // Setup navigation if enabled and we have a current item
-    if (this.enabled && state.req) {
-      await this.$nextTick();
-      await this.setupNavigationForCurrentItem();
-    } else {
-      await this.$nextTick();
-      this.showInitialNavigation();
-    }
-  },
-  beforeUnmount() {
-    window.removeEventListener("keydown", this.keyEvent);
-    window.removeEventListener("mousemove", this.handleDrag);
-    window.removeEventListener("mouseup", this.endDrag);
-    window.removeEventListener("touchmove", this.handleDrag);
-    window.removeEventListener("touchend", this.endDrag);
-    document.removeEventListener("click", this.handleDocumentClick);
-    window.removeEventListener("mousemove", this.handleGlobalMouseMove, true);
+const showNav = computed(() => state.navigation.show || hoverNav.value || !!state.navigation.gestureHint);
+const gestureHint = computed(() => state.navigation.gestureHint);
+const gestureHintCommitReady = computed(() => state.navigation.gestureHintCommitReady);
+const gestureHintFlashClose = computed(() => state.navigation.gestureHintFlashClose);
 
-    // Clear our local timeout
-    if (this.navigationTimeout) {
-      clearTimeout(this.navigationTimeout);
-      this.navigationTimeout = null;
-    }
+const showPreviewCloseButton = computed(() => previewViews.includes(currentView.value) &&
+state.req &&
+state.req.type !== 'directory');
 
-    // Clean up touch state
-    this.resetTouchState();
+const autoShowNavForMediaPreview = computed(() => getters.previewType() === 'video');
+const isImagePreview = computed(() => getters.previewType() === 'image');
 
-    mutations.clearNavigation();
-  },
-  methods: {
-    updateNavigationEnabled() {
-      const shouldEnable = previewViews.includes(this.currentView);
-      mutations.setNavigationEnabled(shouldEnable);
-    },
-    async checkForUnsavedChanges() {
-      // Check if editor has unsaved changes
-      const editorDirty = state.editor.dirty || false;
-      if (!editorDirty) {
-        return true; // No unsaved changes, allow navigation
-      }
+/** Close mirrors swipe-down dismiss only (not with prev/next on load or edge hover). */
+const showCloseNavChrome = computed(() => enabled.value &&
+showPreviewCloseButton.value &&
+gestureHint.value === 'close');
 
-      // There are unsaved changes - show prompt
-      return new Promise((resolve) => {
-        mutations.showPrompt({
-          name: "SaveBeforeExit",
-          pinned: true,
-          confirm: async () => {
-            // Save and proceed
-            try {
-              const saveHandler = state.editor.saveHandler;
-              if (saveHandler && typeof saveHandler === 'function') {
-                await saveHandler();
-              }
-              // Close the prompt after successful save
-              mutations.closeTopPrompt();
-              resolve(true); // Allow navigation
-            } catch (_e) {
-              // Save failed - keep prompt open by not resolving
-              resolve(false); // Block navigation
-            }
-          },
-          discard: () => {
-            // Discard changes and proceed
-            mutations.setEditorDirty(false);
-            // Close the prompt
-            mutations.closeTopPrompt();
-            resolve(true); // Allow navigation
-          },
-          cancel: () => {
-            // Cancel navigation
-            // Close the prompt
-            mutations.closeTopPrompt();
-            resolve(false); // Block navigation
-          },
-        });
-      });
-    },
-    async setupNavigationForCurrentItem() {
-      const gen = ++this.navigationSetupGeneration;
+/** Centers on the main column when #main has padding-left matching the sticky sidebar (same offset as StatusBar). */
+const closeButtonStyle = computed(() => {
+  const styles = { right: 'auto' };
+  if (moveWithSidebar.value) {
+    styles.left = 'calc(50% + var(--sidebar-width) / 2)';
+  } else {
+    styles.left = '50%';
+  }
+  return styles;
+});
 
-      if (!this.enabled || !state.req || state.req.type === 'directory') {
-        if (gen !== this.navigationSetupGeneration) {
-          return;
-        }
-        mutations.clearNavigation();
-        return;
-      }
+const hasPrevious = computed(() => {
+  if (isMediaQueueMode.value) {
+    return getters.playbackQueueCanGoPrevious();
+  }
+  return state.navigation.previousLink !== "";
+});
 
-      let directoryPath = url.removeLastDir(state.req.path);
+const hasNext = computed(() => {
+  if (isMediaQueueMode.value) {
+    return getters.playbackQueueCanGoNext();
+  }
+  return state.navigation.nextLink !== "";
+});
 
-      // If directoryPath is empty, the file is in root - use '/' as the directory
-      if (!directoryPath || directoryPath === '') {
-        directoryPath = '/';
-      }
+const previousRaw = computed(() => state.navigation.previousRaw);
+const nextRaw = computed(() => state.navigation.nextRaw);
+const navigationRequestKey = computed(() => state.req ? `${state.req.source ?? ""}\u0000${state.req.path ?? ""}` : "");
+const navigationParentItems = computed(() => state.req?.parentDirItems);
 
-      // Special case: if we're viewing a shared single file (where the share itself is the file)
-      // and directoryPath equals req.path, there's no directory to navigate within
-      if (getters.isShare() && directoryPath === state.req.path) {
-        if (gen !== this.navigationSetupGeneration) {
-          return;
-        }
-        mutations.clearNavigation();
-        return;
-      }
+const currentView = computed(() => {
+  const view = getters.currentView();
+  return view;
+});
 
-      let listing;
+const isMediaFile = computed(() => {
+  const previewType = getters.previewType();
+  return previewType === 'audio' || previewType === 'video';
+});
 
-      // Try to get listing from current request first
-      if (state.req.items) {
-        listing = state.req.items;
-      } else if (state.req.parentDirItems) {
-        // Use pre-fetched parent directory items from Files.vue
-        listing = state.req.parentDirItems;
-      } else if (directoryPath !== state.req.path) {
-        // Fetch directory listing (now with '/' for root files)
+const isMediaQueueMode = computed(() => getters.isPreviewPlaybackQueueNavMode());
+
+const leftZoneStyle = computed(() => {
+  const styles = {
+    pointerEvents: 'none',
+    zIndex: '-1',
+    background: 'transparent',
+    position: 'fixed',
+    top: '25%',
+    bottom: '25%',
+    width: '5em',
+  };
+  if (moveWithSidebar.value) {
+    styles.left = 'var(--sidebar-width)';
+  } else {
+    styles.left = '0';
+  }
+  return styles;
+});
+
+const previousButtonStyle = computed(() => {
+  const styles = {};
+  if (dragState.value.type === 'previous') {
+    styles.transform = `translateY(-50%) translate(${dragState.value.deltaX}px, 0)`;
+  }
+  // Calculate left position based on sidebar
+  if (moveWithSidebar.value) {
+    styles.left = 'calc(var(--sidebar-width) + 1em)'; // tiny padding next to the sticky sidebar
+  } else {
+    styles.left = '1em';
+  }
+  return styles;
+});
+
+const nextButtonStyle = computed(() => {
+  const styles = {};
+  if (dragState.value.type === 'next') {
+    styles.transform = `translateY(-50%) translate(${dragState.value.deltaX}px, 0)`;
+  }
+  // Next button doesn't need account for the sidebar
+  styles.right = '1em';
+  return styles;
+});
+
+const toggleNavigation = throttle(() => {
+  if (!enabled.value) {
+    return;
+  }
+  if (isSwipe.value) {
+    return;
+  }
+  showNavigation();
+}, 100);
+
+function updateNavigationEnabled() {
+  const shouldEnable = previewViews.includes(currentView.value);
+  mutations.setNavigationEnabled(shouldEnable);
+}
+
+async function checkForUnsavedChanges() {
+  // Check if editor has unsaved changes
+  const editorDirty = state.editor.dirty || false;
+  if (!editorDirty) {
+    return true; // No unsaved changes, allow navigation
+  }
+
+  // There are unsaved changes - show prompt
+  return new Promise((resolve) => {
+    mutations.showPrompt({
+      name: "SaveBeforeExit",
+      pinned: true,
+      confirm: async () => {
+        // Save and proceed
         try {
-          let res;
-          if (getters.isShare()) {
-            res = await resourcesApi.fetchFilesPublic(directoryPath, state.shareInfo.hash);
-          } else {
-            res = await resourcesApi.fetchFiles(state.req.source, directoryPath);
+          const saveHandler = state.editor.saveHandler;
+          if (saveHandler && typeof saveHandler === 'function') {
+            await saveHandler();
           }
-          listing = res.items;
+          // Close the prompt after successful save
+          mutations.closeTopPrompt();
+          resolve(true); // Allow navigation
         } catch (_e) {
-          if (gen !== this.navigationSetupGeneration) {
-            return;
-          }
-          mutations.clearNavigation();
-          return;
+          // Save failed - keep prompt open by not resolving
+          resolve(false); // Block navigation
         }
+      },
+      discard: () => {
+        // Discard changes and proceed
+        mutations.setEditorDirty(false);
+        // Close the prompt
+        mutations.closeTopPrompt();
+        resolve(true); // Allow navigation
+      },
+      cancel: () => {
+        // Cancel navigation
+        // Close the prompt
+        mutations.closeTopPrompt();
+        resolve(false); // Block navigation
+      },
+    });
+  });
+}
+
+async function setupNavigationForCurrentItem() {
+  const gen = ++navigationSetupGeneration.value;
+
+  if (!enabled.value || !state.req || state.req.type === 'directory') {
+    if (gen !== navigationSetupGeneration.value) {
+      return;
+    }
+    mutations.clearNavigation();
+    return;
+  }
+
+  let directoryPath = url.removeLastDir(state.req.path);
+
+  // If directoryPath is empty, the file is in root - use '/' as the directory
+  if (!directoryPath || directoryPath === '') {
+    directoryPath = '/';
+  }
+
+  // Special case: if we're viewing a shared single file (where the share itself is the file)
+  // and directoryPath equals req.path, there's no directory to navigate within
+  if (getters.isShare() && directoryPath === state.req.path) {
+    if (gen !== navigationSetupGeneration.value) {
+      return;
+    }
+    mutations.clearNavigation();
+    return;
+  }
+
+  let listing;
+
+  // Try to get listing from current request first
+  if (state.req.items) {
+    listing = state.req.items;
+  } else if (state.req.parentDirItems) {
+    // Use pre-fetched parent directory items from Files.vue
+    listing = state.req.parentDirItems;
+  } else if (directoryPath !== state.req.path) {
+    // Fetch directory listing (now with '/' for root files)
+    try {
+      let res;
+      if (getters.isShare()) {
+        res = await resourcesApi.fetchFilesPublic(directoryPath, state.shareInfo.hash);
       } else {
-        if (gen !== this.navigationSetupGeneration) {
-          return;
-        }
-        mutations.clearNavigation();
+        res = await resourcesApi.fetchFiles(state.req.source, directoryPath);
+      }
+      listing = res.items;
+    } catch (_e) {
+      if (gen !== navigationSetupGeneration.value) {
         return;
       }
+      mutations.clearNavigation();
+      return;
+    }
+  } else {
+    if (gen !== navigationSetupGeneration.value) {
+      return;
+    }
+    mutations.clearNavigation();
+    return;
+  }
 
-      if (gen !== this.navigationSetupGeneration) {
-        return;
+  if (gen !== navigationSetupGeneration.value) {
+    return;
+  }
+  mutations.setupNavigation({
+    listing: listing,
+    currentItem: state.req,
+    directoryPath: directoryPath
+  });
+}
+
+function showInitialNavigation() {
+  if (!enabled.value) {
+    return;
+  }
+  if (!(hasPrevious.value || hasNext.value || autoShowNavForMediaPreview.value || isImagePreview.value)) {
+    return;
+  }
+
+  mutations.clearNavigationTimeout();
+  if (navigationTimeout.value) {
+    clearTimeout(navigationTimeout.value);
+    navigationTimeout.value = null;
+  }
+
+  mutations.setNavigationShow(true);
+  navigationTimeout.value = setTimeout(() => {
+    if (!hoverNav.value) {
+      mutations.setNavigationShow(false);
+    }
+    navigationTimeout.value = null;
+  }, 3000);
+  mutations.setNavigationTimeout(navigationTimeout.value);
+}
+
+async function handleClosePreviewClick() {
+  if (!(await checkForUnsavedChanges())) {
+    return;
+  }
+  mutations.closeHovers();
+  hoverNav.value = false;
+  mutations.setNavigationGestureHint({});
+  const prev = state.previousHistoryItem;
+  // Consume the remembered item so a later close does not return here.
+  mutations.setPreviousHistoryItem(null);
+  const current = state.req;
+  const prevIsCurrent = prev?.path && current?.path && !prev.returnTo
+    && prev.source === current.source
+    && prev.path === current.path;
+  if (prev?.name && !prevIsCurrent) {
+    url.goToItem(
+      prev.source,
+      prev.path,
+      prev,
+      false,
+      prev.isShare
+    );
+    return;
+  }
+  const parentPath = url.removeLastDir(state.route.path);
+  router.push({ path: parentPath });
+}
+
+async function prev() {
+  if (hasPrevious.value) {
+    hoverNav.value = false;
+
+    // Check for unsaved changes in editor before navigating
+    if (!await checkForUnsavedChanges()) {
+      return; // Navigation blocked
+    }
+
+    // Set transitioning state - keeps old req visible until new one loads
+    // Editor and other components check isTransitioning to prevent saves
+    if (isMediaQueueMode.value) {
+      navigatePlaybackQueue(-1);
+    } else {
+      mutations.setNavigationTransitioning(true);
+      router.replace({ path: state.navigation.previousLink });
+    }
+  }
+}
+
+async function next() {
+  if (hasNext.value) {
+    hoverNav.value = false;
+
+    // Check for unsaved changes in editor before navigating
+    if (!await checkForUnsavedChanges()) {
+      return; // Navigation blocked
+    }
+
+    // Set transitioning state - keeps old req visible until new one loads
+    // Editor and other components check isTransitioning to prevent saves
+    if (isMediaQueueMode.value) {
+      navigatePlaybackQueue(1);
+    } else {
+      mutations.setNavigationTransitioning(true);
+      router.replace({ path: state.navigation.nextLink });
+    }
+  }
+}
+
+function keyEvent(event) {
+  // Only handle navigation if enabled and no prompt is active
+  if (!enabled.value || state.prompts.length > 0) {
+    return;
+  }
+
+  // If we're in plyr, only handle arrow keys if Ctrl is pressed
+  if (isMediaFile.value && !event.ctrlKey || event.repeat) {
+    return;
+  }
+  // If we're in the editor, don't handle arrow keys to avoid change of file mistakenly.
+  const blockedViews = ['editor'];
+  if (blockedViews.includes(currentView.value)) {
+    return;
+  }
+
+  const { key } = event;
+
+  switch (key) {
+    case "ArrowRight":
+      if (hasNext.value) {
+        event.preventDefault();
+        void next();
       }
-      mutations.setupNavigation({
-        listing: listing,
-        currentItem: state.req,
-        directoryPath: directoryPath
-      });
-    },
-    showInitialNavigation() {
-      if (!this.enabled) {
-        return;
+      break;
+    case "ArrowLeft":
+      if (hasPrevious.value) {
+        event.preventDefault();
+        void prev();
       }
-      if (!(this.hasPrevious || this.hasNext || this.autoShowNavForMediaPreview || this.isImagePreview)) {
-        return;
-      }
+      break;
+  }
+}
 
-      mutations.clearNavigationTimeout();
-      if (this.navigationTimeout) {
-        clearTimeout(this.navigationTimeout);
-        this.navigationTimeout = null;
-      }
+function handleDocumentClick(event) {
+  // Only handle clicks if navigation is enabled
+  if (!enabled.value) {
+    return;
+  }
 
-      mutations.setNavigationShow(true);
-      this.navigationTimeout = setTimeout(() => {
-        if (!this.hoverNav) {
-          mutations.setNavigationShow(false);
-        }
-        this.navigationTimeout = null;
-      }, 3000);
-      mutations.setNavigationTimeout(this.navigationTimeout);
-    },
-    async handleClosePreviewClick() {
-      if (!(await this.checkForUnsavedChanges())) {
-        return;
-      }
-      mutations.closeHovers();
-      this.hoverNav = false;
-      mutations.setNavigationGestureHint({});
-      const prev = state.previousHistoryItem;
-      // Consume the remembered item so a later close does not return here.
-      mutations.setPreviousHistoryItem(null);
-      const current = state.req;
-      const prevIsCurrent = prev?.path && current?.path && !prev.returnTo
-        && prev.source === current.source
-        && prev.path === current.path;
-      if (prev?.name && !prevIsCurrent) {
-        url.goToItem(
-          prev.source,
-          prev.path,
-          prev,
-          false,
-          prev.isShare
-        );
-        return;
-      }
-      const parentPath = url.removeLastDir(state.route.path);
-      this.$router.push({ path: parentPath });
-    },
-    async prev() {
-      if (this.hasPrevious) {
-        this.hoverNav = false;
+  // Don't show navigation if this is part of a swipe gesture
+  if (isSwipe.value) {
+    return;
+  }
 
-        // Check for unsaved changes in editor before navigating
-        if (!await this.checkForUnsavedChanges()) {
-          return; // Navigation blocked
-        }
+  // Check if click is in the left edge zone
+  if (hasPrevious.value && isClickInLeftZone(event)) {
+    showNavigation();
+    return;
+  }
 
-        // Set transitioning state - keeps old req visible until new one loads
-        // Editor and other components check isTransitioning to prevent saves
-        if (this.isMediaQueueMode) {
-          navigatePlaybackQueue(-1);
-        } else {
-          mutations.setNavigationTransitioning(true);
-          this.$router.replace({ path: state.navigation.previousLink });
-        }
-      }
-    },
-    async next() {
-      if (this.hasNext) {
-        this.hoverNav = false;
+  // Check if click is in the right edge zone
+  if (hasNext.value && isClickInRightZone(event)) {
+    showNavigation();
+    return;
+  }
+}
 
-        // Check for unsaved changes in editor before navigating
-        if (!await this.checkForUnsavedChanges()) {
-          return; // Navigation blocked
-        }
+function isClickInLeftZone(event) {
+  return isInLeftNavTapZone(event.clientX, {
+    moveWithSidebar: moveWithSidebar.value,
+    sidebarWidthEm: sidebarWidth.value,
+  });
+}
 
-        // Set transitioning state - keeps old req visible until new one loads
-        // Editor and other components check isTransitioning to prevent saves
-        if (this.isMediaQueueMode) {
-          navigatePlaybackQueue(1);
-        } else {
-          mutations.setNavigationTransitioning(true);
-          this.$router.replace({ path: state.navigation.nextLink });
-        }
-      }
-    },
-    keyEvent(event) {
-      // Only handle navigation if enabled and no prompt is active
-      if (!this.enabled || state.prompts.length > 0) {
-        return;
-      }
+function isClickInRightZone(event) {
+  return isInRightNavTapZone(event.clientX);
+}
 
-      // If we're in plyr, only handle arrow keys if Ctrl is pressed
-      if (this.isMediaFile && !event.ctrlKey || event.repeat) {
-        return;
-      }
-      // If we're in the editor, don't handle arrow keys to avoid change of file mistakenly.
-      const blockedViews = ['editor'];
-      if (blockedViews.includes(this.currentView)) {
-        return;
-      }
+function showNavigation() {
+  mutations.peekNavigationChrome();
+}
 
-      const { key } = event;
+function setHoverNav(value) {
+  hoverNav.value = value;
+  mutations.setNavigationHover(value);
+}
 
-      switch (key) {
-        case "ArrowRight":
-          if (this.hasNext) {
-            event.preventDefault();
-            void this.next();
-          }
-          break;
-        case "ArrowLeft":
-          if (this.hasPrevious) {
-            event.preventDefault();
-            void this.prev();
-          }
-          break;
-      }
-    },
-    handleClick() {
-      // Don't show navigation if this is part of a swipe gesture
-      if (this.isSwipe) {
-        return;
-      }
+// Touch handling and swipe detection (similar to ListingItem.vue)
+function handleTouchStart(event, buttonType = null) {
+  if (event.touches && event.touches.length > 0) {
+    const touch = event.touches[0];
+    touchStartX.value = touch.clientX;
+    touchStartY.value = touch.clientY;
+    isSwipe.value = false;
 
-      // Simplified: clicking anywhere in the CSS zones shows navigation
-      if (!this.enabled || (!this.hasPrevious && !this.hasNext)) {
-        return;
-      }
-
-      this.showNavigation();
-    },
-    handleDocumentClick(event) {
-      // Only handle clicks if navigation is enabled
-      if (!this.enabled) {
-        return;
-      }
-
-      // Don't show navigation if this is part of a swipe gesture
-      if (this.isSwipe) {
-        return;
-      }
-
-      // Check if click is in the left edge zone
-      if (this.hasPrevious && this.isClickInLeftZone(event)) {
-        this.showNavigation();
-        return;
-      }
-
-      // Check if click is in the right edge zone
-      if (this.hasNext && this.isClickInRightZone(event)) {
-        this.showNavigation();
-        return;
-      }
-    },
-    isClickInLeftZone(event) {
-      return isInLeftNavTapZone(event.clientX, {
-        moveWithSidebar: this.moveWithSidebar,
-        sidebarWidthEm: this.sidebarWidth,
-      });
-    },
-    isClickInRightZone(event) {
-      return isInRightNavTapZone(event.clientX);
-    },
-    showNavigation() {
-      mutations.peekNavigationChrome();
-    },
-    toggleNavigation: throttle(function () {
-      if (!this.enabled) {
-        return;
-      }
-      if (this.isSwipe) {
-        return;
-      }
-      this.showNavigation();
-    }, 100),
-    setHoverNav(value) {
-      this.hoverNav = value;
-      mutations.setNavigationHover(value);
-    },
-
-    // Touch handling and swipe detection (similar to ListingItem.vue)
-    handleTouchStart(event, buttonType = null) {
-      if (event.touches && event.touches.length > 0) {
-        const touch = event.touches[0];
-        this.touchStartX = touch.clientX;
-        this.touchStartY = touch.clientY;
-        this.isSwipe = false;
-
-        // Handle button-specific touch
-        if (buttonType) {
-          this.touchState = {
-            isButtonTouch: true,
-            buttonType: buttonType,
-            startTime: Date.now(),
-            hasMoved: false,
-            tapTimeout: null,
-            triggered: false
-          };
-        }
-      }
-    },
-
-    handleTouchMove(event) {
-      if (!event.touches || event.touches.length === 0) return;
-
-      const touch = event.touches[0];
-      const deltaX = Math.abs(touch.clientX - this.touchStartX);
-      const deltaY = Math.abs(touch.clientY - this.touchStartY);
-      const movementThreshold = 10;
-
-      if (deltaX > movementThreshold || deltaY > movementThreshold) {
-        this.isSwipe = true;
-        this.cancelNavigationTimeout();
-      }
-    },
-
-    // Handle touch movement specifically for navigation buttons
-    handleButtonTouchMove(event) {
-      if (!event.touches || event.touches.length === 0) return;
-      if (!this.touchState.isButtonTouch) return;
-
-      event.preventDefault(); // Prevent scrolling while dragging
-
-      const touch = event.touches[0];
-      const deltaX = Math.abs(touch.clientX - this.touchStartX);
-      const deltaY = Math.abs(touch.clientY - this.touchStartY);
-      const movementThreshold = 10;
-
-      // Check if user has moved enough to start dragging
-      if (deltaX > movementThreshold || deltaY > movementThreshold) {
-        this.touchState.hasMoved = true;
-
-        // Cancel tap timeout since user is dragging
-        if (this.touchState.tapTimeout) {
-          clearTimeout(this.touchState.tapTimeout);
-          this.touchState.tapTimeout = null;
-        }
-
-        // Initialize drag state if not already dragging
-        if (!this.dragState.isDragging) {
-          // Calculate 10em threshold in pixels if not set
-          if (!this.dragState.threshold) {
-            const emSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
-            this.dragState.threshold = 10 * emSize;
-          }
-
-          this.dragState = {
-            isDragging: true,
-            type: this.touchState.buttonType,
-            startX: this.touchStartX,
-            startY: this.touchStartY,
-            deltaX: 0,
-            deltaY: 0,
-            threshold: this.dragState.threshold,
-            atFullExtent: false,
-            triggered: false,
-          };
-        }
-
-        // Update drag position - implement drag logic directly
-        if (this.dragState.isDragging) {
-          let dragDeltaX = touch.clientX - this.dragState.startX;
-          const maxDrag = this.dragState.threshold; // 10em
-
-          // Constrain drag to correct direction and max distance
-          if (this.dragState.type === 'previous') {
-            // Left button: only allow rightward drag (positive deltaX)
-            dragDeltaX = Math.max(0, Math.min(maxDrag, dragDeltaX));
-          } else if (this.dragState.type === 'next') {
-            // Right button: only allow leftward drag (negative deltaX)
-            dragDeltaX = Math.min(0, Math.max(-maxDrag, dragDeltaX));
-          }
-
-          this.dragState.deltaX = dragDeltaX;
-
-          // Check if we've reached the full extent
-          const atFullExtent = Math.abs(dragDeltaX) >= maxDrag;
-          this.dragState.atFullExtent = atFullExtent;
-        }
-      }
-    },
-    handleTouchEnd() {
-      // Handle touch end for buttons
-      if (this.touchState.isButtonTouch) {
-        // Only navigate on release if  we didn't move our finger significantly (not a drag)
-        if (!this.touchState.hasMoved &&
-            !this.dragState.triggered &&
-            !this.touchState.triggered) {
-
-          // Mark as triggered to prevent double navigation
-          this.touchState.triggered = true;
-
-          // Navigate based on button type
-          if (this.touchState.buttonType === 'previous' && this.hasPrevious) {
-            void this.prev();
-          } else if (this.touchState.buttonType === 'next' && this.hasNext) {
-            void this.next();
-          }
-        }
-
-        // Reset touch state
-        this.resetTouchState();
-      }
-
-      // Reset navigation swipe state
-      this.isSwipe = false;
-
-      // Let endDrag handle the drag cleanup
-      if (this.dragState.isDragging) {
-        this.endDrag();
-      }
-    },
-
-    cancelNavigationTimeout() {
-      mutations.clearNavigationTimeout();
-      if (this.navigationTimeout) {
-        clearTimeout(this.navigationTimeout);
-        this.navigationTimeout = null;
-      }
-    },
-
-    resetTouchState() {
-      if (this.touchState.tapTimeout) {
-        clearTimeout(this.touchState.tapTimeout);
-      }
-      this.touchState = {
-        isButtonTouch: false,
-        buttonType: null,
-        startTime: 0,
+    // Handle button-specific touch
+    if (buttonType) {
+      touchState.value = {
+        isButtonTouch: true,
+        buttonType: buttonType,
+        startTime: Date.now(),
         hasMoved: false,
         tapTimeout: null,
         triggered: false
       };
-    },
+    }
+  }
+}
 
-    // Drag functionality for navigation buttons
-    startDrag(event, type) {
-      event.preventDefault();
+function handleTouchMove(event) {
+  if (!event.touches || event.touches.length === 0) return;
 
-      const clientX = event.touches ? event.touches[0].clientX : event.clientX;
-      const clientY = event.touches ? event.touches[0].clientY : event.clientY;
+  const touch = event.touches[0];
+  const deltaX = Math.abs(touch.clientX - touchStartX.value);
+  const deltaY = Math.abs(touch.clientY - touchStartY.value);
+  const movementThreshold = 10;
 
-      this.dragState = {
+  if (deltaX > movementThreshold || deltaY > movementThreshold) {
+    isSwipe.value = true;
+    cancelNavigationTimeout();
+  }
+}
+
+// Handle touch movement specifically for navigation buttons
+function handleButtonTouchMove(event) {
+  if (!event.touches || event.touches.length === 0) return;
+  if (!touchState.value.isButtonTouch) return;
+
+  event.preventDefault(); // Prevent scrolling while dragging
+
+  const touch = event.touches[0];
+  const deltaX = Math.abs(touch.clientX - touchStartX.value);
+  const deltaY = Math.abs(touch.clientY - touchStartY.value);
+  const movementThreshold = 10;
+
+  // Check if user has moved enough to start dragging
+  if (deltaX > movementThreshold || deltaY > movementThreshold) {
+    touchState.value.hasMoved = true;
+
+    // Cancel tap timeout since user is dragging
+    if (touchState.value.tapTimeout) {
+      clearTimeout(touchState.value.tapTimeout);
+      touchState.value.tapTimeout = null;
+    }
+
+    // Initialize drag state if not already dragging
+    if (!dragState.value.isDragging) {
+      // Calculate 10em threshold in pixels if not set
+      if (!dragState.value.threshold) {
+        const emSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+        dragState.value.threshold = 10 * emSize;
+      }
+
+      dragState.value = {
         isDragging: true,
-        type: type,
-        startX: clientX,
-        startY: clientY,
+        type: touchState.value.buttonType,
+        startX: touchStartX.value,
+        startY: touchStartY.value,
         deltaX: 0,
         deltaY: 0,
-        threshold: this.dragState.threshold,
+        threshold: dragState.value.threshold,
         atFullExtent: false,
         triggered: false,
       };
+    }
 
-    },
-
-    handleDrag(event) {
-      if (!this.dragState.isDragging) return;
-
-      const clientX = event.touches ? event.touches[0].clientX : event.clientX;
-
-      let deltaX = clientX - this.dragState.startX;
+    // Update drag position - implement drag logic directly
+    if (dragState.value.isDragging) {
+      let dragDeltaX = touch.clientX - dragState.value.startX;
+      const maxDrag = dragState.value.threshold; // 10em
 
       // Constrain drag to correct direction and max distance
-      const maxDrag = this.dragState.threshold; // 10em
-      if (this.dragState.type === 'previous') {
+      if (dragState.value.type === 'previous') {
         // Left button: only allow rightward drag (positive deltaX)
-        deltaX = Math.max(0, Math.min(maxDrag, deltaX));
-      } else if (this.dragState.type === 'next') {
+        dragDeltaX = Math.max(0, Math.min(maxDrag, dragDeltaX));
+      } else if (dragState.value.type === 'next') {
         // Right button: only allow leftward drag (negative deltaX)
-        deltaX = Math.min(0, Math.max(-maxDrag, deltaX));
+        dragDeltaX = Math.min(0, Math.max(-maxDrag, dragDeltaX));
       }
 
-      this.dragState.deltaX = deltaX;
+      dragState.value.deltaX = dragDeltaX;
 
       // Check if we've reached the full extent
-      const atFullExtent = Math.abs(deltaX) >= maxDrag;
-      this.dragState.atFullExtent = atFullExtent;
+      const atFullExtent = Math.abs(dragDeltaX) >= maxDrag;
+      dragState.value.atFullExtent = atFullExtent;
+    }
+  }
+}
 
-      // Prevent default to avoid text selection during drag
-      event.preventDefault();
-    },
+function handleTouchEnd() {
+  // Handle touch end for buttons
+  if (touchState.value.isButtonTouch) {
+    // Only navigate on release if  we didn't move our finger significantly (not a drag)
+    if (!touchState.value.hasMoved &&
+        !dragState.value.triggered &&
+        !touchState.value.triggered) {
 
-    endDrag() {
-      if (!this.dragState.isDragging && !this.touchState.isButtonTouch) return;
+      // Mark as triggered to prevent double navigation
+      touchState.value.triggered = true;
 
-      // Only show file list if user released at full extent
-      if (this.dragState.atFullExtent) {
-        this.showFileList(this.dragState.type);
-        this.dragState.triggered = true; // Mark that drag triggered an action
+      // Navigate based on button type
+      if (touchState.value.buttonType === 'previous' && hasPrevious.value) {
+        void prev();
+      } else if (touchState.value.buttonType === 'next' && hasNext.value) {
+        void next();
       }
+    }
 
-      // We check if there was any movement (deltaX != 0) to distinguish from a simple click
-      if (this.dragState.deltaX !== 0) {
-        this.dragState.wasDrag = true;
+    // Reset touch state
+    resetTouchState();
+  }
+
+  // Reset navigation swipe state
+  isSwipe.value = false;
+
+  // Let endDrag handle the drag cleanup
+  if (dragState.value.isDragging) {
+    endDrag();
+  }
+}
+
+function cancelNavigationTimeout() {
+  mutations.clearNavigationTimeout();
+  if (navigationTimeout.value) {
+    clearTimeout(navigationTimeout.value);
+    navigationTimeout.value = null;
+  }
+}
+
+function resetTouchState() {
+  if (touchState.value.tapTimeout) {
+    clearTimeout(touchState.value.tapTimeout);
+  }
+  touchState.value = {
+    isButtonTouch: false,
+    buttonType: null,
+    startTime: 0,
+    hasMoved: false,
+    tapTimeout: null,
+    triggered: false
+  };
+}
+
+// Drag functionality for navigation buttons
+function startDrag(event, type) {
+  event.preventDefault();
+
+  const clientX = event.touches ? event.touches[0].clientX : event.clientX;
+  const clientY = event.touches ? event.touches[0].clientY : event.clientY;
+
+  dragState.value = {
+    isDragging: true,
+    type: type,
+    startX: clientX,
+    startY: clientY,
+    deltaX: 0,
+    deltaY: 0,
+    threshold: dragState.value.threshold,
+    atFullExtent: false,
+    triggered: false,
+  };
+
+}
+
+function handleDrag(event) {
+  if (!dragState.value.isDragging) return;
+
+  const clientX = event.touches ? event.touches[0].clientX : event.clientX;
+
+  let deltaX = clientX - dragState.value.startX;
+
+  // Constrain drag to correct direction and max distance
+  const maxDrag = dragState.value.threshold; // 10em
+  if (dragState.value.type === 'previous') {
+    // Left button: only allow rightward drag (positive deltaX)
+    deltaX = Math.max(0, Math.min(maxDrag, deltaX));
+  } else if (dragState.value.type === 'next') {
+    // Right button: only allow leftward drag (negative deltaX)
+    deltaX = Math.min(0, Math.max(-maxDrag, deltaX));
+  }
+
+  dragState.value.deltaX = deltaX;
+
+  // Check if we've reached the full extent
+  const atFullExtent = Math.abs(deltaX) >= maxDrag;
+  dragState.value.atFullExtent = atFullExtent;
+
+  // Prevent default to avoid text selection during drag
+  event.preventDefault();
+}
+
+function endDrag() {
+  if (!dragState.value.isDragging && !touchState.value.isButtonTouch) return;
+
+  // Only show file list if user released at full extent
+  if (dragState.value.atFullExtent) {
+    showFileList(dragState.value.type);
+    dragState.value.triggered = true; // Mark that drag triggered an action
+  }
+
+  // We check if there was any movement (deltaX != 0) to distinguish from a simple click
+  if (dragState.value.deltaX !== 0) {
+    dragState.value.wasDrag = true;
+  }
+  resetDragState();
+  resetTouchState();
+}
+
+function resetDragState() {
+  dragState.value = {
+    isDragging: false,
+    type: null,
+    startX: 0,
+    startY: 0,
+    deltaX: 0,
+    deltaY: 0,
+    threshold: dragState.value.threshold,
+    atFullExtent: false,
+    triggered: false,
+    wasDrag: dragState.value.wasDrag,
+  };
+}
+
+function handlePrevClick() {
+  // If a drag was not at the maximum, don't navigate and return the button to its initial position
+  if (dragState.value.wasDrag) {
+    dragState.value.wasDrag = false;
+    resetDragState();
+    return;
+  }
+  // Only navigate if this wasn't a drag
+  if (!dragState.value.triggered) {
+    void prev();
+  }
+  resetDragState();
+}
+
+function handleNextClick() {
+  // If a drag was not at the maximum, don't navigate and return the button to its initial position
+  if (dragState.value.wasDrag) {
+    dragState.value.wasDrag = false;
+    resetDragState();
+    return;
+  }
+  // Only navigate if this wasn't a drag
+  if (!dragState.value.triggered) {
+    void next();
+  }
+  resetDragState();
+}
+
+function showFileList(type) {
+  // Hide navigation buttons when showing file list
+  mutations.setNavigationShow(false);
+
+  if (type === 'previous' || type === 'next') {
+    // Show current listing items for quick jumping
+    showCurrentListing();
+  }
+}
+
+function showCurrentListing() {
+  const currentItems = getCurrentListingItems();
+  mutations.showPrompt({
+    name: "file-list",
+    props: {
+      fileList: currentItems,
+      filterable: true,
+      title: t("prompts.quickJump")
+    }
+  });
+}
+
+function getCurrentListingItems() {
+  // Get items from the current navigation listing (files in same directory)
+  const listing = state.navigation.listing || [];
+  return listing.map(item => ({
+    name: item.name,
+    path: item.path,
+    source: item.source || state.req.source,
+    type: item.type,
+    isDirectory: item.type === 'directory',
+    size: item.size,
+    modified: item.modified,
+    created: item.created,
+    pinned: !!item.pinned,
+    metadata: item.metadata,
+    originalItem: item
+  }));
+}
+
+function handleGlobalMouseMove(event) {
+  // Check if mouse is in the nav zone areas to show navigation buttons
+  if (!enabled.value) return;
+
+  const opts = {
+    moveWithSidebar: moveWithSidebar.value,
+    sidebarWidthEm: sidebarWidth.value,
+  };
+
+  if (hasPrevious.value && isInLeftNavHoverZone(event.clientX, opts)) {
+    const viewportHeight = window.innerHeight;
+    const zoneTop = viewportHeight * 0.25;
+    const zoneBottom = viewportHeight * 0.75;
+
+    if (event.clientY >= zoneTop && event.clientY <= zoneBottom) {
+      toggleNavigation();
+    }
+  }
+
+  if (hasNext.value && isInRightNavHoverZone(event.clientX)) {
+    const viewportHeight = window.innerHeight;
+    const zoneTop = viewportHeight * 0.25;
+    const zoneBottom = viewportHeight * 0.75;
+
+    if (event.clientY >= zoneTop && event.clientY <= zoneBottom) {
+      toggleNavigation();
+    }
+  }
+}
+
+watch(currentView, async () => {
+  updateNavigationEnabled();
+
+  // Also trigger navigation setup if we're now in a preview view
+  await nextTick();
+  if (enabled.value && state.req) {
+    await setupNavigationForCurrentItem();
+  }
+});
+
+watch(enabled, async (newEnabled) => {
+  if (newEnabled && state.req) {
+    await nextTick();
+    await setupNavigationForCurrentItem();
+  }
+});
+
+watch(router.currentRoute, () => {
+  // Give time for state.req to be updated, then setup navigation
+  setTimeout(() => {
+    void nextTick().then(() => {
+      if (enabled.value && state.req) {
+        void setupNavigationForCurrentItem();
       }
-      this.resetDragState();
-      this.resetTouchState();
-    },
+    });
+  }, 100);
+});
 
-    resetDragState() {
-      this.dragState = {
-        isDragging: false,
-        type: null,
-        startX: 0,
-        startY: 0,
-        deltaX: 0,
-        deltaY: 0,
-        threshold: this.dragState.threshold,
-        atFullExtent: false,
-        triggered: false,
-        wasDrag: this.dragState.wasDrag,
-      };
-    },
+watch(navigationRequestKey, () => {
+  if (enabled.value && state.req) {
+    void setupNavigationForCurrentItem();
+  }
+});
 
-    handlePrevClick() {
-      // If a drag was not at the maximum, don't navigate and return the button to its initial position
-      if (this.dragState.wasDrag) {
-        this.dragState.wasDrag = false;
-        this.resetDragState();
-        return;
-      }
-      // Only navigate if this wasn't a drag
-      if (!this.dragState.triggered) {
-        void this.prev();
-      }
-      this.resetDragState();
-    },
+watch(navigationParentItems, () => {
+  if (enabled.value && state.req) {
+    void setupNavigationForCurrentItem();
+  }
+});
 
-    handleNextClick() {
-      // If a drag was not at the maximum, don't navigate and return the button to its initial position
-      if (this.dragState.wasDrag) {
-        this.dragState.wasDrag = false;
-        this.resetDragState();
-        return;
-      }
-      // Only navigate if this wasn't a drag
-      if (!this.dragState.triggered) {
-        void this.next();
-      }
-      this.resetDragState();
-    },
+watch(navigationSortOverride, () => {
+  if (enabled.value && state.req) {
+    void setupNavigationForCurrentItem();
+  }
+});
 
-    showFileList(type) {
-      // Hide navigation buttons when showing file list
-      mutations.setNavigationShow(false);
+onMounted(async () => {
+  window.addEventListener("keydown", keyEvent);
+  window.addEventListener("mousemove", handleDrag);
+  window.addEventListener("mouseup", endDrag);
+  window.addEventListener("touchmove", handleDrag, { passive: false });
+  window.addEventListener("touchend", endDrag);
+  document.addEventListener("click", handleDocumentClick);
+  // Capture phase: run before preview gesture handlers (document-level capture mousemove)
+  // that may stopPropagation, which would skip bubble-phase window listeners.
+  window.addEventListener("mousemove", handleGlobalMouseMove, true);
 
-      if (type === 'previous' || type === 'next') {
-        // Show current listing items for quick jumping
-        this.showCurrentListing();
-      }
-    },
+  // Calculate 10em threshold in pixels
+  const emSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+  dragState.value.threshold = 10 * emSize;
 
-    showCurrentListing() {
-      const currentItems = this.getCurrentListingItems();
-      mutations.showPrompt({
-        name: "file-list",
-        props: {
-          fileList: currentItems,
-          filterable: true,
-          title: this.$t("prompts.quickJump")
-        }
-      });
-    },
+  updateNavigationEnabled();
 
-    getCurrentListingItems() {
-      // Get items from the current navigation listing (files in same directory)
-      const listing = state.navigation.listing || [];
-      return listing.map(item => ({
-        name: item.name,
-        path: item.path,
-        source: item.source || state.req.source,
-        type: item.type,
-        isDirectory: item.type === 'directory',
-        size: item.size,
-        modified: item.modified,
-        created: item.created,
-        pinned: !!item.pinned,
-        metadata: item.metadata,
-        originalItem: item
-      }));
-    },
+  // Setup navigation if enabled and we have a current item
+  if (enabled.value && state.req) {
+    await nextTick();
+    await setupNavigationForCurrentItem();
+  } else {
+    await nextTick();
+    showInitialNavigation();
+  }
+});
 
-    handleGlobalMouseMove(event) {
-      // Check if mouse is in the nav zone areas to show navigation buttons
-      if (!this.enabled) return;
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", keyEvent);
+  window.removeEventListener("mousemove", handleDrag);
+  window.removeEventListener("mouseup", endDrag);
+  window.removeEventListener("touchmove", handleDrag);
+  window.removeEventListener("touchend", endDrag);
+  document.removeEventListener("click", handleDocumentClick);
+  window.removeEventListener("mousemove", handleGlobalMouseMove, true);
 
-      const opts = {
-        moveWithSidebar: this.moveWithSidebar,
-        sidebarWidthEm: this.sidebarWidth,
-      };
+  // Clear our local timeout
+  if (navigationTimeout.value) {
+    clearTimeout(navigationTimeout.value);
+    navigationTimeout.value = null;
+  }
 
-      if (this.hasPrevious && isInLeftNavHoverZone(event.clientX, opts)) {
-        const viewportHeight = window.innerHeight;
-        const zoneTop = viewportHeight * 0.25;
-        const zoneBottom = viewportHeight * 0.75;
+  // Clean up touch state
+  resetTouchState();
 
-        if (event.clientY >= zoneTop && event.clientY <= zoneBottom) {
-          this.toggleNavigation();
-        }
-      }
-
-      if (this.hasNext && isInRightNavHoverZone(event.clientX)) {
-        const viewportHeight = window.innerHeight;
-        const zoneTop = viewportHeight * 0.25;
-        const zoneBottom = viewportHeight * 0.75;
-
-        if (event.clientY >= zoneTop && event.clientY <= zoneBottom) {
-          this.toggleNavigation();
-        }
-      }
-    },
-  },
-};
+  mutations.clearNavigation();
+});
 </script>
 
 <style scoped>

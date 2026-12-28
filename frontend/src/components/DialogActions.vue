@@ -28,7 +28,7 @@
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { useI18n } from "@/i18n/index.ts";
 import { mutations } from "@/store/index.ts";
 

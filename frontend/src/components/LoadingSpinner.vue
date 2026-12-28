@@ -20,29 +20,26 @@
   </span>
 </template>
 
-<script>
-export default {
-  name: "LoadingSpinner",
-  props: {
-    mode: {
-      type: String,
-      default: "spinner",
-      validator: (value) => ["spinner", "pulse", "bounce", "placeholder"].includes(value),
-    },
-    size: {
-      type: String,
-      default: "medium",
-      validator: (value) => ["xsmall", "small", "medium", "large"].includes(value),
-    },
-    speed: {
-      type: Number,
-      default: null,
-      validator: (value) => value === null || value > 0,
-    },
-    color: {
-      type: String,
-      default: "var(--primaryColor)",
-    },
+<script setup vapor>
+defineProps({
+  mode: {
+    type: String,
+    default: "spinner",
+    validator: (value) => ["spinner", "pulse", "bounce", "placeholder"].includes(value),
   },
-};
+  size: {
+    type: String,
+    default: "medium",
+    validator: (value) => ["xsmall", "small", "medium", "large"].includes(value),
+  },
+  speed: {
+    type: Number,
+    default: null,
+    validator: (value) => value === null || value > 0,
+  },
+  color: {
+    type: String,
+    default: "var(--primaryColor)",
+  },
+});
 </script>

@@ -17,7 +17,7 @@
           v-if="showSlideshowButton"
           icon="slideshow"
           position="top-right"
-          :label="$t('slideshow.start')"
+          :label="t('slideshow.start')"
           @press="openSlideshowOptions"
         />
       </template>
@@ -27,9 +27,9 @@
         <div v-if="avMetadataLoading" class="av-preview-loading">
           <LoadingSpinner size="medium" />
         </div>
-        <plyrViewer v-else
+        <PlyrViewer v-else
           :key="plyrViewerKey"
-          ref="plyrViewer"
+          ref="player"
           :previewType="previewType"
           :raw="raw"
           :subtitlesList="subtitlesList"
@@ -65,8 +65,8 @@
             v-if="videoTranscodeOffer.mode === 'offer'"
             type="button"
             class="button button--flat preview-action--icon-only"
-            :aria-label="$t('general.transcode', { suffix: '' })"
-            :title="$t('general.transcode', { suffix: '' })"
+            :aria-label="t('general.transcode', { suffix: '' })"
+            :title="t('general.transcode', { suffix: '' })"
             @click="startVideoTranscode"
           >
             <i class="material-symbols">sync</i>
@@ -76,7 +76,7 @@
             target="_blank"
             :href="downloadUrl"
             class="button button--flat preview-action--icon-only"
-            :aria-label="$t('general.download', { suffix: '' })"
+            :aria-label="t('general.download', { suffix: '' })"
           >
             <i class="material-symbols">file_download</i>
           </a>
@@ -87,14 +87,14 @@
         <div v-if="usePdfPreviewFallback" class="info">
           <div class="title">
             <i class="material-symbols">picture_as_pdf</i>
-            {{ $t("files.mobilePdfPreviewHint") }}
+            {{ t("files.mobilePdfPreviewHint") }}
           </div>
           <div class="preview-buttons" v-if="permissions.download">
             <a
               target="_blank"
               :href="downloadUrl"
               class="button button--flat preview-action--icon-only"
-              :aria-label="$t('general.download', { suffix: '' })"
+              :aria-label="t('general.download', { suffix: '' })"
             >
               <i class="material-symbols">file_download</i>
             </a>
@@ -112,26 +112,30 @@
       <div v-else class="info">
         <div class="title">
           <i class="material-symbols">feedback</i>
-          {{ $t("files.noPreview") }}
+          {{ t("files.noPreview") }}
         </div>
         <div class="preview-buttons" v-if="permissions.download">
           <a
             target="_blank"
             :href="downloadUrl"
             class="button button--flat preview-action--icon-only"
-            :aria-label="$t('general.download', { suffix: '' })"
+            :aria-label="t('general.download', { suffix: '' })"
           >
             <i class="material-symbols">file_download</i>
           </a>
         </div>
         <div v-else>
-          <p> {{ $t("files.noDownloadAccess") }} </p>
+          <p> {{ t("files.noDownloadAccess") }} </p>
         </div>
       </div>
     </div>
   </div>
 </template>
-<script>
+<script setup vapor>
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
+import { convertToVTT, getSubtitleFormatExtension } from "@/utils/subtitles.js";
+import { useRoute, useRouter } from "vue-router";
+import { useI18n } from "@/i18n/index.ts";
 import { createAsyncComponent } from "@/utils/asyncComponent.js";
 import FloatingActionButton from "@/components/settings/FloatingActionButton.vue";
 import { countMediaInListing } from "@/utils/slideshow.ts";
@@ -141,7 +145,6 @@ import { goToItem, removeTrailingSlash, removeLastDir } from "@/utils/url.js";
 import LoadingSpinner from "@/components/LoadingSpinner.vue";
 import { state, getters, mutations } from "@/store/index.ts";
 import { isRawImageMimeType } from "@/utils/mimetype.js";
-import { convertToVTT, getSubtitleFormatExtension } from "@/utils/subtitles.js";
 import { parseLyrics } from "@/utils/lyrics.ts";
 import { globalVars } from "@/utils/constants.ts";
 import { navigatePlaybackQueue } from "@/utils/playbackQueue.js";
@@ -163,737 +166,683 @@ import { shouldUsePdfPreviewFallback } from "@/utils/pdfPreview.js";
 import { TranscodePlaybackController } from "@/plyr/transcodePlaybackController.js";
 import { isTranscodeAvailable } from "@/plyr/transcodeMode.js";
 import { openFileViewURL, selectOpenFile } from "@/utils/openFile.ts";
-export default {
-  name: "preview",
-  components: {
-    LoadingSpinner,
-    FloatingActionButton,
-    ExtendedImage: createAsyncComponent(() => import('@/components/files/ExtendedImage.vue')),
-    plyrViewer: createAsyncComponent(() => import('@/views/files/plyrViewer.vue')),
-  },
-  data() {
-    return {
-      listing: null,
-      name: "",
-      fullSize: true,
-      currentPrompt: null, // Replaces Vuex getter `currentPrompt`
-      subtitlesList: [],
-      lyrics: [],
-      lyricsFetchedForPath: null,
-      isDeleted: false,
-      tapTimeout: null,
-      avMetadataLoading: false,
-      /** Skip duplicate media-metadata fetch when patchRequestFileMediaMetadata updates `req` for same path. */
-      mediaEnrichDoneForPath: null,
-      listingKey: null,
-      /** User pressed play; enables autoplay for queue navigation even when autoplayMedia pref is off. */
-      playbackStarted: false,
-      videoTranscodeOffer: null,
-      transcodePlaybackActive: false,
-      transcodePlaybackController: null,
-      lastVideoPreviewPath: null,
-    };
-  },
-  computed: {
-    // Slideshow entry point: images only, and only when the folder has at least two images or videos.
-    showSlideshowButton() {
-      return this.previewType === 'image' && !this.isTransitioning && countMediaInListing(this.listing) >= 2;
-    },
-    permissions() {
-      return getters.sourcePermissions();
-    },
-    showImage() {
-      if (state.req.type === "image/heic" || state.req.type === "image/heif") {
-        return this.isHeicAndViewable;
-      }
-      if (isRawImageMimeType(state.req.type)) {
-        return true;
-      }
-      return this.previewType === 'image' || this.pdfConvertable;
-    },
-    autoPlay() {
-      return shouldAutoPlayPreview(
-        getters.previewPerms().autoplayMedia,
-        this.playbackStarted,
-        getters.isPreviewPlaybackQueueNavMode(),
-      );
-    },
-    isMobileSafari() {
-      const userAgent = window.navigator.userAgent;
-      const isIOS =
-        /iPad|iPhone|iPod/.test(userAgent) && !window.MSStream;
-      const isSafari = /^((?!chrome|android).)*safari/i.test(userAgent);
-      return isIOS && isSafari;
-    },
-    // Safari: native HEIC in ExtendedImage. Other browsers: converted original when hasPreview.
-    isHeicAndViewable() {
-      if (state.isSafari) return true;
-      return Boolean(state.req?.hasPreview);
-    },
-    pdfConvertable() {
-      const ext = `.${state.req.name.split(".").pop().toLowerCase()}`;
-      if (state.user.disableViewingExt.includes(ext)) {
-        return false;
-      }
-      const list = globalVars.docPreviewExtensions || [];
-      return list.includes(ext.slice(1));
-    },
-    sidebarShowing() {
-      return getters.isSidebarVisible();
-    },
-    previewType() {
-      if (getters.fileViewingDisabled(state.req.name)) {
-        return "preview";
-      }
-      return getters.previewType();
-    },
-    isPdf() {
-      return (
-        isPdfFile(state.req.type) || isPdfFile(state.req.name)
-      );
-    },
-    usePdfPreviewFallback() {
-      return this.isPdf && shouldUsePdfPreviewFallback();
-    },
-    raw() {
-      const viewToken = state.req.viewToken;
-      const isHeicOrHeif = state.req.type === "image/heic" || state.req.type === "image/heif";
 
-      const getRawPreview = isRawImageMimeType(state.req.type);
-      // HEIC/HEIF at size=original for non-Safari; Safari full size is resolved in ExtendedImage.
-      const getHeicConvertedPreview = isHeicOrHeif && !state.isSafari && state.req?.hasPreview;
-      if (this.pdfConvertable || getRawPreview || getHeicConvertedPreview) {
-        if (getters.isShare()) {
-          const previewPath = removeTrailingSlash(state.req.path);
-          return resourcesApi.getPreviewURLPublic(previewPath, "original", state.req.viewToken);
-        }
-        return (
-          `${resourcesApi.getPreviewURL(
+const ExtendedImage = createAsyncComponent(() => import('@/components/files/ExtendedImage.vue'));
+const PlyrViewer = createAsyncComponent(() => import('@/views/files/plyrViewer.vue'));
+
+const { t } = useI18n();
+const route = useRoute();
+const router = useRouter();
+const playerRef = useTemplateRef("player");
+
+const listing = ref(null);
+const name = ref(""); // Replaces Vuex getter `currentPrompt`
+const subtitlesList = ref([]);
+const lyrics = ref([]);
+const lyricsFetchedForPath = ref(null);
+const isDeleted = ref(false);
+const avMetadataLoading = ref(false);
+/** Skip duplicate media-metadata fetch when patchRequestFileMediaMetadata updates `req` for same path. */
+const mediaEnrichDoneForPath = ref(null);
+const listingKey = ref(null);
+/** User pressed play; enables autoplay for queue navigation even when autoplayMedia pref is off. */
+const playbackStarted = ref(false);
+const videoTranscodeOffer = ref(null);
+const transcodePlaybackActive = ref(false);
+const transcodePlaybackController = ref(null);
+const lastVideoPreviewPath = ref(null);
+
+// Slideshow entry point: images only, and only when the folder has at least two images or videos.
+const showSlideshowButton = computed(() => previewType.value === 'image' && !isTransitioning.value && countMediaInListing(listing.value) >= 2);
+
+const permissions = computed(() => getters.sourcePermissions());
+
+const showImage = computed(() => {
+  if (state.req.type === "image/heic" || state.req.type === "image/heif") {
+    return isHeicAndViewable.value;
+  }
+  if (isRawImageMimeType(state.req.type)) {
+    return true;
+  }
+  return previewType.value === 'image' || pdfConvertable.value;
+});
+
+const autoPlay = computed(() => shouldAutoPlayPreview(
+  getters.previewPerms().autoplayMedia,
+  playbackStarted.value,
+  getters.isPreviewPlaybackQueueNavMode(),
+));
+
+// Safari: native HEIC in ExtendedImage. Other browsers: converted original when hasPreview.
+const isHeicAndViewable = computed(() => {
+  if (state.isSafari) return true;
+  return Boolean(state.req?.hasPreview);
+});
+
+const pdfConvertable = computed(() => {
+  const ext = `.${state.req.name.split(".").pop().toLowerCase()}`;
+  if (state.user.disableViewingExt.includes(ext)) {
+    return false;
+  }
+  const list = globalVars.docPreviewExtensions || [];
+  return list.includes(ext.slice(1));
+});
+
+const previewType = computed(() => {
+  if (getters.fileViewingDisabled(state.req.name)) {
+    return "preview";
+  }
+  return getters.previewType();
+});
+
+const isPdf = computed(() => isPdfFile(state.req.type) || isPdfFile(state.req.name));
+const usePdfPreviewFallback = computed(() => isPdf.value && shouldUsePdfPreviewFallback());
+
+const raw = computed(() => {
+  const viewToken = state.req.viewToken;
+  const isHeicOrHeif = state.req.type === "image/heic" || state.req.type === "image/heif";
+
+  const getRawPreview = isRawImageMimeType(state.req.type);
+  // HEIC/HEIF at size=original for non-Safari; Safari full size is resolved in ExtendedImage.
+  const getHeicConvertedPreview = isHeicOrHeif && !state.isSafari && state.req?.hasPreview;
+  if (pdfConvertable.value || getRawPreview || getHeicConvertedPreview) {
+    if (getters.isShare()) {
+      const previewPath = removeTrailingSlash(state.req.path);
+      return resourcesApi.getPreviewURLPublic(previewPath, "original", state.req.viewToken);
+    }
+    return (
+      `${resourcesApi.getPreviewURL(
             state.req.source,
             state.req.path,
             state.req.modified,
           )}&size=original`
-        );
-      }
-      return openFileViewURL(viewToken);
-    },
-    isDarkMode() {
-      return getters.isDarkMode();
-    },
-    downloadUrl() {
-      if (getters.isShare()) {
-        return resourcesApi.getDownloadURLPublic(
-          {
-            path: state.shareInfo.subPath,
-            hash: state.shareInfo.hash,
-          },
-          [state.req.path],
-        );
-      }
-      return resourcesApi.getDownloadURL(state.req.source, state.req.path);
-    },
-    isTransitioning() {
-      return state.navigation.isTransitioning;
-    },
-    getSubtitles() {
-      return this.subtitles();
-    },
-    req() {
-      return state.req;
-    },
-    disableFileViewer() {
-      return state.shareInfo.disableFileViewer;
-    },
-    showVideoPlayer() {
-      return !this.videoTranscodeOffer;
-    },
-    plyrViewerKey() {
-      return `${state.req.path}-${this.transcodePlaybackActive ? 'transcode' : 'native'}`;
-    },
-    transcodeOfferMessage() {
-      if (!this.videoTranscodeOffer) {
-        return '';
-      }
-      switch (this.videoTranscodeOffer.mode) {
-        case 'user_limit':
-          return this.$t('player.transcodeUserLimitReached');
-        case 'system_limit':
-          return this.$t('player.transcodeSystemLimitReached', {
-            limit: this.videoTranscodeOffer.systemLimit,
-          });
-        default:
-          return this.$t('player.transcodeUnsupportedFormat');
-      }
-    },
-    transcodeOfferTitle() {
-      if (!this.videoTranscodeOffer) {
-        return '';
-      }
-      if (this.videoTranscodeOffer.mode === 'offer') {
-        return this.$t('player.transcodeUnsupportedFormat');
-      }
-      return this.$t('files.noPreview');
-    },
-    showTranscodeOfferDetail() {
-      return this.videoTranscodeOffer?.mode !== 'offer';
-    },
-    showTranscodeSessionList() {
-      const mode = this.videoTranscodeOffer?.mode;
-      if (!mode || mode === 'offer') {
-        return false;
-      }
-      return (this.videoTranscodeOffer.sessions?.length > 0);
-    },
-  },
-  watch: {
-    req: {
-      immediate: true,
-      async handler() {
-        await this.loadPreviewForReq();
+    );
+  }
+  return openFileViewURL(viewToken);
+});
+
+const isDarkMode = computed(() => getters.isDarkMode());
+
+const downloadUrl = computed(() => {
+  if (getters.isShare()) {
+    return resourcesApi.getDownloadURLPublic(
+      {
+        path: state.shareInfo.subPath,
+        hash: state.shareInfo.hash,
       },
-    },
-  },
-  mounted() {
-    window.addEventListener("keydown", this.keyEvent);
-  },
-  beforeUnmount() {
-    window.removeEventListener("keydown", this.keyEvent);
-    this.$refs.plyrViewer?.destroyPlyr?.();
-    this.disposeTranscodePlaybackController();
-    // Clear navigation state when leaving preview
-    mutations.clearNavigation();
-  },
-  methods: {
-    openSlideshowOptions() {
-      mutations.showPrompt({
-        name: 'SlideshowOptions',
-        props: { startName: state.req.name },
+      [state.req.path],
+    );
+  }
+  return resourcesApi.getDownloadURL(state.req.source, state.req.path);
+});
+
+const isTransitioning = computed(() => state.navigation.isTransitioning);
+const req = computed(() => state.req);
+const showVideoPlayer = computed(() => !videoTranscodeOffer.value);
+const plyrViewerKey = computed(() => `${state.req.path}-${transcodePlaybackActive.value ? 'transcode' : 'native'}`);
+
+const transcodeOfferMessage = computed(() => {
+  if (!videoTranscodeOffer.value) {
+    return '';
+  }
+  switch (videoTranscodeOffer.value.mode) {
+    case 'user_limit':
+      return t('player.transcodeUserLimitReached');
+    case 'system_limit':
+      return t('player.transcodeSystemLimitReached', {
+        limit: videoTranscodeOffer.value.systemLimit,
       });
-    },
-    async attachDirMediaMetadata(listing, dirPath) {
-      if (!listing?.length) return;
-      try {
-        const metaMap = await mediaApi.getDirectoryMetadataMap(dirPath, { source: state.req.source });
-        if (this.listing !== listing) return;
-        mutations.patchListingMetadata(listing, metaMap, state.req.path);
-        mutations.setupNavigation({
-          listing,
-          currentItem: state.req,
-          directoryPath: dirPath,
-        });
-      } catch (e) {
-        console.warn('dir items metadata fetch failed', e);
-      }
-    },
-    listingContextKey(directoryPath) {
-      return getters.isShare()
-        ? `share:${state.shareInfo?.hash || ""}:${directoryPath}`
-        : `source:${state.req.source || ""}:${directoryPath}`;
-    },
-    async loadPreviewForReq() {
-      if (!getters.isLoggedIn() && !getters.isShare()) {
-        return;
-      }
-      if (!getters.isPreviewPlaybackQueueNavMode()) {
-        this.playbackStarted = false;
-      }
-      this.isDeleted = false;
-      const path = state.req.path;
-      if (this.previewType === 'video' && this.lastVideoPreviewPath !== path) {
-        this.disposeTranscodePlaybackController();
-        this.videoTranscodeOffer = null;
-        this.transcodePlaybackActive = false;
-        this.lastVideoPreviewPath = path;
-      }
-      const currentDirectoryPath = removeLastDir(state.req.path) || '/';
-      const currentListingKey = this.listingContextKey(currentDirectoryPath);
-      if (this.listingKey !== currentListingKey) {
-        this.listing = null;
-      }
+    default:
+      return t('player.transcodeUnsupportedFormat');
+  }
+});
 
-      if (
-        state.req.type !== "directory"
-        && !getters.fileViewingDisabled(state.req.name)
-      ) {
-        const viewIdentity = requestViewIdentity(state.req);
-        try {
-          const viewToken = await ensureViewToken(state.req.source);
-          if (viewToken && requestViewIdentity(state.req) === viewIdentity) {
-            mutations.setRequestViewToken(viewToken);
-          }
-        } catch (err) {
-          console.warn("Failed to refresh view token for preview:", err);
-        }
-      }
+const transcodeOfferTitle = computed(() => {
+  if (!videoTranscodeOffer.value) {
+    return '';
+  }
+  if (videoTranscodeOffer.value.mode === 'offer') {
+    return t('player.transcodeUnsupportedFormat');
+  }
+  return t('files.noPreview');
+});
 
-      if (!this.listing || this.listing === "undefined") {
-        if (state.req.parentDirItems) {
-          this.listing = state.req.parentDirItems;
-          this.listingKey = currentListingKey;
-        } else if (state.req.items) {
-          this.listing = state.req.items;
-          this.listingKey = currentListingKey;
-        }
-      }
+const showTranscodeOfferDetail = computed(() => videoTranscodeOffer.value?.mode !== 'offer');
 
-      const isAv =
-        !getters.fileViewingDisabled(state.req.name) &&
-        state.req.type !== "directory" &&
-        (this.previewType === "audio" || this.previewType === "video");
+const showTranscodeSessionList = computed(() => {
+  const mode = videoTranscodeOffer.value?.mode;
+  if (!mode || mode === 'offer') {
+    return false;
+  }
+  return (videoTranscodeOffer.value.sessions?.length > 0);
+});
 
-      if (!isAv) {
-        this.avMetadataLoading = false;
-        this.mediaEnrichDoneForPath = null;
-        this.lyricsFetchedForPath = null;
-      } else {
-        const pipHandoffForThisFile =
-          hasActivePipSession(state.req.source, state.req.path)
-          || pendingInlineResumeFor(state.req.source, state.req.path);
-        if (this.mediaEnrichDoneForPath !== path) {
-          this.mediaEnrichDoneForPath = path;
-          if (!pipHandoffForThisFile) {
-            this.avMetadataLoading = true;
-          }
-          try {
-            await this.enrichAvFromMediaApi(path);
-            if (state.req.path !== path) {
-              return;
-            }
-            await this.checkProactiveVideoTranscodeOffer(path);
-          } finally {
-            if (state.req.path === path) {
-              this.avMetadataLoading = false;
-            }
-          }
-        } else {
-          this.avMetadataLoading = false;
-        }
-      }
-
-      if (state.req.path !== path) {
-        return;
-      }
-      await this.updatePreview();
-      if (isAv && this.listing) {
-        const directoryPath = removeLastDir(state.req.path) || '/';
-        await this.attachDirMediaMetadata(this.listing, directoryPath);
-      }
-      this.subtitlesList = await this.subtitles();
-      if (this.previewType === 'audio' && this.lyricsFetchedForPath !== state.req.path) {
-        this.lyricsFetchedForPath = state.req.path;
-        if (state.req.metadata?.hasLyrics) {
-          try {
-            const { lyrics: raw, format } = await mediaApi.getLyrics(state.req.source, state.req.path);
-            this.lyrics = parseLyrics(raw, format);
-          } catch (err) {
-            console.warn("Failed to fetch lyrics:", err);
-            this.lyrics = [];
-          }
-        } else {
-          this.lyrics = [];
-        }
-      }
-      selectOpenFile();
-    },
-    /** GET /api/media/metadata?albumArt=true — subtitles, duration, embedded cover for plyr. */
-    async enrichAvFromMediaApi(expectedPath) {
-      if (state.req.path !== expectedPath) {
-        return;
-      }
-      const req = state.req;
-      if (!getters.isShare() && !getters.isLoggedIn()) {
-        return;
-      }
-      try {
-        const enriched = await mediaApi.getItemMediaMetadata(req.path, {
-          source: req.source,
-          albumArt: true,
-        });
-        if (state.req.path !== expectedPath) {
-          return;
-        }
-        if (enriched && enriched.type !== "directory") {
-          mutations.patchRequestFileMediaMetadata(enriched);
-        }
-      } catch (e) {
-        console.warn("Preview: media metadata fetch failed", e);
-      }
-    },
-    async subtitles() {
-      if (!state.req.subtitles?.length) {
-        return [];
-      }
-      const subs = [];
-      // Fetch subtitle content for each track using the media API
-      for (let index = 0; index < state.req.subtitles.length; index++) {
-        const subtitleTrack = state.req.subtitles.at(index);
-        try {
-          // Fetch subtitle content from API using name and embedded
-          const content = await mediaApi.getSubtitleContent(
-            state.req.source,
-            state.req.path,
-            subtitleTrack.name,
-            subtitleTrack.embedded,
-          );
-          if (!content || content.length === 0) {
-            console.warn("Subtitle track has no content:", subtitleTrack.name);
-            continue;
-          }
-          // Convert to VTT if needed
-          let vttContent = content;
-          if (!content.startsWith("WEBVTT")) {
-            const ext = getSubtitleFormatExtension(subtitleTrack.name);
-            vttContent = convertToVTT(ext, content);
-          }
-          if (vttContent.startsWith("WEBVTT")) {
-            // Create a virtual file (Blob) and get a URL for it
-            const blob = new Blob([vttContent], { type: "text/vtt" });
-            const vttURL = URL.createObjectURL(blob);
-
-            subs.push({
-              name: subtitleTrack.name,
-              src: vttURL,
-              srclang: subtitleTrack.srclang || subtitleTrack.language,
-            });
-          } else {
-            console.warn(
-              "Skipping subtitle track - no WEBVTT header after conversion:",
-              subtitleTrack.name
-            );
-          }
-        } catch (err) {
-          console.error("Failed to load subtitle:", subtitleTrack.name, err);
-        }
-      }
-      return subs;
-    },
-    async keyEvent(event) {
-      if (getters.currentPromptName() || event.repeat) {
-        return;
-      }
-
-      const { key, altKey } = event;
-
-      let shortcut = key;
-      if (altKey) shortcut = `Alt+${key}`;
-
-      switch (shortcut) {
-        case "Alt+ArrowUp":
-          event.preventDefault();
-          this.close();
-          break;
-        case "Escape":
-        case "Backspace":
-          this.close();
-          break;
-        case "Delete":
-          this.showDeletePrompt();
-          break;
-      }
-    },
-    async updatePreview() {
-      const expectedPath = state.req.path;
-      let directoryPath = removeLastDir(state.req.path);
-
-      // If directoryPath is empty, the file is in root - use '/' as the directory
-      if (!directoryPath || directoryPath === '') {
-        directoryPath = '/';
-      }
-      const expectedListingKey = this.listingContextKey(directoryPath);
-
-      if (!this.listing || this.listing === "undefined") {
-        // Try to use pre-fetched parent directory items first
-        if (state.req.parentDirItems) {
-          this.listing = state.req.parentDirItems;
-        } else if (directoryPath !== state.req.path) {
-          // Fetch directory listing (now with '/' for root files)
-          try {
-            let res;
-            if (getters.isShare()) {
-              // Use public API for shared files
-              res = await resourcesApi.fetchFilesPublic(
-                directoryPath,
-                state.shareInfo?.hash,
-              );
-            } else {
-              // Use regular files API for authenticated users
-              res = await resourcesApi.fetchFiles(
-                state.req.source,
-                directoryPath,
-              );
-            }
-            if (state.req.path !== expectedPath || this.listingContextKey(directoryPath) !== expectedListingKey) return;
-            this.listing = res.items;
-          } catch (error) {
-            if (state.req.path !== expectedPath) return;
-            console.error("error Preview.vue", error);
-            this.listing = [state.req];
-          }
-        } else {
-          this.listing = [state.req];
-        }
-      }
-
-      if (!this.listing) {
-        this.listing = [state.req];
-      }
-      this.listingKey = this.listingContextKey(directoryPath);
-      this.name = state.req.name;
-
-      // Setup navigation using the new state management
-      mutations.setupNavigation({
-        listing: this.listing,
-        currentItem: state.req,
-        directoryPath: directoryPath
-      });
-    },
-
-    prefetchUrl(item) {
-      const viewToken = item.viewToken || state.req.viewToken;
-      const typeHint = item.type || item.name;
-      if (getters.isShare()) {
-        return this.fullSize
-          ? resourcesApi.getViewURL(
-              state.req.source,
-              item.path,
-              viewToken,
-              {
-                path: item.path,
-                hash: state.shareInfo?.hash,
-              },
-              false,
-              typeHint,
-            )
-          : resourcesApi.getPreviewURLPublic(item.path);
-      }
-      return this.fullSize
-        ? resourcesApi.getViewURL(state.req.source, item.path, viewToken, null, false, typeHint)
-        : resourcesApi.getPreviewURL(
-            state.req.source,
-            item.path,
-            item.modified,
-          );
-    },
-    resetPrompts() {
-      this.currentPrompt = null;
-    },
-    showDeletePrompt() {
-      const item = state.req;
-      const previewUrl = item.hasPreview
-        ? resourcesApi.getPreviewURL(item.source, item.path, item.modified)
-        : null;
-      mutations.showPrompt({
-        name: "delete",
-        props: {
-          items: [{
-            source: item.source,
-            path: item.path,
-            type: item.type,
-            size: item.size,
-            modified: item.modified,
-            created: item.created,
-            hasPreview: item.hasPreview,
-            previewUrl: previewUrl,
-          }],
-        },
-      });
-    },
-    toggleSize() {
-      this.fullSize = !this.fullSize;
-    },
-    close() {
-      if (state.previousHistoryItem?.name) {
-        this.exitPreviewFromImageGesture();
-        return;
-      }
-      mutations.replaceRequest({}); // Reset request data
-      const uri = `${removeLastDir(state.route.path)}/`;
-      this.$router.push({ path: uri });
-    },
-    download() {
-      const items = [state.req];
-      downloadFiles(items);
-    },
-    navigatePrevious() {
-      if (getters.isPreviewPlaybackQueueNavMode()) {
-        if (!getters.playbackQueueCanGoPrevious()) {
-          return;
-        }
-        navigatePlaybackQueue(-1);
-        return;
-      }
-      if (state.navigation.previousLink) {
-        mutations.setNavigationTransitioning(true);
-        this.$router.replace({ path: state.navigation.previousLink });
-      }
-    },
-    navigateNext() {
-      if (getters.isPreviewPlaybackQueueNavMode()) {
-        if (!getters.playbackQueueCanGoNext()) {
-          return;
-        }
-        navigatePlaybackQueue(1);
-        return;
-      }
-      if (state.navigation.nextLink) {
-        mutations.setNavigationTransitioning(true);
-        this.$router.replace({ path: state.navigation.nextLink });
-      }
-    },
-    /** Same navigation as header “back” in preview (Default.vue performNavigation). */
-    exitPreviewFromImageGesture() {
-      mutations.closeHovers();
-      const prev = state.previousHistoryItem;
-      // Consume the remembered item so a later close does not return here.
-      mutations.setPreviousHistoryItem(null);
-      if (prev?.name && !this.isCurrentPreviewItem(prev)) {
-        goToItem(
-          prev.source,
-          prev.path,
-          prev,
-          false,
-          prev.isShare
-        );
-        return;
-      }
-      const parentPath = removeLastDir(state.route.path);
-      this.$router.push({ path: parentPath });
-    },
-    /** True when a remembered history item points at the file being previewed. */
-    isCurrentPreviewItem(item) {
-      const current = state.req;
-      if (!item?.path || !current?.path || item.returnTo) return false;
-      return item.source === current.source && item.path === current.path;
-    },
-    clearTranscodeFromUrl() {
-      const hasTranscode = parseTranscodeModeFromQuery(this.$route?.query);
-      const hasTime = parsePlaybackTimeFromQuery(this.$route?.query) !== null;
-      if (!hasTranscode && !hasTime) {
-        return;
-      }
-      const nextQuery = buildPlaybackQueryPatch(this.$route.query, {
-        transcodeMode: null,
-        time: null,
-      });
-      if (!playbackQueryChanged(this.$route.query, nextQuery)) {
-        return;
-      }
-      this.$router.replace({
-        path: this.$route.path,
-        query: nextQuery,
-        hash: this.$route.hash,
-      });
-    },
-    /** Offer transcode UI before mounting plyr when metadata indicates native playback will fail. */
-    async checkProactiveVideoTranscodeOffer(expectedPath) {
-      if (state.req.path !== expectedPath) {
-        return;
-      }
-      if (this.previewType !== 'video' || getters.isShare()) {
-        return;
-      }
-      if (this.transcodePlaybackActive || parseTranscodeModeFromQuery(this.$route?.query)) {
-        return;
-      }
-      const meta = state.req.metadata || {};
-      if (!needsTranscodeFirst({
-        videoCodec: meta.videoCodec,
-        audioCodec: meta.audioCodec,
-        mimeType: state.req.type,
-        fileName: state.req.name,
-      })) {
-        return;
-      }
-      if (!isTranscodeAvailable()) {
-        // Transcoding is off on this server: show the unsupported notice without
-        // asking for sessions, which would answer 503.
-        this.handleVideoTranscodeOffer({ enabled: false, canStart: false, sessions: [] });
-        return;
-      }
-      try {
-        const status = await getTranscodeSessions();
-        if (state.req.path !== expectedPath) {
-          return;
-        }
-        this.handleVideoTranscodeOffer(this.normalizeTranscodeSessionStatus(status));
-      } catch (err) {
-        console.warn('Failed to check transcode for unsupported format:', err);
-        this.handleVideoTranscodeOffer({ enabled: false, canStart: false, sessions: [] });
-      }
-    },
-    disposeTranscodePlaybackController({ stopSession = true } = {}) {
-      if (!this.transcodePlaybackController) {
-        return;
-      }
-      this.transcodePlaybackController.dispose({ stopSession });
-      this.transcodePlaybackController = null;
-    },
-    /** plyrViewer failed native playback or detected an unsupported container. */
-    handleVideoTranscodeOffer(status) {
-      if (this.previewType !== 'video' || getters.isShare()) {
-        return;
-      }
-      this.disposeTranscodePlaybackController({ stopSession: true });
-      status = this.normalizeTranscodeSessionStatus(status);
-      let mode = 'offer';
-      if (status.enabled === false) {
-        mode = 'unsupported';
-      } else if (!status.canStart) {
-        if (status.blockReason === 'user_limit') {
-          mode = 'user_limit';
-        } else if (status.blockReason === 'global_limit') {
-          mode = 'system_limit';
-        }
-      }
-      this.transcodePlaybackActive = false;
-      this.videoTranscodeOffer = {
-        mode,
-        sessions: status.sessions || [],
-        systemLimit: status.globalLimit,
-        userLimit: status.userLimit,
-      };
-      if (mode === 'offer') {
-        this.clearTranscodeFromUrl();
-      }
-    },
-    normalizeTranscodeSessionStatus(status) {
-      if (!status || status.canStart || status.blockReason !== 'user_limit') {
-        return status;
-      }
-      const sameFileActive = (status.sessions || []).some(
-        (session) => session.source === state.req.source && session.path === state.req.path,
+async function subtitles() {
+  if (!state.req.subtitles?.length) {
+    return [];
+  }
+  const subs = [];
+  // Fetch subtitle content for each track using the media API
+  for (let index = 0; index < state.req.subtitles.length; index++) {
+    const subtitleTrack = state.req.subtitles.at(index);
+    try {
+      // Fetch subtitle content from API using name and embedded
+      const content = await mediaApi.getSubtitleContent(
+        state.req.source,
+        state.req.path,
+        subtitleTrack.name,
+        subtitleTrack.embedded,
       );
-      if (!sameFileActive) {
-        return status;
+      if (!content || content.length === 0) {
+        console.warn("Subtitle track has no content:", subtitleTrack.name);
+        continue;
       }
-      return { ...status, canStart: true, blockReason: '' };
-    },
-    async startVideoTranscode() {
-      if (this.transcodePlaybackActive) {
-        this.videoTranscodeOffer = null;
-        return;
+      // Convert to VTT if needed
+      let vttContent = content;
+      if (!content.startsWith("WEBVTT")) {
+        const ext = getSubtitleFormatExtension(subtitleTrack.name);
+        vttContent = convertToVTT(ext, content);
+      }
+      if (vttContent.startsWith("WEBVTT")) {
+        // Create a virtual file (Blob) and get a URL for it
+        const blob = new Blob([vttContent], { type: "text/vtt" });
+        const vttURL = URL.createObjectURL(blob);
+
+        subs.push({
+          name: subtitleTrack.name,
+          src: vttURL,
+          srclang: subtitleTrack.srclang || subtitleTrack.language,
+        });
+      } else {
+        console.warn(
+          "Skipping subtitle track - no WEBVTT header after conversion:",
+          subtitleTrack.name
+        );
+      }
+    } catch (err) {
+      console.error("Failed to load subtitle:", subtitleTrack.name, err);
+    }
+  }
+  return subs;
+}
+
+function openSlideshowOptions() {
+  mutations.showPrompt({
+    name: 'SlideshowOptions',
+    props: { startName: state.req.name },
+  });
+}
+
+async function attachDirMediaMetadata(localListing, dirPath) {
+  if (!localListing?.length) return;
+  try {
+    const metaMap = await mediaApi.getDirectoryMetadataMap(dirPath, { source: state.req.source });
+    if (listing.value !== localListing) return;
+    mutations.patchListingMetadata(localListing, metaMap, state.req.path);
+    mutations.setupNavigation({
+      listing: localListing,
+      currentItem: state.req,
+      directoryPath: dirPath,
+    });
+  } catch (e) {
+    console.warn('dir items metadata fetch failed', e);
+  }
+}
+
+function listingContextKey(directoryPath) {
+  return getters.isShare()
+    ? `share:${state.shareInfo?.hash || ""}:${directoryPath}`
+    : `source:${state.req.source || ""}:${directoryPath}`;
+}
+
+async function loadPreviewForReq() {
+  if (!getters.isLoggedIn() && !getters.isShare()) {
+    return;
+  }
+  if (!getters.isPreviewPlaybackQueueNavMode()) {
+    playbackStarted.value = false;
+  }
+  isDeleted.value = false;
+  const path = state.req.path;
+  if (previewType.value === 'video' && lastVideoPreviewPath.value !== path) {
+    disposeTranscodePlaybackController();
+    videoTranscodeOffer.value = null;
+    transcodePlaybackActive.value = false;
+    lastVideoPreviewPath.value = path;
+  }
+  const currentDirectoryPath = removeLastDir(state.req.path) || '/';
+  const currentListingKey = listingContextKey(currentDirectoryPath);
+  if (listingKey.value !== currentListingKey) {
+    listing.value = null;
+  }
+
+  if (
+    state.req.type !== "directory"
+    && !getters.fileViewingDisabled(state.req.name)
+  ) {
+    const viewIdentity = requestViewIdentity(state.req);
+    try {
+      const viewToken = await ensureViewToken(state.req.source);
+      if (viewToken && requestViewIdentity(state.req) === viewIdentity) {
+        mutations.setRequestViewToken(viewToken);
+      }
+    } catch (err) {
+      console.warn("Failed to refresh view token for preview:", err);
+    }
+  }
+
+  if (!listing.value || listing.value === "undefined") {
+    if (state.req.parentDirItems) {
+      listing.value = state.req.parentDirItems;
+      listingKey.value = currentListingKey;
+    } else if (state.req.items) {
+      listing.value = state.req.items;
+      listingKey.value = currentListingKey;
+    }
+  }
+
+  const isAv =
+    !getters.fileViewingDisabled(state.req.name) &&
+    state.req.type !== "directory" &&
+    (previewType.value === "audio" || previewType.value === "video");
+
+  if (!isAv) {
+    avMetadataLoading.value = false;
+    mediaEnrichDoneForPath.value = null;
+    lyricsFetchedForPath.value = null;
+  } else {
+    const pipHandoffForThisFile =
+      hasActivePipSession(state.req.source, state.req.path)
+      || pendingInlineResumeFor(state.req.source, state.req.path);
+    if (mediaEnrichDoneForPath.value !== path) {
+      mediaEnrichDoneForPath.value = path;
+      if (!pipHandoffForThisFile) {
+        avMetadataLoading.value = true;
       }
       try {
-        let status = await getTranscodeSessions();
-        status = this.normalizeTranscodeSessionStatus(status);
-        if (!status.canStart) {
-          this.handleVideoTranscodeOffer(status);
+        await enrichAvFromMediaApi(path);
+        if (state.req.path !== path) {
           return;
         }
-        if (!this.transcodePlaybackController || this.transcodePlaybackController.disposed) {
-          this.transcodePlaybackController = new TranscodePlaybackController();
+        await checkProactiveVideoTranscodeOffer(path);
+      } finally {
+        if (state.req.path === path) {
+          avMetadataLoading.value = false;
         }
-        // Pressing the offer button is a user gesture, so start playback right away
-        // instead of mounting the viewer paused.
-        this.playbackStarted = true;
-        this.videoTranscodeOffer = null;
-        this.transcodePlaybackActive = true;
-      } catch (err) {
-        console.error('Failed to verify transcode availability:', err);
       }
+    } else {
+      avMetadataLoading.value = false;
+    }
+  }
+
+  if (state.req.path !== path) {
+    return;
+  }
+  await updatePreview();
+  if (isAv && listing.value) {
+    const directoryPath = removeLastDir(state.req.path) || '/';
+    await attachDirMediaMetadata(listing.value, directoryPath);
+  }
+  subtitlesList.value = await subtitles();
+  if (previewType.value === 'audio' && lyricsFetchedForPath.value !== state.req.path) {
+    lyricsFetchedForPath.value = state.req.path;
+    if (state.req.metadata?.hasLyrics) {
+      try {
+        const { lyrics: raw, format } = await mediaApi.getLyrics(state.req.source, state.req.path);
+        lyrics.value = parseLyrics(raw, format);
+      } catch (err) {
+        console.warn("Failed to fetch lyrics:", err);
+        lyrics.value = [];
+      }
+    } else {
+      lyrics.value = [];
+    }
+  }
+  selectOpenFile();
+}
+
+/** GET /api/media/metadata?albumArt=true — subtitles, duration, embedded cover for plyr. */
+async function enrichAvFromMediaApi(expectedPath) {
+  if (state.req.path !== expectedPath) {
+    return;
+  }
+  const req = state.req;
+  if (!getters.isShare() && !getters.isLoggedIn()) {
+    return;
+  }
+  try {
+    const enriched = await mediaApi.getItemMediaMetadata(req.path, {
+      source: req.source,
+      albumArt: true,
+    });
+    if (state.req.path !== expectedPath) {
+      return;
+    }
+    if (enriched && enriched.type !== "directory") {
+      mutations.patchRequestFileMediaMetadata(enriched);
+    }
+  } catch (e) {
+    console.warn("Preview: media metadata fetch failed", e);
+  }
+}
+
+async function keyEvent(event) {
+  if (getters.currentPromptName() || event.repeat) {
+    return;
+  }
+
+  const { key, altKey } = event;
+
+  let shortcut = key;
+  if (altKey) shortcut = `Alt+${key}`;
+
+  switch (shortcut) {
+    case "Alt+ArrowUp":
+      event.preventDefault();
+      close();
+      break;
+    case "Escape":
+    case "Backspace":
+      close();
+      break;
+    case "Delete":
+      showDeletePrompt();
+      break;
+  }
+}
+
+async function updatePreview() {
+  const expectedPath = state.req.path;
+  let directoryPath = removeLastDir(state.req.path);
+
+  // If directoryPath is empty, the file is in root - use '/' as the directory
+  if (!directoryPath || directoryPath === '') {
+    directoryPath = '/';
+  }
+  const expectedListingKey = listingContextKey(directoryPath);
+
+  if (!listing.value || listing.value === "undefined") {
+    // Try to use pre-fetched parent directory items first
+    if (state.req.parentDirItems) {
+      listing.value = state.req.parentDirItems;
+    } else if (directoryPath !== state.req.path) {
+      // Fetch directory listing (now with '/' for root files)
+      try {
+        let res;
+        if (getters.isShare()) {
+          // Use public API for shared files
+          res = await resourcesApi.fetchFilesPublic(
+            directoryPath,
+            state.shareInfo?.hash,
+          );
+        } else {
+          // Use regular files API for authenticated users
+          res = await resourcesApi.fetchFiles(
+            state.req.source,
+            directoryPath,
+          );
+        }
+        if (state.req.path !== expectedPath || listingContextKey(directoryPath) !== expectedListingKey) return;
+        listing.value = res.items;
+      } catch (error) {
+        if (state.req.path !== expectedPath) return;
+        console.error("error Preview.vue", error);
+        listing.value = [state.req];
+      }
+    } else {
+      listing.value = [state.req];
+    }
+  }
+
+  if (!listing.value) {
+    listing.value = [state.req];
+  }
+  listingKey.value = listingContextKey(directoryPath);
+  name.value = state.req.name;
+
+  // Setup navigation using the new state management
+  mutations.setupNavigation({
+    listing: listing.value,
+    currentItem: state.req,
+    directoryPath: directoryPath
+  });
+}
+
+function showDeletePrompt() {
+  const item = state.req;
+  const previewUrl = item.hasPreview
+    ? resourcesApi.getPreviewURL(item.source, item.path, item.modified)
+    : null;
+  mutations.showPrompt({
+    name: "delete",
+    props: {
+      items: [{
+        source: item.source,
+        path: item.path,
+        type: item.type,
+        size: item.size,
+        modified: item.modified,
+        created: item.created,
+        hasPreview: item.hasPreview,
+        previewUrl: previewUrl,
+      }],
     },
-  },
-};
+  });
+}
+
+function close() {
+  if (state.previousHistoryItem?.name) {
+    exitPreviewFromImageGesture();
+    return;
+  }
+  mutations.replaceRequest({}); // Reset request data
+  const uri = `${removeLastDir(state.route.path)}/`;
+  router.push({ path: uri });
+}
+
+function navigatePrevious() {
+  if (getters.isPreviewPlaybackQueueNavMode()) {
+    if (!getters.playbackQueueCanGoPrevious()) {
+      return;
+    }
+    navigatePlaybackQueue(-1);
+    return;
+  }
+  if (state.navigation.previousLink) {
+    mutations.setNavigationTransitioning(true);
+    router.replace({ path: state.navigation.previousLink });
+  }
+}
+
+function navigateNext() {
+  if (getters.isPreviewPlaybackQueueNavMode()) {
+    if (!getters.playbackQueueCanGoNext()) {
+      return;
+    }
+    navigatePlaybackQueue(1);
+    return;
+  }
+  if (state.navigation.nextLink) {
+    mutations.setNavigationTransitioning(true);
+    router.replace({ path: state.navigation.nextLink });
+  }
+}
+
+/** Same navigation as header “back” in preview (Default.vue performNavigation). */
+function exitPreviewFromImageGesture() {
+  mutations.closeHovers();
+  const prev = state.previousHistoryItem;
+  // Consume the remembered item so a later close does not return here.
+  mutations.setPreviousHistoryItem(null);
+  if (prev?.name && !isCurrentPreviewItem(prev)) {
+    goToItem(
+      prev.source,
+      prev.path,
+      prev,
+      false,
+      prev.isShare
+    );
+    return;
+  }
+  const parentPath = removeLastDir(state.route.path);
+  router.push({ path: parentPath });
+}
+
+/** True when a remembered history item points at the file being previewed. */
+function isCurrentPreviewItem(item) {
+  const current = state.req;
+  if (!item?.path || !current?.path || item.returnTo) return false;
+  return item.source === current.source && item.path === current.path;
+}
+
+function clearTranscodeFromUrl() {
+  const hasTranscode = parseTranscodeModeFromQuery(route?.query);
+  const hasTime = parsePlaybackTimeFromQuery(route?.query) !== null;
+  if (!hasTranscode && !hasTime) {
+    return;
+  }
+  const nextQuery = buildPlaybackQueryPatch(route.query, {
+    transcodeMode: null,
+    time: null,
+  });
+  if (!playbackQueryChanged(route.query, nextQuery)) {
+    return;
+  }
+  router.replace({
+    path: route.path,
+    query: nextQuery,
+    hash: route.hash,
+  });
+}
+
+/** Offer transcode UI before mounting plyr when metadata indicates native playback will fail. */
+async function checkProactiveVideoTranscodeOffer(expectedPath) {
+  if (state.req.path !== expectedPath) {
+    return;
+  }
+  if (previewType.value !== 'video' || getters.isShare()) {
+    return;
+  }
+  if (transcodePlaybackActive.value || parseTranscodeModeFromQuery(route?.query)) {
+    return;
+  }
+  const meta = state.req.metadata || {};
+  if (!needsTranscodeFirst({
+    videoCodec: meta.videoCodec,
+    audioCodec: meta.audioCodec,
+    mimeType: state.req.type,
+    fileName: state.req.name,
+  })) {
+    return;
+  }
+  if (!isTranscodeAvailable()) {
+    // Transcoding is off on this server: show the unsupported notice without
+    // asking for sessions, which would answer 503.
+    handleVideoTranscodeOffer({ enabled: false, canStart: false, sessions: [] });
+    return;
+  }
+  try {
+    const status = await getTranscodeSessions();
+    if (state.req.path !== expectedPath) {
+      return;
+    }
+    handleVideoTranscodeOffer(normalizeTranscodeSessionStatus(status));
+  } catch (err) {
+    console.warn('Failed to check transcode for unsupported format:', err);
+    handleVideoTranscodeOffer({ enabled: false, canStart: false, sessions: [] });
+  }
+}
+
+function disposeTranscodePlaybackController({ stopSession = true } = {}) {
+  if (!transcodePlaybackController.value) {
+    return;
+  }
+  transcodePlaybackController.value.dispose({ stopSession });
+  transcodePlaybackController.value = null;
+}
+
+/** plyrViewer failed native playback or detected an unsupported container. */
+function handleVideoTranscodeOffer(status) {
+  if (previewType.value !== 'video' || getters.isShare()) {
+    return;
+  }
+  disposeTranscodePlaybackController({ stopSession: true });
+  status = normalizeTranscodeSessionStatus(status);
+  let mode = 'offer';
+  if (status.enabled === false) {
+    mode = 'unsupported';
+  } else if (!status.canStart) {
+    if (status.blockReason === 'user_limit') {
+      mode = 'user_limit';
+    } else if (status.blockReason === 'global_limit') {
+      mode = 'system_limit';
+    }
+  }
+  transcodePlaybackActive.value = false;
+  videoTranscodeOffer.value = {
+    mode,
+    sessions: status.sessions || [],
+    systemLimit: status.globalLimit,
+    userLimit: status.userLimit,
+  };
+  if (mode === 'offer') {
+    clearTranscodeFromUrl();
+  }
+}
+
+function normalizeTranscodeSessionStatus(status) {
+  if (!status || status.canStart || status.blockReason !== 'user_limit') {
+    return status;
+  }
+  const sameFileActive = (status.sessions || []).some(
+    (session) => session.source === state.req.source && session.path === state.req.path,
+  );
+  if (!sameFileActive) {
+    return status;
+  }
+  return { ...status, canStart: true, blockReason: '' };
+}
+
+async function startVideoTranscode() {
+  if (transcodePlaybackActive.value) {
+    videoTranscodeOffer.value = null;
+    return;
+  }
+  try {
+    let status = await getTranscodeSessions();
+    status = normalizeTranscodeSessionStatus(status);
+    if (!status.canStart) {
+      handleVideoTranscodeOffer(status);
+      return;
+    }
+    if (!transcodePlaybackController.value || transcodePlaybackController.value.disposed) {
+      transcodePlaybackController.value = new TranscodePlaybackController();
+    }
+    // Pressing the offer button is a user gesture, so start playback right away
+    // instead of mounting the viewer paused.
+    playbackStarted.value = true;
+    videoTranscodeOffer.value = null;
+    transcodePlaybackActive.value = true;
+  } catch (err) {
+    console.error('Failed to verify transcode availability:', err);
+  }
+}
+
+watch(req, async () => {
+  await loadPreviewForReq();
+}, { immediate: true });
+
+onMounted(() => {
+  window.addEventListener("keydown", keyEvent);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", keyEvent);
+  playerRef.value?.destroyPlyr?.();
+  disposeTranscodePlaybackController();
+  // Clear navigation state when leaving preview
+  mutations.clearNavigation();
+});
 </script>
 
 <style scoped>

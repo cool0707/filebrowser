@@ -11,33 +11,7 @@
 
 <script>
 import i18n from "@/i18n/index.ts";
-import { state } from "@/store/index.ts";
 import { fromNowSeconds } from "@/utils/moment.ts";
-import SettingsTable from "@/components/settings/Table.vue";
-
-export default {
-  name: "IndexInfo",
-  components: {
-    SettingsTable,
-  },
-  props: {
-    info: {
-      type: Object,
-      required: true,
-    },
-  },
-  computed: {
-    columns() {
-      return [
-        { key: "label", label: "", sortable: false, align: "left" },
-        { key: "value", label: "", sortable: false, align: "left" },
-      ];
-    },
-    rows() {
-      return buildIndexInfoRows(this.info, state.user?.locale);
-    },
-  },
-};
 
 const t = i18n.global.t.bind(i18n.global);
 
@@ -92,6 +66,26 @@ export function buildIndexInfoRows(info, locale) {
     { id: "fullScan", label: t("index.fullScan"), value: formatDuration(info.fullScanDurationSeconds) },
   ];
 }
+</script>
+
+<script setup vapor>
+import { computed } from "vue";
+import { state } from "@/store/index.ts";
+import SettingsTable from "@/components/settings/Table.vue";
+
+const props = defineProps({
+  info: {
+    type: Object,
+    required: true,
+  },
+});
+
+const columns = computed(() => [
+  { key: "label", label: "", sortable: false, align: "left" },
+  { key: "value", label: "", sortable: false, align: "left" },
+]);
+
+const rows = computed(() => buildIndexInfoRows(props.info, state.user?.locale));
 </script>
 
 <style scoped>

@@ -33,7 +33,7 @@
   </CreateItemDialog>
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { useI18n } from "@/i18n/index.ts";
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import CreateItemDialog from "@/components/prompts/CreateItemDialog.vue";

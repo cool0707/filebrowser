@@ -1,10 +1,10 @@
 <template>
   <div class="card-content">
-    <p>{{ operation === 'copy' ? $t("prompts.copyItemQuestion") : $t("prompts.moveItemQuestion") }}</p>
+    <p>{{ operation === 'copy' ? t("prompts.copyItemQuestion") : t("prompts.moveItemQuestion") }}</p>
 
     <div class="path-info">
       <div class="path-section">
-        <strong>{{ $t("general.path", { suffix: ':' }) }}</strong>
+        <strong>{{ t("general.path", { suffix: ':' }) }}</strong>
         <div class="path-display">
           <span class="path-item" v-for="(item, index) in sourceItems" :key="index">
             {{ item }}
@@ -13,7 +13,7 @@
       </div>
 
       <div class="path-section">
-        <strong>{{ $t("prompts.destinationPath") }}</strong>
+        <strong>{{ t("prompts.destinationPath") }}</strong>
         <div class="path-display">
           <span class="path-item" v-for="(item, index) in destinationItems" :key="index">
             {{ item }}
@@ -24,68 +24,60 @@
   </div>
 
   <DialogActions
-    :confirm-label="operation === 'copy' ? $t('general.copy') : $t('general.move')"
+    :confirm-label="operation === 'copy' ? t('general.copy') : t('general.move')"
     @confirm="confirm"
   />
 </template>
 
-<script>
+<script setup vapor>
+import { computed } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { mutations } from "@/store/index.ts";
 import { notifyMoveCopyFailure } from "@/utils/appNotifications.js";
 import DialogActions from "@/components/DialogActions.vue";
 
-export default {
-  name: "copy-paste-confirm",
-  components: { DialogActions },
-  props: {
-    promptId: {
-      type: [String, Number],
-      default: null,
-    },
-    operation: {
-      type: String,
-      required: true,
-      validator: (value) => ["copy", "move"].includes(value),
-    },
-    items: {
-      type: Array,
-      required: true,
-    },
-    onConfirm: {
-      type: Function,
-      required: true,
-    },
+const props = defineProps({
+  promptId: {
+    type: [String, Number],
+    default: null,
   },
-  computed: {
-    sourceItems() {
-      return this.items.map(item => {
-        const source = item.fromSource || '';
-        const path = item.from || '';
-        return source ? `${source}${path}` : path;
-      });
-    },
-    destinationItems() {
-      return this.items.map(item => {
-        const source = item.toSource || '';
-        const path = item.to || '';
-        return source ? `${source}${path}` : path;
-      });
-    },
+  operation: {
+    type: String,
+    required: true,
+    validator: (value) => ["copy", "move"].includes(value),
   },
-  methods: {
-    closeTopPrompt() {
-      mutations.closeTopPrompt();
-    },
-    async confirm() {
-      try {
-        await this.onConfirm();
-        mutations.closeTopPrompt();
-      } catch (error) {
-        notifyMoveCopyFailure(error);
-      }
-    },
+  items: {
+    type: Array,
+    required: true,
   },
-};
+  onConfirm: {
+    type: Function,
+    required: true,
+  },
+});
+
+const { t } = useI18n();
+
+const sourceItems = computed(() => props.items.map(item => {
+  const source = item.fromSource || '';
+  const path = item.from || '';
+  return source ? `${source}${path}` : path;
+}));
+
+const destinationItems = computed(() => props.items.map(item => {
+  const source = item.toSource || '';
+  const path = item.to || '';
+  return source ? `${source}${path}` : path;
+}));
+
+async function confirm() {
+  try {
+    await props.onConfirm();
+    mutations.closeTopPrompt();
+  } catch (error) {
+    notifyMoveCopyFailure(error);
+  }
+}
 </script>
 
 <style scoped>

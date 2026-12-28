@@ -1,7 +1,7 @@
 /** biome-ignore-all lint/correctness/noUnresolvedImports: false positives */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp, nextTick } from "vue";
+import { nextTick } from "vue";
 
 const { shareApiMock, storeMock } = vi.hoisted(() => ({
   shareApiMock: {
@@ -30,6 +30,7 @@ const { shareApiMock, storeMock } = vi.hoisted(() => ({
   },
 }));
 
+vi.mock("vue-router", async (original) => ({ ...(await original()), useRoute: () => ({ params: {} }), useRouter: () => ({}) }));
 vi.mock("@/store/index.ts", () => storeMock);
 vi.mock("@/i18n/index.ts", () => ({ default: { global: { t: (key) => key } }, useI18n: () => ({ t: (key) => key }) }));
 vi.mock("@/api/index.js", () => ({ shareApi: shareApiMock }));
@@ -46,6 +47,7 @@ vi.mock("@/components/share/ShareOptionsForm.vue", () => ({ default: { render: (
 vi.mock("@/components/settings/ExpandDropdown.vue", () => ({ default: { render: () => null } }));
 vi.mock("@/components/files/FileList.vue", () => ({ default: { render: () => null } }));
 
+import { mountSetup } from "../../../tests/mocks/setupState.ts";
 import Share from "./Share.vue";
 
 let app;
@@ -54,17 +56,14 @@ let root;
 async function mountShare(props = {}) {
   root = document.createElement("div");
   document.body.append(root);
-  app = createApp(Share, {
+  const mounted = mountSetup(Share, {
     item: { path: "/docs/file.txt", source: "default", name: "file.txt", isDir: false, type: "file" },
     ...props,
-  });
-  app.config.globalProperties.$t = (key) => key;
-  app.config.globalProperties.$route = { params: {} };
-  app.directive("focus", {});
-  const vm = app.mount(root);
+  }, { root });
+  app = mounted.app;
   await Promise.resolve();
   await nextTick();
-  return vm;
+  return mounted.state;
 }
 
 function unmountShare() {

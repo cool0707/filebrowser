@@ -3,40 +3,40 @@
     <SettingsNumberInput
       v-model="form.duration"
       input-id="slideshow-duration"
-      :label="$t('slideshow.duration')"
-      :help="$t('slideshow.durationDescription')"
+      :label="t('slideshow.duration')"
+      :help="t('slideshow.durationDescription')"
       :min="1"
       :max="3600"
     />
 
-    <ToggleSwitch class="item" v-model="form.fade" :name="$t('slideshow.fadeTransition')" />
+    <ToggleSwitch class="item" v-model="form.fade" :name="t('slideshow.fadeTransition')" />
 
-    <ToggleSwitch class="item" v-model="form.fitToScreen" :name="$t('slideshow.fitToScreen')"
-      :description="$t('slideshow.fitToScreenDescription')" />
+    <ToggleSwitch class="item" v-model="form.fitToScreen" :name="t('slideshow.fitToScreen')"
+      :description="t('slideshow.fitToScreenDescription')" />
 
-    <ToggleSwitch class="item" v-model="form.enlargeToFill" :name="$t('slideshow.enlargeToFill')"
-      :description="$t('slideshow.enlargeToFillDescription')" />
+    <ToggleSwitch class="item" v-model="form.enlargeToFill" :name="t('slideshow.enlargeToFill')"
+      :description="t('slideshow.enlargeToFillDescription')" />
 
-    <ToggleSwitch class="item" v-model="form.shuffle" :name="$t('slideshow.shuffle')" />
-    <ToggleSwitch class="item" v-model="form.loop" :name="$t('slideshow.loop')" />
-    <ToggleSwitch class="item" v-model="form.kenBurns" :name="$t('slideshow.kenBurns')" />
-    <ToggleSwitch class="item" v-model="form.includeVideos" :name="$t('slideshow.includeVideos')"
-      :description="$t('slideshow.includeVideosDescription')" />
-    <ToggleSwitch class="item" v-model="form.playVideosToEnd" :name="$t('slideshow.playVideosToEnd')" :description="$t('slideshow.playVideosToEndDescription')" />
-    <ToggleSwitch class="item" v-model="form.showFilename" :name="$t('slideshow.showFilename')" />
-    <ToggleSwitch class="item" v-model="form.startFullscreen" :name="$t('player.startFullscreen')" />
+    <ToggleSwitch class="item" v-model="form.shuffle" :name="t('slideshow.shuffle')" />
+    <ToggleSwitch class="item" v-model="form.loop" :name="t('slideshow.loop')" />
+    <ToggleSwitch class="item" v-model="form.kenBurns" :name="t('slideshow.kenBurns')" />
+    <ToggleSwitch class="item" v-model="form.includeVideos" :name="t('slideshow.includeVideos')"
+      :description="t('slideshow.includeVideosDescription')" />
+    <ToggleSwitch class="item" v-model="form.playVideosToEnd" :name="t('slideshow.playVideosToEnd')" :description="t('slideshow.playVideosToEndDescription')" />
+    <ToggleSwitch class="item" v-model="form.showFilename" :name="t('slideshow.showFilename')" />
+    <ToggleSwitch class="item" v-model="form.startFullscreen" :name="t('player.startFullscreen')" />
 
     <template v-if="!isShare">
       <ToggleSwitch
         class="item"
         v-model="form.includeSubfolders"
-        :name="$t('slideshow.includeSubfolders')"
-        :description="$t('slideshow.includeSubfoldersDescription')"
+        :name="t('slideshow.includeSubfolders')"
+        :description="t('slideshow.includeSubfoldersDescription')"
       />
       <div v-if="form.includeSubfolders" class="setting-row item">
         <div class="setting-label">
-          <label for="slideshow-max-items">{{ $t("slideshow.maxItems") }}</label>
-          <HelpTooltipIcon :text="$t('slideshow.maxItemsHint', { max: maxItemsCap })" />
+          <label for="slideshow-max-items">{{ t("slideshow.maxItems") }}</label>
+          <HelpTooltipIcon :text="t('slideshow.maxItemsHint', { max: maxItemsCap })" />
         </div>
         <div class="setting-control">
           <input
@@ -53,10 +53,12 @@
     </template>
 
   </div>
-  <DialogActions no-cancel :confirm-label="$t('slideshow.start')" @confirm="startSlideshow" />
+  <DialogActions no-cancel :confirm-label="t('slideshow.start')" @confirm="startSlideshow" />
 </template>
 
-<script>
+<script setup vapor>
+import { computed, ref } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { getters, mutations, state } from "@/store/index.ts";
 import { router } from "@/router/index.ts";
 import { removeLastDir } from "@/utils/url.js";
@@ -72,55 +74,45 @@ import {
 import { globalVars } from "@/utils/constants.ts";
 import DialogActions from "@/components/DialogActions.vue";
 
-export default {
-  name: "SlideshowOptions",
-  components: { DialogActions, SettingsNumberInput, ToggleSwitch, HelpTooltipIcon },
-  props: {
-    promptId: { type: [String, Number], default: undefined },
-    // Name of the image the user opened, so the slideshow starts there.
-    startName: { type: String, default: "" },
-  },
-  data() {
-    return {
-      form: { ...slideshowConfig },
-    };
-  },
-  computed: {
-    isShare() {
-      return getters.isShare();
-    },
-    maxItemsCap() {
-      return effectiveMaxItemsCap(globalVars.searchResultsLimit);
-    },
-  },
-  methods: {
-    clampMaxItems() {
-      const value = Number(this.form.maxItems);
-      if (!Number.isFinite(value) || value < 1) {
-        this.form.maxItems = SLIDESHOW_DEFAULTS.maxItems;
-      } else if (value > this.maxItemsCap) {
-        this.form.maxItems = this.maxItemsCap;
-      } else {
-        this.form.maxItems = Math.floor(value);
-      }
-    },
-    startSlideshow() {
-      this.clampMaxItems();
-      const duration = Number(this.form.duration);
-      saveSlideshowConfig({
-        ...this.form,
-        duration: Number.isFinite(duration) ? Math.min(3600, Math.max(1, Math.round(duration))) : SLIDESHOW_DEFAULTS.duration,
-        includeSubfolders: this.isShare ? false : this.form.includeSubfolders,
-      });
+const props = defineProps({
+  promptId: { type: [String, Number], default: undefined },
+  // Name of the image the user opened, so the slideshow starts there.
+  startName: { type: String, default: "" },
+});
 
-      const query = { slideshow: "1" };
-      if (this.startName) query.start = this.startName;
+const { t } = useI18n();
 
-      mutations.closeTopPrompt(this.promptId ?? undefined);
-      router.push({ path: removeLastDir(state.route.path), query });
-    },
-  },
-};
+const form = ref({ ...slideshowConfig });
+
+const isShare = computed(() => getters.isShare());
+const maxItemsCap = computed(() => effectiveMaxItemsCap(globalVars.searchResultsLimit));
+
+function clampMaxItems() {
+  const value = Number(form.value.maxItems);
+  if (!Number.isFinite(value) || value < 1) {
+    form.value.maxItems = SLIDESHOW_DEFAULTS.maxItems;
+  } else if (value > maxItemsCap.value) {
+    form.value.maxItems = maxItemsCap.value;
+  } else {
+    form.value.maxItems = Math.floor(value);
+  }
+}
+
+function startSlideshow() {
+  clampMaxItems();
+  const duration = Number(form.value.duration);
+  saveSlideshowConfig({
+    ...form.value,
+    duration: Number.isFinite(duration) ? Math.min(3600, Math.max(1, Math.round(duration))) : SLIDESHOW_DEFAULTS.duration,
+    includeSubfolders: isShare.value ? false : form.value.includeSubfolders,
+  });
+
+  const query = { slideshow: "1" };
+  if (props.startName) query.start = props.startName;
+
+  mutations.closeTopPrompt(props.promptId ?? undefined);
+  router.push({ path: removeLastDir(state.route.path), query });
+}
 </script>
 
 <style scoped>

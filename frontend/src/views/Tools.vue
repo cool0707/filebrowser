@@ -4,8 +4,8 @@
       v-if="isAdvancedSearchTool"
       type="button"
       class="tools-close-button"
-      :aria-label="$t('general.close')"
-      :title="$t('general.close')"
+      :aria-label="t('general.close')"
+      :title="t('general.close')"
       @click="closeAdvancedSearch"
     >
       <i class="material-symbols">close</i>
@@ -13,8 +13,8 @@
     <!-- Show tools list when no tool is selected -->
     <div v-if="showToolsList" class="tools-list-container">
       <div class="card-title">
-        <h1>{{ $t('tools.title') }}</h1>
-        <p class="description">{{ $t('tools.description') }}</p>
+        <h1>{{ t('tools.title') }}</h1>
+        <p class="description">{{ t('tools.description') }}</p>
       </div>
 
       <div class="normal listing-view">
@@ -36,82 +36,76 @@
     </div>
 
     <!-- Dynamically render the selected tool component -->
-    <component v-else-if="currentTool" :is="currentTool.component" :key="$route.params.toolName" />
+    <component v-else-if="currentTool" :is="toolComponents[currentTool.component]" :key="route.params.toolName" />
 
     <!-- Show error if tool access denied -->
     <div v-else-if="toolAccessDenied" class="tool-access-denied">
-      <errors :errorCode="403" />
-      <p class="access-denied-message">{{ $t('tools.accessDenied') }}</p>
-      <router-link to="/tools" class="button button--flat">{{ $t('general.back') }}</router-link>
+      <Errors :errorCode="403" />
+      <p class="access-denied-message">{{ t('tools.accessDenied') }}</p>
+      <router-link to="/tools" class="button button--flat">{{ t('general.back') }}</router-link>
     </div>
 
     <!-- Show error if tool not found -->
     <div v-else class="tool-not-found">
       <i class="material-symbols-outlined">error</i>
-      <h2>{{ $t('tools.toolNotFound') }}</h2>
-      <router-link to="/tools" class="button button--flat">{{ $t('general.back') }}</router-link>
+      <h2>{{ t('tools.toolNotFound') }}</h2>
+      <router-link to="/tools" class="button button--flat">{{ t('general.back') }}</router-link>
     </div>
   </div>
 </template>
 
-<script>
+<script setup vapor>
+import { computed } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { useI18n } from "@/i18n/index.ts";
 import { createAsyncComponent } from "@/utils/asyncComponent.js";
 import { tools as allTools } from "@/utils/constants.ts";
 import { getters, mutations } from "@/store/index.ts";
 import { availableTools, hasToolAccess, toolIdFromPath } from "@/utils/toolAccess.js";
 import Errors from "@/views/Errors.vue";
 
-export default {
-  name: "Tools",
-  components: {
-    Errors,
-    SizeViewer: createAsyncComponent(() => import('@/views/tools/SizeViewer.vue')),
-    DuplicateFinder: createAsyncComponent(() => import('@/views/tools/DuplicateFinder.vue')),
-    MaterialIconPicker: createAsyncComponent(() => import('@/views/tools/MaterialIconPicker.vue')),
-    FileWatcher: createAsyncComponent(() => import('@/views/tools/FileWatcher.vue')),
-    AdvancedSearch: createAsyncComponent(() => import('@/views/tools/AdvancedSearch.vue')),
-    ActivityViewer: createAsyncComponent(() => import('@/views/tools/ActivityViewer.vue')),
-  },
-  computed: {
-    tools() {
-      return availableTools();
-    },
-    toolName() {
-      return this.$route.params.toolName;
-    },
-    showToolsList() {
-      return !this.toolName;
-    },
-    currentTool() {
-      return getters.currentTool();
-    },
-    knownToolPath() {
-      const path = this.$route.path;
-      return allTools().some((tool) => tool.path === path);
-    },
-    toolAccessDenied() {
-      if (!this.toolName || !this.knownToolPath) {
-        return false;
-      }
-      const toolId = toolIdFromPath(this.$route.path);
-      return toolId ? !hasToolAccess(toolId) : false;
-    },
-    isAdvancedSearchTool() {
-      return this.$route.path === "/tools/advancedSearch";
-    },
-  },
-  methods: {
-    /** Leave the advanced search and go back to where it was opened from (or to the files if there is no previous page). */
-    closeAdvancedSearch() {
-      mutations.resetSelected();
-      if (window.history.state?.back) {
-        this.$router.go(-1);
-        return;
-      }
-      void this.$router.push({ path: "/files" }).catch(() => {});
-    },
-  },
+const toolComponents = {
+  SizeViewer: createAsyncComponent(() => import('@/views/tools/SizeViewer.vue')),
+  DuplicateFinder: createAsyncComponent(() => import('@/views/tools/DuplicateFinder.vue')),
+  MaterialIconPicker: createAsyncComponent(() => import('@/views/tools/MaterialIconPicker.vue')),
+  FileWatcher: createAsyncComponent(() => import('@/views/tools/FileWatcher.vue')),
+  AdvancedSearch: createAsyncComponent(() => import('@/views/tools/AdvancedSearch.vue')),
+  ActivityViewer: createAsyncComponent(() => import('@/views/tools/ActivityViewer.vue')),
 };
+
+const { t } = useI18n();
+const route = useRoute();
+const router = useRouter();
+
+const tools = computed(() => availableTools());
+const toolName = computed(() => route.params.toolName);
+const showToolsList = computed(() => !toolName.value);
+const currentTool = computed(() => getters.currentTool());
+
+const knownToolPath = computed(() => {
+  const path = route.path;
+  return allTools().some((tool) => tool.path === path);
+});
+
+const toolAccessDenied = computed(() => {
+  if (!toolName.value || !knownToolPath.value) {
+    return false;
+  }
+  const toolId = toolIdFromPath(route.path);
+  return toolId ? !hasToolAccess(toolId) : false;
+});
+
+const isAdvancedSearchTool = computed(() => route.path === "/tools/advancedSearch");
+
+/** Leave the advanced search and go back to where it was opened from (or to the files if there is no previous page). */
+function closeAdvancedSearch() {
+  mutations.resetSelected();
+  if (window.history.state?.back) {
+    router.go(-1);
+    return;
+  }
+  void router.push({ path: "/files" }).catch(() => {});
+}
 </script>
 
 <style scoped>

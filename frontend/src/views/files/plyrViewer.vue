@@ -153,7 +153,7 @@
         v-if="videoPlaybackLoading || transcodeSwitchInProgress"
         class="video-loading-overlay"
         :class="{ 'video-loading-overlay--blocking': transcodeSwitchInProgress }"
-        :aria-label="transcodeSwitchInProgress ? $t('player.transcodeLoading') : undefined"
+        :aria-label="transcodeSwitchInProgress ? t('player.transcodeLoading') : undefined"
         aria-hidden="true"
         aria-busy="true"
       >
@@ -225,14 +225,48 @@
 </template>
 
 <script>
+const PLYR_CAPTION_SIZE_IDS = ['small', 'medium', 'large', 'xlarge'];
+
+/** Same localStorage key Plyr uses for `captions`, `language`, etc. (see Plyr defaults `storage.key`). */
+const PLYR_LOCALSTORAGE_KEY = 'plyr';
+
+/** Custom field inside Plyr’s JSON blob so caption size travels with other Plyr prefs. */
+const PLYR_CAPTION_SIZE_FIELD = 'captionSize';
+
+let pendingFullscreenResume = false;
+
+let pendingPipResume = false;
+
+let pendingResumeTimestamp = 0;
+
+let mediaSessionOwner = 0;
+
+/**
+ * Percent-decode a route path, tolerating malformed escapes. Vue Router and
+ * buildItemUrl do not always encode the same characters (spaces, quotes,
+ * parentheses), so route-leave checks compare both forms.
+ */
+function decodePathSafely(path) {
+  try {
+    return decodeURI(path);
+  } catch (_) {
+    return path;
+  }
+}
+</script>
+
+<script setup vapor>
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { useI18n } from "@/i18n/index.ts";
 import Plyr from 'plyr';
 import {
   buildPlaybackQueue,
   navigatePlaybackQueue,
   getEndOfMediaAction,
   getNextItem,
-  cyclePlaybackModes,
-  toggleSingleLoop,
+  cyclePlaybackModes as cyclePlaybackModesUtil,
+  toggleSingleLoop as toggleSingleLoopUtil,
   clearPlaybackQueue,
   getModeLabel,
   getModeIcon,
@@ -303,1834 +337,1595 @@ import { isInLeftNavTapZone, isInRightNavTapZone } from '@/utils/navigationEdgeZ
 import { zoneFromClientX } from '@/plyr/gestureZones.js';
 import { ownsMediaSession as ownsMediaSessionSlot } from "@/utils/mediaSessionOwnership.js";
 
-const PLYR_CAPTION_SIZE_IDS = ['small', 'medium', 'large', 'xlarge'];
-/** Same localStorage key Plyr uses for `captions`, `language`, etc. (see Plyr defaults `storage.key`). */
-const PLYR_LOCALSTORAGE_KEY = 'plyr';
-/** Custom field inside Plyr’s JSON blob so caption size travels with other Plyr prefs. */
-const PLYR_CAPTION_SIZE_FIELD = 'captionSize';
-let pendingFullscreenResume = false;
-let pendingPipResume = false;
-let pendingResumeTimestamp = 0;
-let mediaSessionOwner = 0;
+const props = defineProps({
+  previewType: {
+    type: String,
+    required: true,
+  },
+  raw: {
+    type: String,
+    required: true,
+  },
+  subtitlesList: {
+    type: Array,
+    default: () => [],
+  },
+  lyrics: {
+    type: Array,
+    default: () => [],
+  },
+  req: {
+    type: Object,
+    required: true,
+  },
+  autoPlayEnabled: {
+    type: Boolean,
+    default: false,
+  },
+  listing: {
+    type: Array,
+    default: () => [],
+  },
+  startTranscode: {
+    type: Boolean,
+    default: false,
+  },
+  sharedTranscodePlayback: {
+    type: Object,
+    default: null,
+  },
+});
 
-/**
- * Percent-decode a route path, tolerating malformed escapes. Vue Router and
- * buildItemUrl do not always encode the same characters (spaces, quotes,
- * parentheses), so route-leave checks compare both forms.
- */
-function decodePathSafely(path) {
+const emit = defineEmits({
+  'playback-start': () => true,
+  'navigate-previous': () => true,
+  'navigate-next': () => true,
+  'close-preview': () => true,
+  'needs-transcode': () => true,
+});
+
+const { t } = useI18n();
+const route = useRoute();
+const router = useRouter();
+const videoElement = useTemplateRef("videoElement");
+const audioElement = useTemplateRef("audioElement");
+const lyricsMobileScrollableRef = useTemplateRef("lyricsMobileScrollable");
+const audioPlayerGestureRootRef = useTemplateRef("audioPlayerGestureRoot");
+
+// Toast
+const toastVisible = ref(false);
+const toastTimeout = ref(null);
+const toastType = ref('mode'); // 'mode' for the playback modes and 'loop'... for loop.
+// Metadata & Art
+const metadata = ref(null); // Null by default, will be loaded from the audio file.
+const albumArtUrl = ref(null);
+const albumArtSize = ref(Number.parseFloat(sessionStorage.getItem('plyrAlbumArtSize')) || 24);
+const isHovering = ref(false); // Track hover state
+// Lyrics
+const activeLyricIndex = ref(-1);
+const activeWordIndex = ref(-1);
+const doubleTapSeekCleanup = ref(null);
+const rewindForwardFeedback = ref(null);
+const mobileLyricsScrollLocked = ref(false);
+// Audio Visualizer
+const audioContext = ref(null);
+const audioSource = ref(null);
+const audioGraphInitialized = ref(false);
+// Playback settings
+const playbackMenuInitialized = ref(false);
+const loopMenuInitialized = ref(false);
+const lastAppliedMode = ref(null);
+const showDesktopPanel = ref(localStorage.getItem('plyrShowDesktopPanel') === '1');
+const showMobileLyrics = ref(sessionStorage.getItem('plyrShowMobileLyrics') === '1');
+const isFullscreen = ref(false);
+// Gestures
+const skipFeedbackVisible = ref(false);
+const skipFeedbackSide = ref('left');
+const skipFeedbackIcon = ref('replay_10');
+const skipFeedbackKey = ref(0);
+const skipFeedbackTimer = ref(null);
+const skipNextTap = ref(false);
+const skipNextTapTimer = ref(null); // Timer for clearing skipNextTap
+const edgeTapLastTime = ref(0);
+const edgeTapLastZone = ref(null);
+const ignoreClickUntil = ref(0);
+const hasStartedPlayback = ref(false);
+const overlaidHintApi = ref(null);
+const overlaidHintCleanup = ref(null);
+// Plyr video: full-frame edge gestures
+const videoEdgeKind = ref(null);
+const videoEdgeStartX = ref(0);
+const videoEdgeStartY = ref(0);
+const videoEdgeDx = ref(0);
+const videoEdgeDy = ref(0);
+const videoDragOffsetX = ref(0);
+const videoDragOffsetY = ref(0);
+const videoGestureSnapBack = ref(false);
+const videoEdgeMouseActive = ref(false);
+const videoShowNavHint = ref(false);
+const videoNavHintDir = ref('next');
+const videoShowDismissHint = ref(false);
+const videoDismissFlashActive = ref(false);
+const videoEdgeHintPx = ref(44);
+const videoEdgeCommitX = ref(130);
+const videoEdgeCommitY = ref(110);
+const videoEdgeRubberMax = ref(100);
+const videoSwipeCleanup = ref(null);
+/** When audio scrub/menu steals touchstart, ignore move/end for this touch id (Plyr has no video wrapper). */
+const videoSwipeSuppressedTouchId = ref(null);
+const videoDismissCloseTimer = ref(null);
+const videoDismissHintTimer = ref(null);
+// Long-press for 2x speed (only for touch)
+const longPressTimer = ref(null);
+const longPressPending = ref(false);
+const longPressTriggered = ref(false);
+const longPressPreviousSpeed = ref(1);
+const speedToastVisible = ref(false);
+const speedToastMessage = ref('');
+// Plyr instance
+const player = ref(null);
+const captionSizeMenuInitialized = ref(false);
+/** Native video: defer stream URL until play so opening preview does not range-fetch the file. */
+const videoStreamAttached = ref(false);
+const attachVideoStreamResume = ref(null);
+const mediaSessionOwnerId = ref(0);
+const nativePlayerPlay = ref(null);
+/** Centered spinner while the video is loading or buffering. */
+const videoPlaybackLoading = ref(false);
+const seekOnReleaseCleanup = ref(null);
+const scrubPreviewCleanup = ref(null);
+const videoLoadingCleanup = ref(null);
+const plyrTeardownDone = ref(false);
+/** Inline resume after PiP handoff; applied when the video stream attaches. */
+const inlineResumeSnapshot = ref(null);
+/** Seek target passed via Media Fragments URI (#t=) when handing off from PiP. */
+const pipHandoffSeekSeconds = ref(null);
+const pipReadinessHandler = ref(null);
+const pipAvailabilityCleanup = ref(null);
+const pipPendingResumeCleanup = ref(null);
+/** Source+path this instance mounted for; guards stale instances during route transitions. */
+const mountedPreviewKey = ref(null);
+const pipHandoffApplying = ref(false);
+/** Keeps :src stable after PiP handoff so Vue does not rebind without #t=. */
+const lockedNativeVideoSrc = ref(null);
+const transcodePlayback = ref(null);
+const transcodeClientId = ref(createTranscodeClientId());
+const transcodeSwitchInProgress = ref(false);
+const transcodeFallbackAttempted = ref(false);
+const transcodeMode = ref('native');
+const transcodeMenuInitialized = ref(false);
+const transcodeModeButtons = ref(null);
+const transcodeModeValueSpan = ref(null);
+const playbackButtons = ref(null);
+const playbackValueSpan = ref(null);
+const captionSizeButtons = ref(null);
+const captionSizeValueSpan = ref(null);
+const loopButtons = ref(null);
+const loopValueSpan = ref(null);
+const transcodeOfferEmitted = ref(false);
+const mountPlyrInProgress = ref(false);
+/** Armed when autoplay is blocked so the next user gesture can resume playback. */
+const resumeOnGestureArmed = ref(false);
+const resumeOnGestureHandler = ref(null);
+
+const routePath = computed(() => state.route.path);
+const filetype = computed(() => getTypeFromMime(props.req.type || ''));
+const formattedArtist = computed(() => formatArtist(metadata.value?.artist));
+const desktopPanelToggleLabel = computed(() => showDesktopPanel.value ? t('player.closePanel') : t('player.openPanel'));
+const queueButtonLabel = computed(() => t('player.QueueButtonHint'));
+const lyricsToggleLabel = computed(() => t('player.toggleLyrics'));
+const mobileLyricsLockToggleLabel = computed(() => mobileLyricsScrollLocked.value ? t('player.unlockLyrics') : t('player.lockLyrics'));
+
+const showQueueButton = computed(() => {
+  if (props.previewType === 'video') {
+    return !isFullscreen.value;
+  }
+  return isMobile.value && props.previewType === 'audio';
+});
+
+const mobileLyricsActive = computed(() => isMobile.value && showMobileLyrics.value && props.lyrics.length > 0);
+
+const displayArtSize = computed(() => {
+  if (isMobile.value && showMobileLyrics.value && props.lyrics.length) {
+    return 5;
+  }
+  return albumArtSize.value;
+});
+
+const queueCount = computed(() => state.playbackQueue.queue.length || 0);
+const shouldTogglePlayPause = computed(() => state.playbackQueue.shouldTogglePlayPause || false);
+const isPlaying = computed(() => state.playbackQueue.isPlaying || false);
+const playbackQueue = computed(() => state.playbackQueue.queue);
+const currentQueueIndex = computed(() => state.playbackQueue.currentIndex ?? -1);
+const playbackMode = computed(() => state.playbackQueue.mode);
+const loop = computed(() => state.playbackQueue.loop || 'off');
+
+const playbackModeMessage = computed(() => {
+  if (toastType.value === 'loop') {
+    return getLoopLabel(loop.value);
+  }
+  if (toastType.value === 'cleared') {
+    return t('player.queueCleared');
+  }
+  return getModeLabel(playbackMode.value);
+});
+
+const toastIcon = computed(() => {
+  if (toastType.value === 'loop') {
+    return getLoopIcon(loop.value);
+  }
+  if (toastType.value === 'cleared') {
+    return 'delete';
+  }
+  return getModeIcon(playbackMode.value);
+});
+
+const hasSubtitles = computed(() => props.subtitlesList && props.subtitlesList.length > 0);
+
+const mediaElement = computed(() => props.previewType === 'video'
+  ? videoElement.value
+  : audioElement.value);
+
+const shouldAutoplay = computed(() => props.autoPlayEnabled || playbackQueue.value.length > 1);
+const fileName = computed(() => props.req.name ? props.req.name.replace(/\.[^/.]+$/, "") : '');
+
+const videoSwipeGesturesActive = computed(() => (props.previewType === 'video' || props.previewType === 'audio') &&
+!!player.value && !mobileLyricsActive.value);
+
+const videoNavigationGestureAllowed = computed(() => state.navigation.enabled && getters.currentPrompt() === null);
+
+const hasVideoPreviousNav = computed(() => {
+  if (getters.isPreviewPlaybackQueueNavMode()) {
+    return videoNavigationGestureAllowed.value && getters.playbackQueueCanGoPrevious();
+  }
+  return videoNavigationGestureAllowed.value && state.navigation.previousLink !== '';
+});
+
+const hasVideoNextNav = computed(() => {
+  if (getters.isPreviewPlaybackQueueNavMode()) {
+    return videoNavigationGestureAllowed.value && getters.playbackQueueCanGoNext();
+  }
+  return videoNavigationGestureAllowed.value && state.navigation.nextLink !== '';
+});
+
+const isMobile = computed(() => getters.isMobile());
+const syncedLyrics = computed(() => props.lyrics.length > 0 && !props.lyrics.every(line => line.timestamp === 0));
+
+// "Title - Artist" shown above the lyrics from the [ti:] [ar:] tags on lyrics (if present)
+const lyricsMeta = computed(() => {
+  const lyricsTitle = props.lyrics?.lrcMeta?.title;
+  const lyricsArtist = props.lyrics?.lrcMeta?.artist;
+  if (lyricsTitle && lyricsArtist) return `${lyricsTitle} - ${lyricsArtist}`;
+  return lyricsTitle || lyricsArtist || '';
+});
+
+const scrubPreviewEnabled = computed(() => props.previewType === 'video'
+&& Boolean(props.req?.hasPreview)
+&& getters.previewPerms().video);
+
+const artworkUrl = computed(() => {
+  if (albumArtUrl.value) return albumArtUrl.value;
+  if (!scrubPreviewEnabled.value) return undefined;
+  return getters.isShare()
+    ? getPreviewURLPublic(props.req.path, 'original')
+    : `${getPreviewURL(props.req.source, props.req.path, props.req.modified)}&size=original`;
+});
+const transcodeEnabled = computed(() => isTranscodeAvailable());
+const transcodeActive = computed(() => transcodePlayback.value?.active === true);
+const transcodeStartInProgress = computed(() => transcodePlayback.value?.startInProgress === true);
+
+const transcodeMenuAvailable = computed(() => transcodeEnabled.value
+&& props.previewType === 'video'
+&& getters.isLoggedIn()
+&& !getters.isShare());
+
+const isTranscodePlaybackMode = computed(() => transcodeEnabled.value
+&& PLYR_TRANSCODE_HLS_MODES.includes(transcodeMode.value));
+
+const wantsTranscodePlayback = computed(() => props.previewType === 'video' && isTranscodePlaybackMode.value);
+
+const formatNeedsTranscode = computed(() => {
+  if (props.previewType !== 'video') {
+    return false;
+  }
+  return needsTranscodeFirst(transcodeProbeParams());
+});
+
+const transcodeProfileOptions = computed(() => {
+  const live = state.mediaSettings?.profiles;
+  const configured = Array.isArray(live) ? live : PLYR_TRANSCODE_HLS_MODES;
+  return configured.filter((id) => PLYR_TRANSCODE_HLS_MODES.includes(id));
+});
+
+const shouldProactivelyOfferTranscode = computed(() => {
+  if (props.previewType !== 'video' || props.startTranscode) {
+    return false;
+  }
+  if (isTranscodePlaybackMode.value || getters.isShare()) {
+    return false;
+  }
+  return formatNeedsTranscode.value;
+});
+
+const plyrSettingsMenu = computed(() => {
+  const base = ['captions', 'captionSize', 'quality', 'speed', 'playback', 'loop'];
+  // Register the slot whenever authenticated video can show it later.
+  // Plyr only builds settings panels at mount; applyCustomSettings toggles
+  // visibility when media/live settings settle (e.g. after syncMediaSettings).
+  if (props.previewType === 'video' && getters.isLoggedIn() && !getters.isShare()) {
+    return [...base, 'transcodeMode'];
+  }
+  return base;
+});
+
+const nativeVideoSrc = computed(() => {
+  if (props.previewType !== 'video' || transcodeActive.value || transcodeStartInProgress.value) {
+    return null;
+  }
+  if (isTranscodeHlsMode(transcodeMode.value) || formatNeedsTranscode.value) {
+    return null;
+  }
+  if (lockedNativeVideoSrc.value) {
+    return lockedNativeVideoSrc.value;
+  }
+  if (shouldAttachVideoStream.value) {
+    const handoffTime = pipHandoffSeekSeconds.value
+      ?? inlineResumeSnapshot.value?.currentTime;
+    return appendMediaFragment(props.raw, handoffTime);
+  }
+  return null;
+});
+
+const shouldAttachVideoStream = computed(() => {
+  if (formatNeedsTranscode.value) {
+    return false;
+  }
+  if (
+    props.previewType === 'video'
+    && shouldDeferVideoStreamAttach(props.req?.source, props.req?.path)
+  ) {
+    return false;
+  }
+  return videoStreamAttached.value || shouldAutoplay.value;
+});
+
+const pipHandoffShouldAutoplay = computed(() => {
+  if (props.previewType !== 'video') {
+    return false;
+  }
+  const snap = inlineResumeSnapshot.value;
+  if (!snap && !pipHandoffSeekSeconds.value) {
+    return false;
+  }
+  return snap?.wasPlaying !== false;
+});
+
+const videoElementAutoplay = computed(() => {
+  if (props.previewType !== 'video') {
+    return false;
+  }
+  if (isTranscodeHlsMode(transcodeMode.value) || transcodeStartInProgress.value) {
+    return false;
+  }
+  if (formatNeedsTranscode.value) {
+    return false;
+  }
+  if (shouldDeferVideoStreamAttach(props.req?.source, props.req?.path)) {
+    return false;
+  }
+  if (pipHandoffShouldAutoplay.value) {
+    return true;
+  }
+  if (inlineResumeSnapshot.value || pipHandoffSeekSeconds.value) {
+    return false;
+  }
+  return shouldAutoplay.value;
+});
+
+/** Rewind / fast-forward in the control bar only on non-mobile (gestures stay as elsewhere). */
+const plyrOptions = computed(() => {
+  const controlsDesktop = [
+    'play-large',
+    'rewind',
+    'play',
+    'fast-forward',
+    'progress',
+    'current-time',
+    'duration',
+    'mute',
+    'volume',
+    'captions',
+    'pip',
+    'settings',
+    'fullscreen',
+  ];
+  const controlsMobile = [
+    'play-large',
+    'play',
+    'progress',
+    'current-time',
+    'duration',
+    'mute',
+    'volume',
+    'captions',
+    'pip',
+    'settings',
+    'fullscreen',
+  ];
+  return {
+    controls: isMobile.value ? controlsMobile : controlsDesktop,
+    settings: plyrSettingsMenu.value,
+    i18n: {
+      playback: t('player.playbackMode'),
+      captionSize: t('player.captionSize'),
+      loop: t('player.loop'),
+      transcodeMode: t('general.transcode'),
+    },
+    speed: {
+      selected: 1,
+      options: [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2],
+    },
+    disableContextMenu: true,
+    seekTime: 10,
+    hideControls: true,
+    keyboard: { focused: true, global: true },
+    tooltips: { controls: true, seek: !scrubPreviewEnabled.value },
+    loop: { active: false },
+    blankVideo: '',
+    muted: false,
+    autoplay: false,
+    playsinline: true,
+    clickToPlay: false, // we manage this ourselves with the gestures, plyr has a issue where this doesn't work in mobile.
+    resetOnEnd: false,
+    preload: 'none',
+    fullscreen: {
+      enabled: true,
+      fallback: true,
+      // iPhone Safari has no element Fullscreen API; only video.webkitEnterFullscreen() hides the browser UI.
+      iosNative: true,
+      container: '.plyr-viewer',
+    },
+    iconUrl: `${globalVars.baseURL}public/static/img/plyr.svg`,
+    // Blob/async tracks need addtrack → captions.update; otherwise meta never fills and toggle CC throws (track undefined).
+    // Do not call toggleCaptions() here — Plyr already applies `plyr` localStorage for captions on/off.
+    captions: {
+      active: false,
+      language: 'auto',
+      update: true,
+    },
+    listeners: {
+      seek: blockPlyrSeekOnInput,
+    },
+  };
+});
+
+function onPageHide(event) {
+  if (event.persisted) return;
+  cleanupAudioVisualizer(); // to stop the visualizer when viewing another browser tab
+  teardownTranscodePlayback({ stopSession: true, keepalive: true });
+  stopMediaElement();
+}
+
+/** Plyr captions menu: show format only (e.g. `.srt`, `.ass`), not the video basename. */
+function subtitleTrackLabel(sub) {
+  const ext = getSubtitleFormatExtension(sub?.name || '');
+  return ext || sub?.name || '';
+}
+
+function ownsMediaSession() {
+  return ownsMediaSessionSlot(mediaSessionOwnerId.value, mediaSessionOwner);
+}
+
+function showQueuePrompt() {
+  mutations.showPrompt({
+    name: "PlaybackQueue",
+  });
+}
+
+function setupMediaSession() {
+  if (!('mediaSession' in navigator) || !player.value) return;
+  mediaSessionOwnerId.value = ++mediaSessionOwner;
+  // Create a fresh fallback URL with timestamp to prevent caching issues
+  const fallbackIcon = globalVars.loginIcon;
+  const timestamp = Date.now();
+  const fallbackUrl = fallbackIcon.includes('?')
+    ? `${fallbackIcon}&t=${timestamp}`
+    : `${fallbackIcon}?t=${timestamp}`;
+  // Video and audio uses the embedded artwork (if any), otherwise will fallback to the thumbnail/preview url.
+  const artworkSrc = artworkUrl.value;
+  const localMetadata = {
+    title: metadata.value?.title || fileName.value,
+    artist: metadata.value?.artist || globalVars.name || "Filebrowser Quantum",
+    album: metadata.value?.album || "",
+    // In current versions of Firefox the artwork will not work, seems that doesn't like blob URLs.
+    // But testing in 149.0a1 (nightly builds), it seems to work, so this something that will solve over time :)
+    artwork: [ { src: artworkSrc || fallbackUrl } ]
+  };
+  navigator.mediaSession.metadata = new MediaMetadata(localMetadata);
+  // Setup handlers for the media session
+  const actionHandlers = [
+    ['play', () => player.value?.play()],
+    ['pause', () => player.value?.pause()],
+    ['seekbackward', (details) => player.value?.rewind(details.seekOffset || 10)],
+    ['seekforward', (details) => player.value?.forward(details.seekOffset || 10)],
+    ['seekto', (details) => {
+      if (details.fastSeek && details.fastSeek === 'optional') return;
+      player.value.currentTime = details.seekTime;
+    }]
+  ];
+  for (const [action, handler] of actionHandlers) {
+    try {
+      navigator.mediaSession.setActionHandler(action, handler);
+    } catch (e) {
+      console.warn(`The media session action "${String(action)}" is not supported`, e);
+    }
+  }
+  updateMediaSessionNavHandlers();
+  updateMediaSessionPlaybackState();
+}
+
+function updateMediaSessionNavHandlers() {
+  if (!('mediaSession' in navigator) || !ownsMediaSession()) return;
+  const { queue, currentIndex, loop } = state.playbackQueue;
+  const hasPrevious = queue.length > 1 && !!getNextItem(queue, currentIndex, loop, -1);
+  const hasNext = queue.length > 1 && !!getNextItem(queue, currentIndex, loop, 1);
   try {
-    return decodeURI(path);
-  } catch (_) {
-    return path;
+    navigator.mediaSession.setActionHandler(
+      'previoustrack',
+      hasPrevious ? () => playPrevious() : null
+    );
+  } catch (_e) { /*ignore*/ }
+  try {
+    navigator.mediaSession.setActionHandler(
+      'nexttrack',
+      hasNext ? () => playNext() : null
+    );
+  } catch (_e) { /*ignore*/ }
+}
+
+function onRateChange() {
+  updateMediaSessionPlaybackState();
+}
+
+function updateMediaSessionPlaybackState() {
+  if (!('mediaSession' in navigator)) return;
+  if (!ownsMediaSession()) return;
+  if (player.value) {
+    navigator.mediaSession.playbackState = player.value.playing ? 'playing' : 'paused';
+    // Update position state
+    if (navigator.mediaSession.setPositionState) {
+      navigator.mediaSession.setPositionState({
+        duration: player.value.duration,
+        playbackRate: player.value.speed || 1,
+        position: player.value.currentTime,
+      });
+    }
   }
 }
 
-export default {
-  name: "plyrViewer",
-  components: {
-    AudioPanel,
-    LoadingSpinner,
-    FloatingActionButton,
-  },
-  props: {
-    previewType: {
-      type: String,
-      required: true,
-    },
-    raw: {
-      type: String,
-      required: true,
-    },
-    subtitlesList: {
-      type: Array,
-      default: () => [],
-    },
-    lyrics: {
-      type: Array,
-      default: () => [],
-    },
-    req: {
-      type: Object,
-      required: true,
-    },
-    autoPlayEnabled: {
-      type: Boolean,
-      default: false,
-    },
-    listing: {
-      type: Array,
-      default: () => [],
-    },
-    startTranscode: {
-      type: Boolean,
-      default: false,
-    },
-    sharedTranscodePlayback: {
-      type: Object,
-      default: null,
-    },
-  },
-  emits: {
-    'playback-start': () => true,
-    'navigate-previous': () => true,
-    'navigate-next': () => true,
-    'close-preview': () => true,
-    'needs-transcode': () => true,
-  },
-  data() {
-    return {
-      // Toast
-      toastVisible: false,
-      toastTimeout: null,
-      toastType: 'mode', // 'mode' for the playback modes and 'loop'... for loop.
+function clearMediaSession() {
+  if (!('mediaSession' in navigator)) return;
+  if (!ownsMediaSession()) return;
+  // Clear metadata
+  navigator.mediaSession.metadata = null;
+  // Clear all action handlers
+  const actions = [ 'play', 'pause', 'previoustrack', 'nexttrack', 'seekbackward', 'seekforward', 'seekto', 'stop' ];
+  for (const action of actions) {
+    navigator.mediaSession.setActionHandler(action, null);
+  }
+  // Clear position state
+  if (navigator.mediaSession.setPositionState) {
+    navigator.mediaSession.setPositionState(null);
+  }
+  // Reset playback state
+  navigator.mediaSession.playbackState = 'none';
+  mediaSessionOwnerId.value = 0;
+}
 
-      // Metadata & Art
-      metadata: null, // Null by default, will be loaded from the audio file.
-      albumArtUrl: null,
-      albumArtSize: Number.parseFloat(sessionStorage.getItem('plyrAlbumArtSize')) || 24,
-      isHovering: false, // Track hover state
+function resetFilePlaybackState() {
+  videoStreamAttached.value = false;
+  pipHandoffSeekSeconds.value = null;
+  lockedNativeVideoSrc.value = null;
+  hasStartedPlayback.value = false;
+  transcodeOfferEmitted.value = false;
+  transcodeFallbackAttempted.value = false;
+  overlaidHintApi.value?.reset();
+}
 
-      // Lyrics
-      activeLyricIndex: -1,
-      activeWordIndex: -1,
-      doubleTapSeekCleanup: null,
-      rewindForwardFeedback: null,
-      mobileLyricsScrollLocked: false,
+function getActiveMediaElement() {
+  return player.value?.media ?? mediaElement.value ?? null;
+}
 
-      // Audio Visualizer
-      audioContext: null,
-      audioSource: null,
-      audioGraphInitialized: false,
+function isMediaInPictureInPicture(media = null) {
+  const el = media ?? getActiveMediaElement();
+  return Boolean(el && document.pictureInPictureElement === el);
+}
 
-      // Playback settings
-      playbackMenuInitialized: false,
-      loopMenuInitialized: false,
-      lastAppliedMode: null,
-      showDesktopPanel: localStorage.getItem('plyrShowDesktopPanel') === '1',
-      showMobileLyrics: sessionStorage.getItem('plyrShowMobileLyrics') === '1',
-      isFullscreen: false,
+function stopIfRouteLeftThisFile() {
+  if (plyrTeardownDone.value) {
+    return;
+  }
+  // Preview.close() clears state.req before navigating; fall back to the
+  // file this instance mounted for so route changes still stop playback.
+  const source = props.req?.source ?? mountedPreviewKey.value?.source;
+  const path = props.req?.path ?? mountedPreviewKey.value?.path;
+  if (!path) {
+    destroyPlyr();
+    return;
+  }
+  const expected = buildItemUrl(source, path);
+  const current = state.route.path;
+  const normalizedCurrent = removeTrailingSlash(current);
+  const normalizedExpected = removeTrailingSlash(expected);
+  if (
+    normalizedCurrent === normalizedExpected
+    || current === expected
+    || current.startsWith(`${expected}#`)
+  ) {
+    return;
+  }
+  // Encoding differences must not look like a route change while the file
+  // is still open, nor hide a real departure.
+  if (
+    decodePathSafely(normalizedCurrent) === decodePathSafely(normalizedExpected)
+    || decodePathSafely(current).startsWith(`${decodePathSafely(expected)}#`)
+  ) {
+    return;
+  }
+  destroyPlyr();
+}
 
-      // Gestures
-      skipFeedbackVisible: false,
-      skipFeedbackSide: 'left',
-      skipFeedbackIcon: 'replay_10',
-      skipFeedbackKey: 0,
-      skipFeedbackTimer: null,
-      skipNextTap: false,
-      skipNextTapTimer: null, // Timer for clearing skipNextTap
-      edgeTapLastTime: 0,
-      edgeTapLastZone: null,
-      ignoreClickUntil: 0,
+function stopMediaElement(media = null) {
+  const el = media ?? getActiveMediaElement();
+  if (!el) {
+    return;
+  }
+  clearAttachVideoStreamWait();
+  try {
+    el.pause();
+  } catch (_) {
+    // ignore
+  }
+  if (document.pictureInPictureElement === el) {
+    void exitPictureInPictureProgrammatically();
+  }
+  el.removeAttribute('src');
+  try {
+    el.load();
+  } catch (_) {
+    // ignore
+  }
+}
 
-      hasStartedPlayback: false,
-      overlaidHintApi: null,
-      overlaidHintCleanup: null,
+function destroyPlyr() {
+  if (plyrTeardownDone.value) {
+    return;
+  }
+  plyrTeardownDone.value = true;
+  cleanupAlbumArt();
 
-      // Plyr video: full-frame edge gestures
-      videoEdgeKind: null,
-      videoEdgeStartX: 0,
-      videoEdgeStartY: 0,
-      videoEdgeDx: 0,
-      videoEdgeDy: 0,
-      videoDragOffsetX: 0,
-      videoDragOffsetY: 0,
-      videoGestureSnapBack: false,
-      videoEdgeMouseActive: false,
-      videoShowNavHint: false,
-      videoNavHintDir: 'next',
-      videoShowDismissHint: false,
-      videoDismissFlashActive: false,
-      videoEdgeHintPx: 44,
-      videoEdgeCommitX: 130,
-      videoEdgeCommitY: 110,
-      videoEdgeRubberMax: 100,
-      videoSwipeCleanup: null,
-      /** When audio scrub/menu steals touchstart, ignore move/end for this touch id (Plyr has no video wrapper). */
-      videoSwipeSuppressedTouchId: null,
-      videoDismissCloseTimer: null,
-      videoDismissHintTimer: null,
+  if (scrubPreviewCleanup.value) {
+    scrubPreviewCleanup.value();
+    scrubPreviewCleanup.value = null;
+  }
+  if (seekOnReleaseCleanup.value) {
+    seekOnReleaseCleanup.value();
+    seekOnReleaseCleanup.value = null;
+  }
+  if (videoLoadingCleanup.value) {
+    videoLoadingCleanup.value();
+    videoLoadingCleanup.value = null;
+  }
+  videoPlaybackLoading.value = false;
+  teardownOverlaidHintController();
+  teardownPipControlGuard();
+  pipPendingResumeCleanup.value?.();
+  pipPendingResumeCleanup.value = null;
+  mountedPreviewKey.value = null;
+  pipHandoffApplying.value = false;
+  lockedNativeVideoSrc.value = null;
+  const media = getActiveMediaElement();
+  const inPip = isMediaInPictureInPicture(media);
+  const isTransition = state.navigation.isTransitioning;
+  const leavingInPip = inPip && props.req?.path;
 
-      // Long-press for 2x speed (only for touch)
-      longPressTimer: null,
-      longPressPending: false,
-      longPressTriggered: false,
-      longPressPreviousSpeed: 1,
-      speedToastVisible: false,
-      speedToastMessage: '',
-      speedToastTimer: null,
+  // Stop the element before controller/player teardown. Those paths can
+  // throw or await, and a failure there must never leave audio playing on
+  // an element that is about to be detached from the DOM.
+  if (!leavingInPip && media) {
+    stopMediaElement(media);
+  }
 
-      // Plyr instance
-      player: null,
-      captionSizeMenuInitialized: false,
-      /** Native video: defer stream URL until play so opening preview does not range-fetch the file. */
-      videoStreamAttached: false,
-      attachVideoStreamResume: null,
-      mediaSessionOwnerId: 0,
-      nativePlayerPlay: null,
-      /** Centered spinner while the video is loading or buffering. */
-      videoPlaybackLoading: false,
-      seekOnReleaseCleanup: null,
-      scrubPreviewCleanup: null,
-      videoLoadingCleanup: null,
-      plyrTeardownDone: false,
-      /** Inline resume after PiP handoff; applied when the video stream attaches. */
-      inlineResumeSnapshot: null,
-      /** Seek target passed via Media Fragments URI (#t=) when handing off from PiP. */
-      pipHandoffSeekSeconds: null,
-      pipReadinessHandler: null,
-      pipAvailabilityCleanup: null,
-      pipPendingResumeCleanup: null,
-      /** Source+path this instance mounted for; guards stale instances during route transitions. */
-      mountedPreviewKey: null,
-      pipHandoffApplying: false,
-      /** Keeps :src stable after PiP handoff so Vue does not rebind without #t=. */
-      lockedNativeVideoSrc: null,
-      transcodePlayback: null,
-      transcodeClientId: createTranscodeClientId(),
-      transcodeSwitchInProgress: false,
-      transcodeFallbackAttempted: false,
-      transcodeMode: 'native',
-      transcodeMenuInitialized: false,
-      transcodeModeButtons: null,
-      transcodeModeValueSpan: null,
-      playbackButtons: null,
-      playbackValueSpan: null,
-      captionSizeButtons: null,
-      captionSizeValueSpan: null,
-      loopButtons: null,
-      loopValueSpan: null,
-      transcodeOfferEmitted: false,
-      mountPlyrInProgress: false,
-      /** Armed when autoplay is blocked so the next user gesture can resume playback. */
-      resumeOnGestureArmed: false,
-      resumeOnGestureHandler: null,
-    };
-  },
-  watch: {
-    async playbackMode(newMode, oldMode) {
-      if (newMode !== oldMode) {
-        if (oldMode !== undefined) {
-          // can only be "single" via clearPlaybackQueue
-          this.toastType = newMode === 'single' ? 'cleared' : 'mode';
-          this.showToast();
-        }
-        this.updateMediaSessionNavHandlers();
-        await this.$nextTick();
-        this.ensurePlaybackModeApplied();
-      }
-    },
-    async loop(newVal, oldVal) {
-      if (newVal !== oldVal) {
-        this.toastType = 'loop';
-        this.showToast();
-        this.updateMediaSessionNavHandlers();
-        await this.$nextTick();
-        this.ensurePlaybackModeApplied();
-      }
-    },
-    currentQueueIndex() {
-      this.updateMediaSessionNavHandlers();
-    },
-    showDesktopPanel(val) {
-      localStorage.setItem('plyrShowDesktopPanel', val ? '1' : '0');
-    },
-    albumArtSize(val) {
-      sessionStorage.setItem('plyrAlbumArtSize', val.toString());
-    },
-    async activeLyricIndex() {
-      if (this.showMobileLyrics && this.isMobile) {
-        await this.$nextTick();
-        this.scrollMobileLyrics();
-      }
-    },
-    lyrics(newLyrics, oldLyrics) {
-      if (newLyrics !== oldLyrics) {
-        this.activeLyricIndex = -1;
-        this.activeWordIndex = -1;
-      }
-    },
-    async mobileLyricsScrollLocked(val) {
-      if (!val && this.showMobileLyrics && this.lyrics.length) {
-        await this.$nextTick();
-        this.scrollMobileLyrics();
-      }
-    },
-    async showMobileLyrics(val) {
-        sessionStorage.setItem('plyrShowMobileLyrics', val ? '1' : '0');
-        if (val && this.lyrics.length) {
-            await this.$nextTick();
-            this.scrollMobileLyrics();
-        }
-    },
-    shouldTogglePlayPause(newVal, oldVal) {
-      if (newVal !== oldVal) {
-      this.togglePlayPause();
-      }
-    },
-    isPlaying(isPlaying) {
-      if (this.previewType === 'video') {
-        this.overlaidHintApi?.syncPlayback(isPlaying);
-      }
-    },
-    'req.path'() {
-      this.resetFilePlaybackState();
-    },
-    'req.source'(newSource, oldSource) {
-      if (!newSource || newSource === oldSource) {
-        return;
-      }
-      this.resetFilePlaybackState();
-      this.destroyPlyr();
-      this.plyrTeardownDone = false;
-      void this.initializePlyr();
-    },
-    routePath() {
-      this.stopIfRouteLeftThisFile();
-    },
-    listing: {
-      handler(newListing) {
-        if (!newListing?.length) return;
-        const isShare = getters.isShare();
-        const getId = item => isShare ? item.name : item.path;
-        const mediaFiles = newListing.filter(item => /^(audio|video)\//.test(item.type || ''));
-        const queue = state.playbackQueue.queue;
-        const mode = state.playbackQueue.mode;
+  // Any deliberate teardown of this viewer (route leave, source swap, close)
+  // must stop the server session. The only exemption is the PiP handoff,
+  // which keeps hls.js + the session feeding the adopted element. This used
+  // to pass stopSession:false while a transcode was active, so closing a
+  // playing video only detached the client and left the session (and its
+  // per-user slot) alive until the 15-90s janitor reclaim.
+  teardownTranscodePlayback({
+    stopSession: !leavingInPip,
+    keepAlive: Boolean(leavingInPip),
+  });
+  if (!usesSharedTranscodePlayback()) {
+    transcodePlayback.value = null;
+  }
+  disarmResumeOnNextGesture();
 
-        if (queue.length && mediaFiles.length === queue.length) {
-          const currIds = mediaFiles.map(getId);
-          const queIds = queue.map(getId);
-          let match;
-          if (mode === 'shuffle') {
-            const set = new Set(queIds);
-            match = currIds.every(id => set.has(id));
-          } else {
-            match = currIds.every((id, i) => id === queIds.at(i));
-          }
-          if (match) {
-            const byId = new Map(mediaFiles.map(item => [getId(item), item]));
-            const playbackQueue = queue.map(item => byId.get(getId(item)) || item);
-            const currentItemId = getId(this.req);
-            const newIndex = playbackQueue.findIndex(item => getId(item) === currentItemId);
-            mutations.setPlaybackQueue({
-              queue: playbackQueue,
-              currentIndex: newIndex !== -1 ? newIndex : state.playbackQueue.currentIndex,
-              mode,
-              loop: this.loop
-            });
-            return;
-          }
-        }
-        this.setupPlaybackQueue();
-      },
-      immediate: true
-    },
-    subtitlesList: {
-      async handler(newSubs, oldSubs) {
-        const gained = newSubs && newSubs.length > 0 && (!oldSubs || oldSubs.length === 0);
-        const lost = (!newSubs || newSubs.length === 0) && oldSubs && oldSubs.length > 0;
-        if (gained || lost) {
-          this.captionSizeMenuInitialized = false;
-        }
-        if (gained) {
-          if (!this.player && this.previewType === 'video') {
-            await this.$nextTick();
-            void this.initializePlyr();
-          } else if (this.player && this.previewType === 'video') {
-            await this.$nextTick();
-            this.applyCustomSettings(this.player);
-            this.syncCaptionSizeSettingsVisibility();
-            this.applyCaptionSizeClass();
-          }
-        } else if (this.player && this.previewType === 'video') {
-          await this.$nextTick();
-          this.syncCaptionSizeSettingsVisibility();
-          this.captionSizeMenuInitialized = false;
-          this.applyCustomSettings(this.player);
-        }
-      },
-      deep: true,
-    },
-    '$route.query': {
-      handler(newQuery, oldQuery) {
-        const urlTranscode = parseTranscodeModeFromQuery(newQuery);
-        const oldUrlTranscode = parseTranscodeModeFromQuery(oldQuery);
-        if (urlTranscode !== oldUrlTranscode) {
-          const requestedMode = urlTranscode || 'native';
-          if (requestedMode !== this.transcodeMode) {
-            void this.switchTranscodeMode(requestedMode);
-          }
-        }
-      },
-    },
-    transcodeSwitchInProgress(val) {
-      this.setTranscodeModeMenuDisabled(val);
-    },
-    transcodeMode() {
-      this.updateTranscodeModeMenuSelection();
-    },
-    transcodeMenuAvailable() {
-      if (this.player) {
-        this.applyCustomSettings(this.player);
-      }
-    },
-  },
-  computed: {
-    routePath() {
-      return state.route.path;
-    },
-    filetype() {
-      return getTypeFromMime(this.req.type || '');
-    },
-    formattedArtist() {
-      return formatArtist(this.metadata?.artist);
-    },
-    desktopPanelToggleLabel() {
-      return this.showDesktopPanel ? this.$t('player.closePanel') : this.$t('player.openPanel');
-    },
-    queueButtonLabel() {
-      return this.$t('player.QueueButtonHint');
-    },
-    lyricsToggleLabel() {
-      return this.$t('player.toggleLyrics');
-    },
-    mobileLyricsLockToggleLabel() {
-      return this.mobileLyricsScrollLocked ? this.$t('player.unlockLyrics') : this.$t('player.lockLyrics');
-    },
-    showQueueButton() {
-      if (this.previewType === 'video') {
-        return !this.isFullscreen;
-      }
-      return this.isMobile && this.previewType === 'audio';
-    },
-    mobileLyricsActive() {
-      return this.isMobile && this.showMobileLyrics && this.lyrics.length > 0;
-    },
-    displayArtSize() {
-      if (this.isMobile && this.showMobileLyrics && this.lyrics.length) {
-        return 5;
-      }
-      return this.albumArtSize;
-    },
-    queueCount() {
-      return state.playbackQueue.queue.length || 0;
-    },
-    shouldTogglePlayPause() {
-      return state.playbackQueue.shouldTogglePlayPause || false;
-    },
-    isPlaying() {
-      return state.playbackQueue.isPlaying || false;
-    },
-    playbackQueue() {
-      return state.playbackQueue.queue;
-    },
-    currentQueueIndex() {
-      return state.playbackQueue.currentIndex ?? -1;
-    },
-    playbackMode() {
-      return state.playbackQueue.mode;
-    },
-    loop() {
-      return state.playbackQueue.loop || 'off';
-    },
-    playbackModeMessage() {
-      if (this.toastType === 'loop') {
-        return getLoopLabel(this.loop);
-      }
-      if (this.toastType === 'cleared') {
-        return this.$t('player.queueCleared');
-      }
-      return getModeLabel(this.playbackMode);
-    },
-    toastIcon() {
-      if (this.toastType === 'loop') {
-        return getLoopIcon(this.loop);
-      }
-      if (this.toastType === 'cleared') {
-        return 'delete';
-      }
-      return getModeIcon(this.playbackMode);
-    },
-    hasSubtitles() {
-      return this.subtitlesList && this.subtitlesList.length > 0;
-    },
-    mediaElement() {
-      return this.previewType === 'video'
-        ? this.$refs.videoElement
-        : this.$refs.audioElement;
-    },
-    shouldAutoplay() {
-      return this.autoPlayEnabled || this.playbackQueue.length > 1;
-    },
-    fileName() {
-      return this.req.name ? this.req.name.replace(/\.[^/.]+$/, "") : '';
-    },
-    videoSwipeGesturesActive() {
-      return (
-        (this.previewType === 'video' || this.previewType === 'audio') &&
-        !!this.player && !this.mobileLyricsActive
-      );
-    },
-    videoNavigationGestureAllowed() {
-      return state.navigation.enabled && getters.currentPrompt() === null;
-    },
-    hasVideoPreviousNav() {
-      if (getters.isPreviewPlaybackQueueNavMode()) {
-        return this.videoNavigationGestureAllowed && getters.playbackQueueCanGoPrevious();
-      }
-      return this.videoNavigationGestureAllowed && state.navigation.previousLink !== '';
-    },
-    hasVideoNextNav() {
-      if (getters.isPreviewPlaybackQueueNavMode()) {
-        return this.videoNavigationGestureAllowed && getters.playbackQueueCanGoNext();
-      }
-      return this.videoNavigationGestureAllowed && state.navigation.nextLink !== '';
-    },
-    isMobile() {
-      return getters.isMobile();
-    },
-    syncedLyrics() {
-      return this.lyrics.length > 0 && !this.lyrics.every(line => line.timestamp === 0);
-    },
-    // "Title - Artist" shown above the lyrics from the [ti:] [ar:] tags on lyrics (if present)
-    lyricsMeta() {
-      const lyricsTitle = this.lyrics?.lrcMeta?.title;
-      const lyricsArtist = this.lyrics?.lrcMeta?.artist;
-      if (lyricsTitle && lyricsArtist) return `${lyricsTitle} - ${lyricsArtist}`;
-      return lyricsTitle || lyricsArtist || '';
-    },
-    scrubPreviewEnabled() {
-      return (
-        this.previewType === 'video'
-        && Boolean(this.req?.hasPreview)
-        && getters.previewPerms().video
-      );
-    },
-    artworkUrl() {
-      if (this.albumArtUrl) return this.albumArtUrl;
-      if (!this.scrubPreviewEnabled) return undefined;
-      return getters.isShare()
-        ? getPreviewURLPublic(this.req.path, 'original')
-        : `${getPreviewURL(this.req.source, this.req.path, this.req.modified)}&size=original`;
-    },
-    transcodeQueryMode() {
-      return parseTranscodeModeFromQuery(this.$route?.query);
-    },
-    transcodeEnabled() {
-      return isTranscodeAvailable();
-    },
-    transcodeActive() {
-      return this.transcodePlayback?.active === true;
-    },
-    transcodeStartInProgress() {
-      return this.transcodePlayback?.startInProgress === true;
-    },
-    transcodeMenuAvailable() {
-      return (
-        this.transcodeEnabled
-        && this.previewType === 'video'
-        && getters.isLoggedIn()
-        && !getters.isShare()
-      );
-    },
-    isTranscodePlaybackMode() {
-      return (
-        this.transcodeEnabled
-        && PLYR_TRANSCODE_HLS_MODES.includes(this.transcodeMode)
-      );
-    },
-    wantsTranscodePlayback() {
-      return this.previewType === 'video' && this.isTranscodePlaybackMode;
-    },
-    nativeVideoTranscodeEligible() {
-      return (
-        this.transcodeEnabled
-        && this.previewType === 'video'
-        && this.transcodeMode === 'native'
-        && !this.transcodeSwitchInProgress
-        && !getters.isShare()
-      );
-    },
-    formatNeedsTranscode() {
-      if (this.previewType !== 'video') {
-        return false;
-      }
-      return needsTranscodeFirst(this.transcodeProbeParams());
-    },
-    transcodeProfileOptions() {
-      const live = state.mediaSettings?.profiles;
-      const configured = Array.isArray(live) ? live : PLYR_TRANSCODE_HLS_MODES;
-      return configured.filter((id) => PLYR_TRANSCODE_HLS_MODES.includes(id));
-    },
-    shouldProactivelyOfferTranscode() {
-      if (this.previewType !== 'video' || this.startTranscode) {
-        return false;
-      }
-      if (this.isTranscodePlaybackMode || getters.isShare()) {
-        return false;
-      }
-      return this.formatNeedsTranscode;
-    },
-    plyrSettingsMenu() {
-      const base = ['captions', 'captionSize', 'quality', 'speed', 'playback', 'loop'];
-      // Register the slot whenever authenticated video can show it later.
-      // Plyr only builds settings panels at mount; applyCustomSettings toggles
-      // visibility when media/live settings settle (e.g. after syncMediaSettings).
-      if (this.previewType === 'video' && getters.isLoggedIn() && !getters.isShare()) {
-        return [...base, 'transcodeMode'];
-      }
-      return base;
-    },
-    nativeVideoSrc() {
-      if (this.previewType !== 'video' || this.transcodeActive || this.transcodeStartInProgress) {
-        return null;
-      }
-      if (isTranscodeHlsMode(this.transcodeMode) || this.formatNeedsTranscode) {
-        return null;
-      }
-      if (this.lockedNativeVideoSrc) {
-        return this.lockedNativeVideoSrc;
-      }
-      if (this.shouldAttachVideoStream) {
-        const handoffTime = this.pipHandoffSeekSeconds
-          ?? this.inlineResumeSnapshot?.currentTime;
-        return appendMediaFragment(this.raw, handoffTime);
-      }
-      return null;
-    },
-    shouldAttachVideoStream() {
-      if (this.formatNeedsTranscode) {
-        return false;
-      }
-      if (
-        this.previewType === 'video'
-        && shouldDeferVideoStreamAttach(this.req?.source, this.req?.path)
-      ) {
-        return false;
-      }
-      return this.videoStreamAttached || this.shouldAutoplay;
-    },
-    pipHandoffShouldAutoplay() {
-      if (this.previewType !== 'video') {
-        return false;
-      }
-      const snap = this.inlineResumeSnapshot;
-      if (!snap && !this.pipHandoffSeekSeconds) {
-        return false;
-      }
-      return snap?.wasPlaying !== false;
-    },
-    videoElementAutoplay() {
-      if (this.previewType !== 'video') {
-        return false;
-      }
-      if (isTranscodeHlsMode(this.transcodeMode) || this.transcodeStartInProgress) {
-        return false;
-      }
-      if (this.formatNeedsTranscode) {
-        return false;
-      }
-      if (shouldDeferVideoStreamAttach(this.req?.source, this.req?.path)) {
-        return false;
-      }
-      if (this.pipHandoffShouldAutoplay) {
-        return true;
-      }
-      if (this.inlineResumeSnapshot || this.pipHandoffSeekSeconds) {
-        return false;
-      }
-      return this.shouldAutoplay;
-    },
-    /** Rewind / fast-forward in the control bar only on non-mobile (gestures stay as elsewhere). */
-    plyrOptions() {
-      const controlsDesktop = [
-        'play-large',
-        'rewind',
-        'play',
-        'fast-forward',
-        'progress',
-        'current-time',
-        'duration',
-        'mute',
-        'volume',
-        'captions',
-        'pip',
-        'settings',
-        'fullscreen',
-      ];
-      const controlsMobile = [
-        'play-large',
-        'play',
-        'progress',
-        'current-time',
-        'duration',
-        'mute',
-        'volume',
-        'captions',
-        'pip',
-        'settings',
-        'fullscreen',
-      ];
-      return {
-        controls: this.isMobile ? controlsMobile : controlsDesktop,
-        settings: this.plyrSettingsMenu,
-        i18n: {
-          playback: this.$t('player.playbackMode'),
-          captionSize: this.$t('player.captionSize'),
-          loop: this.$t('player.loop'),
-          transcodeMode: this.$t('general.transcode'),
-        },
-        speed: {
-          selected: 1,
-          options: [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2],
-        },
-        disableContextMenu: true,
-        seekTime: 10,
-        hideControls: true,
-        keyboard: { focused: true, global: true },
-        tooltips: { controls: true, seek: !this.scrubPreviewEnabled },
-        loop: { active: false },
-        blankVideo: '',
-        muted: false,
-        autoplay: false,
-        playsinline: true,
-        clickToPlay: false, // we manage this ourselves with the gestures, plyr has a issue where this doesn't work in mobile.
-        resetOnEnd: false,
-        preload: 'none',
-        fullscreen: {
-          enabled: true,
-          fallback: true,
-          // iPhone Safari has no element Fullscreen API; only video.webkitEnterFullscreen() hides the browser UI.
-          iosNative: true,
-          container: '.plyr-viewer',
-        },
-        iconUrl: `${globalVars.baseURL}public/static/img/plyr.svg`,
-        // Blob/async tracks need addtrack → captions.update; otherwise meta never fills and toggle CC throws (track undefined).
-        // Do not call toggleCaptions() here — Plyr already applies `plyr` localStorage for captions on/off.
-        captions: {
-          active: false,
-          language: 'auto',
-          update: true,
-        },
-        listeners: {
-          seek: blockPlyrSeekOnInput,
-        },
-      };
-    },
-  },
-  async mounted() {
-    initPipSession();
-    // Record the mounted file before any async prepare step so route-leave
-    // detection works while Plyr is still waiting on subtitles/metadata.
-    this.mountedPreviewKey = resolvePipMediaKey(this.req?.source, this.req?.path);
-    this.loadMediaMetadata();
-    if (this.previewType === 'video' || this.previewType === 'audio') {
-      await this.preparePlyrMount();
+  if (player.value) {
+    if (isTransition && !inPip) {
+      pendingFullscreenResume = player.value.fullscreen?.active || false;
+      pendingPipResume = false;
+      pendingResumeTimestamp = Date.now();
     }
-    document.addEventListener('keydown', this.handleKeydown);
-    window.addEventListener('pagehide', this.onPageHide);
-  },
-  beforeUnmount() {
-    // Cleanup timeouts
-    for (const timeout of [this.toastTimeout,
-    this.skipFeedbackTimer,
-    this.videoDismissCloseTimer,
-    this.videoDismissHintTimer,
-    this.skipNextTapTimer,
-  ]) {
-      if (timeout) clearTimeout(timeout);
+    if (nativePlayerPlay.value) {
+      player.value.play = nativePlayerPlay.value;
+      nativePlayerPlay.value = null;
     }
-    // Cleanup Plyr. Always finish listener/media-session cleanup even if a
-    // teardown step throws, so an orphaned element cannot keep playing.
-    this.disarmResumeOnNextGesture();
+    teardownVideoSwipeGestures();
+    teardownDoubleTapSeek();
+    clearRewindForwardFeedback();
+    cleanupAudioVisualizer();
+    clearMediaSession();
+    player.value.off();
+    if (leavingInPip && media) {
+      registerPipSession(media, {
+        ...resolvePipMediaKey(props.req.source, props.req.path),
+        wasInlineFullscreen: Boolean(player.value?.fullscreen?.active),
+        wasPlaying: !media.paused,
+      });
+      player.value = null;
+    } else {
+      stopMediaElement(media);
+      player.value.destroy();
+      player.value = null;
+      // hls.js can re-attach its MediaSource while Plyr tears down; stop the
+      // element once more so no audio survives the unmount.
+      stopMediaElement(media);
+    }
+  } else if (leavingInPip && media) {
+    registerPipSession(media, {
+      ...resolvePipMediaKey(props.req.source, props.req.path),
+      wasInlineFullscreen: Boolean(player.value?.fullscreen?.active),
+      wasPlaying: !media.paused,
+    });
+  } else if (!inPip) {
+    stopMediaElement(media);
+  }
+
+  playbackMenuInitialized.value = false;
+  captionSizeMenuInitialized.value = false;
+  loopMenuInitialized.value = false;
+  transcodeMenuInitialized.value = false;
+  lastAppliedMode.value = null;
+  playbackButtons.value = null;
+  playbackValueSpan.value = null;
+  captionSizeButtons.value = null;
+  captionSizeValueSpan.value = null;
+  transcodeModeButtons.value = null;
+  transcodeModeValueSpan.value = null;
+  loopButtons.value = null;
+  loopValueSpan.value = null;
+}
+
+function cleanupAudioVisualizer() {
+  if (audioSource.value) {
+    try { audioSource.value.disconnect(); } catch (_) { /* ignore */ }
+    audioSource.value = null;
+  }
+  if (audioContext.value) {
+    const context = audioContext.value;
     try {
-      this.destroyPlyr();
-    } finally {
-      this.clearMediaSession();
-      document.removeEventListener('keydown', this.handleKeydown);
-      window.removeEventListener('pagehide', this.onPageHide);
+      const closed = context.close();
+      if (closed?.catch) closed.catch(() => {});
+    } catch (_) {
+      /* ignore */
     }
-  },
-  methods: {
-    onPageHide(event) {
-      if (event.persisted) return;
-      this.cleanupAudioVisualizer(); // to stop the visualizer when viewing another browser tab
-      this.teardownTranscodePlayback({ stopSession: true, keepalive: true });
-      this.stopMediaElement();
-    },
-    /** Plyr captions menu: show format only (e.g. `.srt`, `.ass`), not the video basename. */
-    subtitleTrackLabel(sub) {
-      const ext = getSubtitleFormatExtension(sub?.name || '');
-      return ext || sub?.name || '';
-    },
-    ownsMediaSession() {
-      return ownsMediaSessionSlot(this.mediaSessionOwnerId, mediaSessionOwner);
-    },
-    showQueuePrompt() {
-      mutations.showPrompt({
-        name: "PlaybackQueue",
-      });
-    },
-    setupMediaSession() {
-      if (!('mediaSession' in navigator) || !this.player) return;
-      this.mediaSessionOwnerId = ++mediaSessionOwner;
-      // Create a fresh fallback URL with timestamp to prevent caching issues
-      const fallbackIcon = globalVars.loginIcon;
-      const timestamp = Date.now();
-      const fallbackUrl = fallbackIcon.includes('?')
-        ? `${fallbackIcon}&t=${timestamp}`
-        : `${fallbackIcon}?t=${timestamp}`;
-      // Video and audio uses the embedded artwork (if any), otherwise will fallback to the thumbnail/preview url.
-      const artworkSrc = this.artworkUrl;
-      const metadata = {
-        title: this.metadata?.title || this.fileName,
-        artist: this.metadata?.artist || globalVars.name || "Filebrowser Quantum",
-        album: this.metadata?.album || "",
-        // In current versions of Firefox the artwork will not work, seems that doesn't like blob URLs.
-        // But testing in 149.0a1 (nightly builds), it seems to work, so this something that will solve over time :)
-        artwork: [ { src: artworkSrc || fallbackUrl } ]
-      };
-      navigator.mediaSession.metadata = new MediaMetadata(metadata);
-      // Setup handlers for the media session
-      const actionHandlers = [
-        ['play', () => this.player?.play()],
-        ['pause', () => this.player?.pause()],
-        ['seekbackward', (details) => this.player?.rewind(details.seekOffset || 10)],
-        ['seekforward', (details) => this.player?.forward(details.seekOffset || 10)],
-        ['seekto', (details) => {
-          if (details.fastSeek && details.fastSeek === 'optional') return;
-          this.player.currentTime = details.seekTime;
-        }]
-      ];
-      for (const [action, handler] of actionHandlers) {
-        try {
-          navigator.mediaSession.setActionHandler(action, handler);
-        } catch (e) {
-          console.warn(`The media session action "${String(action)}" is not supported`, e);
-        }
-      }
-      this.updateMediaSessionNavHandlers();
-      this.updateMediaSessionPlaybackState();
-    },
-    updateMediaSessionNavHandlers() {
-      if (!('mediaSession' in navigator) || !this.ownsMediaSession()) return;
-      const { queue, currentIndex, loop } = state.playbackQueue;
-      const hasPrevious = queue.length > 1 && !!getNextItem(queue, currentIndex, loop, -1);
-      const hasNext = queue.length > 1 && !!getNextItem(queue, currentIndex, loop, 1);
-      try {
-        navigator.mediaSession.setActionHandler(
-          'previoustrack',
-          hasPrevious ? () => this.playPrevious() : null
-        );
-      } catch (_e) { /*ignore*/ }
-      try {
-        navigator.mediaSession.setActionHandler(
-          'nexttrack',
-          hasNext ? () => this.playNext() : null
-        );
-      } catch (_e) { /*ignore*/ }
-    },
-    onRateChange() {
-      this.updateMediaSessionPlaybackState();
-    },
-    updateMediaSessionPlaybackState() {
-      if (!('mediaSession' in navigator)) return;
-      if (!this.ownsMediaSession()) return;
-      if (this.player) {
-        navigator.mediaSession.playbackState = this.player.playing ? 'playing' : 'paused';
-        // Update position state
-        if (navigator.mediaSession.setPositionState) {
-          navigator.mediaSession.setPositionState({
-            duration: this.player.duration,
-            playbackRate: this.player.speed || 1,
-            position: this.player.currentTime,
-          });
-        }
-      }
-    },
-    clearMediaSession() {
-      if (!('mediaSession' in navigator)) return;
-      if (!this.ownsMediaSession()) return;
-      // Clear metadata
-      navigator.mediaSession.metadata = null;
-      // Clear all action handlers
-      const actions = [ 'play', 'pause', 'previoustrack', 'nexttrack', 'seekbackward', 'seekforward', 'seekto', 'stop' ];
-      for (const action of actions) {
-        navigator.mediaSession.setActionHandler(action, null);
-      }
-      // Clear position state
-      if (navigator.mediaSession.setPositionState) {
-        navigator.mediaSession.setPositionState(null);
-      }
-      // Reset playback state
-      navigator.mediaSession.playbackState = 'none';
-      this.mediaSessionOwnerId = 0;
-    },
-    resetFilePlaybackState() {
-      this.videoStreamAttached = false;
-      this.pipHandoffSeekSeconds = null;
-      this.lockedNativeVideoSrc = null;
-      this.hasStartedPlayback = false;
-      this.transcodeOfferEmitted = false;
-      this.transcodeFallbackAttempted = false;
-      this.overlaidHintApi?.reset();
-    },
-    getActiveMediaElement() {
-      return this.player?.media ?? this.mediaElement ?? null;
-    },
-    isMediaInPictureInPicture(media = null) {
-      const el = media ?? this.getActiveMediaElement();
-      return Boolean(el && document.pictureInPictureElement === el);
-    },
-    stopIfRouteLeftThisFile() {
-      if (this.plyrTeardownDone) {
-        return;
-      }
-      // Preview.close() clears state.req before navigating; fall back to the
-      // file this instance mounted for so route changes still stop playback.
-      const source = this.req?.source ?? this.mountedPreviewKey?.source;
-      const path = this.req?.path ?? this.mountedPreviewKey?.path;
-      if (!path) {
-        this.destroyPlyr();
-        return;
-      }
-      const expected = buildItemUrl(source, path);
-      const current = state.route.path;
-      const normalizedCurrent = removeTrailingSlash(current);
-      const normalizedExpected = removeTrailingSlash(expected);
-      if (
-        normalizedCurrent === normalizedExpected
-        || current === expected
-        || current.startsWith(`${expected}#`)
-      ) {
-        return;
-      }
-      // Encoding differences must not look like a route change while the file
-      // is still open, nor hide a real departure.
-      if (
-        decodePathSafely(normalizedCurrent) === decodePathSafely(normalizedExpected)
-        || decodePathSafely(current).startsWith(`${decodePathSafely(expected)}#`)
-      ) {
-        return;
-      }
-      this.destroyPlyr();
-    },
-    stopMediaElement(media = null) {
-      const el = media ?? this.getActiveMediaElement();
-      if (!el) {
-        return;
-      }
-      this.clearAttachVideoStreamWait();
-      try {
-        el.pause();
-      } catch (_) {
-        // ignore
-      }
-      if (document.pictureInPictureElement === el) {
-        void exitPictureInPictureProgrammatically();
-      }
-      el.removeAttribute('src');
-      try {
-        el.load();
-      } catch (_) {
-        // ignore
-      }
-    },
-    destroyPlyr() {
-      if (this.plyrTeardownDone) {
-        return;
-      }
-      this.plyrTeardownDone = true;
-      this.cleanupAlbumArt();
+    audioContext.value = null;
+  }
+  audioGraphInitialized.value = false;
+}
 
-      if (this.scrubPreviewCleanup) {
-        this.scrubPreviewCleanup();
-        this.scrubPreviewCleanup = null;
-      }
-      if (this.seekOnReleaseCleanup) {
-        this.seekOnReleaseCleanup();
-        this.seekOnReleaseCleanup = null;
-      }
-      if (this.videoLoadingCleanup) {
-        this.videoLoadingCleanup();
-        this.videoLoadingCleanup = null;
-      }
-      this.videoPlaybackLoading = false;
-      this.teardownOverlaidHintController();
-      this.teardownPipControlGuard();
-      this.pipPendingResumeCleanup?.();
-      this.pipPendingResumeCleanup = null;
-      this.mountedPreviewKey = null;
-      this.pipHandoffApplying = false;
-      this.lockedNativeVideoSrc = null;
-      const media = this.getActiveMediaElement();
-      const inPip = this.isMediaInPictureInPicture(media);
-      const isTransition = state.navigation.isTransitioning;
-      const leavingInPip = inPip && this.req?.path;
+function togglePlayPause() {
+  if (plyrTeardownDone.value) {
+    return;
+  }
+  if (player.value) {
+    player.value.togglePlay();
+    return;
+  }
+  const media = mediaElement.value;
+  if (!media) return;
+  if (media.paused) media.play(); else media.pause();
+}
 
-      // Stop the element before controller/player teardown. Those paths can
-      // throw or await, and a failure there must never leave audio playing on
-      // an element that is about to be detached from the DOM.
-      if (!leavingInPip && media) {
-        this.stopMediaElement(media);
-      }
+function handlePlay() {
+  if (plyrTeardownDone.value) {
+    return;
+  }
+  emit('playback-start');
+  if (
+    props.previewType === 'video'
+    && isTranscodePlaybackMode.value
+    && !transcodeActive.value
+    && !transcodeStartInProgress.value
+  ) {
+    void startTranscodePlayback({ autoplay: true });
+  }
+  if (props.previewType === 'audio') {
+    resumeAudioGraph();
+  }
+}
 
-      // Any deliberate teardown of this viewer (route leave, source swap, close)
-      // must stop the server session. The only exemption is the PiP handoff,
-      // which keeps hls.js + the session feeding the adopted element. This used
-      // to pass stopSession:false while a transcode was active, so closing a
-      // playing video only detached the client and left the session (and its
-      // per-user slot) alive until the 15-90s janitor reclaim.
-      this.teardownTranscodePlayback({
-        stopSession: !leavingInPip,
-        keepAlive: Boolean(leavingInPip),
-      });
-      if (!this.usesSharedTranscodePlayback()) {
-        this.transcodePlayback = null;
-      }
-      this.disarmResumeOnNextGesture();
+function ensurePlaybackModeApplied() {
+  if (!player.value) return;
+  try {
+    const settingsMenu = player.value.elements.settings?.menu;
+    const playbackBtn = player.value.elements.settings?.buttons?.playback;
+    const captionSizeBtn = player.value.elements.settings?.buttons?.captionSize;
+    const loopBtn = player.value.elements.settings?.buttons?.loop;
+    const transcodeBtn = player.value.elements.settings?.buttons?.transcodeMode;
+    const menuOpen =
+      settingsMenu
+      && settingsMenu.style.display !== 'none'
+      && settingsMenu.getAttribute('hidden') === null;
+    const needPlayback = playbackBtn && !playbackMenuInitialized.value;
+    const needCaptionSize = captionSizeBtn && !captionSizeMenuInitialized.value;
+    const needLoop = loopBtn && !loopMenuInitialized.value;
+    const needTranscodeMode = transcodeBtn && !transcodeMenuInitialized.value;
 
-      if (this.player) {
-        if (isTransition && !inPip) {
-          pendingFullscreenResume = this.player.fullscreen?.active || false;
-          pendingPipResume = false;
-          pendingResumeTimestamp = Date.now();
-        }
-        if (this.nativePlayerPlay) {
-          this.player.play = this.nativePlayerPlay;
-          this.nativePlayerPlay = null;
-        }
-        this.teardownVideoSwipeGestures();
-        this.teardownDoubleTapSeek();
-        this.clearRewindForwardFeedback();
-        this.cleanupAudioVisualizer();
-        this.clearMediaSession();
-        this.player.off();
-        if (leavingInPip && media) {
-          registerPipSession(media, {
-            ...resolvePipMediaKey(this.req.source, this.req.path),
-            wasInlineFullscreen: Boolean(this.player?.fullscreen?.active),
-            wasPlaying: !media.paused,
-          });
-          this.player = null;
-        } else {
-          this.stopMediaElement(media);
-          this.player.destroy();
-          this.player = null;
-          // hls.js can re-attach its MediaSource while Plyr tears down; stop the
-          // element once more so no audio survives the unmount.
-          this.stopMediaElement(media);
-        }
-      } else if (leavingInPip && media) {
-        registerPipSession(media, {
-          ...resolvePipMediaKey(this.req.source, this.req.path),
-          wasInlineFullscreen: Boolean(this.player?.fullscreen?.active),
-          wasPlaying: !media.paused,
-        });
-      } else if (!inPip) {
-        this.stopMediaElement(media);
-      }
+    if (menuOpen || needPlayback || needCaptionSize || needLoop || needTranscodeMode) {
+      applyCustomSettings(player.value);
+    }
+  } catch (error) {
+    console.error('Error ensuring playback mode applied:', error);
+  }
+}
 
-      this.playbackMenuInitialized = false;
-      this.captionSizeMenuInitialized = false;
-      this.loopMenuInitialized = false;
-      this.transcodeMenuInitialized = false;
-      this.lastAppliedMode = null;
-      this.playbackButtons = null;
-      this.playbackValueSpan = null;
-      this.captionSizeButtons = null;
-      this.captionSizeValueSpan = null;
-      this.transcodeModeButtons = null;
-      this.transcodeModeValueSpan = null;
-      this.loopButtons = null;
-      this.loopValueSpan = null;
-    },
-    cleanupAudioVisualizer() {
-      if (this.audioSource) {
-        try { this.audioSource.disconnect(); } catch (_) { /* ignore */ }
-        this.audioSource = null;
-      }
-      if (this.audioContext) {
-        const context = this.audioContext;
-        try {
-          const closed = context.close();
-          if (closed?.catch) closed.catch(() => {});
-        } catch (_) {
-          /* ignore */
-        }
-        this.audioContext = null;
-      }
-      this.audioGraphInitialized = false;
-    },
-    togglePlayPause() {
-      if (this.plyrTeardownDone) {
-        return;
-      }
-      if (this.player) {
-        this.player.togglePlay();
-        return;
-      }
-      const media = this.mediaElement;
-      if (!media) return;
-      if (media.paused) media.play(); else media.pause();
-    },
-    handlePlay() {
-      if (this.plyrTeardownDone) {
-        return;
-      }
-      this.$emit('playback-start');
-      if (
-        this.previewType === 'video'
-        && this.isTranscodePlaybackMode
-        && !this.transcodeActive
-        && !this.transcodeStartInProgress
-      ) {
-        void this.startTranscodePlayback({ autoplay: true });
-      }
-      if (this.previewType === 'audio') {
-        this.resumeAudioGraph();
-      }
-    },
-    ensurePlaybackModeApplied() {
-      if (!this.player) return;
-      try {
-        const settingsMenu = this.player.elements.settings?.menu;
-        const playbackBtn = this.player.elements.settings?.buttons?.playback;
-        const captionSizeBtn = this.player.elements.settings?.buttons?.captionSize;
-        const loopBtn = this.player.elements.settings?.buttons?.loop;
-        const transcodeBtn = this.player.elements.settings?.buttons?.transcodeMode;
-        const menuOpen =
-          settingsMenu
-          && settingsMenu.style.display !== 'none'
-          && settingsMenu.getAttribute('hidden') === null;
-        const needPlayback = playbackBtn && !this.playbackMenuInitialized;
-        const needCaptionSize = captionSizeBtn && !this.captionSizeMenuInitialized;
-        const needLoop = loopBtn && !this.loopMenuInitialized;
-        const needTranscodeMode = transcodeBtn && !this.transcodeMenuInitialized;
-
-        if (menuOpen || needPlayback || needCaptionSize || needLoop || needTranscodeMode) {
-          this.applyCustomSettings(this.player);
-        }
-      } catch (error) {
-        console.error('Error ensuring playback mode applied:', error);
-      }
-    },
-    getStoredCaptionSize() {
-      try {
-        const raw = localStorage.getItem(PLYR_LOCALSTORAGE_KEY);
-        if (!raw) {
-          return 'medium';
-        }
-        const data = JSON.parse(raw);
-        const id = getObjectProperty(data, PLYR_CAPTION_SIZE_FIELD);
-        if (id && PLYR_CAPTION_SIZE_IDS.includes(id)) {
-          return id;
-        }
-      } catch {
-        /* ignore */
-      }
+function getStoredCaptionSize() {
+  try {
+    const raw = localStorage.getItem(PLYR_LOCALSTORAGE_KEY);
+    if (!raw) {
       return 'medium';
-    },
-    setStoredCaptionSize(id) {
-      if (!PLYR_CAPTION_SIZE_IDS.includes(id)) {
-        return;
+    }
+    const data = JSON.parse(raw);
+    const id = getObjectProperty(data, PLYR_CAPTION_SIZE_FIELD);
+    if (id && PLYR_CAPTION_SIZE_IDS.includes(id)) {
+      return id;
+    }
+  } catch {
+    /* ignore */
+  }
+  return 'medium';
+}
+
+function setStoredCaptionSize(id) {
+  if (!PLYR_CAPTION_SIZE_IDS.includes(id)) {
+    return;
+  }
+  _mergePlyrStorage({ [PLYR_CAPTION_SIZE_FIELD]: id });
+}
+
+/** Merge into Plyr’s JSON store without clobbering `captions`, `language`, etc. */
+function _mergePlyrStorage(partial) {
+  try {
+    let data = {};
+    const raw = localStorage.getItem(PLYR_LOCALSTORAGE_KEY);
+    if (raw) {
+      data = JSON.parse(raw);
+      if (typeof data !== 'object' || data === null) {
+        data = {};
       }
-      this._mergePlyrStorage({ [PLYR_CAPTION_SIZE_FIELD]: id });
-    },
-    /** Merge into Plyr’s JSON store without clobbering `captions`, `language`, etc. */
-    _mergePlyrStorage(partial) {
-      try {
-        let data = {};
-        const raw = localStorage.getItem(PLYR_LOCALSTORAGE_KEY);
-        if (raw) {
-          data = JSON.parse(raw);
-          if (typeof data !== 'object' || data === null) {
-            data = {};
-          }
-        }
-        Object.assign(data, partial);
-        localStorage.setItem(PLYR_LOCALSTORAGE_KEY, JSON.stringify(data));
-      } catch {
-        /* ignore */
-      }
-    },
-    captionSizeMenuLabels() {
-      return {
-        small: 'Small',
-        medium: 'Medium',
-        large: 'Large',
-        xlarge: 'Extra large',
-      };
-    },
-    applyCaptionSizeClass() {
-      if (!this.player?.elements?.container) {
-        return;
-      }
-      const el = this.player.elements.container;
-      for (const id of PLYR_CAPTION_SIZE_IDS) {
-        el.classList.remove(`plyr-caption-size--${id}`);
-      }
-      el.classList.add(`plyr-caption-size--${this.getStoredCaptionSize()}`);
-    },
-    syncCaptionSizeSettingsVisibility() {
-      if (!this.player) {
-        return;
-      }
-      const btn = this.player.elements.settings?.buttons?.captionSize;
-      if (!btn) {
-        return;
-      }
-      const visible = this.previewType === 'video' && this.hasSubtitles;
-      if (visible) {
-        btn.removeAttribute('hidden');
-      } else {
-        btn.setAttribute('hidden', '');
-      }
-    },
-    getCaptionSizeLabel(size) {
-      switch (size) {
-        case 'small': return 'Small';
-        case 'medium': return 'Medium';
-        case 'large': return 'Large';
-        case 'xlarge': return 'Extra large';
-        default: return 'Medium';
-      }
-    },
-    toggleSingleLoop() {
-      const newLoop = toggleSingleLoop(this.loop);
-      mutations.setPlaybackQueue({
-        queue: this.playbackQueue,
-        currentIndex: this.currentQueueIndex,
-        mode: this.playbackMode,
-        loop: newLoop
-      });
-    },
-    handleKeydown(event) {
-      if (event.repeat) return;
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
-      const key = event.key.toLowerCase();
-      const target = event.target;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
-        return;
-      }
-      // Handle 'P' and 'L' keys for loop and change playback
-      if (key === 'p' || key === 'l') {
-        event.stopPropagation();
-        event.preventDefault();
-        if (key === 'p') this.cyclePlaybackModes();
-        if (key === 'l') this.toggleSingleLoop();
-        return;
-      }
-      // left/right arrows for seek feedback
-      if (key === 'arrowleft' || key === 'arrowright') {
-        if (!this.player) return;
-        event.preventDefault();
-        const rewind = key === 'arrowleft';
-        this.flashSkipFeedback(rewind);
-        return;
-      }
-      // "Q" key – open/close panel on desktop audio, queue prompt on vids
-      if (key === 'q') {
-        if (this.previewType === 'audio' && !this.isMobile) {
-          event.stopPropagation();
-          event.preventDefault();
-          this.showDesktopPanel = !this.showDesktopPanel;
-        } else if (state.prompts.length === 0) {
-          event.stopPropagation();
-          event.preventDefault();
-          this.showQueuePrompt();
-        }
-      }
-    },
-    cyclePlaybackModes() {
-      cyclePlaybackModes(this.playbackMode, {
-        listing: this.listing,
-        currentItem: this.req,
-        isShare: getters.isShare()
-      });
-    },
-    // Seek the player to the given timestamp (in milliseconds)
-    seekToLyric(timestampMs) {
-      if (!this.player) return;
-      this.player.currentTime = timestampMs / 1000;
-    },
-    // Update active lyric line based on current player time.
-    syncLyrics() {
-      if (!this.lyrics.length || !this.syncedLyrics) return;
-      const currentMs = this.player.currentTime * 1000;
-      let idx = this.activeLyricIndex;
-      if (idx > this.lyrics.length - 1) {
-        idx = -1;
-      }
-      if (idx >= 0 && this.lyrics.at(idx)?.timestamp > currentMs) {
-        idx = -1;
-      }
-      while (
-        idx + 1 < this.lyrics.length &&
-        this.lyrics.at(idx + 1).timestamp <= currentMs
-      ) {
-        idx++;
-      }
-      let first = idx;
-      while (
-        first > 0 &&
-        this.lyrics.at(first - 1)?.timestamp === this.lyrics.at(idx)?.timestamp
-      ) {
-        first--;
-      }
-      if (first !== this.activeLyricIndex) {
-        this.activeLyricIndex = first;
-        this.activeWordIndex = -1;
-      }
-      this.syncActiveWord(currentMs);
-    },
-    // Update active word within the active lyric line (for elrc)
-    syncActiveWord(currentMs) {
-      const words = this.activeLyricIndex >= 0 ? this.lyrics.at(this.activeLyricIndex)?.words : null;
-      if (!words?.length) {
-        this.activeWordIndex = -1;
-        return;
-      }
-      let idx = this.activeWordIndex;
-      if (idx > words.length - 1) {
-        idx = -1;
-      }
-      if (idx < 0 || words.at(idx)?.timestamp > currentMs) {
-        idx = 0;
-      }
-      while (idx + 1 < words.length && words.at(idx + 1).timestamp <= currentMs) {
-        idx++;
-      }
-      if (words.at(idx)?.timestamp > currentMs) {
-        idx = -1;
-      }
-      if (idx !== this.activeWordIndex) {
-        this.activeWordIndex = idx;
-      }
-    },
-    scrollMobileLyrics() {
-      if (this.mobileLyricsScrollLocked) return;
-      const el = this.$refs.lyricsMobileScrollable;
-      if (!el) return;
-      const active = el.querySelector('.lyric-line.active');
-      if (active) active.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    },
-    showToast() {
-      if (this.toastTimeout) {
-        clearTimeout(this.toastTimeout);
-      }
-      this.toastVisible = true;
-      this.toastTimeout = setTimeout(() => {
-        this.toastVisible = false;
-      }, 1500);
-    },
-    // Album art hover and scroll handlers
-    onAlbumArtHover() {
-      this.isHovering = true;
-    },
-    onAlbumArtLeave() {
-      this.isHovering = false;
-    },
-    onAlbumArtScroll(event) {
-      if (!this.isHovering) return;
+    }
+    Object.assign(data, partial);
+    localStorage.setItem(PLYR_LOCALSTORAGE_KEY, JSON.stringify(data));
+  } catch {
+    /* ignore */
+  }
+}
+
+function applyCaptionSizeClass() {
+  if (!player.value?.elements?.container) {
+    return;
+  }
+  const el = player.value.elements.container;
+  for (const id of PLYR_CAPTION_SIZE_IDS) {
+    el.classList.remove(`plyr-caption-size--${id}`);
+  }
+  el.classList.add(`plyr-caption-size--${getStoredCaptionSize()}`);
+}
+
+function syncCaptionSizeSettingsVisibility() {
+  if (!player.value) {
+    return;
+  }
+  const btn = player.value.elements.settings?.buttons?.captionSize;
+  if (!btn) {
+    return;
+  }
+  const visible = props.previewType === 'video' && hasSubtitles.value;
+  if (visible) {
+    btn.removeAttribute('hidden');
+  } else {
+    btn.setAttribute('hidden', '');
+  }
+}
+
+function getCaptionSizeLabel(size) {
+  switch (size) {
+    case 'small': return 'Small';
+    case 'medium': return 'Medium';
+    case 'large': return 'Large';
+    case 'xlarge': return 'Extra large';
+    default: return 'Medium';
+  }
+}
+
+function toggleSingleLoop() {
+  const newLoop = toggleSingleLoopUtil(loop.value);
+  mutations.setPlaybackQueue({
+    queue: playbackQueue.value,
+    currentIndex: currentQueueIndex.value,
+    mode: playbackMode.value,
+    loop: newLoop
+  });
+}
+
+function handleKeydown(event) {
+  if (event.repeat) return;
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  const key = event.key.toLowerCase();
+  const target = event.target;
+  if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
+    return;
+  }
+  // Handle 'P' and 'L' keys for loop and change playback
+  if (key === 'p' || key === 'l') {
+    event.stopPropagation();
+    event.preventDefault();
+    if (key === 'p') cyclePlaybackModes();
+    if (key === 'l') toggleSingleLoop();
+    return;
+  }
+  // left/right arrows for seek feedback
+  if (key === 'arrowleft' || key === 'arrowright') {
+    if (!player.value) return;
+    event.preventDefault();
+    const rewind = key === 'arrowleft';
+    flashSkipFeedback(rewind);
+    return;
+  }
+  // "Q" key – open/close panel on desktop audio, queue prompt on vids
+  if (key === 'q') {
+    if (props.previewType === 'audio' && !isMobile.value) {
+      event.stopPropagation();
       event.preventDefault();
-      const scrollDelta = event.deltaY > 0 ? -5 : 5; // Scroll down decreases, scroll up increases
-      const newSize = this.albumArtSize + scrollDelta;
-      // Apply size constraints (minimum 10em, maximum 50em)
-      this.albumArtSize = Math.max(10, Math.min(50, newSize));
-    },
-    // Load metadata from the backend response
-    loadMediaMetadata() {
-      const meta = this.req.metadata;
-      this.metadata = {
-        title: meta?.title || this.fileName, // Fallback to filename
-        artist: meta?.artist || null,
-        album: meta?.album || null,
-        year: meta?.year || null,
+      showDesktopPanel.value = !showDesktopPanel.value;
+    } else if (state.prompts.length === 0) {
+      event.stopPropagation();
+      event.preventDefault();
+      showQueuePrompt();
+    }
+  }
+}
+
+function cyclePlaybackModes() {
+  cyclePlaybackModesUtil(playbackMode.value, {
+    listing: props.listing,
+    currentItem: props.req,
+    isShare: getters.isShare()
+  });
+}
+
+// Seek the player to the given timestamp (in milliseconds)
+function seekToLyric(timestampMs) {
+  if (!player.value) return;
+  player.value.currentTime = timestampMs / 1000;
+}
+
+// Update active lyric line based on current player time.
+function syncLyrics() {
+  if (!props.lyrics.length || !syncedLyrics.value) return;
+  const currentMs = player.value.currentTime * 1000;
+  let idx = activeLyricIndex.value;
+  if (idx > props.lyrics.length - 1) {
+    idx = -1;
+  }
+  if (idx >= 0 && props.lyrics.at(idx)?.timestamp > currentMs) {
+    idx = -1;
+  }
+  while (
+    idx + 1 < props.lyrics.length &&
+    props.lyrics.at(idx + 1).timestamp <= currentMs
+  ) {
+    idx++;
+  }
+  let first = idx;
+  while (
+    first > 0 &&
+    props.lyrics.at(first - 1)?.timestamp === props.lyrics.at(idx)?.timestamp
+  ) {
+    first--;
+  }
+  if (first !== activeLyricIndex.value) {
+    activeLyricIndex.value = first;
+    activeWordIndex.value = -1;
+  }
+  syncActiveWord(currentMs);
+}
+
+// Update active word within the active lyric line (for elrc)
+function syncActiveWord(currentMs) {
+  const words = activeLyricIndex.value >= 0 ? props.lyrics.at(activeLyricIndex.value)?.words : null;
+  if (!words?.length) {
+    activeWordIndex.value = -1;
+    return;
+  }
+  let idx = activeWordIndex.value;
+  if (idx > words.length - 1) {
+    idx = -1;
+  }
+  if (idx < 0 || words.at(idx)?.timestamp > currentMs) {
+    idx = 0;
+  }
+  while (idx + 1 < words.length && words.at(idx + 1).timestamp <= currentMs) {
+    idx++;
+  }
+  if (words.at(idx)?.timestamp > currentMs) {
+    idx = -1;
+  }
+  if (idx !== activeWordIndex.value) {
+    activeWordIndex.value = idx;
+  }
+}
+
+function scrollMobileLyrics() {
+  if (mobileLyricsScrollLocked.value) return;
+  const el = lyricsMobileScrollableRef.value;
+  if (!el) return;
+  const active = el.querySelector('.lyric-line.active');
+  if (active) active.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function showToast() {
+  if (toastTimeout.value) {
+    clearTimeout(toastTimeout.value);
+  }
+  toastVisible.value = true;
+  toastTimeout.value = setTimeout(() => {
+    toastVisible.value = false;
+  }, 1500);
+}
+
+// Album art hover and scroll handlers
+function onAlbumArtHover() {
+  isHovering.value = true;
+}
+
+function onAlbumArtLeave() {
+  isHovering.value = false;
+}
+
+function onAlbumArtScroll(event) {
+  if (!isHovering.value) return;
+  event.preventDefault();
+  const scrollDelta = event.deltaY > 0 ? -5 : 5; // Scroll down decreases, scroll up increases
+  const newSize = albumArtSize.value + scrollDelta;
+  // Apply size constraints (minimum 10em, maximum 50em)
+  albumArtSize.value = Math.max(10, Math.min(50, newSize));
+}
+
+// Load metadata from the backend response
+function loadMediaMetadata() {
+  const meta = props.req.metadata;
+  metadata.value = {
+    title: meta?.title || fileName.value, // Fallback to filename
+    artist: meta?.artist || null,
+    album: meta?.album || null,
+    year: meta?.year || null,
+  };
+  if (!meta?.albumArt) return;
+  // Base64 encoded art
+  try {
+    const bytes = Uint8Array.from(atob(meta.albumArt), (c) => c.charCodeAt(0));
+    albumArtUrl.value = URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' }));
+  } catch (error) {
+    console.error("Failed to decode album art:", error);
+    albumArtUrl.value = null;
+  }
+}
+
+function cleanupAlbumArt() {
+  if (typeof albumArtUrl.value === 'string' && albumArtUrl.value.startsWith('blob:')) {
+    URL.revokeObjectURL(albumArtUrl.value);
+  }
+  albumArtUrl.value = null;
+  metadata.value = null;
+}
+
+async function preparePlyrMount() {
+  // Captions are optional. Initialize even if all subtitle requests fail;
+  // the subtitlesList watcher updates Plyr when valid tracks arrive.
+  void initializePlyr();
+}
+
+async function initializePlyr() {
+  if (!mediaElement.value || player.value || plyrTeardownDone.value) {
+    return;
+  }
+  await nextTick();
+  if (!mediaElement.value || player.value || plyrTeardownDone.value) {
+    return;
+  }
+  void mountPlyrPlayer();
+}
+
+function usesSharedTranscodePlayback() {
+  return Boolean(
+    props.sharedTranscodePlayback
+    && transcodePlayback.value === props.sharedTranscodePlayback,
+  );
+}
+
+function bindTranscodePlaybackController() {
+  if (props.sharedTranscodePlayback && !props.sharedTranscodePlayback.disposed) {
+    transcodePlayback.value = props.sharedTranscodePlayback;
+    return;
+  }
+  if (!transcodePlayback.value || transcodePlayback.value.disposed) {
+    transcodePlayback.value = new TranscodePlaybackController();
+  }
+}
+
+async function mountPlyrPlayer() {
+  if (!mediaElement.value || player.value || mountPlyrInProgress.value || plyrTeardownDone.value) {
+    return;
+  }
+  mountPlyrInProgress.value = true;
+  try {
+    bindTranscodePlaybackController();
+    mountedPreviewKey.value = resolvePipMediaKey(props.req?.source, props.req?.path);
+    pipHandoffApplying.value = false;
+    initTranscodeModeFromRoute();
+    await stripPlaybackTimeFromUrl();
+    await reconcilePipSessionOnMount();
+    if (!mediaElement.value || plyrTeardownDone.value || player.value) {
+      return;
+    }
+    if (
+      props.previewType === 'video'
+      && !props.startTranscode
+      && !wantsTranscodePlayback.value
+      && shouldProactivelyOfferTranscode.value
+    ) {
+      await offerTranscodePlayback();
+      if (!mediaElement.value || plyrTeardownDone.value || player.value) {
+        return;
+      }
+    }
+    player.value = new Plyr(mediaElement.value, plyrOptions.value);
+    if (props.previewType === 'video' && !shouldAttachVideoStream.value) {
+      nativePlayerPlay.value = player.value.play.bind(player.value);
+      player.value.play = () => {
+        if (!videoStreamAttached.value) {
+          attachVideoStreamAndPlay();
+          return Promise.resolve();
+        }
+        return nativePlayerPlay.value();
       };
-      if (!meta?.albumArt) return;
-      // Base64 encoded art
-      try {
-        const bytes = Uint8Array.from(atob(meta.albumArt), (c) => c.charCodeAt(0));
-        this.albumArtUrl = URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' }));
-      } catch (error) {
-        console.error("Failed to decode album art:", error);
-        this.albumArtUrl = null;
-      }
-    },
-    cleanupAlbumArt() {
-      if (typeof this.albumArtUrl === 'string' && this.albumArtUrl.startsWith('blob:')) {
-        URL.revokeObjectURL(this.albumArtUrl);
-      }
-      this.albumArtUrl = null;
-      this.metadata = null;
-    },
-    hookEvents() {
-      void this.preparePlyrMount();
-    },
-    async preparePlyrMount() {
-      // Captions are optional. Initialize even if all subtitle requests fail;
-      // the subtitlesList watcher updates Plyr when valid tracks arrive.
-      void this.initializePlyr();
-    },
-    async initializePlyr() {
-      if (!this.mediaElement || this.player || this.plyrTeardownDone) {
-        return;
-      }
-      await this.$nextTick();
-      if (!this.mediaElement || this.player || this.plyrTeardownDone) {
-        return;
-      }
-      void this.mountPlyrPlayer();
-    },
-    usesSharedTranscodePlayback() {
-      return Boolean(
-        this.sharedTranscodePlayback
-        && this.transcodePlayback === this.sharedTranscodePlayback,
-      );
-    },
-    bindTranscodePlaybackController() {
-      if (this.sharedTranscodePlayback && !this.sharedTranscodePlayback.disposed) {
-        this.transcodePlayback = this.sharedTranscodePlayback;
-        return;
-      }
-      if (!this.transcodePlayback || this.transcodePlayback.disposed) {
-        this.transcodePlayback = new TranscodePlaybackController();
-      }
-    },
-    async mountPlyrPlayer() {
-      if (!this.mediaElement || this.player || this.mountPlyrInProgress || this.plyrTeardownDone) {
-        return;
-      }
-      this.mountPlyrInProgress = true;
-      try {
-        this.bindTranscodePlaybackController();
-        this.mountedPreviewKey = resolvePipMediaKey(this.req?.source, this.req?.path);
-        this.pipHandoffApplying = false;
-        this.initTranscodeModeFromRoute();
-        await this.stripPlaybackTimeFromUrl();
-        await this.reconcilePipSessionOnMount();
-        if (!this.mediaElement || this.plyrTeardownDone || this.player) {
+    }
+    setupMediaSession();
+    setupPlyrEvents();
+    if (props.previewType === 'video') {
+      setupPipControlGuard();
+      pipPendingResumeCleanup.value = onPendingInlineResume((snapshot) => {
+        if (!mountedPreviewMatchesPending(snapshot)) {
           return;
         }
-        if (
-          this.previewType === 'video'
-          && !this.startTranscode
-          && !this.wantsTranscodePlayback
-          && this.shouldProactivelyOfferTranscode
-        ) {
-          await this.offerTranscodePlayback();
-          if (!this.mediaElement || this.plyrTeardownDone || this.player) {
-            return;
-          }
-        }
-        this.player = new Plyr(this.mediaElement, this.plyrOptions);
-        if (this.previewType === 'video' && !this.shouldAttachVideoStream) {
-          this.nativePlayerPlay = this.player.play.bind(this.player);
-          this.player.play = () => {
-            if (!this.videoStreamAttached) {
-              this.attachVideoStreamAndPlay();
-              return Promise.resolve();
-            }
-            return this.nativePlayerPlay();
-          };
-        }
-        this.setupMediaSession();
-        this.setupPlyrEvents();
-        if (this.previewType === 'video') {
-          this.setupPipControlGuard();
-          this.pipPendingResumeCleanup = onPendingInlineResume((snapshot) => {
-            if (!this.mountedPreviewMatchesPending(snapshot)) {
-              return;
-            }
-            this.resumePlaybackAfterNavigation();
-          });
-        }
-        this.seekOnReleaseCleanup = enablePlyrSeekOnRelease(this.player);
-        this.setupScrubPreview();
-        this.setupVideoLoadingIndicator();
-        if (this.previewType === 'video' && (this.startTranscode || (this.wantsTranscodePlayback && !this.shouldProactivelyOfferTranscode))) {
-          await this.startTranscodePlayback({
-            autoplay: this.shouldAutoplay,
-          });
-        }
-        this.resumePlaybackAfterNavigation();
-      } finally {
-        this.mountPlyrInProgress = false;
-      }
-    },
-    applyInlineResumeSeek(el, snapshot, onDone) {
-      if (!el || !snapshot) {
-        onDone?.();
+        resumePlaybackAfterNavigation();
+      });
+    }
+    seekOnReleaseCleanup.value = enablePlyrSeekOnRelease(player.value);
+    setupScrubPreview();
+    setupVideoLoadingIndicator();
+    if (props.previewType === 'video' && (props.startTranscode || (wantsTranscodePlayback.value && !shouldProactivelyOfferTranscode.value))) {
+      await startTranscodePlayback({
+        autoplay: shouldAutoplay.value,
+      });
+    }
+    resumePlaybackAfterNavigation();
+  } finally {
+    mountPlyrInProgress.value = false;
+  }
+}
+
+function applyInlineResumeSeek(el, snapshot, onDone) {
+  if (!el || !snapshot) {
+    onDone?.();
+    return;
+  }
+  const targetTime = Number.isFinite(snapshot.currentTime) ? snapshot.currentTime : 0;
+  let finished = false;
+  let handoffCompleted = false;
+  const completeHandoff = () => {
+    if (handoffCompleted) {
+      return;
+    }
+    handoffCompleted = true;
+    if (snapshot.wasFullscreen) {
+      player.value?.fullscreen?.enter();
+    }
+    if (snapshot.wasPlaying !== false) {
+      attemptPipHandoffPlay(el, snapshot);
+    }
+    const boundSrc = el.currentSrc || el.getAttribute('src');
+    if (boundSrc) {
+      lockedNativeVideoSrc.value = boundSrc;
+    }
+    inlineResumeSnapshot.value = null;
+    pipHandoffSeekSeconds.value = null;
+    pipHandoffApplying.value = false;
+    clearPendingInlineResumeFor(snapshot.source, snapshot.path);
+    onDone?.();
+  };
+  const finish = () => {
+    if (finished) {
+      return;
+    }
+    finished = true;
+    if (snapshot.wasPlaying !== false && el.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) {
+      el.addEventListener('canplay', () => completeHandoff(), { once: true });
+      window.setTimeout(() => completeHandoff(), 8000);
+    } else {
+      completeHandoff();
+    }
+  };
+  const readTime = () => player.value?.currentTime ?? el.currentTime;
+  const writeTime = (time) => {
+    if (player.value) {
+      player.value.currentTime = time;
+    } else {
+      el.currentTime = time;
+    }
+  };
+  const nearTarget = () => targetTime <= 0 || Math.abs(readTime() - targetTime) <= 1.5;
+  const seek = () => {
+    if (targetTime <= 0) {
+      finish();
+      return;
+    }
+    if (nearTarget()) {
+      finish();
+      return;
+    }
+    try {
+      writeTime(targetTime);
+    } catch (_) {
+      finish();
+      return;
+    }
+    const onSeeked = () => {
+      if (nearTarget()) {
+        finish();
         return;
       }
-      const targetTime = Number.isFinite(snapshot.currentTime) ? snapshot.currentTime : 0;
-      let finished = false;
-      let handoffCompleted = false;
-      const completeHandoff = () => {
-        if (handoffCompleted) {
-          return;
-        }
-        handoffCompleted = true;
-        if (snapshot.wasFullscreen) {
-          this.player?.fullscreen?.enter();
-        }
-        if (snapshot.wasPlaying !== false) {
-          this.attemptPipHandoffPlay(el, snapshot);
-        }
-        const boundSrc = el.currentSrc || el.getAttribute('src');
-        if (boundSrc) {
-          this.lockedNativeVideoSrc = boundSrc;
-        }
-        this.inlineResumeSnapshot = null;
-        this.pipHandoffSeekSeconds = null;
-        this.pipHandoffApplying = false;
-        clearPendingInlineResumeFor(snapshot.source, snapshot.path);
-        onDone?.();
-      };
-      const finish = () => {
-        if (finished) {
-          return;
-        }
-        finished = true;
-        if (snapshot.wasPlaying !== false && el.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) {
-          el.addEventListener('canplay', () => completeHandoff(), { once: true });
-          window.setTimeout(() => completeHandoff(), 8000);
-        } else {
-          completeHandoff();
-        }
-      };
-      const readTime = () => this.player?.currentTime ?? el.currentTime;
-      const writeTime = (time) => {
-        if (this.player) {
-          this.player.currentTime = time;
-        } else {
-          el.currentTime = time;
-        }
-      };
-      const nearTarget = () => targetTime <= 0 || Math.abs(readTime() - targetTime) <= 1.5;
-      const seek = () => {
-        if (targetTime <= 0) {
-          finish();
-          return;
-        }
-        if (nearTarget()) {
-          finish();
-          return;
-        }
+      el.addEventListener('canplay', () => {
         try {
           writeTime(targetTime);
         } catch (_) {
           finish();
           return;
         }
-        const onSeeked = () => {
+        el.addEventListener('seeked', () => {
           if (nearTarget()) {
             finish();
-            return;
           }
-          el.addEventListener('canplay', () => {
-            try {
-              writeTime(targetTime);
-            } catch (_) {
-              finish();
-              return;
-            }
-            el.addEventListener('seeked', () => {
-              if (nearTarget()) {
-                finish();
-              }
-            }, { once: true });
-          }, { once: true });
-        };
-        el.addEventListener('seeked', onSeeked, { once: true });
-        window.setTimeout(() => {
-          if (!finished && nearTarget()) {
-            finish();
-          }
-        }, 5000);
-      };
-      const whenSeekable = () => {
-        if (nearTarget()) {
-          finish();
-          return;
-        }
-        if (el.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
-          seek();
-          return;
-        }
-        el.addEventListener('canplay', seek, { once: true });
-      };
-      if (el.readyState >= HTMLMediaElement.HAVE_METADATA) {
-        whenSeekable();
-      } else {
-        el.addEventListener('loadedmetadata', whenSeekable, { once: true });
+        }, { once: true });
+      }, { once: true });
+    };
+    el.addEventListener('seeked', onSeeked, { once: true });
+    window.setTimeout(() => {
+      if (!finished && nearTarget()) {
+        finish();
       }
-    },
-    async attachVideoStreamAndPlay() {
-      if (this.plyrTeardownDone || this.videoStreamAttached || this.previewType !== 'video' || !this.raw) {
-        if (this.inlineResumeSnapshot) {
-          this.pipHandoffApplying = false;
-        }
-        return;
-      }
-      this.videoStreamAttached = true;
-      this.videoLoadingCleanup?.expectPlayback?.();
-      await this.$nextTick();
-      await this.$nextTick();
-      if (this.plyrTeardownDone || !this.mediaElement) {
-        return;
-      }
-      const el = this.mediaElement;
-      if (!el) {
-        return;
-      }
-      const snap = this.inlineResumeSnapshot;
-      const handoffTime = snap?.currentTime ?? this.pipHandoffSeekSeconds;
-      const streamUrl = appendMediaFragment(this.raw, handoffTime);
-      if (streamUrl && !el.getAttribute('src')) {
-        el.setAttribute('src', streamUrl);
-        this.lockedNativeVideoSrc = streamUrl;
-        if (snap?.wasPlaying !== false) {
-          el.autoplay = true;
-        }
-      }
-      if (snap?.wasPlaying !== false) {
-        const onCanPlay = () => this.attemptPipHandoffPlay(el, snap);
-        if (el.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
-          onCanPlay();
-        } else {
-          el.addEventListener('canplay', onCanPlay, { once: true });
-        }
-      }
+    }, 5000);
+  };
+  const whenSeekable = () => {
+    if (nearTarget()) {
+      finish();
+      return;
+    }
+    if (el.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
+      seek();
+      return;
+    }
+    el.addEventListener('canplay', seek, { once: true });
+  };
+  if (el.readyState >= HTMLMediaElement.HAVE_METADATA) {
+    whenSeekable();
+  } else {
+    el.addEventListener('loadedmetadata', whenSeekable, { once: true });
+  }
+}
 
-      const startDefault = () => {
-        this.clearAttachVideoStreamWait();
-        if (this.plyrTeardownDone) {
-          return;
-        }
-        void el.play().catch(() => {});
-      };
+async function attachVideoStreamAndPlay() {
+  if (plyrTeardownDone.value || videoStreamAttached.value || props.previewType !== 'video' || !props.raw) {
+    if (inlineResumeSnapshot.value) {
+      pipHandoffApplying.value = false;
+    }
+    return;
+  }
+  videoStreamAttached.value = true;
+  videoLoadingCleanup.value?.expectPlayback?.();
+  await nextTick();
+  await nextTick();
+  if (plyrTeardownDone.value || !mediaElement.value) {
+    return;
+  }
+  const el = mediaElement.value;
+  if (!el) {
+    return;
+  }
+  const snap = inlineResumeSnapshot.value;
+  const handoffTime = snap?.currentTime ?? pipHandoffSeekSeconds.value;
+  const streamUrl = appendMediaFragment(props.raw, handoffTime);
+  if (streamUrl && !el.getAttribute('src')) {
+    el.setAttribute('src', streamUrl);
+    lockedNativeVideoSrc.value = streamUrl;
+    if (snap?.wasPlaying !== false) {
+      el.autoplay = true;
+    }
+  }
+  if (snap?.wasPlaying !== false) {
+    const onCanPlay = () => attemptPipHandoffPlay(el, snap);
+    if (el.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
+      onCanPlay();
+    } else {
+      el.addEventListener('canplay', onCanPlay, { once: true });
+    }
+  }
 
-      const startWithResume = () => {
-        this.clearAttachVideoStreamWait();
-        const onMeta = () => {
-          this.applyInlineResumeSeek(el, snap);
-        };
-        if (el.readyState >= HTMLMediaElement.HAVE_METADATA) {
-          onMeta();
-        } else {
-          el.addEventListener('loadedmetadata', onMeta, { once: true });
-        }
-      };
+  const startDefault = () => {
+    clearAttachVideoStreamWait();
+    if (plyrTeardownDone.value) {
+      return;
+    }
+    void el.play().catch(() => {});
+  };
 
-      const start = snap ? startWithResume : startDefault;
-      this.attachVideoStreamResume = start;
-      if (snap) {
-        if (el.readyState >= HTMLMediaElement.HAVE_METADATA) {
-          start();
-        } else {
-          el.addEventListener('loadedmetadata', start, { once: true });
-        }
-      } else {
-        start();
-      }
-    },
-    clearAttachVideoStreamWait() {
-      const el = this.mediaElement;
-      if (el && this.attachVideoStreamResume) {
-        el.removeEventListener('canplay', this.attachVideoStreamResume);
-        el.removeEventListener('loadedmetadata', this.attachVideoStreamResume);
-      }
-      this.attachVideoStreamResume = null;
-    },
-    resolveViewTokenForTranscode() {
-      return this.req?.viewToken || getCachedViewToken(this.req?.source) || '';
-    },
-    transcodeProbeParams() {
-      const meta = this.req?.metadata || {};
-      return {
-        videoCodec: meta.videoCodec,
-        audioCodec: meta.audioCodec,
-        mimeType: this.req?.type,
-        fileName: this.req?.name,
-      };
-    },
-    ensureTranscodePlaybackController() {
-      this.bindTranscodePlaybackController();
-      return this.transcodePlayback;
-    },
-    async offerTranscodePlayback() {
-      if (this.plyrTeardownDone || this.transcodeSwitchInProgress || this.isTranscodePlaybackMode) {
-        return;
-      }
-      if (this.transcodeOfferEmitted) {
-        return;
-      }
-      if (this.previewType !== 'video' || getters.isShare() || !this.formatNeedsTranscode) {
-        return;
-      }
-      this.transcodeOfferEmitted = true;
-      if (!this.transcodeEnabled) {
-        // Transcoding is off on this server: show the unsupported notice without
-        // asking for sessions, which would answer 503.
-        this.$emit('needs-transcode', { enabled: false, canStart: false, sessions: [] });
-        return;
-      }
-      try {
-        const status = await getTranscodeSessions();
-        this.$emit('needs-transcode', normalizeTranscodeSessionStatus(status, {
-          source: this.req?.source,
-          path: this.req?.path,
-        }));
-      } catch (err) {
-        console.error('Failed to check transcode sessions:', err);
-        this.$emit('needs-transcode', { enabled: false, canStart: false, sessions: [] });
-      }
-    },
-    onVideoLoadedMetadata() {
-      if (this.transcodeOfferEmitted || getters.isShare()) {
-        return;
-      }
-      const video = this.mediaElement;
-      if (!video || video.videoWidth > 0 || video.videoHeight > 0) {
-        return;
-      }
-      if (!Number.isFinite(video.duration) || video.duration <= 0) {
-        return;
-      }
-      void this.offerTranscodePlayback();
-    },
-    syncPlyrAfterTranscodeReady() {
-      if (!this.transcodeActive || !this.player) {
-        return;
-      }
-      const video = this.player.media || this.mediaElement;
-      if (!video) {
-        return;
-      }
-      const container = this.player.elements?.container;
-      if (container && video.videoWidth > 0 && video.videoHeight > 0) {
-        container.style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`;
-      }
-      this.ensurePlaybackModeApplied();
-    },
-    resumeTranscodePlayback() {
-      const media = this.player?.media || this.mediaElement;
-      // After teardown the element is an orphan unless it was handed to PiP;
-      // a PiP-adopted element is intentionally alive and may still resume.
-      if (this.plyrTeardownDone && !this.isMediaInPictureInPicture(media)) {
-        return Promise.resolve();
-      }
-      transcodeLog('resumeTranscodePlayback', {
-        playerPaused: this.player?.paused,
-        mediaPaused: media?.paused,
-        readyState: media?.readyState,
-      });
-      const playResult = this.player?.play ? this.player.play() : media?.play();
-      return Promise.resolve(playResult).then(() => {
-        transcodeLog('resumeTranscodePlayback play resolved');
-      }).catch((playErr) => {
-        transcodeWarn('player.play failed during transcode attach', {
-          name: playErr?.name,
-          message: playErr?.message,
-        });
-        if (isPlayBlockedError(playErr)) {
-          this.armResumeOnNextGesture();
-        }
-        throw playErr;
-      });
-    },
-    /**
-     * Autoplay was blocked (Safari requires the play() call to come directly from
-     * a gesture handler). Arm a one-shot resume so a single tap or keypress
-     * anywhere restarts playback instead of the user hunting for the play button.
-     */
-    armResumeOnNextGesture() {
-      if (this.resumeOnGestureArmed) {
-        return;
-      }
-      this.resumeOnGestureArmed = true;
-      const handler = () => {
-        this.disarmResumeOnNextGesture();
-        const media = this.player?.media || this.mediaElement;
-        if (!this.transcodeActive || !media?.paused) {
-          return;
-        }
-        transcodeLog('resuming transcode playback after user gesture');
-        void this.resumeTranscodePlayback().catch(() => {});
-      };
-      this.resumeOnGestureHandler = handler;
-      window.addEventListener('pointerdown', handler, { once: true, capture: true });
-      window.addEventListener('keydown', handler, { once: true, capture: true });
-    },
-    disarmResumeOnNextGesture() {
-      const handler = this.resumeOnGestureHandler;
-      this.resumeOnGestureArmed = false;
-      this.resumeOnGestureHandler = null;
-      if (!handler) {
-        return;
-      }
-      window.removeEventListener('pointerdown', handler, { capture: true });
-      window.removeEventListener('keydown', handler, { capture: true });
-    },
-    syncTranscodePlaybackState() {
-      if (this.plyrTeardownDone) {
-        return;
-      }
-      mutations.setPlaybackState(true);
-      this.$emit('playback-start');
-    },
-    initTranscodeModeFromRoute() {
-      if (this.previewType !== 'video' || !this.transcodeEnabled) {
-        this.transcodeMode = 'native';
-        return;
-      }
-      if (this.startTranscode) {
-        this.transcodeMode = resolveTranscodeModeForPlayback(this.$route?.query);
-        return;
-      }
-      if (needsTranscodeFirst(this.transcodeProbeParams())) {
-        this.transcodeMode = 'native';
-        return;
-      }
-      const urlTranscode = parseTranscodeModeFromQuery(this.$route?.query);
-      if (urlTranscode) {
-        this.transcodeMode = urlTranscode;
-        return;
-      }
-      this.transcodeMode = 'native';
-    },
-    resolveActiveTranscodeMode() {
-      const urlMode = parseTranscodeModeFromQuery(this.$route?.query);
-      if (urlMode) {
-        return urlMode;
-      }
-      if (PLYR_TRANSCODE_HLS_MODES.includes(this.transcodeMode)) {
-        return this.transcodeMode;
-      }
-      return resolveTranscodeModeForPlayback(this.$route?.query);
-    },
-    async resolveReuseSessionId() {
-      if (!this.req?.source || !this.req?.path) {
-        return undefined;
-      }
-      try {
-        const status = await getTranscodeSessions();
-        const sameFile = (status.sessions || []).filter(
-          (session) => session.source === this.req?.source && session.path === this.req?.path,
-        );
-        // Prefer a live session so a completed cache entry for another profile
-        // is not passed as replaceSessionId while an older profile is still active.
-        const active = sameFile.find(
-          (session) => session.state === 'starting' || session.state === 'running',
-        );
-        return active?.id ?? sameFile[0]?.id;
-      } catch {
-        return undefined;
-      }
-    },
-    async startTranscodePlayback({
+  const startWithResume = () => {
+    clearAttachVideoStreamWait();
+    const onMeta = () => {
+      applyInlineResumeSeek(el, snap);
+    };
+    if (el.readyState >= HTMLMediaElement.HAVE_METADATA) {
+      onMeta();
+    } else {
+      el.addEventListener('loadedmetadata', onMeta, { once: true });
+    }
+  };
+
+  const start = snap ? startWithResume : startDefault;
+  attachVideoStreamResume.value = start;
+  if (snap) {
+    if (el.readyState >= HTMLMediaElement.HAVE_METADATA) {
+      start();
+    } else {
+      el.addEventListener('loadedmetadata', start, { once: true });
+    }
+  } else {
+    start();
+  }
+}
+
+function clearAttachVideoStreamWait() {
+  const el = mediaElement.value;
+  if (el && attachVideoStreamResume.value) {
+    el.removeEventListener('canplay', attachVideoStreamResume.value);
+    el.removeEventListener('loadedmetadata', attachVideoStreamResume.value);
+  }
+  attachVideoStreamResume.value = null;
+}
+
+function resolveViewTokenForTranscode() {
+  return props.req?.viewToken || getCachedViewToken(props.req?.source) || '';
+}
+
+function transcodeProbeParams() {
+  const meta = props.req?.metadata || {};
+  return {
+    videoCodec: meta.videoCodec,
+    audioCodec: meta.audioCodec,
+    mimeType: props.req?.type,
+    fileName: props.req?.name,
+  };
+}
+
+function ensureTranscodePlaybackController() {
+  bindTranscodePlaybackController();
+  return transcodePlayback.value;
+}
+
+async function offerTranscodePlayback() {
+  if (plyrTeardownDone.value || transcodeSwitchInProgress.value || isTranscodePlaybackMode.value) {
+    return;
+  }
+  if (transcodeOfferEmitted.value) {
+    return;
+  }
+  if (props.previewType !== 'video' || getters.isShare() || !formatNeedsTranscode.value) {
+    return;
+  }
+  transcodeOfferEmitted.value = true;
+  if (!transcodeEnabled.value) {
+    // Transcoding is off on this server: show the unsupported notice without
+    // asking for sessions, which would answer 503.
+    emit('needs-transcode', { enabled: false, canStart: false, sessions: [] });
+    return;
+  }
+  try {
+    const status = await getTranscodeSessions();
+    emit('needs-transcode', normalizeTranscodeSessionStatus(status, {
+      source: props.req?.source,
+      path: props.req?.path,
+    }));
+  } catch (err) {
+    console.error('Failed to check transcode sessions:', err);
+    emit('needs-transcode', { enabled: false, canStart: false, sessions: [] });
+  }
+}
+
+function onVideoLoadedMetadata() {
+  if (transcodeOfferEmitted.value || getters.isShare()) {
+    return;
+  }
+  const video = mediaElement.value;
+  if (!video || video.videoWidth > 0 || video.videoHeight > 0) {
+    return;
+  }
+  if (!Number.isFinite(video.duration) || video.duration <= 0) {
+    return;
+  }
+  void offerTranscodePlayback();
+}
+
+function syncPlyrAfterTranscodeReady() {
+  if (!transcodeActive.value || !player.value) {
+    return;
+  }
+  const video = player.value.media || mediaElement.value;
+  if (!video) {
+    return;
+  }
+  const container = player.value.elements?.container;
+  if (container && video.videoWidth > 0 && video.videoHeight > 0) {
+    container.style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`;
+  }
+  ensurePlaybackModeApplied();
+}
+
+function resumeTranscodePlayback() {
+  const media = player.value?.media || mediaElement.value;
+  // After teardown the element is an orphan unless it was handed to PiP;
+  // a PiP-adopted element is intentionally alive and may still resume.
+  if (plyrTeardownDone.value && !isMediaInPictureInPicture(media)) {
+    return Promise.resolve();
+  }
+  transcodeLog('resumeTranscodePlayback', {
+    playerPaused: player.value?.paused,
+    mediaPaused: media?.paused,
+    readyState: media?.readyState,
+  });
+  const playResult = player.value?.play ? player.value.play() : media?.play();
+  return Promise.resolve(playResult).then(() => {
+    transcodeLog('resumeTranscodePlayback play resolved');
+  }).catch((playErr) => {
+    transcodeWarn('player.play failed during transcode attach', {
+      name: playErr?.name,
+      message: playErr?.message,
+    });
+    if (isPlayBlockedError(playErr)) {
+      armResumeOnNextGesture();
+    }
+    throw playErr;
+  });
+}
+
+/**
+ * Autoplay was blocked (Safari requires the play() call to come directly from
+ * a gesture handler). Arm a one-shot resume so a single tap or keypress
+ * anywhere restarts playback instead of the user hunting for the play button.
+ */
+function armResumeOnNextGesture() {
+  if (resumeOnGestureArmed.value) {
+    return;
+  }
+  resumeOnGestureArmed.value = true;
+  const handler = () => {
+    disarmResumeOnNextGesture();
+    const media = player.value?.media || mediaElement.value;
+    if (!transcodeActive.value || !media?.paused) {
+      return;
+    }
+    transcodeLog('resuming transcode playback after user gesture');
+    void resumeTranscodePlayback().catch(() => {});
+  };
+  resumeOnGestureHandler.value = handler;
+  window.addEventListener('pointerdown', handler, { once: true, capture: true });
+  window.addEventListener('keydown', handler, { once: true, capture: true });
+}
+
+function disarmResumeOnNextGesture() {
+  const handler = resumeOnGestureHandler.value;
+  resumeOnGestureArmed.value = false;
+  resumeOnGestureHandler.value = null;
+  if (!handler) {
+    return;
+  }
+  window.removeEventListener('pointerdown', handler, { capture: true });
+  window.removeEventListener('keydown', handler, { capture: true });
+}
+
+function syncTranscodePlaybackState() {
+  if (plyrTeardownDone.value) {
+    return;
+  }
+  mutations.setPlaybackState(true);
+  emit('playback-start');
+}
+
+function initTranscodeModeFromRoute() {
+  if (props.previewType !== 'video' || !transcodeEnabled.value) {
+    transcodeMode.value = 'native';
+    return;
+  }
+  if (props.startTranscode) {
+    transcodeMode.value = resolveTranscodeModeForPlayback(route?.query);
+    return;
+  }
+  if (needsTranscodeFirst(transcodeProbeParams())) {
+    transcodeMode.value = 'native';
+    return;
+  }
+  const urlTranscode = parseTranscodeModeFromQuery(route?.query);
+  if (urlTranscode) {
+    transcodeMode.value = urlTranscode;
+    return;
+  }
+  transcodeMode.value = 'native';
+}
+
+function resolveActiveTranscodeMode() {
+  const urlMode = parseTranscodeModeFromQuery(route?.query);
+  if (urlMode) {
+    return urlMode;
+  }
+  if (PLYR_TRANSCODE_HLS_MODES.includes(transcodeMode.value)) {
+    return transcodeMode.value;
+  }
+  return resolveTranscodeModeForPlayback(route?.query);
+}
+
+async function resolveReuseSessionId() {
+  if (!props.req?.source || !props.req?.path) {
+    return undefined;
+  }
+  try {
+    const status = await getTranscodeSessions();
+    const sameFile = (status.sessions || []).filter(
+      (session) => session.source === props.req?.source && session.path === props.req?.path,
+    );
+    // Prefer a live session so a completed cache entry for another profile
+    // is not passed as replaceSessionId while an older profile is still active.
+    const active = sameFile.find(
+      (session) => session.state === 'starting' || session.state === 'running',
+    );
+    return active?.id ?? sameFile[0]?.id;
+  } catch {
+    return undefined;
+  }
+}
+
+async function startTranscodePlayback({
       replaceSessionId,
       startSec,
       mode,
@@ -2138,1619 +1933,1677 @@ export default {
       playPrime,
       manageSwitchState = true,
     } = {}) {
-      if (this.plyrTeardownDone) {
-        return;
-      }
-      transcodeLog('startTranscodePlayback called', {
-        source: this.req?.source,
-        path: this.req?.path,
-        transcodeEnabled: this.transcodeEnabled,
-        transcodeMode: this.transcodeMode,
-        requestedMode: mode,
-        hasPlayer: Boolean(this.player),
-        replaceSessionId,
-        startSec,
-      });
-      if (this.previewType !== 'video' || !this.req?.source || !this.req?.path || !this.transcodeEnabled) {
-        transcodeWarn('startTranscodePlayback skipped — preconditions failed', {
-          previewType: this.previewType,
-          source: this.req?.source,
-          path: this.req?.path,
-          transcodeEnabled: this.transcodeEnabled,
+  if (plyrTeardownDone.value) {
+    return;
+  }
+  transcodeLog('startTranscodePlayback called', {
+    source: props.req?.source,
+    path: props.req?.path,
+    transcodeEnabled: transcodeEnabled.value,
+    transcodeMode: transcodeMode.value,
+    requestedMode: mode,
+    hasPlayer: Boolean(player.value),
+    replaceSessionId,
+    startSec,
+  });
+  if (props.previewType !== 'video' || !props.req?.source || !props.req?.path || !transcodeEnabled.value) {
+    transcodeWarn('startTranscodePlayback skipped — preconditions failed', {
+      previewType: props.previewType,
+      source: props.req?.source,
+      path: props.req?.path,
+      transcodeEnabled: transcodeEnabled.value,
+    });
+    return;
+  }
+  const activeMode = isTranscodeHlsMode(mode)
+    ? normalizeTranscodeMode(mode)
+    : resolveActiveTranscodeMode();
+  if (!isTranscodeHlsMode(activeMode)) {
+    transcodeWarn('startTranscodePlayback skipped — not an HLS mode', { activeMode });
+    return;
+  }
+  const viewToken = resolveViewTokenForTranscode();
+  if (!viewToken) {
+    transcodeWarn('startTranscodePlayback skipped — missing view token');
+    return;
+  }
+  const manageSwitch = manageSwitchState && !transcodeSwitchInProgress.value;
+  if (manageSwitch) {
+    transcodeSwitchInProgress.value = true;
+  }
+  const effectiveReplaceSessionId = replaceSessionId
+    ?? transcodePlayback.value?.sessionController?.session?.id
+    ?? await resolveReuseSessionId();
+  const seekSec = startSec ?? player.value?.currentTime ?? 0;
+  const shouldPlay = autoplay ?? shouldAutoplay.value;
+  transcodeLog('startTranscodePlayback params', {
+    activeMode,
+    manageSwitch,
+    shouldPlay,
+    seekSec,
+    hasPlayPrime: Boolean(playPrime),
+    transcodeSwitchInProgress: transcodeSwitchInProgress.value,
+  });
+
+  try {
+    transcodeLog('preparing video element for HLS', {
+      replaceSessionId: effectiveReplaceSessionId,
+      seekSec,
+    });
+    videoStreamAttached.value = true;
+    transcodeMode.value = activeMode;
+    lockedNativeVideoSrc.value = null;
+
+    const startParams = {
+      source: props.req.source,
+      path: props.req.path,
+      viewToken,
+      mode: activeMode,
+      clientId: transcodeClientId.value,
+      replaceSessionId: effectiveReplaceSessionId,
+      startSec: seekSec,
+      playPrime,
+      getVideoElement: () => player.value?.media || mediaElement.value,
+      nextTick: () => nextTick(),
+      shouldAutoplay: shouldPlay,
+      onFirstBuffered: () => {
+        transcodeLog('first HLS fragment buffered — starting playback');
+        syncPlyrAfterTranscodeReady();
+      },
+      onResumePlayback: () => resumeTranscodePlayback(),
+      onPlaybackStarted: () => syncTranscodePlaybackState(),
+      onFatal: () => {
+        notify.showError(t('player.transcodeFailed'));
+      },
+      onRecoverPlayback: async (ctx) => {
+        transcodeLog('recovering transcode playback after HLS failure', {
+          startSec: ctx?.startSec,
+          sessionId: ctx?.sessionId,
         });
-        return;
-      }
-      const activeMode = isTranscodeHlsMode(mode)
-        ? normalizeTranscodeMode(mode)
-        : this.resolveActiveTranscodeMode();
-      if (!isTranscodeHlsMode(activeMode)) {
-        transcodeWarn('startTranscodePlayback skipped — not an HLS mode', { activeMode });
-        return;
-      }
-      const viewToken = this.resolveViewTokenForTranscode();
-      if (!viewToken) {
-        transcodeWarn('startTranscodePlayback skipped — missing view token');
-        return;
-      }
-      const manageSwitch = manageSwitchState && !this.transcodeSwitchInProgress;
-      if (manageSwitch) {
-        this.transcodeSwitchInProgress = true;
-      }
-      const effectiveReplaceSessionId = replaceSessionId
-        ?? this.transcodePlayback?.sessionController?.session?.id
-        ?? await this.resolveReuseSessionId();
-      const seekSec = startSec ?? this.player?.currentTime ?? 0;
-      const shouldPlay = autoplay ?? this.shouldAutoplay;
-      transcodeLog('startTranscodePlayback params', {
-        activeMode,
-        manageSwitch,
-        shouldPlay,
-        seekSec,
-        hasPlayPrime: Boolean(playPrime),
-        transcodeSwitchInProgress: this.transcodeSwitchInProgress,
-      });
-
-      try {
-        transcodeLog('preparing video element for HLS', {
-          replaceSessionId: effectiveReplaceSessionId,
-          seekSec,
+        await startTranscodePlayback({
+          mode: ctx?.mode ?? resolveActiveTranscodeMode(),
+          startSec: ctx?.startSec ?? player.value?.currentTime ?? 0,
+          replaceSessionId: ctx?.sessionId,
+          autoplay: ctx?.shouldAutoplay ?? shouldAutoplay.value,
+          manageSwitchState: true,
+          playPrime: ctx?.playPrime,
         });
-        this.videoStreamAttached = true;
-        this.transcodeMode = activeMode;
-        this.lockedNativeVideoSrc = null;
-
-        const startParams = {
-          source: this.req.source,
-          path: this.req.path,
-          viewToken,
-          mode: activeMode,
-          clientId: this.transcodeClientId,
-          replaceSessionId: effectiveReplaceSessionId,
-          startSec: seekSec,
-          playPrime,
-          getVideoElement: () => this.player?.media || this.mediaElement,
-          nextTick: () => this.$nextTick(),
-          shouldAutoplay: shouldPlay,
-          onFirstBuffered: () => {
-            transcodeLog('first HLS fragment buffered — starting playback');
-            this.syncPlyrAfterTranscodeReady();
-          },
-          onResumePlayback: () => this.resumeTranscodePlayback(),
-          onPlaybackStarted: () => this.syncTranscodePlaybackState(),
-          onFatal: () => {
-            notify.showError(this.$t('player.transcodeFailed'));
-          },
-          onRecoverPlayback: async (ctx) => {
-            transcodeLog('recovering transcode playback after HLS failure', {
-              startSec: ctx?.startSec,
-              sessionId: ctx?.sessionId,
-            });
-            await this.startTranscodePlayback({
-              mode: ctx?.mode ?? this.resolveActiveTranscodeMode(),
-              startSec: ctx?.startSec ?? this.player?.currentTime ?? 0,
-              replaceSessionId: ctx?.sessionId,
-              autoplay: ctx?.shouldAutoplay ?? this.shouldAutoplay,
-              manageSwitchState: true,
-              playPrime: ctx?.playPrime,
-            });
-            return true;
-          },
-          onCapacityStatus: (status) => {
-            this.$emit('needs-transcode', normalizeTranscodeSessionStatus(status, {
-              source: this.req?.source,
-              path: this.req?.path,
-            }));
-          },
-          onShowError: (err) => {
-            notify.showError(err?.message || this.$t('player.transcodeFailed'));
-          },
-          onAttachNative: () => {
-            if (!this.transcodeFallbackAttempted && !this.wantsTranscodePlayback) {
-              this.attachVideoStreamAndPlay();
-            }
-          },
-        };
-
-        const result = await this.ensureTranscodePlaybackController().start(startParams);
-
-        if (!result.ok && result.reason !== 'cancelled' && result.reason !== 'disposed' && result.reason !== 'recovered') {
-          transcodeWarn('transcode playback did not start', { reason: result.reason });
-          if (result.reason === 'error') {
-            notify.showError(this.$t('player.transcodeFailed'));
-          }
-        }
-
-        if (result.reason === 'capacity' && isTranscodeHlsMode(this.transcodeMode)) {
-          // Fall back fully: leaving transcodeMode on an HLS profile would make
-          // the play event fired by attachVideoStreamAndPlay re-enter
-          // startTranscodePlayback and spin on the 409 limit.
-          this.transcodeMode = 'native';
-          this.updateTranscodeModeMenuSelection();
-          this.syncPlaybackUrl();
-          await this.switchToNativePlayback();
-          return;
-        }
-        if (result.ok) {
-          this.updateTranscodeModeMenuSelection();
-          this.syncPlaybackUrl({ transcodeMode: activeMode });
-        }
-      } finally {
-        if (manageSwitch) {
-          this.transcodeSwitchInProgress = false;
-        }
-      }
-    },
-    teardownTranscodePlayback({ stopSession = false, keepAlive = false, keepalive = false } = {}) {
-      if (!this.transcodePlayback || keepAlive) {
-        return;
-      }
-      if (this.usesSharedTranscodePlayback()) {
-        this.transcodePlayback.teardownLocal({ stopSession, keepalive });
-        return;
-      }
-      this.transcodePlayback.dispose({ stopSession, keepalive });
-    },
-    onVideoPlaybackError(event) {
-      if (
-        this.transcodeSwitchInProgress
-        || this.transcodeStartInProgress
-        || this.isTranscodePlaybackMode
-      ) {
-        return;
-      }
-      if (this.transcodeOfferEmitted || getters.isShare()) {
-        return;
-      }
-      const code = event?.target?.error?.code;
-      if (
-        code !== MediaError.MEDIA_ERR_DECODE
-        && code !== MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED
-      ) {
-        return;
-      }
-      void this.offerTranscodePlayback();
-    },
-    async stripPlaybackTimeFromUrl() {
-      const nextQuery = buildPlaybackQueryPatch(this.$route.query, { time: null });
-      if (!playbackQueryChanged(this.$route.query, nextQuery)) {
-        return;
-      }
-      await this.$router.replace({
-        path: this.$route.path,
-        query: nextQuery,
-        hash: this.$route.hash,
-      });
-    },
-    syncPlaybackUrl({ transcodeMode } = {}) {
-      if (this.previewType !== 'video' && this.previewType !== 'audio') {
-        return;
-      }
-      if (this.transcodeSwitchInProgress) {
-        return;
-      }
-      const explicitMode = transcodeMode !== undefined;
-      const resolvedMode = normalizeTranscodeMode(
-        explicitMode ? transcodeMode : this.transcodeMode,
-      );
-      let modeForQuery = null;
-      if (PLYR_TRANSCODE_HLS_MODES.includes(resolvedMode)) {
-        if (explicitMode || this.transcodeActive) {
-          modeForQuery = resolvedMode;
-        }
-      }
-      const nextQuery = buildPlaybackQueryPatch(this.$route.query, {
-        time: null,
-        transcodeMode: modeForQuery,
-      });
-      if (!playbackQueryChanged(this.$route.query, nextQuery)) {
-        return;
-      }
-      this.$router.replace({
-        path: this.$route.path,
-        query: nextQuery,
-        hash: this.$route.hash,
-      });
-    },
-    getTranscodeModeLabel(mode) {
-      switch (normalizeTranscodeMode(mode)) {
-        case 'datasaver':
-          return this.$t('general.dataSaver');
-        case 'balanced':
-          return this.$t('general.balanced');
-        case 'quality':
-          return this.$t('general.quality');
-        default:
-          return this.$t('general.off');
-      }
-    },
-    updateTranscodeModeMenuSelection() {
-      if (!this.transcodeModeButtons) {
-        return;
-      }
-      const label = this.getTranscodeModeLabel(this.transcodeMode);
-      for (const btn of this.transcodeModeButtons) {
-        btn.setAttribute('aria-checked', btn.getAttribute('value') === this.transcodeMode);
-      }
-      if (this.transcodeModeValueSpan) {
-        // Only the profile name is shown; the resolved encoder/accel is a
-        // backend/ops detail and does not belong in the player's profile picker.
-        this.transcodeModeValueSpan.textContent = label;
-      }
-    },
-    setTranscodeModeMenuDisabled(disabled) {
-      if (!this.transcodeModeButtons) {
-        return;
-      }
-      for (const btn of this.transcodeModeButtons) {
-        btn.disabled = disabled;
-        if (disabled) {
-          btn.setAttribute('aria-disabled', 'true');
-        } else {
-          btn.removeAttribute('aria-disabled');
-        }
-      }
-    },    async switchToNativePlayback({ autoplay } = {}) {
-      const currentTime = this.player?.currentTime ?? 0;
-      const shouldPlay = autoplay ?? !!this.player?.playing;
-      transcodeLog('switchToNativePlayback', { currentTime, shouldPlay });
-
-      // Release the HLS source even when a shared controller owns it. hls.js
-      // otherwise keeps its MediaSource attached to the element and the native
-      // source never loads, leaving the player frozen on the last frame.
-      const controller = this.transcodePlayback;
-      if (controller) {
-        if (this.usesSharedTranscodePlayback()) {
-          controller.teardownLocal({ stopSession: true });
-        } else {
-          controller.dispose({ stopSession: true });
-        }
-      }
-      this.lockedNativeVideoSrc = null;
-      this.videoStreamAttached = false;
-      // hls.js leaves its (now revoked) MediaSource blob URL on the element, and
-      // attachVideoStreamAndPlay only binds when no src is present.
-      const media = this.player?.media || this.mediaElement;
-      if (media?.hasAttribute('src')) {
-        media.removeAttribute('src');
-      }
-      await this.$nextTick();
-
-      // Restore the playhead through the inline-resume path, which waits for the
-      // new source to report metadata before seeking. Setting currentTime any
-      // earlier is discarded and playback restarts at 0:00.
-      const canResume = Number.isFinite(currentTime) && currentTime > 0;
-      if (canResume) {
-        this.pipHandoffSeekSeconds = currentTime;
-        this.inlineResumeSnapshot = {
-          source: this.req?.source,
-          path: this.req?.path,
-          currentTime,
-          wasPlaying: shouldPlay,
-          wasFullscreen: false,
-        };
-      }
-
-      await this.attachVideoStreamAndPlay();
-      if (!canResume && shouldPlay && this.player) {
-        await this.player.play().catch(() => {});
-      }
-    },
-    async switchTranscodeMode(mode, { playPrime } = {}) {
-      mode = normalizeTranscodeMode(mode);
-      if (!PLYR_TRANSCODE_MODES.includes(mode)) {
-        return;
-      }
-      if (mode === this.transcodeMode || this.transcodeSwitchInProgress) {
-        return;
-      }
-      const previousMode = this.transcodeMode;
-      const wasPlaying = !!this.player?.playing;
-      transcodeLog('switchTranscodeMode start', {
-        mode,
-        previousMode,
-        wasPlaying,
-        playerPaused: this.player?.paused,
-        mediaPaused: (this.player?.media || this.mediaElement)?.paused,
-        shouldAutoplay: this.shouldAutoplay,
-        currentTime: this.player?.currentTime,
-      });
-      this.transcodeSwitchInProgress = true;
-      // Capture before mode/teardown changes so same-file profile switches always
-      // send replaceSessionId even if the controller is mid-start.
-      const replaceSessionId = this.transcodePlayback?.sessionController?.session?.id
-        ?? await this.resolveReuseSessionId();
-      this.transcodeMode = mode;
-      if (PLYR_TRANSCODE_HLS_MODES.includes(mode)) {
-        savePreferredTranscodeMode(mode);
-      }
-      try {
-        if (PLYR_TRANSCODE_HLS_MODES.includes(mode)) {
-          await this.startTranscodePlayback({
-            replaceSessionId,
-            startSec: this.player?.currentTime ?? 0,
-            mode,
-            autoplay: wasPlaying || this.shouldAutoplay,
-            playPrime: wasPlaying ? playPrime : null,
-            manageSwitchState: false,
-          });
-        } else if (needsTranscodeFirst(this.transcodeProbeParams())) {
-          this.transcodeOfferEmitted = false;
-          if (!this.usesSharedTranscodePlayback()) {
-            this.teardownTranscodePlayback({ stopSession: true });
-          }
-          try {
-            const status = await getTranscodeSessions();
-            this.$emit('needs-transcode', normalizeTranscodeSessionStatus(status, {
-              source: this.req?.source,
-              path: this.req?.path,
-            }));
-          } catch (err) {
-            console.error('Failed to check transcode sessions:', err);
-          }
-        } else {
-          await this.switchToNativePlayback({ autoplay: wasPlaying || this.shouldAutoplay });
-        }
-        this.updateTranscodeModeMenuSelection();
-      } catch (err) {
-        console.error('Transcode mode switch failed:', err);
-        this.transcodeMode = previousMode;
-        this.updateTranscodeModeMenuSelection();
-        if (previousMode === 'native') {
-          await this.switchToNativePlayback();
-        } else {
-          await this.startTranscodePlayback({
-            startSec: this.player?.currentTime ?? 0,
-            manageSwitchState: false,
-          });
-        }
-      } finally {
-        this.transcodeSwitchInProgress = false;
-        this.syncPlaybackUrl({ transcodeMode: this.transcodeMode });
-        transcodeLog('switchTranscodeMode done', {
-          mode: this.transcodeMode,
-          transcodeActive: this.transcodeActive,
-          playerPaused: this.player?.paused,
-          mediaPaused: (this.player?.media || this.mediaElement)?.paused,
-          videoPlaybackLoading: this.videoPlaybackLoading,
-        });
-      }
-    },
-    async reconcilePipSessionOnMount() {
-      if (!this.req?.path) {
-        return;
-      }
-      if (hasActivePipSession(this.req.source, this.req.path)) {
-        const snap = await takeSessionSnapshot(this.req.source, this.req.path);
-        if (snap) {
-          setPendingInlineResume({
-            source: snap.source,
-            path: snap.path,
-            currentTime: snap.currentTime,
-            wasPlaying: snap.wasPlaying,
-            wasFullscreen: Boolean(snap.wasFullscreen),
-            timestamp: Date.now(),
-          });
-        }
-      }
-    },
-    mountedPreviewMatchesPending(snapshot = getPendingInlineResume()) {
-      if (!this.mountedPreviewKey || !snapshot) {
-        return false;
-      }
-      return pendingMatchesPreview(this.mountedPreviewKey.source, this.mountedPreviewKey.path, snapshot);
-    },
-    isHandoffTargetPreview() {
-      if (!this.req?.path || !this.mountedPreviewKey) {
-        return false;
-      }
-      const current = resolvePipMediaKey(this.req.source, this.req.path);
-      return current.source === this.mountedPreviewKey.source
-        && current.path === this.mountedPreviewKey.path;
-    },
-    resumePlaybackAfterNavigation() {
-      const pending = getPendingInlineResume();
-      const inlineSnap = this.mountedPreviewMatchesPending(pending) ? pending : null;
-      if (inlineSnap) {
-        if (this.pipHandoffApplying) {
-          return;
-        }
-        const isStale = Date.now() - inlineSnap.timestamp > 30000;
-        if (!isStale) {
-          this.applyInlineResume(inlineSnap);
-        } else {
-          clearPendingInlineResumeFor(this.req.source, this.req.path);
-        }
-        return;
-      }
-
-      const isStale = Date.now() - pendingResumeTimestamp > 3000;
-      if (pendingFullscreenResume) {
-        pendingFullscreenResume = false;
-        if (!isStale) this.player.fullscreen?.enter();
-      }
-      if (pendingPipResume) {
-        pendingPipResume = false;
-        if (!isStale) {
-          void this.requestPictureInPictureWhenReady();
-        }
-      }
-    },
-    waitForMediaReady(el, minReadyState = HTMLMediaElement.HAVE_METADATA) {
-      if (!el) {
-        return Promise.resolve();
-      }
-      if (el.readyState >= minReadyState) {
-        return Promise.resolve();
-      }
-      const event = minReadyState >= HTMLMediaElement.HAVE_FUTURE_DATA ? 'canplay' : 'loadedmetadata';
-      return new Promise((resolve) => {
-        el.addEventListener(event, () => resolve(), { once: true });
-      });
-    },
-    async requestPictureInPictureWhenReady() {
-      if (this.plyrTeardownDone || this.isPipControlBlocked()) {
-        return;
-      }
-      const el = this.mediaElement;
-      if (!el?.requestPictureInPicture) {
-        return;
-      }
-      if (!this.videoStreamAttached && this.previewType === 'video') {
-        void this.attachVideoStreamAndPlay();
-      }
-      await this.waitForMediaReady(el, HTMLMediaElement.HAVE_METADATA);
-      if (document.pictureInPictureElement === el) {
-        return;
-      }
-      try {
-        await el.requestPictureInPicture();
-      } catch (_) {
-        // ignore
-      }
-    },
-    isPipControlBlocked() {
-      return isPipBlockedForPreview(this.req?.source, this.req?.path, this.mediaElement);
-    },
-    syncPipControlAvailability() {
-      const pipBtn = this.player?.elements?.buttons?.pip;
-      if (!pipBtn || this.previewType !== 'video') {
-        return;
-      }
-      const blocked = this.isPipControlBlocked();
-      pipBtn.disabled = blocked;
-      pipBtn.classList.toggle('plyr__control--disabled', blocked);
-      pipBtn.setAttribute('aria-disabled', blocked ? 'true' : 'false');
-    },
-    setupPipControlGuard() {
-      this.teardownPipControlGuard();
-      const pipBtn = this.player?.elements?.buttons?.pip;
-      if (!pipBtn) {
-        return;
-      }
-      this.syncPipControlAvailability();
-      this.pipAvailabilityCleanup = onPipAvailabilityChange(() => {
-        this.syncPipControlAvailability();
-      });
-      this.pipReadinessHandler = (event) => {
-        if (this.isPipControlBlocked()) {
-          event.preventDefault();
-          event.stopImmediatePropagation();
-          return;
-        }
-        const el = this.mediaElement;
-        if (!el || el.readyState >= HTMLMediaElement.HAVE_METADATA) {
-          return;
-        }
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        void this.requestPictureInPictureWhenReady();
-      };
-      pipBtn.addEventListener('click', this.pipReadinessHandler, true);
-    },
-    teardownPipControlGuard() {
-      const pipBtn = this.player?.elements?.buttons?.pip;
-      if (pipBtn && this.pipReadinessHandler) {
-        pipBtn.removeEventListener('click', this.pipReadinessHandler, true);
-      }
-      this.pipReadinessHandler = null;
-      this.pipAvailabilityCleanup?.();
-      this.pipAvailabilityCleanup = null;
-      if (pipBtn) {
-        pipBtn.disabled = false;
-        pipBtn.classList.remove('plyr__control--disabled');
-        pipBtn.setAttribute('aria-disabled', 'false');
-      }
-    },
-    attemptPipHandoffPlay(el, snapshot) {
-      if (this.plyrTeardownDone || !el || snapshot?.wasPlaying === false) {
-        return;
-      }
-      const tryPlay = () => {
-        if (this.plyrTeardownDone) {
-          return;
-        }
-        const playCall = this.nativePlayerPlay
-          ?? (() => this.player?.play?.() ?? el.play());
-        void Promise.resolve(playCall()).then(() => {
-          mutations.setPlaybackState(true);
-          this.$emit('playback-start');
-        }).catch(() => {});
-      };
-      if (el.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA && !el.paused) {
-        return;
-      }
-      if (el.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
-        tryPlay();
-        return;
-      }
-      el.addEventListener('canplay', tryPlay, { once: true });
-    },
-    applyInlineResume(snapshot) {
-      const el = this.mediaElement;
-      if (!el || !this.player) {
-        return;
-      }
-      if (!this.mountedPreviewMatchesPending(snapshot)) {
-        return;
-      }
-      if (!pendingMatchesPreview(this.mountedPreviewKey.source, this.mountedPreviewKey.path, snapshot)) {
-        return;
-      }
-      if (this.pipHandoffApplying) {
-        return;
-      }
-      this.pipHandoffApplying = true;
-      if (this.previewType === 'video') {
-        if (this.videoStreamAttached) {
-          this.stopMediaElement(el);
-          this.videoStreamAttached = false;
-        }
-        const seekSeconds = Number.isFinite(snapshot.currentTime) ? snapshot.currentTime : 0;
-        this.pipHandoffSeekSeconds = seekSeconds > 0 ? seekSeconds : null;
-        this.inlineResumeSnapshot = snapshot;
-        void this.attachVideoStreamAndPlay();
-        return;
-      }
-      this.applyInlineResumeSeek(el, snapshot);
-    },
-    getPlaybackDuration() {
-      const fromPlayer = this.player?.duration;
-      if (Number.isFinite(fromPlayer) && fromPlayer > 0) {
-        return fromPlayer;
-      }
-      const meta = this.req?.metadata?.duration;
-      if (Number.isFinite(meta) && meta > 0) {
-        return meta;
-      }
-      return 0;
-    },
-    setupVideoLoadingIndicator() {
-      if (this.previewType !== 'video' || !this.player) {
-        return;
-      }
-      this.videoLoadingCleanup?.();
-      this.videoLoadingCleanup = enablePlyrVideoLoadingIndicator(
-        this.player,
-        (loading) => {
-          this.videoPlaybackLoading = loading;
-        }
-      );
-    },
-    setupScrubPreview() {
-      if (!this.scrubPreviewEnabled || !this.player) {
-        return;
-      }
-      this.scrubPreviewCleanup?.();
-      this.scrubPreviewCleanup = enablePlyrScrubPreview(this.player, {
-        buildPreviewUrl: (atPercentage) => {
-          const base = getters.isShare()
-            ? getPreviewURLPublic(this.req.path, 'large')
-            : `${getPreviewURL(this.req.source, this.req.path, this.req.modified)}&size=large`;
-          return `${base}&atPercentage=${atPercentage}`;
-        },
-        getDuration: () => this.getPlaybackDuration(),
-      });
-    },
-    setupAudioVisualizer() {
-      // This method gets called once only when in the visualizer tab of the audio panel
-      if (this.audioGraphInitialized) return;
-      if (this.previewType !== 'audio') return;
-      if (this.audioContext) {
-        this.cleanupAudioVisualizer();
-      }
-      const audio = this.mediaElement;
-      if (!audio) return;
-      try {
-        const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContextCtor) return;
-        const ctx = new AudioContextCtor({ latencyHint: 'playback' });
-        const source = ctx.createMediaElementSource(audio);
-        // Connect source to destination
-        source.connect(ctx.destination);
-        this.audioContext = ctx;
-        this.audioSource = source;
-        this.audioGraphInitialized = true;
-      } catch (err) {
-        console.warn('Audio visualizer creation failed:', err);
-      }
-    },
-    resumeAudioGraph() {
-      const context = this.audioContext;
-      if (context?.state !== 'suspended') return;
-      try {
-        const resumed = context.resume();
-        if (resumed?.catch) resumed.catch(err => console.warn('Audio graph resume failed:', err));
-      } catch (err) {
-        console.warn('Audio visualizer resume failed:', err);
-      }
-    },
-    setupPlyrEvents() {
-      if (!this.player) return;
-      mutations.setPlaybackState(this.player.playing);
-      const eventMap = {
-        ended: this.handleMediaEnd,
-        play: () => {
-          this.hasStartedPlayback = true;
-          mutations.setPlaybackState(true);
-          this.updateMediaSessionPlaybackState();
-          this.transcodePlayback?.updatePlayback({
-            currentTime: this.player?.currentTime,
-            paused: false,
-          });
-        },
-        pause: () => {
-          mutations.setPlaybackState(false);
-          this.updateMediaSessionPlaybackState();
-          this.transcodePlayback?.updatePlayback({
-            currentTime: this.player?.currentTime,
-            paused: true,
-          });
-        },
-        timeupdate: () => {
-          this.updateMediaSessionPlaybackState();
-          this.syncLyrics();
-          if (this.transcodePlayback.sessionController) {
-            this.transcodePlayback.updatePlayback({
-              currentTime: this.player?.currentTime,
-              paused: !this.player?.playing,
-            });
-          }
-        },
-        seeked: this.updateMediaSessionPlaybackState,
-        loadedmetadata: this.updateMediaSessionPlaybackState,
-        ratechange: this.onRateChange,
-        canplay: this.updateMediaSessionPlaybackState,
-      };
-      for (const [evt, fn] of Object.entries(eventMap)) {
-        this.player.on(evt, fn);
-      }
-      if ((this.previewType === 'video' || this.previewType === 'audio')) {
-        this.player.on('enterfullscreen', this.onFullscreenEnter);
-        this.player.on('exitfullscreen', this.onFullscreenExit);
-      }
-      if (this.previewType === 'video') {
-        this.player.on('enterfullscreen', this.applyCaptionSizeClass);
-        this.player.on('exitfullscreen', this.applyCaptionSizeClass);
-      }
-      this.ensurePlaybackModeApplied();
-      if (this.previewType === 'video') {
-        this.applyCaptionSizeClass();
-        this.syncCaptionSizeSettingsVisibility();
-      }
-      if (this.previewType === 'video' || this.previewType === 'audio') {
-        this.setupDoubleTapSeek();
-        this.setupVideoSwipeGestures();
-        this.setupRewindForwardFeedback();
-      }
-      if (this.previewType === 'video') {
-        this.setupOverlaidHintController();
-      }
-    },
-    getPlyrGestureSurface() {
-      if (
-        this.previewType === 'audio' &&
-        this.player &&
-        this.$refs.audioPlayerGestureRoot
-      ) {
-        return this.$refs.audioPlayerGestureRoot;
-      }
-      if (!this.player?.elements) {
-        return null;
-      }
-      if (this.player.elements.wrapper) {
-        return this.player.elements.wrapper;
-      }
-      return this.player.elements.container ?? null;
-    },
-    isPlyrControlOrMenuTarget(el) {
-      if (!el || typeof el.closest !== 'function') return false;
-      if (el.closest('.plyr__control--overlaid')) {
         return true;
+      },
+      onCapacityStatus: (status) => {
+        emit('needs-transcode', normalizeTranscodeSessionStatus(status, {
+          source: props.req?.source,
+          path: props.req?.path,
+        }));
+      },
+      onShowError: (err) => {
+        notify.showError(err?.message || t('player.transcodeFailed'));
+      },
+      onAttachNative: () => {
+        if (!transcodeFallbackAttempted.value && !wantsTranscodePlayback.value) {
+          attachVideoStreamAndPlay();
+        }
+      },
+    };
+
+    const result = await ensureTranscodePlaybackController().start(startParams);
+
+    if (!result.ok && result.reason !== 'cancelled' && result.reason !== 'disposed' && result.reason !== 'recovered') {
+      transcodeWarn('transcode playback did not start', { reason: result.reason });
+      if (result.reason === 'error') {
+        notify.showError(t('player.transcodeFailed'));
       }
-      return !!el.closest(
-        '.plyr__controls, .plyr__control, .plyr__menu__container, .plyr__menu, ' +
-        '[data-plyr="seek"], .plyr__progress, [data-plyr="volume"], .plyr__volume, ' +
-        '.audio-side-panel .sliding-tab, ' +
-        '.audio-side-panel .fab-button, ' +
-        '.audio-side-panel .lyric-line, ' +
-        '.audio-side-panel .repeat-one-btn, ' +
-        '.audio-side-panel .queue-item, ' +
-        '.audio-side-panel .clear-queue-btn, ' +
-        '.lyrics-mobile .lyric-line'
-      );
-    },
-    teardownDoubleTapSeek() {
-      if (typeof this.doubleTapSeekCleanup === 'function') {
-        this.doubleTapSeekCleanup();
-        this.doubleTapSeekCleanup = null;
-      }
-    },
-    setupRewindForwardFeedback() {
-      this.clearRewindForwardFeedback();
-      const container = this.player?.elements?.container;
-      if (!container) {
-        return;
-      }
-      const rewind = container.querySelector('[data-plyr="rewind"]');
-      const forward = container.querySelector('[data-plyr="fast-forward"]');
-      if (!rewind && !forward) {
-        return;
-      }
-      const onRewind = () => this.flashSkipFeedback(true);
-      const onForward = () => this.flashSkipFeedback(false);
-      rewind?.addEventListener('click', onRewind);
-      forward?.addEventListener('click', onForward);
-      this.rewindForwardFeedback = () => {
-        rewind?.removeEventListener('click', onRewind);
-        forward?.removeEventListener('click', onForward);
-      };
-    },
-    clearRewindForwardFeedback() {
-      if (typeof this.rewindForwardFeedback === 'function') {
-        this.rewindForwardFeedback();
-      }
-      this.rewindForwardFeedback = null;
-    },
-    setupOverlaidHintController() {
-      this.teardownOverlaidHintController();
-      if (!this.player) {
-        return;
-      }
-      const api = enableOverlaidHintController({
-        player: this.player,
-        hasStartedPlayback: () => this.hasStartedPlayback,
-        baseUrl: globalVars.baseURL,
-        isPlaying: this.isPlaying,
+    }
+
+    if (result.reason === 'capacity' && isTranscodeHlsMode(transcodeMode.value)) {
+      // Fall back fully: leaving transcodeMode on an HLS profile would make
+      // the play event fired by attachVideoStreamAndPlay re-enter
+      // startTranscodePlayback and spin on the 409 limit.
+      transcodeMode.value = 'native';
+      updateTranscodeModeMenuSelection();
+      syncPlaybackUrl();
+      await switchToNativePlayback();
+      return;
+    }
+    if (result.ok) {
+      updateTranscodeModeMenuSelection();
+      syncPlaybackUrl({ transcodeMode: activeMode });
+    }
+  } finally {
+    if (manageSwitch) {
+      transcodeSwitchInProgress.value = false;
+    }
+  }
+}
+
+function teardownTranscodePlayback({ stopSession = false, keepAlive = false, keepalive = false } = {}) {
+  if (!transcodePlayback.value || keepAlive) {
+    return;
+  }
+  if (usesSharedTranscodePlayback()) {
+    transcodePlayback.value.teardownLocal({ stopSession, keepalive });
+    return;
+  }
+  transcodePlayback.value.dispose({ stopSession, keepalive });
+}
+
+function onVideoPlaybackError(event) {
+  if (
+    transcodeSwitchInProgress.value
+    || transcodeStartInProgress.value
+    || isTranscodePlaybackMode.value
+  ) {
+    return;
+  }
+  if (transcodeOfferEmitted.value || getters.isShare()) {
+    return;
+  }
+  const code = event?.target?.error?.code;
+  if (
+    code !== MediaError.MEDIA_ERR_DECODE
+    && code !== MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED
+  ) {
+    return;
+  }
+  void offerTranscodePlayback();
+}
+
+async function stripPlaybackTimeFromUrl() {
+  const nextQuery = buildPlaybackQueryPatch(route.query, { time: null });
+  if (!playbackQueryChanged(route.query, nextQuery)) {
+    return;
+  }
+  await router.replace({
+    path: route.path,
+    query: nextQuery,
+    hash: route.hash,
+  });
+}
+
+function syncPlaybackUrl({ transcodeMode: localTranscodeMode } = {}) {
+  if (props.previewType !== 'video' && props.previewType !== 'audio') {
+    return;
+  }
+  if (transcodeSwitchInProgress.value) {
+    return;
+  }
+  const explicitMode = localTranscodeMode !== undefined;
+  const resolvedMode = normalizeTranscodeMode(
+    explicitMode ? localTranscodeMode : transcodeMode.value,
+  );
+  let modeForQuery = null;
+  if (PLYR_TRANSCODE_HLS_MODES.includes(resolvedMode)) {
+    if (explicitMode || transcodeActive.value) {
+      modeForQuery = resolvedMode;
+    }
+  }
+  const nextQuery = buildPlaybackQueryPatch(route.query, {
+    time: null,
+    transcodeMode: modeForQuery,
+  });
+  if (!playbackQueryChanged(route.query, nextQuery)) {
+    return;
+  }
+  router.replace({
+    path: route.path,
+    query: nextQuery,
+    hash: route.hash,
+  });
+}
+
+function getTranscodeModeLabel(mode) {
+  switch (normalizeTranscodeMode(mode)) {
+    case 'datasaver':
+      return t('general.dataSaver');
+    case 'balanced':
+      return t('general.balanced');
+    case 'quality':
+      return t('general.quality');
+    default:
+      return t('general.off');
+  }
+}
+
+function updateTranscodeModeMenuSelection() {
+  if (!transcodeModeButtons.value) {
+    return;
+  }
+  const label = getTranscodeModeLabel(transcodeMode.value);
+  for (const btn of transcodeModeButtons.value) {
+    btn.setAttribute('aria-checked', btn.getAttribute('value') === transcodeMode.value);
+  }
+  if (transcodeModeValueSpan.value) {
+    // Only the profile name is shown; the resolved encoder/accel is a
+    // backend/ops detail and does not belong in the player's profile picker.
+    transcodeModeValueSpan.value.textContent = label;
+  }
+}
+
+function setTranscodeModeMenuDisabled(disabled) {
+  if (!transcodeModeButtons.value) {
+    return;
+  }
+  for (const btn of transcodeModeButtons.value) {
+    btn.disabled = disabled;
+    if (disabled) {
+      btn.setAttribute('aria-disabled', 'true');
+    } else {
+      btn.removeAttribute('aria-disabled');
+    }
+  }
+}
+
+async function switchToNativePlayback({ autoplay } = {}) {
+  const currentTime = player.value?.currentTime ?? 0;
+  const shouldPlay = autoplay ?? !!player.value?.playing;
+  transcodeLog('switchToNativePlayback', { currentTime, shouldPlay });
+
+  // Release the HLS source even when a shared controller owns it. hls.js
+  // otherwise keeps its MediaSource attached to the element and the native
+  // source never loads, leaving the player frozen on the last frame.
+  const controller = transcodePlayback.value;
+  if (controller) {
+    if (usesSharedTranscodePlayback()) {
+      controller.teardownLocal({ stopSession: true });
+    } else {
+      controller.dispose({ stopSession: true });
+    }
+  }
+  lockedNativeVideoSrc.value = null;
+  videoStreamAttached.value = false;
+  // hls.js leaves its (now revoked) MediaSource blob URL on the element, and
+  // attachVideoStreamAndPlay only binds when no src is present.
+  const media = player.value?.media || mediaElement.value;
+  if (media?.hasAttribute('src')) {
+    media.removeAttribute('src');
+  }
+  await nextTick();
+
+  // Restore the playhead through the inline-resume path, which waits for the
+  // new source to report metadata before seeking. Setting currentTime any
+  // earlier is discarded and playback restarts at 0:00.
+  const canResume = Number.isFinite(currentTime) && currentTime > 0;
+  if (canResume) {
+    pipHandoffSeekSeconds.value = currentTime;
+    inlineResumeSnapshot.value = {
+      source: props.req?.source,
+      path: props.req?.path,
+      currentTime,
+      wasPlaying: shouldPlay,
+      wasFullscreen: false,
+    };
+  }
+
+  await attachVideoStreamAndPlay();
+  if (!canResume && shouldPlay && player.value) {
+    await player.value.play().catch(() => {});
+  }
+}
+
+async function switchTranscodeMode(mode, { playPrime } = {}) {
+  mode = normalizeTranscodeMode(mode);
+  if (!PLYR_TRANSCODE_MODES.includes(mode)) {
+    return;
+  }
+  if (mode === transcodeMode.value || transcodeSwitchInProgress.value) {
+    return;
+  }
+  const previousMode = transcodeMode.value;
+  const wasPlaying = !!player.value?.playing;
+  transcodeLog('switchTranscodeMode start', {
+    mode,
+    previousMode,
+    wasPlaying,
+    playerPaused: player.value?.paused,
+    mediaPaused: (player.value?.media || mediaElement.value)?.paused,
+    shouldAutoplay: shouldAutoplay.value,
+    currentTime: player.value?.currentTime,
+  });
+  transcodeSwitchInProgress.value = true;
+  // Capture before mode/teardown changes so same-file profile switches always
+  // send replaceSessionId even if the controller is mid-start.
+  const replaceSessionId = transcodePlayback.value?.sessionController?.session?.id
+    ?? await resolveReuseSessionId();
+  transcodeMode.value = mode;
+  if (PLYR_TRANSCODE_HLS_MODES.includes(mode)) {
+    savePreferredTranscodeMode(mode);
+  }
+  try {
+    if (PLYR_TRANSCODE_HLS_MODES.includes(mode)) {
+      await startTranscodePlayback({
+        replaceSessionId,
+        startSec: player.value?.currentTime ?? 0,
+        mode,
+        autoplay: wasPlaying || shouldAutoplay.value,
+        playPrime: wasPlaying ? playPrime : null,
+        manageSwitchState: false,
       });
-      this.overlaidHintApi = api;
-      this.overlaidHintCleanup = api.cleanup;
-    },
-    teardownOverlaidHintController() {
-      if (typeof this.overlaidHintCleanup === 'function') {
-        this.overlaidHintCleanup();
+    } else if (needsTranscodeFirst(transcodeProbeParams())) {
+      transcodeOfferEmitted.value = false;
+      if (!usesSharedTranscodePlayback()) {
+        teardownTranscodePlayback({ stopSession: true });
       }
-      this.overlaidHintCleanup = null;
-      this.overlaidHintApi = null;
-    },
-    clearEdgeTapGestureState() {
-      this.edgeTapLastTime = 0;
-      this.edgeTapLastZone = null;
-    },
-    setupDoubleTapSeek() {
-      if ((this.previewType !== 'video' && this.previewType !== 'audio') || !this.player) {
-        return;
+      try {
+        const status = await getTranscodeSessions();
+        emit('needs-transcode', normalizeTranscodeSessionStatus(status, {
+          source: props.req?.source,
+          path: props.req?.path,
+        }));
+      } catch (err) {
+        console.error('Failed to check transcode sessions:', err);
       }
-      this.teardownDoubleTapSeek();
-      const surface = this.getPlyrGestureSurface();
-      if (!surface || !this.player) return;
+    } else {
+      await switchToNativePlayback({ autoplay: wasPlaying || shouldAutoplay.value });
+    }
+    updateTranscodeModeMenuSelection();
+  } catch (err) {
+    console.error('Transcode mode switch failed:', err);
+    transcodeMode.value = previousMode;
+    updateTranscodeModeMenuSelection();
+    if (previousMode === 'native') {
+      await switchToNativePlayback();
+    } else {
+      await startTranscodePlayback({
+        startSec: player.value?.currentTime ?? 0,
+        manageSwitchState: false,
+      });
+    }
+  } finally {
+    transcodeSwitchInProgress.value = false;
+    syncPlaybackUrl({ transcodeMode: transcodeMode.value });
+    transcodeLog('switchTranscodeMode done', {
+      mode: transcodeMode.value,
+      transcodeActive: transcodeActive.value,
+      playerPaused: player.value?.paused,
+      mediaPaused: (player.value?.media || mediaElement.value)?.paused,
+      videoPlaybackLoading: videoPlaybackLoading.value,
+    });
+  }
+}
 
-      const EDGE_CLICK_MS = 200;
+async function reconcilePipSessionOnMount() {
+  if (!props.req?.path) {
+    return;
+  }
+  if (hasActivePipSession(props.req.source, props.req.path)) {
+    const snap = await takeSessionSnapshot(props.req.source, props.req.path);
+    if (snap) {
+      setPendingInlineResume({
+        source: snap.source,
+        path: snap.path,
+        currentTime: snap.currentTime,
+        wasPlaying: snap.wasPlaying,
+        wasFullscreen: Boolean(snap.wasFullscreen),
+        timestamp: Date.now(),
+      });
+    }
+  }
+}
 
-      const peekNavChromeForEdgeTap = (clientX, zone) => {
-        if (!state.navigation.enabled) {
-          return;
-        }
-        const moveWithSidebar = getters.isSidebarVisible() && getters.isStickySidebar();
-        const sidebarWidthEm = state.sidebar?.width || 20;
-        const opts = { moveWithSidebar, sidebarWidthEm };
-        if (zone === 'left' && isInLeftNavTapZone(clientX, opts)) {
-          mutations.peekNavigationChrome('left');
-        } else if (zone === 'right' && isInRightNavTapZone(clientX)) {
-          mutations.peekNavigationChrome('right');
-        }
-      };
+function mountedPreviewMatchesPending(snapshot = getPendingInlineResume()) {
+  if (!mountedPreviewKey.value || !snapshot) {
+    return false;
+  }
+  return pendingMatchesPreview(mountedPreviewKey.value.source, mountedPreviewKey.value.path, snapshot);
+}
 
-      const zoneFromSurfaceX = (clientX) => {
-        const rect = surface.getBoundingClientRect();
-        return zoneFromClientX(clientX, rect);
-      };
-      const OVERLAID_BUTTON_TOUCH_PADDING = 8;
-      const isOverlaidButtonHit = (clientX, clientY) => {
-        const btn = this.player?.elements?.container?.querySelector('.plyr__control--overlaid');
-        if (!btn) return false;
-        const r = btn.getBoundingClientRect();
-        if (!r.width || !r.height) return false;
-        const cx = r.left + (r.width / 2);
-        const cy = r.top + (r.height / 2);
-        const radius = (Math.min(r.width, r.height) / 2) + OVERLAID_BUTTON_TOUCH_PADDING;
-        const dx = clientX - cx;
-        const dy = clientY - cy;
-        return (dx * dx) + (dy * dy) <= radius * radius;
-      };
+function resumePlaybackAfterNavigation() {
+  const pending = getPendingInlineResume();
+  const inlineSnap = mountedPreviewMatchesPending(pending) ? pending : null;
+  if (inlineSnap) {
+    if (pipHandoffApplying.value) {
+      return;
+    }
+    const isStale = Date.now() - inlineSnap.timestamp > 30000;
+    if (!isStale) {
+      applyInlineResume(inlineSnap);
+    } else {
+      clearPendingInlineResumeFor(props.req.source, props.req.path);
+    }
+    return;
+  }
 
-      const applySeek = (rewind) => {
-        this.clearEdgeTapGestureState();
-        this.clearLongPressTimer();
-        this.longPressPending = false;
+  const isStale = Date.now() - pendingResumeTimestamp > 3000;
+  if (pendingFullscreenResume) {
+    pendingFullscreenResume = false;
+    if (!isStale) player.value.fullscreen?.enter();
+  }
+  if (pendingPipResume) {
+    pendingPipResume = false;
+    if (!isStale) {
+      void requestPictureInPictureWhenReady();
+    }
+  }
+}
 
-        const step = this.player.config.seekTime || 10;
-        const cur = this.player.currentTime;
-        const dur = this.player.duration;
-        const next = rewind ? cur - step : cur + step;
-        const max = Number.isFinite(dur) && dur > 0 ? dur : next;
-        this.player.currentTime = Math.max(0, Math.min(next, max));
-        this.flashSkipFeedback(rewind);
-      };
+function waitForMediaReady(el, minReadyState = HTMLMediaElement.HAVE_METADATA) {
+  if (!el) {
+    return Promise.resolve();
+  }
+  if (el.readyState >= minReadyState) {
+    return Promise.resolve();
+  }
+  const event = minReadyState >= HTMLMediaElement.HAVE_FUTURE_DATA ? 'canplay' : 'loadedmetadata';
+  return new Promise((resolve) => {
+    el.addEventListener(event, () => resolve(), { once: true });
+  });
+}
 
-      const togglePlayPause = () => {
-        if (this.player.playing) {
-          this.player.pause();
-          return;
-        }
-        // Only offer transcoding when the source cannot play natively and no
-        // transcode is already running. Otherwise a transcoded `.wmv` could never
-        // be resumed from the player surface or the overlaid play button.
-        if (this.formatNeedsTranscode && !this.isTranscodePlaybackMode && !this.transcodeActive) {
-          void this.offerTranscodePlayback();
-          return;
-        }
-        void this.player.play().catch((playErr) => {
-          transcodeWarn('player.play failed', { message: playErr?.message });
-          if (playErr?.name === 'NotSupportedError' && !this.transcodeActive) {
-            void this.offerTranscodePlayback();
-          }
+async function requestPictureInPictureWhenReady() {
+  if (plyrTeardownDone.value || isPipControlBlocked()) {
+    return;
+  }
+  const el = mediaElement.value;
+  if (!el?.requestPictureInPicture) {
+    return;
+  }
+  if (!videoStreamAttached.value && props.previewType === 'video') {
+    void attachVideoStreamAndPlay();
+  }
+  await waitForMediaReady(el, HTMLMediaElement.HAVE_METADATA);
+  if (document.pictureInPictureElement === el) {
+    return;
+  }
+  try {
+    await el.requestPictureInPicture();
+  } catch (_) {
+    // ignore
+  }
+}
+
+function isPipControlBlocked() {
+  return isPipBlockedForPreview(props.req?.source, props.req?.path, mediaElement.value);
+}
+
+function syncPipControlAvailability() {
+  const pipBtn = player.value?.elements?.buttons?.pip;
+  if (!pipBtn || props.previewType !== 'video') {
+    return;
+  }
+  const blocked = isPipControlBlocked();
+  pipBtn.disabled = blocked;
+  pipBtn.classList.toggle('plyr__control--disabled', blocked);
+  pipBtn.setAttribute('aria-disabled', blocked ? 'true' : 'false');
+}
+
+function setupPipControlGuard() {
+  teardownPipControlGuard();
+  const pipBtn = player.value?.elements?.buttons?.pip;
+  if (!pipBtn) {
+    return;
+  }
+  syncPipControlAvailability();
+  pipAvailabilityCleanup.value = onPipAvailabilityChange(() => {
+    syncPipControlAvailability();
+  });
+  pipReadinessHandler.value = (event) => {
+    if (isPipControlBlocked()) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+    const el = mediaElement.value;
+    if (!el || el.readyState >= HTMLMediaElement.HAVE_METADATA) {
+      return;
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    void requestPictureInPictureWhenReady();
+  };
+  pipBtn.addEventListener('click', pipReadinessHandler.value, true);
+}
+
+function teardownPipControlGuard() {
+  const pipBtn = player.value?.elements?.buttons?.pip;
+  if (pipBtn && pipReadinessHandler.value) {
+    pipBtn.removeEventListener('click', pipReadinessHandler.value, true);
+  }
+  pipReadinessHandler.value = null;
+  pipAvailabilityCleanup.value?.();
+  pipAvailabilityCleanup.value = null;
+  if (pipBtn) {
+    pipBtn.disabled = false;
+    pipBtn.classList.remove('plyr__control--disabled');
+    pipBtn.setAttribute('aria-disabled', 'false');
+  }
+}
+
+function attemptPipHandoffPlay(el, snapshot) {
+  if (plyrTeardownDone.value || !el || snapshot?.wasPlaying === false) {
+    return;
+  }
+  const tryPlay = () => {
+    if (plyrTeardownDone.value) {
+      return;
+    }
+    const playCall = nativePlayerPlay.value
+      ?? (() => player.value?.play?.() ?? el.play());
+    void Promise.resolve(playCall()).then(() => {
+      mutations.setPlaybackState(true);
+      emit('playback-start');
+    }).catch(() => {});
+  };
+  if (el.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA && !el.paused) {
+    return;
+  }
+  if (el.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
+    tryPlay();
+    return;
+  }
+  el.addEventListener('canplay', tryPlay, { once: true });
+}
+
+function applyInlineResume(snapshot) {
+  const el = mediaElement.value;
+  if (!el || !player.value) {
+    return;
+  }
+  if (!mountedPreviewMatchesPending(snapshot)) {
+    return;
+  }
+  if (!pendingMatchesPreview(mountedPreviewKey.value.source, mountedPreviewKey.value.path, snapshot)) {
+    return;
+  }
+  if (pipHandoffApplying.value) {
+    return;
+  }
+  pipHandoffApplying.value = true;
+  if (props.previewType === 'video') {
+    if (videoStreamAttached.value) {
+      stopMediaElement(el);
+      videoStreamAttached.value = false;
+    }
+    const seekSeconds = Number.isFinite(snapshot.currentTime) ? snapshot.currentTime : 0;
+    pipHandoffSeekSeconds.value = seekSeconds > 0 ? seekSeconds : null;
+    inlineResumeSnapshot.value = snapshot;
+    void attachVideoStreamAndPlay();
+    return;
+  }
+  applyInlineResumeSeek(el, snapshot);
+}
+
+function getPlaybackDuration() {
+  const fromPlayer = player.value?.duration;
+  if (Number.isFinite(fromPlayer) && fromPlayer > 0) {
+    return fromPlayer;
+  }
+  const meta = props.req?.metadata?.duration;
+  if (Number.isFinite(meta) && meta > 0) {
+    return meta;
+  }
+  return 0;
+}
+
+function setupVideoLoadingIndicator() {
+  if (props.previewType !== 'video' || !player.value) {
+    return;
+  }
+  videoLoadingCleanup.value?.();
+  videoLoadingCleanup.value = enablePlyrVideoLoadingIndicator(
+    player.value,
+    (loading) => {
+      videoPlaybackLoading.value = loading;
+    }
+  );
+}
+
+function setupScrubPreview() {
+  if (!scrubPreviewEnabled.value || !player.value) {
+    return;
+  }
+  scrubPreviewCleanup.value?.();
+  scrubPreviewCleanup.value = enablePlyrScrubPreview(player.value, {
+    buildPreviewUrl: (atPercentage) => {
+      const base = getters.isShare()
+        ? getPreviewURLPublic(props.req.path, 'large')
+        : `${getPreviewURL(props.req.source, props.req.path, props.req.modified)}&size=large`;
+      return `${base}&atPercentage=${atPercentage}`;
+    },
+    getDuration: () => getPlaybackDuration(),
+  });
+}
+
+function setupAudioVisualizer() {
+  // This method gets called once only when in the visualizer tab of the audio panel
+  if (audioGraphInitialized.value) return;
+  if (props.previewType !== 'audio') return;
+  if (audioContext.value) {
+    cleanupAudioVisualizer();
+  }
+  const audio = mediaElement.value;
+  if (!audio) return;
+  try {
+    const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextCtor) return;
+    const ctx = new AudioContextCtor({ latencyHint: 'playback' });
+    const source = ctx.createMediaElementSource(audio);
+    // Connect source to destination
+    source.connect(ctx.destination);
+    audioContext.value = ctx;
+    audioSource.value = source;
+    audioGraphInitialized.value = true;
+  } catch (err) {
+    console.warn('Audio visualizer creation failed:', err);
+  }
+}
+
+function resumeAudioGraph() {
+  const context = audioContext.value;
+  if (context?.state !== 'suspended') return;
+  try {
+    const resumed = context.resume();
+    if (resumed?.catch) resumed.catch(err => console.warn('Audio graph resume failed:', err));
+  } catch (err) {
+    console.warn('Audio visualizer resume failed:', err);
+  }
+}
+
+function setupPlyrEvents() {
+  if (!player.value) return;
+  mutations.setPlaybackState(player.value.playing);
+  const eventMap = {
+    ended: handleMediaEnd,
+    play: () => {
+      hasStartedPlayback.value = true;
+      mutations.setPlaybackState(true);
+      updateMediaSessionPlaybackState();
+      transcodePlayback.value?.updatePlayback({
+        currentTime: player.value?.currentTime,
+        paused: false,
+      });
+    },
+    pause: () => {
+      mutations.setPlaybackState(false);
+      updateMediaSessionPlaybackState();
+      transcodePlayback.value?.updatePlayback({
+        currentTime: player.value?.currentTime,
+        paused: true,
+      });
+    },
+    timeupdate: () => {
+      updateMediaSessionPlaybackState();
+      syncLyrics();
+      if (transcodePlayback.value.sessionController) {
+        transcodePlayback.value.updatePlayback({
+          currentTime: player.value?.currentTime,
+          paused: !player.value?.playing,
         });
-      };
-      const handleEdgeZoneTap = (zone, event) => {
-        const now = Date.now();
-        if (zone === this.edgeTapLastZone && now - this.edgeTapLastTime < 300) {
-          applySeek(zone === 'left');
-          if (event) {
-            event.preventDefault();
-            event.stopPropagation();
-          }
-          return;
-        }
-        this.edgeTapLastTime = now;
-        this.edgeTapLastZone = zone;
-        if (event) {
-          event.preventDefault();
-          event.stopPropagation();
-        }
-      };
+      }
+    },
+    seeked: updateMediaSessionPlaybackState,
+    loadedmetadata: updateMediaSessionPlaybackState,
+    ratechange: onRateChange,
+    canplay: updateMediaSessionPlaybackState,
+  };
+  for (const [evt, fn] of Object.entries(eventMap)) {
+    player.value.on(evt, fn);
+  }
+  if ((props.previewType === 'video' || props.previewType === 'audio')) {
+    player.value.on('enterfullscreen', onFullscreenEnter);
+    player.value.on('exitfullscreen', onFullscreenExit);
+  }
+  if (props.previewType === 'video') {
+    player.value.on('enterfullscreen', applyCaptionSizeClass);
+    player.value.on('exitfullscreen', applyCaptionSizeClass);
+  }
+  ensurePlaybackModeApplied();
+  if (props.previewType === 'video') {
+    applyCaptionSizeClass();
+    syncCaptionSizeSettingsVisibility();
+  }
+  if (props.previewType === 'video' || props.previewType === 'audio') {
+    setupDoubleTapSeek();
+    setupVideoSwipeGestures();
+    setupRewindForwardFeedback();
+  }
+  if (props.previewType === 'video') {
+    setupOverlaidHintController();
+  }
+}
 
-      const handleCenterTap = (event) => {
-        this.clearEdgeTapGestureState();
-        if (this.previewType === 'video') {
-          togglePlayPause();
-        }
-        if (event) {
-          event.preventDefault();
-          event.stopPropagation();
-        }
-      };
+function getPlyrGestureSurface() {
+  if (
+    props.previewType === 'audio' &&
+    player.value &&
+    audioPlayerGestureRootRef.value
+  ) {
+    return audioPlayerGestureRootRef.value;
+  }
+  if (!player.value?.elements) {
+    return null;
+  }
+  if (player.value.elements.wrapper) {
+    return player.value.elements.wrapper;
+  }
+  return player.value.elements.container ?? null;
+}
 
-      const onTouchEnd = (event) => {
-        if (this.longPressTriggered) {
-          return;
-        }
-        if (this.skipNextTap) return;
+function isPlyrControlOrMenuTarget(el) {
+  if (!el || typeof el.closest !== 'function') return false;
+  if (el.closest('.plyr__control--overlaid')) {
+    return true;
+  }
+  return !!el.closest(
+    '.plyr__controls, .plyr__control, .plyr__menu__container, .plyr__menu, ' +
+    '[data-plyr="seek"], .plyr__progress, [data-plyr="volume"], .plyr__volume, ' +
+    '.audio-side-panel .sliding-tab, ' +
+    '.audio-side-panel .fab-button, ' +
+    '.audio-side-panel .lyric-line, ' +
+    '.audio-side-panel .repeat-one-btn, ' +
+    '.audio-side-panel .queue-item, ' +
+    '.audio-side-panel .clear-queue-btn, ' +
+    '.lyrics-mobile .lyric-line'
+  );
+}
 
-        if (event.changedTouches.length !== 1) return;
-        const t = event.changedTouches[0];
-        const topEl = typeof document.elementFromPoint === 'function'
-          ? document.elementFromPoint(t.clientX, t.clientY)
-          : null;
-        if (this.isPlyrControlOrMenuTarget(topEl)) {
-          this.clearEdgeTapGestureState();
-          return;
-        }
-        if (isOverlaidButtonHit(t.clientX, t.clientY)) {
-          handleCenterTap(event);
-          this.ignoreClickUntil = Date.now() + 500;
-          return;
-        }
-        const zone = zoneFromSurfaceX(t.clientX);
-        if (zone === 'left' || zone === 'right') {
-          handleEdgeZoneTap(zone, event);
-          peekNavChromeForEdgeTap(t.clientX, zone);
-          this.ignoreClickUntil = Date.now() + 500;
-          return;
-        }
-        this.clearEdgeTapGestureState();
-        this.ignoreClickUntil = Date.now() + 500;
-      };
-      let edgeClickToggleTimer = null;
-      const clearEdgeClickToggleTimer = () => {
-        if (edgeClickToggleTimer) {
-          clearTimeout(edgeClickToggleTimer);
-          edgeClickToggleTimer = null;
-        }
-      };
-      const onClick = (event) => {
-        if (Date.now() < this.ignoreClickUntil) {
-          event.preventDefault();
-          event.stopPropagation();
-          return;
-        }
-        if (this.isPlyrControlOrMenuTarget(event.target)) {
-          return;
-        }
-        if (this.skipNextTap) return;
-        this.clearEdgeTapGestureState();
-        const zone = zoneFromSurfaceX(event.clientX);
-        if (zone === 'left' || zone === 'right') {
-          if (event.detail >= 2) {
-            clearEdgeClickToggleTimer();
-          } else {
-            clearEdgeClickToggleTimer();
-            edgeClickToggleTimer = setTimeout(() => {
-              edgeClickToggleTimer = null;
-              if (this.previewType === 'video') {
-                togglePlayPause();
-              }
-            }, EDGE_CLICK_MS);
-          }
-          peekNavChromeForEdgeTap(event.clientX, zone);
-        } else if (this.previewType === 'video') {
-          togglePlayPause();
-        }
+function teardownDoubleTapSeek() {
+  if (typeof doubleTapSeekCleanup.value === 'function') {
+    doubleTapSeekCleanup.value();
+    doubleTapSeekCleanup.value = null;
+  }
+}
 
+function setupRewindForwardFeedback() {
+  clearRewindForwardFeedback();
+  const container = player.value?.elements?.container;
+  if (!container) {
+    return;
+  }
+  const rewind = container.querySelector('[data-plyr="rewind"]');
+  const forward = container.querySelector('[data-plyr="fast-forward"]');
+  if (!rewind && !forward) {
+    return;
+  }
+  const onRewind = () => flashSkipFeedback(true);
+  const onForward = () => flashSkipFeedback(false);
+  rewind?.addEventListener('click', onRewind);
+  forward?.addEventListener('click', onForward);
+  rewindForwardFeedback.value = () => {
+    rewind?.removeEventListener('click', onRewind);
+    forward?.removeEventListener('click', onForward);
+  };
+}
+
+function clearRewindForwardFeedback() {
+  if (typeof rewindForwardFeedback.value === 'function') {
+    rewindForwardFeedback.value();
+  }
+  rewindForwardFeedback.value = null;
+}
+
+function setupOverlaidHintController() {
+  teardownOverlaidHintController();
+  if (!player.value) {
+    return;
+  }
+  const api = enableOverlaidHintController({
+    player: player.value,
+    hasStartedPlayback: () => hasStartedPlayback.value,
+    baseUrl: globalVars.baseURL,
+    isPlaying: isPlaying.value,
+  });
+  overlaidHintApi.value = api;
+  overlaidHintCleanup.value = api.cleanup;
+}
+
+function teardownOverlaidHintController() {
+  if (typeof overlaidHintCleanup.value === 'function') {
+    overlaidHintCleanup.value();
+  }
+  overlaidHintCleanup.value = null;
+  overlaidHintApi.value = null;
+}
+
+function clearEdgeTapGestureState() {
+  edgeTapLastTime.value = 0;
+  edgeTapLastZone.value = null;
+}
+
+function setupDoubleTapSeek() {
+  if ((props.previewType !== 'video' && props.previewType !== 'audio') || !player.value) {
+    return;
+  }
+  teardownDoubleTapSeek();
+  const surface = getPlyrGestureSurface();
+  if (!surface || !player.value) return;
+
+  const EDGE_CLICK_MS = 200;
+
+  const peekNavChromeForEdgeTap = (clientX, zone) => {
+    if (!state.navigation.enabled) {
+      return;
+    }
+    const moveWithSidebar = getters.isSidebarVisible() && getters.isStickySidebar();
+    const sidebarWidthEm = state.sidebar?.width || 20;
+    const opts = { moveWithSidebar, sidebarWidthEm };
+    if (zone === 'left' && isInLeftNavTapZone(clientX, opts)) {
+      mutations.peekNavigationChrome('left');
+    } else if (zone === 'right' && isInRightNavTapZone(clientX)) {
+      mutations.peekNavigationChrome('right');
+    }
+  };
+
+  const zoneFromSurfaceX = (clientX) => {
+    const rect = surface.getBoundingClientRect();
+    return zoneFromClientX(clientX, rect);
+  };
+  const OVERLAID_BUTTON_TOUCH_PADDING = 8;
+  const isOverlaidButtonHit = (clientX, clientY) => {
+    const btn = player.value?.elements?.container?.querySelector('.plyr__control--overlaid');
+    if (!btn) return false;
+    const r = btn.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    const cx = r.left + (r.width / 2);
+    const cy = r.top + (r.height / 2);
+    const radius = (Math.min(r.width, r.height) / 2) + OVERLAID_BUTTON_TOUCH_PADDING;
+    const dx = clientX - cx;
+    const dy = clientY - cy;
+    return (dx * dx) + (dy * dy) <= radius * radius;
+  };
+
+  const applySeek = (rewind) => {
+    clearEdgeTapGestureState();
+    clearLongPressTimer();
+    longPressPending.value = false;
+
+    const step = player.value.config.seekTime || 10;
+    const cur = player.value.currentTime;
+    const dur = player.value.duration;
+    const next = rewind ? cur - step : cur + step;
+    const max = Number.isFinite(dur) && dur > 0 ? dur : next;
+    player.value.currentTime = Math.max(0, Math.min(next, max));
+    flashSkipFeedback(rewind);
+  };
+
+  const togglePlayPause = () => {
+    if (player.value.playing) {
+      player.value.pause();
+      return;
+    }
+    // Only offer transcoding when the source cannot play natively and no
+    // transcode is already running. Otherwise a transcoded `.wmv` could never
+    // be resumed from the player surface or the overlaid play button.
+    if (formatNeedsTranscode.value && !isTranscodePlaybackMode.value && !transcodeActive.value) {
+      void offerTranscodePlayback();
+      return;
+    }
+    void player.value.play().catch((playErr) => {
+      transcodeWarn('player.play failed', { message: playErr?.message });
+      if (playErr?.name === 'NotSupportedError' && !transcodeActive.value) {
+        void offerTranscodePlayback();
+      }
+    });
+  };
+  const handleEdgeZoneTap = (zone, event) => {
+    const now = Date.now();
+    if (zone === edgeTapLastZone.value && now - edgeTapLastTime.value < 300) {
+      applySeek(zone === 'left');
+      if (event) {
         event.preventDefault();
         event.stopPropagation();
-      };
+      }
+      return;
+    }
+    edgeTapLastTime.value = now;
+    edgeTapLastZone.value = zone;
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
 
-      const onDblClick = (event) => {
-        if (Date.now() < this.ignoreClickUntil) {
-          return;
-        }
-        if (this.isPlyrControlOrMenuTarget(event.target)) {
-          return;
-        }
-        const zone = zoneFromSurfaceX(event.clientX);
-        if (zone === 'left' || zone === 'right') {
-          clearEdgeClickToggleTimer();
-          applySeek(zone === 'left');
-          event.preventDefault();
-          event.stopPropagation();
-        }
-      };
+  const handleCenterTap = (event) => {
+    clearEdgeTapGestureState();
+    if (props.previewType === 'video') {
+      togglePlayPause();
+    }
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
 
-      surface.addEventListener('touchend', onTouchEnd, { passive: false });
-      surface.addEventListener('click', onClick);
-      surface.addEventListener('dblclick', onDblClick);
+  const onTouchEnd = (event) => {
+    if (longPressTriggered.value) {
+      return;
+    }
+    if (skipNextTap.value) return;
 
-      this.doubleTapSeekCleanup = () => {
-        surface.removeEventListener('touchend', onTouchEnd);
-        surface.removeEventListener('click', onClick);
-        surface.removeEventListener('dblclick', onDblClick);
+    if (event.changedTouches.length !== 1) return;
+    const t = event.changedTouches[0];
+    const topEl = typeof document.elementFromPoint === 'function'
+      ? document.elementFromPoint(t.clientX, t.clientY)
+      : null;
+    if (isPlyrControlOrMenuTarget(topEl)) {
+      clearEdgeTapGestureState();
+      return;
+    }
+    if (isOverlaidButtonHit(t.clientX, t.clientY)) {
+      handleCenterTap(event);
+      ignoreClickUntil.value = Date.now() + 500;
+      return;
+    }
+    const zone = zoneFromSurfaceX(t.clientX);
+    if (zone === 'left' || zone === 'right') {
+      handleEdgeZoneTap(zone, event);
+      peekNavChromeForEdgeTap(t.clientX, zone);
+      ignoreClickUntil.value = Date.now() + 500;
+      return;
+    }
+    clearEdgeTapGestureState();
+    ignoreClickUntil.value = Date.now() + 500;
+  };
+  let edgeClickToggleTimer = null;
+  const clearEdgeClickToggleTimer = () => {
+    if (edgeClickToggleTimer) {
+      clearTimeout(edgeClickToggleTimer);
+      edgeClickToggleTimer = null;
+    }
+  };
+  const onClick = (event) => {
+    if (Date.now() < ignoreClickUntil.value) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    if (isPlyrControlOrMenuTarget(event.target)) {
+      return;
+    }
+    if (skipNextTap.value) return;
+    clearEdgeTapGestureState();
+    const zone = zoneFromSurfaceX(event.clientX);
+    if (zone === 'left' || zone === 'right') {
+      if (event.detail >= 2) {
         clearEdgeClickToggleTimer();
-        this.clearEdgeTapGestureState();
-      };
-    },
-    flashSkipFeedback(rewind) {
-      if (this.skipFeedbackTimer) {
-        clearTimeout(this.skipFeedbackTimer);
-      }
-      this.skipFeedbackSide = rewind ? 'left' : 'right';
-      this.skipFeedbackIcon = rewind ? 'replay_10' : 'forward_10';
-      this.skipFeedbackKey += 1;
-      this.skipFeedbackVisible = true;
-      this.skipFeedbackTimer = setTimeout(() => {
-        this.skipFeedbackVisible = false;
-        this.skipFeedbackTimer = null;
-      }, 700);
-    },
-    applyVideoSwipeTransform() {
-      const el = this.getPlyrGestureSurface();
-      if (!el) {
-        return;
-      }
-      const transition = this.videoGestureSnapBack
-        ? 'transform 0.22s cubic-bezier(0.32, 0.72, 0, 1)'
-        : 'none';
-      el.style.transition = transition;
-      const x = this.videoDragOffsetX;
-      const y = this.videoDragOffsetY;
-      el.style.transform = x || y ? `translate(${x}px, ${y}px)` : '';
-    },
-    syncVideoNavigationGestureHintToStore() {
-      const ax = Math.abs(this.videoEdgeDx);
-      const ay = Math.abs(this.videoEdgeDy);
-      const navPrevReady =
-        this.hasVideoPreviousNav &&
-        this.videoEdgeDx >= this.videoEdgeCommitX &&
-        ax >= ay;
-      const navNextReady =
-        this.hasVideoNextNav &&
-        this.videoEdgeDx <= -this.videoEdgeCommitX &&
-        ax >= ay;
-      const dismissReady =
-        this.videoEdgeDy >= this.videoEdgeCommitY && ay >= ax;
-      let kind = null;
-      let commitReady = false;
-      let flashClose = false;
-      if (this.videoDismissFlashActive) {
-        kind = 'close';
-        commitReady = dismissReady;
-        flashClose = true;
-      } else if (this.videoShowDismissHint) {
-        kind = 'close';
-        commitReady = dismissReady;
-      } else if (this.videoShowNavHint && this.videoNavHintDir === 'prev' && this.hasVideoPreviousNav) {
-        kind = 'previous';
-        commitReady = navPrevReady;
-      } else if (this.videoShowNavHint && this.videoNavHintDir === 'next' && this.hasVideoNextNav) {
-        kind = 'next';
-        commitReady = navNextReady;
-      }
-      mutations.setNavigationGestureHint({ kind, commitReady, flashClose });
-    },
-    videoRubberband(value, max) {
-      const sign = value < 0 ? -1 : 1;
-      const a = Math.abs(value);
-      if (a <= max) {
-        return value;
-      }
-      return sign * (max + (a - max) * 0.32);
-    },
-    decideVideoEdgeKind() {
-      if (this.videoEdgeKind) return;
-      const ax = Math.abs(this.videoEdgeDx);
-      const ay = Math.abs(this.videoEdgeDy);
-      if (ax < 12 && ay < 12) return;
-      if (this.previewType === 'audio') {
-        if (ay > ax * 1.12 && ay > 14 && this.videoEdgeDy > 0) {
-          this.videoEdgeKind = 'vertical-dismiss';
-        } else if (ax > ay * 1.12 && ax > 14) {
-          this.videoEdgeKind = 'horizontal';
-        }
-        return;
-      }
-      if (ay > ax * 1.12 && ay > 14) {
-        this.videoEdgeKind = this.videoEdgeDy > 0 ? 'vertical-dismiss' : 'vertical-fullscreen';
-      } else if (ax > ay * 1.12 && ax > 14) {
-        this.videoEdgeKind = 'horizontal';
-      }
-    },
-    applyVideoEdgeVisuals() {
-      if (this.previewType === 'audio' && this.videoEdgeDy < 0 && Math.abs(this.videoEdgeDy) > Math.abs(this.videoEdgeDx)) {
-        this.videoDragOffsetX = 0;
-        this.videoDragOffsetY = 0;
-        this.videoShowNavHint = false;
-        this.videoShowDismissHint = false;
-        this.applyVideoSwipeTransform();
-        this.syncVideoNavigationGestureHintToStore();
-        return;
-      }
-
-      const kind = this.videoEdgeKind;
-      if (kind === 'horizontal') {
-        this.videoDragOffsetX = this.videoRubberband(this.videoEdgeDx, this.videoEdgeRubberMax);
-        this.videoDragOffsetY = 0;
-        const adx = Math.abs(this.videoEdgeDx);
-        this.videoShowNavHint = adx >= this.videoEdgeHintPx;
-        this.videoNavHintDir = this.videoEdgeDx > 0 ? 'prev' : 'next';
-        if (this.videoNavHintDir === 'prev' && !this.hasVideoPreviousNav) this.videoShowNavHint = false;
-        if (this.videoNavHintDir === 'next' && !this.hasVideoNextNav) this.videoShowNavHint = false;
-        this.videoShowDismissHint = false;
-      } else if (kind === 'vertical-dismiss') {
-        this.videoDragOffsetX = 0;
-        this.videoDragOffsetY = this.videoEdgeDy;
-        this.videoShowDismissHint = this.videoEdgeDy >= this.videoEdgeHintPx;
-        this.videoShowNavHint = false;
-      } else if (kind === 'vertical-fullscreen') {
-        this.videoDragOffsetX = 0;
-        this.videoDragOffsetY = this.videoEdgeDy;
-        this.videoShowDismissHint = false;
-        this.videoShowNavHint = false;
       } else {
-        this.videoDragOffsetX = 0;
-        this.videoDragOffsetY = 0;
-        this.videoShowNavHint = false;
-        this.videoShowDismissHint = false;
-      }
-      this.applyVideoSwipeTransform();
-      this.syncVideoNavigationGestureHintToStore();
-    },
-    snapBackVideoEdgeGesture() {
-      this.videoGestureSnapBack = true;
-      this.videoDragOffsetX = 0;
-      this.videoDragOffsetY = 0;
-      this.videoShowNavHint = false;
-      this.videoShowDismissHint = false;
-      this.videoEdgeKind = null;
-      this.videoEdgeDx = 0;
-      this.videoEdgeDy = 0;
-      this.setSkipNextTap(200);
-      this.applyVideoSwipeTransform();
-      mutations.setNavigationGestureHint({});
-      setTimeout(() => {
-        this.videoGestureSnapBack = false;
-        this.applyVideoSwipeTransform();
-      }, 240);
-    },
-    resetVideoSwipeVisualState() {
-      this.clearVideoDismissAnimTimers();
-      this.videoSwipeSuppressedTouchId = null;
-      this.videoEdgeKind = null;
-      this.videoEdgeDx = 0;
-      this.videoEdgeDy = 0;
-      this.videoDragOffsetX = 0;
-      this.videoDragOffsetY = 0;
-      this.videoShowNavHint = false;
-      this.videoShowDismissHint = false;
-      this.videoGestureSnapBack = false;
-      this.videoDismissFlashActive = false;
-      this.applyVideoSwipeTransform();
-      mutations.setNavigationGestureHint({});
-    },
-    resetVideoEdgeGestureImmediate() {
-      this.resetVideoSwipeVisualState();
-      this.clearEdgeTapGestureState();
-      this.skipNextTap = false;
-      if (this.skipNextTapTimer) {
-        clearTimeout(this.skipNextTapTimer);
-        this.skipNextTapTimer = null;
-      }
-    },
-    clearVideoDismissAnimTimers() {
-      if (this.videoDismissCloseTimer) {
-        clearTimeout(this.videoDismissCloseTimer);
-        this.videoDismissCloseTimer = null;
-      }
-      if (this.videoDismissHintTimer) {
-        clearTimeout(this.videoDismissHintTimer);
-        this.videoDismissHintTimer = null;
-      }
-    },
-    finishVideoEdgeGesture() {
-      if (!this.videoSwipeGesturesActive) {
-        this.resetVideoEdgeGestureImmediate();
-        return;
-      }
-      const ax0 = Math.abs(this.videoEdgeDx);
-      const ay0 = Math.abs(this.videoEdgeDy);
-      if (!this.videoEdgeKind && ax0 < 5 && ay0 < 5) {
-        this.resetVideoSwipeVisualState();
-        return;
-      }
-      let kind = this.videoEdgeKind;
-      if (!kind) {
-        const ax = Math.abs(this.videoEdgeDx);
-        const ay = Math.abs(this.videoEdgeDy);
-        if (ax < this.videoEdgeHintPx && ay < this.videoEdgeHintPx) {
-          this.snapBackVideoEdgeGesture();
-          return;
-        }
-        kind = ax >= ay ? 'horizontal' : 'vertical-dismiss';
-      }
-      if (kind === 'horizontal') {
-        if (this.videoEdgeDx >= this.videoEdgeCommitX && this.hasVideoPreviousNav) {
-          this.$emit('navigate-previous');
-          this.resetVideoEdgeGestureImmediate();
-          return;
-        }
-        if (this.videoEdgeDx <= -this.videoEdgeCommitX && this.hasVideoNextNav) {
-          this.$emit('navigate-next');
-          this.resetVideoEdgeGestureImmediate();
-          return;
-        }
-      } else if (kind === 'vertical-dismiss') {
-        if (this.videoEdgeDy >= this.videoEdgeCommitY) {
-          this.clearVideoDismissAnimTimers();
-          this.videoDismissFlashActive = true;
-          this.videoShowDismissHint = true;
-          this.videoDragOffsetX = 0;
-          this.videoDragOffsetY = 0;
-          this.videoEdgeKind = null;
-          this.applyVideoSwipeTransform();
-          this.syncVideoNavigationGestureHintToStore();
-          this.setSkipNextTap(200);
-          // If we're in fullscreen, exit fullscreen instead of closing preview
-          if (this.player?.fullscreen?.active) {
-            this.player.fullscreen.exit();
-            this.videoDismissHintTimer = setTimeout(() => {
-              this.videoDismissHintTimer = null;
-              this.videoDismissFlashActive = false;
-              this.videoShowDismissHint = false;
-              mutations.setNavigationGestureHint({});
-            }, 420);
-            return;
+        clearEdgeClickToggleTimer();
+        edgeClickToggleTimer = setTimeout(() => {
+          edgeClickToggleTimer = null;
+          if (props.previewType === 'video') {
+            togglePlayPause();
           }
-          // Normal close preview
-          this.videoDismissCloseTimer = setTimeout(() => {
-            this.videoDismissCloseTimer = null;
-            this.$emit('close-preview');
-          }, 120);
-          this.videoDismissHintTimer = setTimeout(() => {
-            this.videoDismissHintTimer = null;
-            this.videoDismissFlashActive = false;
-            this.videoShowDismissHint = false;
-            mutations.setNavigationGestureHint({});
-          }, 420);
-          return;
-        }
-      } else if (kind === 'vertical-fullscreen') {
-        if (!this.player) {
-          this.resetVideoEdgeGestureImmediate();
-          return;
-        }
-        if (this.videoEdgeDy <= -this.videoEdgeCommitY) {
-          this.player.fullscreen.toggle();
-          this.resetVideoEdgeGestureImmediate();
-          // Set skipNextTap to prevent play/pause toggle
-          this.setSkipNextTap(300);
-          return;
-        }
+        }, EDGE_CLICK_MS);
       }
-      this.snapBackVideoEdgeGesture();
-    },
-    teardownVideoSwipeMouseDocListeners() {
-      document.removeEventListener('mousemove', this.onVideoSwipeMouseDocMove, true);
-      document.removeEventListener('mouseup', this.onVideoSwipeMouseDocUp, true);
-      this.videoEdgeMouseActive = false;
-    },
-    onVideoSwipeMouseDocMove(event) {
-      if (!this.videoEdgeMouseActive || !this.videoSwipeGesturesActive) {
+      peekNavChromeForEdgeTap(event.clientX, zone);
+    } else if (props.previewType === 'video') {
+      togglePlayPause();
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
+  const onDblClick = (event) => {
+    if (Date.now() < ignoreClickUntil.value) {
+      return;
+    }
+    if (isPlyrControlOrMenuTarget(event.target)) {
+      return;
+    }
+    const zone = zoneFromSurfaceX(event.clientX);
+    if (zone === 'left' || zone === 'right') {
+      clearEdgeClickToggleTimer();
+      applySeek(zone === 'left');
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
+
+  surface.addEventListener('touchend', onTouchEnd, { passive: false });
+  surface.addEventListener('click', onClick);
+  surface.addEventListener('dblclick', onDblClick);
+
+  doubleTapSeekCleanup.value = () => {
+    surface.removeEventListener('touchend', onTouchEnd);
+    surface.removeEventListener('click', onClick);
+    surface.removeEventListener('dblclick', onDblClick);
+    clearEdgeClickToggleTimer();
+    clearEdgeTapGestureState();
+  };
+}
+
+function flashSkipFeedback(rewind) {
+  if (skipFeedbackTimer.value) {
+    clearTimeout(skipFeedbackTimer.value);
+  }
+  skipFeedbackSide.value = rewind ? 'left' : 'right';
+  skipFeedbackIcon.value = rewind ? 'replay_10' : 'forward_10';
+  skipFeedbackKey.value += 1;
+  skipFeedbackVisible.value = true;
+  skipFeedbackTimer.value = setTimeout(() => {
+    skipFeedbackVisible.value = false;
+    skipFeedbackTimer.value = null;
+  }, 700);
+}
+
+function applyVideoSwipeTransform() {
+  const el = getPlyrGestureSurface();
+  if (!el) {
+    return;
+  }
+  const transition = videoGestureSnapBack.value
+    ? 'transform 0.22s cubic-bezier(0.32, 0.72, 0, 1)'
+    : 'none';
+  el.style.transition = transition;
+  const x = videoDragOffsetX.value;
+  const y = videoDragOffsetY.value;
+  el.style.transform = x || y ? `translate(${x}px, ${y}px)` : '';
+}
+
+function syncVideoNavigationGestureHintToStore() {
+  const ax = Math.abs(videoEdgeDx.value);
+  const ay = Math.abs(videoEdgeDy.value);
+  const navPrevReady =
+    hasVideoPreviousNav.value &&
+    videoEdgeDx.value >= videoEdgeCommitX.value &&
+    ax >= ay;
+  const navNextReady =
+    hasVideoNextNav.value &&
+    videoEdgeDx.value <= -videoEdgeCommitX.value &&
+    ax >= ay;
+  const dismissReady =
+    videoEdgeDy.value >= videoEdgeCommitY.value && ay >= ax;
+  let kind = null;
+  let commitReady = false;
+  let flashClose = false;
+  if (videoDismissFlashActive.value) {
+    kind = 'close';
+    commitReady = dismissReady;
+    flashClose = true;
+  } else if (videoShowDismissHint.value) {
+    kind = 'close';
+    commitReady = dismissReady;
+  } else if (videoShowNavHint.value && videoNavHintDir.value === 'prev' && hasVideoPreviousNav.value) {
+    kind = 'previous';
+    commitReady = navPrevReady;
+  } else if (videoShowNavHint.value && videoNavHintDir.value === 'next' && hasVideoNextNav.value) {
+    kind = 'next';
+    commitReady = navNextReady;
+  }
+  mutations.setNavigationGestureHint({ kind, commitReady, flashClose });
+}
+
+function videoRubberband(value, max) {
+  const sign = value < 0 ? -1 : 1;
+  const a = Math.abs(value);
+  if (a <= max) {
+    return value;
+  }
+  return sign * (max + (a - max) * 0.32);
+}
+
+function decideVideoEdgeKind() {
+  if (videoEdgeKind.value) return;
+  const ax = Math.abs(videoEdgeDx.value);
+  const ay = Math.abs(videoEdgeDy.value);
+  if (ax < 12 && ay < 12) return;
+  if (props.previewType === 'audio') {
+    if (ay > ax * 1.12 && ay > 14 && videoEdgeDy.value > 0) {
+      videoEdgeKind.value = 'vertical-dismiss';
+    } else if (ax > ay * 1.12 && ax > 14) {
+      videoEdgeKind.value = 'horizontal';
+    }
+    return;
+  }
+  if (ay > ax * 1.12 && ay > 14) {
+    videoEdgeKind.value = videoEdgeDy.value > 0 ? 'vertical-dismiss' : 'vertical-fullscreen';
+  } else if (ax > ay * 1.12 && ax > 14) {
+    videoEdgeKind.value = 'horizontal';
+  }
+}
+
+function applyVideoEdgeVisuals() {
+  if (props.previewType === 'audio' && videoEdgeDy.value < 0 && Math.abs(videoEdgeDy.value) > Math.abs(videoEdgeDx.value)) {
+    videoDragOffsetX.value = 0;
+    videoDragOffsetY.value = 0;
+    videoShowNavHint.value = false;
+    videoShowDismissHint.value = false;
+    applyVideoSwipeTransform();
+    syncVideoNavigationGestureHintToStore();
+    return;
+  }
+
+  const kind = videoEdgeKind.value;
+  if (kind === 'horizontal') {
+    videoDragOffsetX.value = videoRubberband(videoEdgeDx.value, videoEdgeRubberMax.value);
+    videoDragOffsetY.value = 0;
+    const adx = Math.abs(videoEdgeDx.value);
+    videoShowNavHint.value = adx >= videoEdgeHintPx.value;
+    videoNavHintDir.value = videoEdgeDx.value > 0 ? 'prev' : 'next';
+    if (videoNavHintDir.value === 'prev' && !hasVideoPreviousNav.value) videoShowNavHint.value = false;
+    if (videoNavHintDir.value === 'next' && !hasVideoNextNav.value) videoShowNavHint.value = false;
+    videoShowDismissHint.value = false;
+  } else if (kind === 'vertical-dismiss') {
+    videoDragOffsetX.value = 0;
+    videoDragOffsetY.value = videoEdgeDy.value;
+    videoShowDismissHint.value = videoEdgeDy.value >= videoEdgeHintPx.value;
+    videoShowNavHint.value = false;
+  } else if (kind === 'vertical-fullscreen') {
+    videoDragOffsetX.value = 0;
+    videoDragOffsetY.value = videoEdgeDy.value;
+    videoShowDismissHint.value = false;
+    videoShowNavHint.value = false;
+  } else {
+    videoDragOffsetX.value = 0;
+    videoDragOffsetY.value = 0;
+    videoShowNavHint.value = false;
+    videoShowDismissHint.value = false;
+  }
+  applyVideoSwipeTransform();
+  syncVideoNavigationGestureHintToStore();
+}
+
+function snapBackVideoEdgeGesture() {
+  videoGestureSnapBack.value = true;
+  videoDragOffsetX.value = 0;
+  videoDragOffsetY.value = 0;
+  videoShowNavHint.value = false;
+  videoShowDismissHint.value = false;
+  videoEdgeKind.value = null;
+  videoEdgeDx.value = 0;
+  videoEdgeDy.value = 0;
+  setSkipNextTap(200);
+  applyVideoSwipeTransform();
+  mutations.setNavigationGestureHint({});
+  setTimeout(() => {
+    videoGestureSnapBack.value = false;
+    applyVideoSwipeTransform();
+  }, 240);
+}
+
+function resetVideoSwipeVisualState() {
+  clearVideoDismissAnimTimers();
+  videoSwipeSuppressedTouchId.value = null;
+  videoEdgeKind.value = null;
+  videoEdgeDx.value = 0;
+  videoEdgeDy.value = 0;
+  videoDragOffsetX.value = 0;
+  videoDragOffsetY.value = 0;
+  videoShowNavHint.value = false;
+  videoShowDismissHint.value = false;
+  videoGestureSnapBack.value = false;
+  videoDismissFlashActive.value = false;
+  applyVideoSwipeTransform();
+  mutations.setNavigationGestureHint({});
+}
+
+function resetVideoEdgeGestureImmediate() {
+  resetVideoSwipeVisualState();
+  clearEdgeTapGestureState();
+  skipNextTap.value = false;
+  if (skipNextTapTimer.value) {
+    clearTimeout(skipNextTapTimer.value);
+    skipNextTapTimer.value = null;
+  }
+}
+
+function clearVideoDismissAnimTimers() {
+  if (videoDismissCloseTimer.value) {
+    clearTimeout(videoDismissCloseTimer.value);
+    videoDismissCloseTimer.value = null;
+  }
+  if (videoDismissHintTimer.value) {
+    clearTimeout(videoDismissHintTimer.value);
+    videoDismissHintTimer.value = null;
+  }
+}
+
+function finishVideoEdgeGesture() {
+  if (!videoSwipeGesturesActive.value) {
+    resetVideoEdgeGestureImmediate();
+    return;
+  }
+  const ax0 = Math.abs(videoEdgeDx.value);
+  const ay0 = Math.abs(videoEdgeDy.value);
+  if (!videoEdgeKind.value && ax0 < 5 && ay0 < 5) {
+    resetVideoSwipeVisualState();
+    return;
+  }
+  let kind = videoEdgeKind.value;
+  if (!kind) {
+    const ax = Math.abs(videoEdgeDx.value);
+    const ay = Math.abs(videoEdgeDy.value);
+    if (ax < videoEdgeHintPx.value && ay < videoEdgeHintPx.value) {
+      snapBackVideoEdgeGesture();
+      return;
+    }
+    kind = ax >= ay ? 'horizontal' : 'vertical-dismiss';
+  }
+  if (kind === 'horizontal') {
+    if (videoEdgeDx.value >= videoEdgeCommitX.value && hasVideoPreviousNav.value) {
+      emit('navigate-previous');
+      resetVideoEdgeGestureImmediate();
+      return;
+    }
+    if (videoEdgeDx.value <= -videoEdgeCommitX.value && hasVideoNextNav.value) {
+      emit('navigate-next');
+      resetVideoEdgeGestureImmediate();
+      return;
+    }
+  } else if (kind === 'vertical-dismiss') {
+    if (videoEdgeDy.value >= videoEdgeCommitY.value) {
+      clearVideoDismissAnimTimers();
+      videoDismissFlashActive.value = true;
+      videoShowDismissHint.value = true;
+      videoDragOffsetX.value = 0;
+      videoDragOffsetY.value = 0;
+      videoEdgeKind.value = null;
+      applyVideoSwipeTransform();
+      syncVideoNavigationGestureHintToStore();
+      setSkipNextTap(200);
+      // If we're in fullscreen, exit fullscreen instead of closing preview
+      if (player.value?.fullscreen?.active) {
+        player.value.fullscreen.exit();
+        videoDismissHintTimer.value = setTimeout(() => {
+          videoDismissHintTimer.value = null;
+          videoDismissFlashActive.value = false;
+          videoShowDismissHint.value = false;
+          mutations.setNavigationGestureHint({});
+        }, 420);
         return;
       }
-      this.videoEdgeDx = event.clientX - this.videoEdgeStartX;
-      this.videoEdgeDy = event.clientY - this.videoEdgeStartY;
-      this.decideVideoEdgeKind();
-      this.applyVideoEdgeVisuals();
-      if (Math.abs(this.videoEdgeDx) > 3 || Math.abs(this.videoEdgeDy) > 3) {
-        event.preventDefault();
-      }
-    },
-    onVideoSwipeMouseDocUp(event) {
-      if (!this.videoEdgeMouseActive) {
-        this.teardownVideoSwipeMouseDocListeners();
-        return;
-      }
-      this.videoEdgeDx = event.clientX - this.videoEdgeStartX;
-      this.videoEdgeDy = event.clientY - this.videoEdgeStartY;
-      this.finishVideoEdgeGesture();
-      this.teardownVideoSwipeMouseDocListeners();
-      if (Math.abs(this.videoEdgeDx) > 3 || Math.abs(this.videoEdgeDy) > 3) {
-        event.preventDefault();
-      }
-    },
-    onVideoSwipeMouseDown(event) {
-      if (event.button !== 0 || !this.videoSwipeGesturesActive) return;
-      // Don't start a gesture if we are selecting some text
-      if (window.getSelection()?.toString().length > 0) return;
-      if (this.isPlyrControlOrMenuTarget(event.target)) {
-        return;
-      }
-      this.clearVideoDismissAnimTimers();
-      this.teardownVideoSwipeMouseDocListeners();
-      this.videoEdgeMouseActive = true;
-      this.videoEdgeStartX = event.clientX;
-      this.videoEdgeStartY = event.clientY;
-      this.videoEdgeDx = 0;
-      this.videoEdgeDy = 0;
-      this.videoEdgeKind = null;
-      document.addEventListener('mousemove', this.onVideoSwipeMouseDocMove, true);
-      document.addEventListener('mouseup', this.onVideoSwipeMouseDocUp, true);
-    },
-    onVideoSwipeTouchStart(event) {
-      if (!this.videoSwipeGesturesActive || event.targetTouches.length !== 1) return;
-      // Don't start a gesture if we are selecting some text
-      if (window.getSelection()?.toString().length > 0) return;
-      if (this.isPlyrControlOrMenuTarget(event.target)) {
-        this.videoSwipeSuppressedTouchId = event.targetTouches[0].identifier;
-        return;
-      }
-      this.videoSwipeSuppressedTouchId = null;
-      this.clearVideoDismissAnimTimers();
+      // Normal close preview
+      videoDismissCloseTimer.value = setTimeout(() => {
+        videoDismissCloseTimer.value = null;
+        emit('close-preview');
+      }, 120);
+      videoDismissHintTimer.value = setTimeout(() => {
+        videoDismissHintTimer.value = null;
+        videoDismissFlashActive.value = false;
+        videoShowDismissHint.value = false;
+        mutations.setNavigationGestureHint({});
+      }, 420);
+      return;
+    }
+  } else if (kind === 'vertical-fullscreen') {
+    if (!player.value) {
+      resetVideoEdgeGestureImmediate();
+      return;
+    }
+    if (videoEdgeDy.value <= -videoEdgeCommitY.value) {
+      player.value.fullscreen.toggle();
+      resetVideoEdgeGestureImmediate();
+      // Set skipNextTap to prevent play/pause toggle
+      setSkipNextTap(300);
+      return;
+    }
+  }
+  snapBackVideoEdgeGesture();
+}
 
-      // long-press timer
-      this.clearLongPressTimer();
-      this.longPressPending = true;
-      this.longPressTriggered = false;
-      this.longPressPreviousSpeed = this.player?.speed || 1;
+function teardownVideoSwipeMouseDocListeners() {
+  document.removeEventListener('mousemove', onVideoSwipeMouseDocMove, true);
+  document.removeEventListener('mouseup', onVideoSwipeMouseDocUp, true);
+  videoEdgeMouseActive.value = false;
+}
 
-      // only start timer if not already at 2x
-      if (this.player && this.player.speed !== 2) {
-        this.longPressTimer = setTimeout(() => {
-          this.longPressTimer = null;
-          if (this.player && this.longPressPending) {
-            this.longPressPreviousSpeed = this.player.speed || 1;
-            this.player.speed = 2;
-            this.longPressTriggered = true;
-            this.longPressPending = false;
-            // Show toast
-            this.speedToastVisible = true;
-            this.speedToastMessage = '2x';
-          }
-        }, 500);
-      } else {
-        // If already at 2x don't change speed again
-        if (this.player?.speed === 2) {
-          this.longPressPending = false;
-        }
-      }
+function onVideoSwipeMouseDocMove(event) {
+  if (!videoEdgeMouseActive.value || !videoSwipeGesturesActive.value) {
+    return;
+  }
+  videoEdgeDx.value = event.clientX - videoEdgeStartX.value;
+  videoEdgeDy.value = event.clientY - videoEdgeStartY.value;
+  decideVideoEdgeKind();
+  applyVideoEdgeVisuals();
+  if (Math.abs(videoEdgeDx.value) > 3 || Math.abs(videoEdgeDy.value) > 3) {
+    event.preventDefault();
+  }
+}
 
-      const touch = event.targetTouches[0];
-      this.videoEdgeStartX = touch.pageX;
-      this.videoEdgeStartY = touch.pageY;
-      this.videoEdgeDx = 0;
-      this.videoEdgeDy = 0;
-      this.videoEdgeKind = null;
-      this.videoDragOffsetX = 0;
-      this.videoDragOffsetY = 0;
-    },
-    onVideoSwipeTouchMove(event) {
-      if (this.longPressTriggered) {
-        event.preventDefault();
-        return;
-      }
+function onVideoSwipeMouseDocUp(event) {
+  if (!videoEdgeMouseActive.value) {
+    teardownVideoSwipeMouseDocListeners();
+    return;
+  }
+  videoEdgeDx.value = event.clientX - videoEdgeStartX.value;
+  videoEdgeDy.value = event.clientY - videoEdgeStartY.value;
+  finishVideoEdgeGesture();
+  teardownVideoSwipeMouseDocListeners();
+  if (Math.abs(videoEdgeDx.value) > 3 || Math.abs(videoEdgeDy.value) > 3) {
+    event.preventDefault();
+  }
+}
 
-      // If there's significant movement cancel any pending long press so if when using swipe gestures they don't change speed
-      if (this.longPressPending) {
-        const touch = event.targetTouches[0];
-        const dx = Math.abs(touch.pageX - this.videoEdgeStartX);
-        const dy = Math.abs(touch.pageY - this.videoEdgeStartY);
-        if (dx > 20 || dy > 20) {
-          this.clearLongPressTimer();
-          this.longPressPending = false;
-          this.clearEdgeTapGestureState();
-        }
-      }
+function onVideoSwipeMouseDown(event) {
+  if (event.button !== 0 || !videoSwipeGesturesActive.value) return;
+  // Don't start a gesture if we are selecting some text
+  if (window.getSelection()?.toString().length > 0) return;
+  if (isPlyrControlOrMenuTarget(event.target)) {
+    return;
+  }
+  clearVideoDismissAnimTimers();
+  teardownVideoSwipeMouseDocListeners();
+  videoEdgeMouseActive.value = true;
+  videoEdgeStartX.value = event.clientX;
+  videoEdgeStartY.value = event.clientY;
+  videoEdgeDx.value = 0;
+  videoEdgeDy.value = 0;
+  videoEdgeKind.value = null;
+  document.addEventListener('mousemove', onVideoSwipeMouseDocMove, true);
+  document.addEventListener('mouseup', onVideoSwipeMouseDocUp, true);
+}
 
-      if (!this.videoSwipeGesturesActive || event.targetTouches.length !== 1) {
-        if (this.videoEdgeKind || this.videoEdgeDx || this.videoEdgeDy) {
-          this.resetVideoEdgeGestureImmediate();
-        }
-        return;
-      }
-      const touch = event.targetTouches[0];
-      if (
-        this.videoSwipeSuppressedTouchId !== null &&
-        touch.identifier === this.videoSwipeSuppressedTouchId
-      ) {
-        return;
-      }
-      this.videoEdgeDx = touch.pageX - this.videoEdgeStartX;
-      this.videoEdgeDy = touch.pageY - this.videoEdgeStartY;
-      this.decideVideoEdgeKind();
-      this.applyVideoEdgeVisuals();
-      const ax = Math.abs(this.videoEdgeDx);
-      const ay = Math.abs(this.videoEdgeDy);
-      if (this.videoEdgeKind || ax > 14 || ay > 14) {
-        event.preventDefault();
-      }
-    },
-    onVideoSwipeTouchEnd(event) {
-      if (!this.videoSwipeGesturesActive || event.changedTouches.length === 0) {
-        return;
-      }
-      const t = event.changedTouches[0];
-      if (
-        this.videoSwipeSuppressedTouchId !== null &&
-        t.identifier === this.videoSwipeSuppressedTouchId
-      ) {
-        this.videoSwipeSuppressedTouchId = null;
-        return;
-      }
-      if (this.longPressPending) {
-        this.clearLongPressTimer();
-        this.longPressPending = false;
-      }
+function onVideoSwipeTouchStart(event) {
+  if (!videoSwipeGesturesActive.value || event.targetTouches.length !== 1) return;
+  // Don't start a gesture if we are selecting some text
+  if (window.getSelection()?.toString().length > 0) return;
+  if (isPlyrControlOrMenuTarget(event.target)) {
+    videoSwipeSuppressedTouchId.value = event.targetTouches[0].identifier;
+    return;
+  }
+  videoSwipeSuppressedTouchId.value = null;
+  clearVideoDismissAnimTimers();
 
-      // Handle long-press release
-      if (this.longPressTriggered) {
-        this.clearLongPressTimer();
-        this.speedToastVisible = false;
-        if (this.player && this.longPressPreviousSpeed !== 2) {
-          this.player.speed = this.longPressPreviousSpeed;
-        }
-        this.longPressTriggered = false;
-        this.clearEdgeTapGestureState();
-        this.resetVideoEdgeGestureImmediate();
-        event.preventDefault();
-        return;
-      }
+  // long-press timer
+  clearLongPressTimer();
+  longPressPending.value = true;
+  longPressTriggered.value = false;
+  longPressPreviousSpeed.value = player.value?.speed || 1;
 
-      // Normal swipe gesture
-      this.videoEdgeDx = t.pageX - this.videoEdgeStartX;
-      this.videoEdgeDy = t.pageY - this.videoEdgeStartY;
-      const ax = Math.abs(this.videoEdgeDx);
-      const ay = Math.abs(this.videoEdgeDy);
-      const hadLockedKind = this.videoEdgeKind !== null;
-      this.finishVideoEdgeGesture();
-      if (hadLockedKind || ax > 14 || ay > 14) {
-        this.clearEdgeTapGestureState();
-        event.preventDefault();
+  // only start timer if not already at 2x
+  if (player.value && player.value.speed !== 2) {
+    longPressTimer.value = setTimeout(() => {
+      longPressTimer.value = null;
+      if (player.value && longPressPending.value) {
+        longPressPreviousSpeed.value = player.value.speed || 1;
+        player.value.speed = 2;
+        longPressTriggered.value = true;
+        longPressPending.value = false;
+        // Show toast
+        speedToastVisible.value = true;
+        speedToastMessage.value = '2x';
       }
-    },
-    onVideoSwipeTouchCancel(event) {
-      // If long-press was triggered, handle release
-      if (this.longPressTriggered) {
-        this.clearLongPressTimer();
-        this.speedToastVisible = false;
-        if (this.player && this.longPressPreviousSpeed !== 2) {
-          this.player.speed = this.longPressPreviousSpeed;
-        }
-        this.longPressTriggered = false;
-        this.longPressPending = false;
-        this.resetVideoEdgeGestureImmediate();
-        if (event) event.preventDefault();
-        return;
-      }
+    }, 500);
+  } else {
+    // If already at 2x don't change speed again
+    if (player.value?.speed === 2) {
+      longPressPending.value = false;
+    }
+  }
 
-      // If long-press was pending clear it
-      if (this.longPressPending) {
-        this.clearLongPressTimer();
-        this.longPressPending = false;
-      }
+  const touch = event.targetTouches[0];
+  videoEdgeStartX.value = touch.pageX;
+  videoEdgeStartY.value = touch.pageY;
+  videoEdgeDx.value = 0;
+  videoEdgeDy.value = 0;
+  videoEdgeKind.value = null;
+  videoDragOffsetX.value = 0;
+  videoDragOffsetY.value = 0;
+}
 
-      if (event?.changedTouches?.length) {
-        const t = event.changedTouches[0];
-        if (
-          this.videoSwipeSuppressedTouchId !== null &&
-          t.identifier === this.videoSwipeSuppressedTouchId
-        ) {
-          this.videoSwipeSuppressedTouchId = null;
-          return;
-        }
-      }
-      if (this.videoEdgeKind || this.videoEdgeDx || this.videoEdgeDy) {
-        this.snapBackVideoEdgeGesture();
-      }
-    },
-    setupVideoSwipeGestures() {
-      this.teardownVideoSwipeGestures();
-      if ((this.previewType !== 'video' && this.previewType !== 'audio') || !this.player) {
-        return;
-      }
-      const surface = this.getPlyrGestureSurface();
-      if (!surface) {
-        return;
-      }
-      const touchOpts = { passive: false };
-      surface.addEventListener('touchstart', this.onVideoSwipeTouchStart, touchOpts);
-      surface.addEventListener('touchmove', this.onVideoSwipeTouchMove, touchOpts);
-      surface.addEventListener('touchend', this.onVideoSwipeTouchEnd, touchOpts);
-      surface.addEventListener('touchcancel', this.onVideoSwipeTouchCancel, touchOpts);
-      surface.addEventListener('mousedown', this.onVideoSwipeMouseDown);
+function onVideoSwipeTouchMove(event) {
+  if (longPressTriggered.value) {
+    event.preventDefault();
+    return;
+  }
 
-      this.videoSwipeCleanup = () => {
-        surface.removeEventListener('touchstart', this.onVideoSwipeTouchStart, touchOpts);
-        surface.removeEventListener('touchmove', this.onVideoSwipeTouchMove, touchOpts);
-        surface.removeEventListener('touchend', this.onVideoSwipeTouchEnd, touchOpts);
-        surface.removeEventListener('touchcancel', this.onVideoSwipeTouchCancel, touchOpts);
-        surface.removeEventListener('mousedown', this.onVideoSwipeMouseDown);
-        this.teardownVideoSwipeMouseDocListeners();
-      };
-    },
-    teardownVideoSwipeGestures() {
-      if (typeof this.videoSwipeCleanup === 'function') {
-        this.videoSwipeCleanup();
-        this.videoSwipeCleanup = null;
-      }
-      this.clearVideoDismissAnimTimers();
-      this.resetVideoEdgeGestureImmediate();
-      this.clearLongPressTimer();
-      this.clearLongPressTimer();
-      this.longPressPending = false;
-      this.speedToastVisible = false;
-      if (this.longPressTriggered && this.player && this.longPressPreviousSpeed !== 2) {
-        this.player.speed = this.longPressPreviousSpeed;
-      }
-      this.longPressTriggered = false;
-    },
-    clearLongPressTimer() {
-      if (this.longPressTimer) {
-        clearTimeout(this.longPressTimer);
-        this.longPressTimer = null;
-      }
-      if (this.longPressTimer) {
-        clearTimeout(this.longPressTimer);
-        this.longPressTimer = null;
-      }
-    },
-    setSkipNextTap(delay) {
-      this.clearEdgeTapGestureState();
-      if (this.skipNextTapTimer) {
-        clearTimeout(this.skipNextTapTimer);
-        this.skipNextTapTimer = null;
-      }
-      this.skipNextTap = true;
-      this.skipNextTapTimer = setTimeout(() => {
-        this.skipNextTap = false;
-        this.skipNextTapTimer = null;
-      }, delay);
-    },
-    async onFullscreenEnter() {
-      this.isFullscreen = true;
-      this.resetVideoEdgeGestureImmediate();
-      // Allow free rotation when video enters full screen mode. This works even if the device's orientation is currently locked.
-      try {
-        await screen.orientation.lock('any');
-      } catch (error) {
-        // The NotSupportedError is thrown for non-mobile browsers and there seems to be no way to pre-check if it is supported.
-        // -> Swallow NotSupportedError but let other errors be thrown.
-        if (error.name !== 'NotSupportedError')
-          throw error;
-      }
-    },
-    onFullscreenExit() {
-      this.isFullscreen = false;
-      if (!screen.orientation?.unlock) return;
-      try {
-        screen.orientation.unlock();
-      } catch (error) {
-        if (error.name !== 'NotSupportedError') throw error;
-      }
-    },
-    handleMediaEnd() {
-      mutations.setPlaybackState(false);
-      const queue = state.playbackQueue.queue;
-      const currentIndex = state.playbackQueue.currentIndex;
-      const loop = state.playbackQueue.loop;
-      const action = getEndOfMediaAction(queue, currentIndex, loop);
-      if (action === 'next') {
-        navigatePlaybackQueue(1);
-      } else if (action === 'restart') {
-        this.restartCurrentFile();
-      }
-    },
-    playPrevious() {
-      navigatePlaybackQueue(-1);
-    },
+  // If there's significant movement cancel any pending long press so if when using swipe gestures they don't change speed
+  if (longPressPending.value) {
+    const touch = event.targetTouches[0];
+    const dx = Math.abs(touch.pageX - videoEdgeStartX.value);
+    const dy = Math.abs(touch.pageY - videoEdgeStartY.value);
+    if (dx > 20 || dy > 20) {
+      clearLongPressTimer();
+      longPressPending.value = false;
+      clearEdgeTapGestureState();
+    }
+  }
 
-    playNext() {
-      navigatePlaybackQueue(1);
-    },
-    restartCurrentFile() {
-      if (this.player) {
-        this.player.currentTime = 0;
-        this.player.play();
-      }
-    },
-    setupPlaybackQueue() {
-      const listing = this.listing;
-      if (!listing || !this.req) return;
-      const isShare = getters.isShare();
-      const currentItem = this.req;
-      const mode = state.playbackQueue.mode || 'single';
-      const { queue, currentIndex } = buildPlaybackQueue(listing, currentItem, mode, isShare);
-      mutations.setPlaybackQueue({
-        queue,
-        currentIndex,
-        mode,
-        loop: this.loop
-      });
-    },
-    // Builds playback and caption menus once, then updates state without rebuilding again.
-    applyCustomSettings(player) {
-      try {
-        const playbackBtn = player.elements.settings?.buttons?.playback;
-        const playbackPanel = player.elements.settings?.panels?.playback;
-        const captionSizeBtn = player.elements.settings?.buttons?.captionSize;
-        const captionSizePanel = player.elements.settings?.panels?.captionSize;
+  if (!videoSwipeGesturesActive.value || event.targetTouches.length !== 1) {
+    if (videoEdgeKind.value || videoEdgeDx.value || videoEdgeDy.value) {
+      resetVideoEdgeGestureImmediate();
+    }
+    return;
+  }
+  const touch = event.targetTouches[0];
+  if (
+    videoSwipeSuppressedTouchId.value !== null &&
+    touch.identifier === videoSwipeSuppressedTouchId.value
+  ) {
+    return;
+  }
+  videoEdgeDx.value = touch.pageX - videoEdgeStartX.value;
+  videoEdgeDy.value = touch.pageY - videoEdgeStartY.value;
+  decideVideoEdgeKind();
+  applyVideoEdgeVisuals();
+  const ax = Math.abs(videoEdgeDx.value);
+  const ay = Math.abs(videoEdgeDy.value);
+  if (videoEdgeKind.value || ax > 14 || ay > 14) {
+    event.preventDefault();
+  }
+}
 
-        // --- Playback menu ---
-        if (playbackBtn && playbackPanel) {
-          playbackBtn.removeAttribute('hidden');
-          const title = player.config.i18n?.playback || 'Playback';
-          const currentLabel = getModeLabel(this.playbackMode, this.queueCount);
+function onVideoSwipeTouchEnd(event) {
+  if (!videoSwipeGesturesActive.value || event.changedTouches.length === 0) {
+    return;
+  }
+  const t = event.changedTouches[0];
+  if (
+    videoSwipeSuppressedTouchId.value !== null &&
+    t.identifier === videoSwipeSuppressedTouchId.value
+  ) {
+    videoSwipeSuppressedTouchId.value = null;
+    return;
+  }
+  if (longPressPending.value) {
+    clearLongPressTimer();
+    longPressPending.value = false;
+  }
 
-          if (!this.playbackMenuInitialized) {
-            const menu = playbackPanel.querySelector('div[role="menu"]');
-            menu.innerHTML = `
+  // Handle long-press release
+  if (longPressTriggered.value) {
+    clearLongPressTimer();
+    speedToastVisible.value = false;
+    if (player.value && longPressPreviousSpeed.value !== 2) {
+      player.value.speed = longPressPreviousSpeed.value;
+    }
+    longPressTriggered.value = false;
+    clearEdgeTapGestureState();
+    resetVideoEdgeGestureImmediate();
+    event.preventDefault();
+    return;
+  }
+
+  // Normal swipe gesture
+  videoEdgeDx.value = t.pageX - videoEdgeStartX.value;
+  videoEdgeDy.value = t.pageY - videoEdgeStartY.value;
+  const ax = Math.abs(videoEdgeDx.value);
+  const ay = Math.abs(videoEdgeDy.value);
+  const hadLockedKind = videoEdgeKind.value !== null;
+  finishVideoEdgeGesture();
+  if (hadLockedKind || ax > 14 || ay > 14) {
+    clearEdgeTapGestureState();
+    event.preventDefault();
+  }
+}
+
+function onVideoSwipeTouchCancel(event) {
+  // If long-press was triggered, handle release
+  if (longPressTriggered.value) {
+    clearLongPressTimer();
+    speedToastVisible.value = false;
+    if (player.value && longPressPreviousSpeed.value !== 2) {
+      player.value.speed = longPressPreviousSpeed.value;
+    }
+    longPressTriggered.value = false;
+    longPressPending.value = false;
+    resetVideoEdgeGestureImmediate();
+    if (event) event.preventDefault();
+    return;
+  }
+
+  // If long-press was pending clear it
+  if (longPressPending.value) {
+    clearLongPressTimer();
+    longPressPending.value = false;
+  }
+
+  if (event?.changedTouches?.length) {
+    const t = event.changedTouches[0];
+    if (
+      videoSwipeSuppressedTouchId.value !== null &&
+      t.identifier === videoSwipeSuppressedTouchId.value
+    ) {
+      videoSwipeSuppressedTouchId.value = null;
+      return;
+    }
+  }
+  if (videoEdgeKind.value || videoEdgeDx.value || videoEdgeDy.value) {
+    snapBackVideoEdgeGesture();
+  }
+}
+
+function setupVideoSwipeGestures() {
+  teardownVideoSwipeGestures();
+  if ((props.previewType !== 'video' && props.previewType !== 'audio') || !player.value) {
+    return;
+  }
+  const surface = getPlyrGestureSurface();
+  if (!surface) {
+    return;
+  }
+  const touchOpts = { passive: false };
+  surface.addEventListener('touchstart', onVideoSwipeTouchStart, touchOpts);
+  surface.addEventListener('touchmove', onVideoSwipeTouchMove, touchOpts);
+  surface.addEventListener('touchend', onVideoSwipeTouchEnd, touchOpts);
+  surface.addEventListener('touchcancel', onVideoSwipeTouchCancel, touchOpts);
+  surface.addEventListener('mousedown', onVideoSwipeMouseDown);
+
+  videoSwipeCleanup.value = () => {
+    surface.removeEventListener('touchstart', onVideoSwipeTouchStart, touchOpts);
+    surface.removeEventListener('touchmove', onVideoSwipeTouchMove, touchOpts);
+    surface.removeEventListener('touchend', onVideoSwipeTouchEnd, touchOpts);
+    surface.removeEventListener('touchcancel', onVideoSwipeTouchCancel, touchOpts);
+    surface.removeEventListener('mousedown', onVideoSwipeMouseDown);
+    teardownVideoSwipeMouseDocListeners();
+  };
+}
+
+function teardownVideoSwipeGestures() {
+  if (typeof videoSwipeCleanup.value === 'function') {
+    videoSwipeCleanup.value();
+    videoSwipeCleanup.value = null;
+  }
+  clearVideoDismissAnimTimers();
+  resetVideoEdgeGestureImmediate();
+  clearLongPressTimer();
+  clearLongPressTimer();
+  longPressPending.value = false;
+  speedToastVisible.value = false;
+  if (longPressTriggered.value && player.value && longPressPreviousSpeed.value !== 2) {
+    player.value.speed = longPressPreviousSpeed.value;
+  }
+  longPressTriggered.value = false;
+}
+
+function clearLongPressTimer() {
+  if (longPressTimer.value) {
+    clearTimeout(longPressTimer.value);
+    longPressTimer.value = null;
+  }
+  if (longPressTimer.value) {
+    clearTimeout(longPressTimer.value);
+    longPressTimer.value = null;
+  }
+}
+
+function setSkipNextTap(delay) {
+  clearEdgeTapGestureState();
+  if (skipNextTapTimer.value) {
+    clearTimeout(skipNextTapTimer.value);
+    skipNextTapTimer.value = null;
+  }
+  skipNextTap.value = true;
+  skipNextTapTimer.value = setTimeout(() => {
+    skipNextTap.value = false;
+    skipNextTapTimer.value = null;
+  }, delay);
+}
+
+async function onFullscreenEnter() {
+  isFullscreen.value = true;
+  resetVideoEdgeGestureImmediate();
+  // Allow free rotation when video enters full screen mode. This works even if the device's orientation is currently locked.
+  try {
+    await screen.orientation.lock('any');
+  } catch (error) {
+    // The NotSupportedError is thrown for non-mobile browsers and there seems to be no way to pre-check if it is supported.
+    // -> Swallow NotSupportedError but let other errors be thrown.
+    if (error.name !== 'NotSupportedError')
+      throw error;
+  }
+}
+
+function onFullscreenExit() {
+  isFullscreen.value = false;
+  if (!screen.orientation?.unlock) return;
+  try {
+    screen.orientation.unlock();
+  } catch (error) {
+    if (error.name !== 'NotSupportedError') throw error;
+  }
+}
+
+function handleMediaEnd() {
+  mutations.setPlaybackState(false);
+  const queue = state.playbackQueue.queue;
+  const currentIndex = state.playbackQueue.currentIndex;
+  const loop = state.playbackQueue.loop;
+  const action = getEndOfMediaAction(queue, currentIndex, loop);
+  if (action === 'next') {
+    navigatePlaybackQueue(1);
+  } else if (action === 'restart') {
+    restartCurrentFile();
+  }
+}
+
+function playPrevious() {
+  navigatePlaybackQueue(-1);
+}
+
+function playNext() {
+  navigatePlaybackQueue(1);
+}
+
+function restartCurrentFile() {
+  if (player.value) {
+    player.value.currentTime = 0;
+    player.value.play();
+  }
+}
+
+function setupPlaybackQueue() {
+  const listing = props.listing;
+  if (!listing || !props.req) return;
+  const isShare = getters.isShare();
+  const currentItem = props.req;
+  const mode = state.playbackQueue.mode || 'single';
+  const { queue, currentIndex } = buildPlaybackQueue(listing, currentItem, mode, isShare);
+  mutations.setPlaybackQueue({
+    queue,
+    currentIndex,
+    mode,
+    loop: loop.value
+  });
+}
+
+// Builds playback and caption menus once, then updates state without rebuilding again.
+function applyCustomSettings(localPlayer) {
+  try {
+    const playbackBtn = localPlayer.elements.settings?.buttons?.playback;
+    const playbackPanel = localPlayer.elements.settings?.panels?.playback;
+    const captionSizeBtn = localPlayer.elements.settings?.buttons?.captionSize;
+    const captionSizePanel = localPlayer.elements.settings?.panels?.captionSize;
+
+    // --- Playback menu ---
+    if (playbackBtn && playbackPanel) {
+      playbackBtn.removeAttribute('hidden');
+      const title = localPlayer.config.i18n?.playback || 'Playback';
+      const currentLabel = getModeLabel(playbackMode.value, queueCount.value);
+
+      if (!playbackMenuInitialized.value) {
+        const menu = playbackPanel.querySelector('div[role="menu"]');
+        menu.innerHTML = `
               <button data-plyr="playback" type="button" role="menuitemradio" class="plyr__control" value="single">
                 <span>${getModeLabel('single')}</span>
               </button>
@@ -3761,65 +3614,65 @@ export default {
                 <span>${getModeLabel('shuffle')}</span>
               </button>
             `;
-            this.playbackButtons = menu.querySelectorAll('button[data-plyr="playback"]');
-            // Set initial checked state
-            for (const btn of this.playbackButtons) {
-              btn.setAttribute('aria-checked', btn.getAttribute('value') === this.playbackMode);
-            }
-            // Add click listeners
-            for (const btn of this.playbackButtons) {
-              btn.addEventListener('click', (event) => {
-                const value = event.currentTarget.getAttribute('value');
-                if (value === 'single') {
-                  clearPlaybackQueue();
-                } else {
-                  cyclePlaybackModes(this.playbackMode, {
-                    listing: this.listing,
-                    currentItem: this.req,
-                    isShare: getters.isShare(),
-                    targetMode: value
-                  });
-                }
-                const newLabel = getModeLabel(value);
-                if (this.playbackValueSpan) this.playbackValueSpan.textContent = newLabel;
-                for (const b of this.playbackButtons) {
-                  b.setAttribute('aria-checked', b.getAttribute('value') === value);
-                }
+        playbackButtons.value = menu.querySelectorAll('button[data-plyr="playback"]');
+        // Set initial checked state
+        for (const btn of playbackButtons.value) {
+          btn.setAttribute('aria-checked', btn.getAttribute('value') === playbackMode.value);
+        }
+        // Add click listeners
+        for (const btn of playbackButtons.value) {
+          btn.addEventListener('click', (event) => {
+            const value = event.currentTarget.getAttribute('value');
+            if (value === 'single') {
+              clearPlaybackQueue();
+            } else {
+              cyclePlaybackModesUtil(playbackMode.value, {
+                listing: props.listing,
+                currentItem: props.req,
+                isShare: getters.isShare(),
+                targetMode: value
               });
             }
-            const valueSpan = playbackBtn.querySelector('span .plyr__menu__value');
-            if (valueSpan) {
-              valueSpan.textContent = currentLabel;
-              this.playbackValueSpan = valueSpan;
-            } else {
-              playbackBtn.querySelector('span').innerHTML = `${title}: <span class="plyr__menu__value">${currentLabel}</span>`;
-              this.playbackValueSpan = playbackBtn.querySelector('span .plyr__menu__value');
+            const newLabel = getModeLabel(value);
+            if (playbackValueSpan.value) playbackValueSpan.value.textContent = newLabel;
+            for (const b of playbackButtons.value) {
+              b.setAttribute('aria-checked', b.getAttribute('value') === value);
             }
-            this.lastAppliedMode = this.playbackMode;
-            this.playbackMenuInitialized = true;
-          } else {
-            // Just update checked states and label
-            if (this.playbackButtons) {
-              for (const btn of this.playbackButtons) {
-                btn.setAttribute('aria-checked', btn.getAttribute('value') === this.playbackMode);
-              }
-            }
-            if (this.playbackValueSpan) {
-              this.playbackValueSpan.textContent = currentLabel;
-            }
+          });
+        }
+        const valueSpan = playbackBtn.querySelector('span .plyr__menu__value');
+        if (valueSpan) {
+          valueSpan.textContent = currentLabel;
+          playbackValueSpan.value = valueSpan;
+        } else {
+          playbackBtn.querySelector('span').innerHTML = `${title}: <span class="plyr__menu__value">${currentLabel}</span>`;
+          playbackValueSpan.value = playbackBtn.querySelector('span .plyr__menu__value');
+        }
+        lastAppliedMode.value = playbackMode.value;
+        playbackMenuInitialized.value = true;
+      } else {
+        // Just update checked states and label
+        if (playbackButtons.value) {
+          for (const btn of playbackButtons.value) {
+            btn.setAttribute('aria-checked', btn.getAttribute('value') === playbackMode.value);
           }
         }
-        // --- Loop menu (off, loop all, loop single) ---
-        const loopBtn = player.elements.settings?.buttons?.loop;
-        const loopPanel = player.elements.settings?.panels?.loop;
-        if (loopBtn && loopPanel) {
-          loopBtn.removeAttribute('hidden');
-          const loopTitle = this.$t('player.loop');
-          const currentLoopLabel = getLoopLabel(this.loop);
+        if (playbackValueSpan.value) {
+          playbackValueSpan.value.textContent = currentLabel;
+        }
+      }
+    }
+    // --- Loop menu (off, loop all, loop single) ---
+    const loopBtn = localPlayer.elements.settings?.buttons?.loop;
+    const loopPanel = localPlayer.elements.settings?.panels?.loop;
+    if (loopBtn && loopPanel) {
+      loopBtn.removeAttribute('hidden');
+      const loopTitle = t('player.loop');
+      const currentLoopLabel = getLoopLabel(loop.value);
 
-          if (!this.loopMenuInitialized) {
-            const menu = loopPanel.querySelector('div[role="menu"]');
-            menu.innerHTML = `
+      if (!loopMenuInitialized.value) {
+        const menu = loopPanel.querySelector('div[role="menu"]');
+        menu.innerHTML = `
               <button data-plyr="loop" type="button" role="menuitemradio" class="plyr__control" value="off">
                 <span>${getLoopLabel('off')}</span>
               </button>
@@ -3830,197 +3683,410 @@ export default {
                 <span>${getLoopLabel('single')}</span>
               </button>
             `;
-            this.loopButtons = menu.querySelectorAll('button[data-plyr="loop"]');
-            // Set initial checked state
-            for (const btn of this.loopButtons) {
-              btn.setAttribute('aria-checked', btn.getAttribute('value') === this.loop);
-            }
-            // Add click listeners
-            for (const btn of this.loopButtons) {
-              btn.addEventListener('click', (event) => {
-                const value = event.currentTarget.getAttribute('value');
-                if (value !== this.loop) {
-                  mutations.setPlaybackQueue({
-                    queue: this.playbackQueue,
-                    currentIndex: this.currentQueueIndex,
-                    mode: this.playbackMode,
-                    loop: value
-                  });
-                }
-                const newLabel = getLoopLabel(value);
-                if (this.loopValueSpan) this.loopValueSpan.textContent = newLabel;
-                for (const b of this.loopButtons) {
-                  b.setAttribute('aria-checked', b.getAttribute('value') === value);
-                }
+        loopButtons.value = menu.querySelectorAll('button[data-plyr="loop"]');
+        // Set initial checked state
+        for (const btn of loopButtons.value) {
+          btn.setAttribute('aria-checked', btn.getAttribute('value') === loop.value);
+        }
+        // Add click listeners
+        for (const btn of loopButtons.value) {
+          btn.addEventListener('click', (event) => {
+            const value = event.currentTarget.getAttribute('value');
+            if (value !== loop.value) {
+              mutations.setPlaybackQueue({
+                queue: playbackQueue.value,
+                currentIndex: currentQueueIndex.value,
+                mode: playbackMode.value,
+                loop: value
               });
             }
-            const valueSpan = loopBtn.querySelector('span .plyr__menu__value');
-            if (valueSpan) {
-              valueSpan.textContent = currentLoopLabel;
-              this.loopValueSpan = valueSpan;
-            } else {
-              loopBtn.querySelector('span').innerHTML = `${loopTitle}: <span class="plyr__menu__value">${currentLoopLabel}</span>`;
-              this.loopValueSpan = loopBtn.querySelector('span .plyr__menu__value');
+            const newLabel = getLoopLabel(value);
+            if (loopValueSpan.value) loopValueSpan.value.textContent = newLabel;
+            for (const b of loopButtons.value) {
+              b.setAttribute('aria-checked', b.getAttribute('value') === value);
             }
-            this.loopMenuInitialized = true;
-          } else {
-            // Update checked states and label
-            if (this.loopButtons) {
-              for (const btn of this.loopButtons) {
-                btn.setAttribute('aria-checked', btn.getAttribute('value') === this.loop);
-              }
-            }
-            if (this.loopValueSpan) {
-              this.loopValueSpan.textContent = currentLoopLabel;
-            }
+          });
+        }
+        const valueSpan = loopBtn.querySelector('span .plyr__menu__value');
+        if (valueSpan) {
+          valueSpan.textContent = currentLoopLabel;
+          loopValueSpan.value = valueSpan;
+        } else {
+          loopBtn.querySelector('span').innerHTML = `${loopTitle}: <span class="plyr__menu__value">${currentLoopLabel}</span>`;
+          loopValueSpan.value = loopBtn.querySelector('span .plyr__menu__value');
+        }
+        loopMenuInitialized.value = true;
+      } else {
+        // Update checked states and label
+        if (loopButtons.value) {
+          for (const btn of loopButtons.value) {
+            btn.setAttribute('aria-checked', btn.getAttribute('value') === loop.value);
           }
         }
-        // --- Caption size menu ---
-        if (captionSizeBtn && captionSizePanel) {
-          const visible = this.previewType === 'video' && this.hasSubtitles;
-          if (!visible) {
-            captionSizeBtn.setAttribute('hidden', '');
-            this.captionSizeMenuInitialized = true;
-          } else {
-          captionSizeBtn.removeAttribute('hidden');
-          const title = player.config.i18n?.captionSize || 'Caption size';
-          const currentSize = this.getStoredCaptionSize();
-          const currentSizeLabel = this.getCaptionSizeLabel(currentSize);
+        if (loopValueSpan.value) {
+          loopValueSpan.value.textContent = currentLoopLabel;
+        }
+      }
+    }
+    // --- Caption size menu ---
+    if (captionSizeBtn && captionSizePanel) {
+      const visible = props.previewType === 'video' && hasSubtitles.value;
+      if (!visible) {
+        captionSizeBtn.setAttribute('hidden', '');
+        captionSizeMenuInitialized.value = true;
+      } else {
+      captionSizeBtn.removeAttribute('hidden');
+      const title = localPlayer.config.i18n?.captionSize || 'Caption size';
+      const currentSize = getStoredCaptionSize();
+      const currentSizeLabel = getCaptionSizeLabel(currentSize);
 
-          if (!this.captionSizeMenuInitialized) {
-            const menu = captionSizePanel.querySelector('div[role="menu"]');
-            menu.innerHTML = PLYR_CAPTION_SIZE_IDS.map(
-              (id) => `<button type="button" data-plyr="caption-size" role="menuitemradio" class="plyr__control" value="${id}">
-                        <span>${this.getCaptionSizeLabel(id)}</span>
+      if (!captionSizeMenuInitialized.value) {
+        const menu = captionSizePanel.querySelector('div[role="menu"]');
+        menu.innerHTML = PLYR_CAPTION_SIZE_IDS.map(
+          (id) => `<button type="button" data-plyr="caption-size" role="menuitemradio" class="plyr__control" value="${id}">
+                        <span>${getCaptionSizeLabel(id)}</span>
                       </button>`
-            ).join('');
+        ).join('');
 
-            this.captionSizeButtons = menu.querySelectorAll('button[data-plyr="caption-size"]');
-            // Set initial checked state
-            for (const btn of this.captionSizeButtons) {
-              btn.setAttribute('aria-checked', btn.getAttribute('value') === currentSize);
-            }
-            // Add click listeners
-            for (const btn of this.captionSizeButtons) {
-              btn.addEventListener('click', (event) => {
-                const value = event.currentTarget.getAttribute('value');
-                if (!PLYR_CAPTION_SIZE_IDS.includes(value)) return;
-                this.setStoredCaptionSize(value);
-                this.applyCaptionSizeClass();
-                // Update checked states and label
-                for (const b of this.captionSizeButtons) {
-                  b.setAttribute('aria-checked', b.getAttribute('value') === value);
-                }
-                // Update label in button
-                const label = this.getCaptionSizeLabel(value);
-                if (this.captionSizeValueSpan) this.captionSizeValueSpan.textContent = label;
-              });
-            }
-            const valueSpan = captionSizeBtn.querySelector('span .plyr__menu__value');
-            if (valueSpan) {
-              valueSpan.textContent = currentSizeLabel;
-              this.captionSizeValueSpan = valueSpan;
-            } else {
-              captionSizeBtn.querySelector('span').innerHTML = `${title}: <span class="plyr__menu__value">${currentSizeLabel}</span>`;
-              this.captionSizeValueSpan = captionSizeBtn.querySelector('span .plyr__menu__value');
-            }
-            this.captionSizeMenuInitialized = true;
-          } else {
+        captionSizeButtons.value = menu.querySelectorAll('button[data-plyr="caption-size"]');
+        // Set initial checked state
+        for (const btn of captionSizeButtons.value) {
+          btn.setAttribute('aria-checked', btn.getAttribute('value') === currentSize);
+        }
+        // Add click listeners
+        for (const btn of captionSizeButtons.value) {
+          btn.addEventListener('click', (event) => {
+            const value = event.currentTarget.getAttribute('value');
+            if (!PLYR_CAPTION_SIZE_IDS.includes(value)) return;
+            setStoredCaptionSize(value);
+            applyCaptionSizeClass();
             // Update checked states and label
-            if (this.captionSizeButtons) {
-              for (const btn of this.captionSizeButtons) {
-                btn.setAttribute('aria-checked', btn.getAttribute('value') === currentSize);
-              }
+            for (const b of captionSizeButtons.value) {
+              b.setAttribute('aria-checked', b.getAttribute('value') === value);
             }
-            if (this.captionSizeValueSpan) {
-              this.captionSizeValueSpan.textContent = currentSizeLabel;
-            }
-          }
-          this.applyCaptionSizeClass();
+            // Update label in button
+            const label = getCaptionSizeLabel(value);
+            if (captionSizeValueSpan.value) captionSizeValueSpan.value.textContent = label;
+          });
+        }
+        const valueSpan = captionSizeBtn.querySelector('span .plyr__menu__value');
+        if (valueSpan) {
+          valueSpan.textContent = currentSizeLabel;
+          captionSizeValueSpan.value = valueSpan;
+        } else {
+          captionSizeBtn.querySelector('span').innerHTML = `${title}: <span class="plyr__menu__value">${currentSizeLabel}</span>`;
+          captionSizeValueSpan.value = captionSizeBtn.querySelector('span .plyr__menu__value');
+        }
+        captionSizeMenuInitialized.value = true;
+      } else {
+        // Update checked states and label
+        if (captionSizeButtons.value) {
+          for (const btn of captionSizeButtons.value) {
+            btn.setAttribute('aria-checked', btn.getAttribute('value') === currentSize);
           }
         }
+        if (captionSizeValueSpan.value) {
+          captionSizeValueSpan.value.textContent = currentSizeLabel;
+        }
+      }
+      applyCaptionSizeClass();
+      }
+    }
 
-        // --- Transcode mode menu (video + transcode enabled) ---
-        const transcodeBtn = player.elements.settings?.buttons?.transcodeMode;
-        const transcodePanel = player.elements.settings?.panels?.transcodeMode;
-        if (transcodeBtn && transcodePanel) {
-          // Stable hook for tests — Plyr stamps data-plyr="settings" on every menu item.
-          transcodeBtn.setAttribute('data-plyr-menu', 'transcodeMode');
-          if (!this.transcodeMenuAvailable) {
-            transcodeBtn.setAttribute('hidden', '');
-            // Availability flipped off after init (logout, live settings
-            // sync): the built buttons are stale, so a later availability flip
-            // must rebuild them.
-            this.transcodeMenuInitialized = false;
-            this.transcodeModeButtons = null;
-            this.transcodeModeValueSpan = null;
-          } else {
-            transcodeBtn.removeAttribute('hidden');
-            const currentLabel = this.getTranscodeModeLabel(this.transcodeMode);
+    // --- Transcode mode menu (video + transcode enabled) ---
+    const transcodeBtn = localPlayer.elements.settings?.buttons?.transcodeMode;
+    const transcodePanel = localPlayer.elements.settings?.panels?.transcodeMode;
+    if (transcodeBtn && transcodePanel) {
+      // Stable hook for tests — Plyr stamps data-plyr="settings" on every menu item.
+      transcodeBtn.setAttribute('data-plyr-menu', 'transcodeMode');
+      if (!transcodeMenuAvailable.value) {
+        transcodeBtn.setAttribute('hidden', '');
+        // Availability flipped off after init (logout, live settings
+        // sync): the built buttons are stale, so a later availability flip
+        // must rebuild them.
+        transcodeMenuInitialized.value = false;
+        transcodeModeButtons.value = null;
+        transcodeModeValueSpan.value = null;
+      } else {
+        transcodeBtn.removeAttribute('hidden');
+        const currentLabel = getTranscodeModeLabel(transcodeMode.value);
 
-            if (!this.transcodeMenuInitialized) {
-              const menu = transcodePanel.querySelector('div[role="menu"]');
-              const modeButtons = [{ value: 'native', label: this.$t('general.off') }]
-                .concat(this.transcodeProfileOptions.map((id) => ({
-                  value: id,
-                  label: this.getTranscodeModeLabel(id),
-                })));
-              menu.innerHTML = modeButtons.map((opt) => `
+        if (!transcodeMenuInitialized.value) {
+          const menu = transcodePanel.querySelector('div[role="menu"]');
+          const modeButtons = [{ value: 'native', label: t('general.off') }]
+            .concat(transcodeProfileOptions.value.map((id) => ({
+              value: id,
+              label: getTranscodeModeLabel(id),
+            })));
+          menu.innerHTML = modeButtons.map((opt) => `
                 <button data-plyr="transcode-mode" type="button" role="menuitemradio" class="plyr__control" value="${opt.value}">
                   <span>${opt.label}</span>
                 </button>`).join('');
-              this.transcodeModeButtons = menu.querySelectorAll('button[data-plyr="transcode-mode"]');
-              for (const btn of this.transcodeModeButtons) {
-                btn.setAttribute('aria-checked', btn.getAttribute('value') === this.transcodeMode);
+          transcodeModeButtons.value = menu.querySelectorAll('button[data-plyr="transcode-mode"]');
+          for (const btn of transcodeModeButtons.value) {
+            btn.setAttribute('aria-checked', btn.getAttribute('value') === transcodeMode.value);
+          }
+          for (const btn of transcodeModeButtons.value) {
+            btn.addEventListener('click', (event) => {
+              if (transcodeSwitchInProgress.value) {
+                return;
               }
-              for (const btn of this.transcodeModeButtons) {
-                btn.addEventListener('click', (event) => {
-                  if (this.transcodeSwitchInProgress) {
-                    return;
-                  }
-                  const value = event.currentTarget.getAttribute('value');
-                  if (!PLYR_TRANSCODE_MODES.includes(value)) {
-                    return;
-                  }
-                  const wasPlaying = !!this.player?.playing;
-                  const el = this.player?.media || this.mediaElement;
-                  transcodeLog('transcode menu selection', {
-                    value,
-                    wasPlaying,
-                    playerPaused: this.player?.paused,
-                    mediaPaused: el?.paused,
-                    currentTime: this.player?.currentTime,
-                    shouldAutoplay: this.shouldAutoplay,
-                  });
-                  const playPrime = wasPlaying ? primePlay(el) : null;
-                  void this.switchTranscodeMode(value, { playPrime });
-                });
+              const value = event.currentTarget.getAttribute('value');
+              if (!PLYR_TRANSCODE_MODES.includes(value)) {
+                return;
               }
-              const valueSpan = transcodeBtn.querySelector('span .plyr__menu__value');
-              if (valueSpan) {
-                valueSpan.textContent = currentLabel;
-                this.transcodeModeValueSpan = valueSpan;
-              } else {
-                transcodeBtn.querySelector('span').innerHTML = `<span class="plyr__menu__value">${currentLabel}</span>`;
-                this.transcodeModeValueSpan = transcodeBtn.querySelector('span .plyr__menu__value');
-              }
-              this.transcodeMenuInitialized = true;
-            } else if (this.transcodeModeButtons) {
-              for (const btn of this.transcodeModeButtons) {
-                btn.setAttribute('aria-checked', btn.getAttribute('value') === this.transcodeMode);
-              }
-              if (this.transcodeModeValueSpan) {
-                this.transcodeModeValueSpan.textContent = currentLabel;
-              }
-            }
+              const wasPlaying = !!player.value?.playing;
+              const el = player.value?.media || mediaElement.value;
+              transcodeLog('transcode menu selection', {
+                value,
+                wasPlaying,
+                playerPaused: player.value?.paused,
+                mediaPaused: el?.paused,
+                currentTime: player.value?.currentTime,
+                shouldAutoplay: shouldAutoplay.value,
+              });
+              const playPrime = wasPlaying ? primePlay(el) : null;
+              void switchTranscodeMode(value, { playPrime });
+            });
+          }
+          const valueSpan = transcodeBtn.querySelector('span .plyr__menu__value');
+          if (valueSpan) {
+            valueSpan.textContent = currentLabel;
+            transcodeModeValueSpan.value = valueSpan;
+          } else {
+            transcodeBtn.querySelector('span').innerHTML = `<span class="plyr__menu__value">${currentLabel}</span>`;
+            transcodeModeValueSpan.value = transcodeBtn.querySelector('span .plyr__menu__value');
+          }
+          transcodeMenuInitialized.value = true;
+        } else if (transcodeModeButtons.value) {
+          for (const btn of transcodeModeButtons.value) {
+            btn.setAttribute('aria-checked', btn.getAttribute('value') === transcodeMode.value);
+          }
+          if (transcodeModeValueSpan.value) {
+            transcodeModeValueSpan.value.textContent = currentLabel;
           }
         }
-      } catch (error) {
-        console.error('Error applying custom settings:', error);
       }
-    },
-  },
-};
+    }
+  } catch (error) {
+    console.error('Error applying custom settings:', error);
+  }
+}
+
+watch(playbackMode, async (newMode, oldMode) => {
+  if (newMode !== oldMode) {
+    if (oldMode !== undefined) {
+      // can only be "single" via clearPlaybackQueue
+      toastType.value = newMode === 'single' ? 'cleared' : 'mode';
+      showToast();
+    }
+    updateMediaSessionNavHandlers();
+    await nextTick();
+    ensurePlaybackModeApplied();
+  }
+});
+
+watch(loop, async (newVal, oldVal) => {
+  if (newVal !== oldVal) {
+    toastType.value = 'loop';
+    showToast();
+    updateMediaSessionNavHandlers();
+    await nextTick();
+    ensurePlaybackModeApplied();
+  }
+});
+
+watch(currentQueueIndex, () => {
+  updateMediaSessionNavHandlers();
+});
+
+watch(showDesktopPanel, (val) => {
+  localStorage.setItem('plyrShowDesktopPanel', val ? '1' : '0');
+});
+
+watch(albumArtSize, (val) => {
+  sessionStorage.setItem('plyrAlbumArtSize', val.toString());
+});
+
+watch(activeLyricIndex, async () => {
+  if (showMobileLyrics.value && isMobile.value) {
+    await nextTick();
+    scrollMobileLyrics();
+  }
+});
+
+watch(() => props.lyrics, (newLyrics, oldLyrics) => {
+  if (newLyrics !== oldLyrics) {
+    activeLyricIndex.value = -1;
+    activeWordIndex.value = -1;
+  }
+});
+
+watch(mobileLyricsScrollLocked, async (val) => {
+  if (!val && showMobileLyrics.value && props.lyrics.length) {
+    await nextTick();
+    scrollMobileLyrics();
+  }
+});
+
+watch(showMobileLyrics, async (val) => {
+    sessionStorage.setItem('plyrShowMobileLyrics', val ? '1' : '0');
+    if (val && props.lyrics.length) {
+        await nextTick();
+        scrollMobileLyrics();
+    }
+});
+
+watch(shouldTogglePlayPause, (newVal, oldVal) => {
+  if (newVal !== oldVal) {
+  togglePlayPause();
+  }
+});
+
+watch(isPlaying, (isPlaying) => {
+  if (props.previewType === 'video') {
+    overlaidHintApi.value?.syncPlayback(isPlaying);
+  }
+});
+
+watch(() => props.req?.path, () => {
+  resetFilePlaybackState();
+});
+
+watch(() => props.req?.source, (newSource, oldSource) => {
+  if (!newSource || newSource === oldSource) {
+    return;
+  }
+  resetFilePlaybackState();
+  destroyPlyr();
+  plyrTeardownDone.value = false;
+  void initializePlyr();
+});
+
+watch(routePath, () => {
+  stopIfRouteLeftThisFile();
+});
+
+watch(() => props.listing, (newListing) => {
+  if (!newListing?.length) return;
+  const isShare = getters.isShare();
+  const getId = item => isShare ? item.name : item.path;
+  const mediaFiles = newListing.filter(item => /^(audio|video)\//.test(item.type || ''));
+  const queue = state.playbackQueue.queue;
+  const mode = state.playbackQueue.mode;
+
+  if (queue.length && mediaFiles.length === queue.length) {
+    const currIds = mediaFiles.map(getId);
+    const queIds = queue.map(getId);
+    let match;
+    if (mode === 'shuffle') {
+      const set = new Set(queIds);
+      match = currIds.every(id => set.has(id));
+    } else {
+      match = currIds.every((id, i) => id === queIds.at(i));
+    }
+    if (match) {
+      const byId = new Map(mediaFiles.map(item => [getId(item), item]));
+      const playbackQueue = queue.map(item => byId.get(getId(item)) || item);
+      const currentItemId = getId(props.req);
+      const newIndex = playbackQueue.findIndex(item => getId(item) === currentItemId);
+      mutations.setPlaybackQueue({
+        queue: playbackQueue,
+        currentIndex: newIndex !== -1 ? newIndex : state.playbackQueue.currentIndex,
+        mode,
+        loop: loop.value
+      });
+      return;
+    }
+  }
+  setupPlaybackQueue();
+}, { immediate: true });
+
+watch(() => props.subtitlesList, async (newSubs, oldSubs) => {
+  const gained = newSubs && newSubs.length > 0 && (!oldSubs || oldSubs.length === 0);
+  const lost = (!newSubs || newSubs.length === 0) && oldSubs && oldSubs.length > 0;
+  if (gained || lost) {
+    captionSizeMenuInitialized.value = false;
+  }
+  if (gained) {
+    if (!player.value && props.previewType === 'video') {
+      await nextTick();
+      void initializePlyr();
+    } else if (player.value && props.previewType === 'video') {
+      await nextTick();
+      applyCustomSettings(player.value);
+      syncCaptionSizeSettingsVisibility();
+      applyCaptionSizeClass();
+    }
+  } else if (player.value && props.previewType === 'video') {
+    await nextTick();
+    syncCaptionSizeSettingsVisibility();
+    captionSizeMenuInitialized.value = false;
+    applyCustomSettings(player.value);
+  }
+}, { deep: true });
+
+watch(() => route.query, (newQuery, oldQuery) => {
+    const urlTranscode = parseTranscodeModeFromQuery(newQuery);
+    const oldUrlTranscode = parseTranscodeModeFromQuery(oldQuery);
+    if (urlTranscode !== oldUrlTranscode) {
+      const requestedMode = urlTranscode || 'native';
+      if (requestedMode !== transcodeMode.value) {
+        void switchTranscodeMode(requestedMode);
+      }
+    }
+  });
+
+watch(transcodeSwitchInProgress, (val) => {
+  setTranscodeModeMenuDisabled(val);
+});
+
+watch(transcodeMode, () => {
+  updateTranscodeModeMenuSelection();
+});
+
+watch(transcodeMenuAvailable, () => {
+  if (player.value) {
+    applyCustomSettings(player.value);
+  }
+});
+
+onMounted(async () => {
+  initPipSession();
+  // Record the mounted file before any async prepare step so route-leave
+  // detection works while Plyr is still waiting on subtitles/metadata.
+  mountedPreviewKey.value = resolvePipMediaKey(props.req?.source, props.req?.path);
+  loadMediaMetadata();
+  if (props.previewType === 'video' || props.previewType === 'audio') {
+    await preparePlyrMount();
+  }
+  document.addEventListener('keydown', handleKeydown);
+  window.addEventListener('pagehide', onPageHide);
+});
+
+onBeforeUnmount(() => {
+  // Cleanup timeouts
+  for (const timeout of [toastTimeout.value,
+  skipFeedbackTimer.value,
+  videoDismissCloseTimer.value,
+  videoDismissHintTimer.value,
+  skipNextTapTimer.value,
+]) {
+    if (timeout) clearTimeout(timeout);
+  }
+  // Cleanup Plyr. Always finish listener/media-session cleanup even if a
+  // teardown step throws, so an orphaned element cannot keep playing.
+  disarmResumeOnNextGesture();
+  try {
+    destroyPlyr();
+  } finally {
+    clearMediaSession();
+    document.removeEventListener('keydown', handleKeydown);
+    window.removeEventListener('pagehide', onPageHide);
+  }
+});
+
+defineExpose({ destroyPlyr });
 </script>
 
 <style >

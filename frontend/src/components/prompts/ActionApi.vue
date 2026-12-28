@@ -6,8 +6,8 @@
         type="button"
         class="action api-key-button"
         @click.stop="copyToClipboard(name)"
-        :aria-label="$t('buttons.copyToClipboard')"
-        :title="$t('buttons.copyToClipboard')"
+        :aria-label="t('buttons.copyToClipboard')"
+        :title="t('buttons.copyToClipboard')"
       >
         <span class="api-key-name">{{ name }}</span>
         <i class="material-symbols">content_paste</i>
@@ -16,35 +16,35 @@
         type="button"
         class="action api-key-value-button"
         @click.stop="copyToClipboard(info.token)"
-        :aria-label="$t('api.clickToCopyKey')"
-        :title="$t('api.clickToCopyKey')"
+        :aria-label="t('api.clickToCopyKey')"
+        :title="t('api.clickToCopyKey')"
       >
-        <span class="api-key-value">{{ $t('api.clickToCopyKey') }}</span>
+        <span class="api-key-value">{{ t('api.clickToCopyKey') }}</span>
         <i class="material-symbols">content_paste</i>
       </button>
-      <strong v-if="info.revoked">{{ $t("api.revoked") }}</strong>
+      <strong v-if="info.revoked">{{ t("api.revoked") }}</strong>
     </div>
 
     <!-- Information Section -->
     <div class="api-section">
-      <h3 class="section-title">{{ $t('general.info') }}</h3>
+      <h3 class="section-title">{{ t('general.info') }}</h3>
       <div class="info-item">
-        <span class="info-label">{{ $t('api.createdAt') }}</span>
+        <span class="info-label">{{ t('api.createdAt') }}</span>
         <span class="info-value">{{ formatTime(info.issuedAt) }}</span>
       </div>
       <div class="info-item">
-        <span class="info-label">{{ $t('api.expiresAt') }}</span>
+        <span class="info-label">{{ t('api.expiresAt') }}</span>
         <span class="info-value">{{ formatTime(info.expiresAt) }}</span>
       </div>
     </div>
 
     <!-- Token Type or Permissions Section -->
     <div class="api-section" v-if="isMinimalToken">
-      <p class="minimal-info">{{ $t('api.minimalInfo') }}</p>
+      <p class="minimal-info">{{ t('api.minimalInfo') }}</p>
     </div>
 
     <div class="api-section" v-if="displayPermissions">
-      <h3 class="section-title">{{ $t('api.permissions') }}</h3>
+      <h3 class="section-title">{{ t('api.permissions') }}</h3>
       <div class="permissions-grid">
         <div
           v-for="(isEnabled, permission) in displayPermissions"
@@ -62,75 +62,74 @@
 
   <DialogActions
     no-cancel
-    :confirm-label="$t('general.delete')"
+    :confirm-label="t('general.delete')"
     danger
     @confirm="deleteApi"
   />
 </template>
 
-<script>
+<script setup vapor>
+import { computed } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { mutations } from "@/store/index.ts";
 import { notify } from "@/notify/index.ts";
 import { authApi } from "@/api/index.js";
 import { eventBus } from "@/store/eventBus.ts";
-import { copyToClipboard } from "@/utils/clipboard.js";
+import { copyToClipboard as copyToClipboardUtil } from "@/utils/clipboard.js";
 import DialogActions from "@/components/DialogActions.vue";
 
-export default {
-  name: "ActionApi",
-  components: { DialogActions },
-  props: {
-    promptId: {
-      type: [String, Number],
-      default: null,
-    },
-    name: {
-      type: String,
-      required: true,
-    },
-    info: {
-      type: Object,
-      required: true,
-    },
+const props = defineProps({
+  promptId: {
+    type: [String, Number],
+    default: null,
   },
-  computed: {
-    isMinimalToken() {
-      return !!this.info.minimal;
-    },
-    displayPermissions() {
-      if (this.info?.Permissions && Object.keys(this.info.Permissions).length > 0) {
-        return this.info.Permissions;
-      }
-      return null;
-    },
+  name: {
+    type: String,
+    required: true,
   },
-  methods: {
-    async copyToClipboard(text) {
-      await copyToClipboard(text);
-    },
-    formatTime(timestamp) {
-      return new Date(timestamp * 1000).toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      });
-    },
-    async deleteApi() {
-      // Dummy delete function, to be filled in later
-      try {
-        await authApi.deleteApiKey({ name: this.name });
-        // Emit event to refresh API tokens list
-        setTimeout(() => {
-          eventBus.emit('apiKeysChanged');
-        }, 10);
-        mutations.closeTopPrompt();
-        notify.showSuccessToast(this.$t("api.apiKeyDeleted"));
-      } catch (error) {
-        console.error(error);
-      }
-    },
+  info: {
+    type: Object,
+    required: true,
   },
-};
+});
+
+const { t } = useI18n();
+
+const isMinimalToken = computed(() => !!props.info.minimal);
+
+const displayPermissions = computed(() => {
+  if (props.info?.Permissions && Object.keys(props.info.Permissions).length > 0) {
+    return props.info.Permissions;
+  }
+  return null;
+});
+
+async function copyToClipboard(text) {
+  await copyToClipboardUtil(text);
+}
+
+function formatTime(timestamp) {
+  return new Date(timestamp * 1000).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+}
+
+async function deleteApi() {
+  // Dummy delete function, to be filled in later
+  try {
+    await authApi.deleteApiKey({ name: props.name });
+    // Emit event to refresh API tokens list
+    setTimeout(() => {
+      eventBus.emit('apiKeysChanged');
+    }, 10);
+    mutations.closeTopPrompt();
+    notify.showSuccessToast(t("api.apiKeyDeleted"));
+  } catch (error) {
+    console.error(error);
+  }
+}
 </script>
 <style scoped>
 .api-content {

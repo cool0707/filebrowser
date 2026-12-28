@@ -5,10 +5,10 @@
     position="bottom-right"
     :edge-offset="{ bottom: '1rem', right: '1rem' }"
     :auto-hide="false"
-    :label="$t('general.new')"
+    :label="t('general.new')"
     @press="createPrompt"
   />
-  <errors v-if="error" :errorCode="error.status" />
+  <Errors v-if="error" :errorCode="error.status" />
 
   <div class="card-content full has-fab-bottom-right">
     <div class="settings-items">
@@ -16,21 +16,21 @@
     </div>
     <template v-if="links.length > 0">
       <p>
-        {{ $t("api.description") }}
-        <a class="link" href="swagger/index.html">{{ $t("api.swaggerLinkText") }}</a>
+        {{ t("api.description") }}
+        <a class="link" href="swagger/index.html">{{ t("api.swaggerLinkText") }}</a>
       </p>
     </template>
-    <settings-table
+    <SettingsTable
       :columns="apiTableColumns"
       :items="links"
       item-key="name"
       default-sort-key="name"
-      :aria-label="$t('api.title')"
+      :aria-label="t('api.title')"
       :loading="loading"
     >
         <template #cell-name="{ row }">
           {{ row.name }}
-          <strong v-if="row.revoked">({{ $t("api.revoked") }})</strong>
+          <strong v-if="row.revoked">({{ t("api.revoked") }})</strong>
         </template>
         <template #cell-issuedAt="{ row }">{{ formatTime(row.issuedAt) }}</template>
         <template #cell-expiresAt="{ row }">{{ formatTime(row.expiresAt) }}</template>
@@ -39,7 +39,7 @@
             <span
               v-for="(value, permission) in permissionsForRow(row)"
               :key="permission"
-              :title="`${permission}: ${value ? $t('general.enabled') : $t('general.disabled')}`"
+              :title="`${permission}: ${value ? t('general.enabled') : t('general.disabled')}`"
               class="clickable"
               @click.prevent="infoPrompt(row.name, row)"
             >
@@ -54,8 +54,8 @@
               type="button"
               class="action"
               @click.prevent="infoPrompt(row.name, row)"
-              :aria-label="$t('general.actions')"
-              :title="$t('general.actions')"
+              :aria-label="t('general.actions')"
+              :title="t('general.actions')"
             >
               <i class="material-symbols">info</i>
             </button>
@@ -63,22 +63,24 @@
               type="button"
               class="action"
               @click.stop="copyToClipboard(row.token)"
-              :aria-label="$t('buttons.copyToClipboard')"
-              :title="$t('buttons.copyToClipboard')"
+              :aria-label="t('buttons.copyToClipboard')"
+              :title="t('buttons.copyToClipboard')"
             >
               <i class="material-symbols">content_paste</i>
             </button>
           </div>
         </template>
-    </settings-table>
+    </SettingsTable>
   </div>
 
 </template>
 
-<script>
+<script setup vapor>
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { authApi } from "@/api/index.js";
 import { state, mutations, getters } from "@/store/index.ts";
-import { copyToClipboard } from "@/utils/clipboard.js";
+import { copyToClipboard as copyToClipboardUtil } from "@/utils/clipboard.js";
 import Errors from "@/views/Errors.vue";
 import SettingsTable from "@/components/settings/Table.vue";
 import ActivityViewerButton from "@/components/settings/ActivityViewerButton.vue";
@@ -86,123 +88,109 @@ import FloatingActionButton from "@/components/settings/FloatingActionButton.vue
 import { activityViewerPresets } from "@/utils/activityViewerLink.js";
 import { eventBus } from "@/store/eventBus.ts";
 
-export default {
-  name: "api",
-  components: {
-    Errors,
-    SettingsTable,
-    ActivityViewerButton,
-    FloatingActionButton,
+const { t } = useI18n();
+
+const error = ref(null);
+const links = ref([]);
+/** Local fetch state; avoids global Settings overlay spinner (table shows its own). */
+const loading = ref(true);
+
+const apiTableColumns = computed(() => [
+  { key: "name", label: t("general.name"), sortable: true },
+  {
+    key: "issuedAt",
+    label: t("general.created"),
+    sortable: true,
+    sortFn: (a, b) =>
+      ((a?.issuedAt ?? 0) - (b?.issuedAt ?? 0)),
   },
-  data: () => ({
-    error: null,
-    links: [],
-    user: {
-      permissions: { ...state.user.permissions}
-    },
-    /** Local fetch state; avoids global Settings overlay spinner (table shows its own). */
-    loading: true,
-  }),
-  async created() {
-    await this.reloadApiKeys();
+  {
+    key: "expiresAt",
+    label: t("general.expires"),
+    sortable: true,
+    sortFn: (a, b) =>
+      ((a?.expiresAt ?? 0) - (b?.expiresAt ?? 0)),
   },
-  mounted() {
-    // Listen for API key changes
-    eventBus.on('apiKeysChanged', this.reloadApiKeys);
+  { key: "permissions", label: t("general.permissions") },
+  {
+    key: "actions",
+    label: t("general.actions"),
+    align: "right",
+    narrow: true,
   },
-  beforeUnmount() {
-    // Clean up event listener
-    eventBus.off('apiKeysChanged', this.reloadApiKeys);
-  },
-  computed: {
-    settings() {
-      return state.settings;
+]);
+
+const activityViewerHref = computed(() => activityViewerPresets.apiTokens());
+
+async function copyToClipboard(text) {
+  await copyToClipboardUtil(text);
+}
+
+async function reloadApiKeys() {
+  loading.value = true;
+  try {
+    // Fetch the API keys from the specified endpoint
+    links.value = await authApi.getApiKeys();
+    error.value = null; // Clear errors
+  } catch (e) {
+    // ignore 404 errors
+    if (e.status !== 404) {
+      error.value = e;
+    }
+  } finally {
+    loading.value = false;
+  }
+}
+
+function showResult(value) {
+  return value ? "✓" : "✗";
+}
+
+function permissionsForRow(row) {
+  if (row?.Permissions && Object.keys(row.Permissions).length > 0) {
+    return row.Permissions;
+  }
+  if (row?.minimal && state.user?.permissions) {
+    return getters.apiTokenPermissionCaps();
+  }
+  return null;
+}
+
+function createPrompt() {
+  mutations.showPrompt({
+    name: "CreateApi",
+    props: {
+      permissions: getters.apiTokenPermissionCaps(),
+      userPermissions: getters.apiTokenPermissionCaps(),
     },
-    active() {
-      return state.activeSettingsView === "shares-main";
-    },
-    apiTableColumns() {
-      return [
-        { key: "name", label: this.$t("general.name"), sortable: true },
-        {
-          key: "issuedAt",
-          label: this.$t("general.created"),
-          sortable: true,
-          sortFn: (a, b) =>
-            ((a?.issuedAt ?? 0) - (b?.issuedAt ?? 0)),
-        },
-        {
-          key: "expiresAt",
-          label: this.$t("general.expires"),
-          sortable: true,
-          sortFn: (a, b) =>
-            ((a?.expiresAt ?? 0) - (b?.expiresAt ?? 0)),
-        },
-        { key: "permissions", label: this.$t("general.permissions") },
-        {
-          key: "actions",
-          label: this.$t("general.actions"),
-          align: "right",
-          narrow: true,
-        },
-      ];
-    },
-    activityViewerHref() {
-      return activityViewerPresets.apiTokens();
-    },
-  },
-  methods: {
-    async copyToClipboard(text) {
-      await copyToClipboard(text);
-    },
-    async reloadApiKeys() {
-      this.loading = true;
-      try {
-        // Fetch the API keys from the specified endpoint
-        this.links = await authApi.getApiKeys();
-        this.error = null; // Clear errors
-      } catch (e) {
-        // ignore 404 errors
-        if (e.status !== 404) {
-          this.error = e;
-        }
-      } finally {
-        this.loading = false;
-      }
-    },
-    showResult(value) {
-      return value ? "✓" : "✗";
-    },
-    permissionsForRow(row) {
-      if (row?.Permissions && Object.keys(row.Permissions).length > 0) {
-        return row.Permissions;
-      }
-      if (row?.minimal && state.user?.permissions) {
-        return getters.apiTokenPermissionCaps();
-      }
-      return null;
-    },
-    createPrompt() {
-      mutations.showPrompt({
-        name: "CreateApi",
-        props: {
-          permissions: getters.apiTokenPermissionCaps(),
-          userPermissions: getters.apiTokenPermissionCaps(),
-        },
-      });
-    },
-    infoPrompt(name, info) {
-      mutations.showPrompt({ name: "ActionApi", props: { name: name, info: info } });
-    },
-    formatTime(time) {
-      return new Date(time * 1000).toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      });
-    },
-  },
-};
+  });
+}
+
+function infoPrompt(name, info) {
+  mutations.showPrompt({ name: "ActionApi", props: { name: name, info: info } });
+}
+
+function formatTime(time) {
+  return new Date(time * 1000).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+}
+
+void (async () => {
+  await reloadApiKeys();
+})();
+
+onMounted(() => {
+  // Listen for API key changes
+  eventBus.on('apiKeysChanged', reloadApiKeys);
+});
+
+onBeforeUnmount(() => {
+  // Clean up event listener
+  eventBus.off('apiKeysChanged', reloadApiKeys);
+});
 </script>
 <style>
 .api-table-actions {

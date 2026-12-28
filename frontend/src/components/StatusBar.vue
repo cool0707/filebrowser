@@ -15,7 +15,7 @@
       <!-- Right side: Slider to control the listing size or the font size in editor -->
       <div class="status-controls">
         <div v-if="showGallerySizeSlider" class="gallery-size-control">
-          <span class="size-label">{{ $t("general.size") }}</span>
+          <span class="size-label">{{ t("general.size") }}</span>
           <input
             v-model="gallerySize"
             type="range"
@@ -28,7 +28,7 @@
           />
         </div>
         <div v-if="currentView === 'editor'" class="gallery-size-control">
-          <span class="size-label">{{ $t("general.size") }}</span>
+          <span class="size-label">{{ t("general.size") }}</span>
           <input
             v-model="editorFontSize"
             type="range"
@@ -44,193 +44,188 @@
   </div>
 </template>
 
-<script>
+<script setup vapor>
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { getters, mutations, state } from "@/store/index.ts";
 import { getHumanReadableFilesize } from "@/utils/filesizes.js";
 
-export default {
-  name: "StatusBar",
-  data() {
-    return {
-      gallerySize: state.user?.gallerySize,
-    };
-  },
-  computed: {
-    currentView() {
-      return getters.currentView();
-    },
-    isEditorOrMarkdownView() {
-      return getters.isEditorOrMarkdownView();
-    },
-    showStatusBar() {
-      return getters.showStatusBar();
-    },
-    showGallerySizeSlider() {
-      return getters.showGallerySizeSlider();
-    },
-    selectedCount() {
-      // keep the main listing selection when a item from a FileList owns state.selected
-      return (state.selected.find((entry) => typeof entry !== 'number')?.heldSelected ?? state.selected).length;
-    },
-    numDirs() {
-      return getters.reqNumDirs();
-    },
-    numFiles() {
-      return getters.reqNumFiles();
-    },
-    totalDirectorySize() {
-      if (!Array.isArray(state.req?.items)) return 0;
-      return state.req.items.reduce((total, item) => total + (item.size || 0), 0);
-    },
-    // Calculate total size of selected items
-    totalSelectedSize() {
-      if (this.selectedCount === 0) return 0;
-      const reqItems = Array.isArray(state.req?.items) ? state.req.items : [];
-      let total = 0;
-      const selected = state.selected.find((entry) => typeof entry !== 'number')?.heldSelected ?? state.selected;
-      for (const entry of selected) {
-        const item = typeof entry === 'number' ? reqItems.at(entry) : entry;
-        if (item?.size) {
-          total += item.size;
-        }
-      }
-      return total;
-    },
-    // Total size
-    displayTotalSize() {
-      const size = this.selectedCount > 0 ? this.totalSelectedSize : this.totalDirectorySize;
-      return getHumanReadableFilesize(size);
-    },
-    // i18n labels with compile-time checked keys
-    itemsSelectedLabel() {
-      if (this.selectedCount === 1) {
-        return this.$t("general.selectionSingle");
-      }
-      return this.$t("general.selectionMultiple");
-    },
-    foldersLabel() {
-      return this.numDirs === 1
-        ? this.$t("general.folder")
-        : this.$t("general.folders");
-    },
-    filesLabel() {
-      return this.numFiles === 1
-        ? this.$t("general.file")
-        : this.$t("general.files");
-    },
-    // Complete text with raw characters moved from template
-    selectedItemsText() {
-      return `${this.itemsSelectedLabel} (${this.displayTotalSize})`;
-    },
-    directoryInfoText() {
-      const dirs = this.numDirs;
-      const files = this.numFiles;
-      const sizeText = `(${this.displayTotalSize})`;
+const { t } = useI18n();
 
-      if (dirs === 0 && files === 0) {
-        return this.$t('files.lonely');
-      }
-      const parts = [];
-      if (dirs > 0) parts.push(`${dirs} ${this.foldersLabel}`);
-      if (files > 0) parts.push(`${files} ${this.filesLabel}`);
+const gallerySize = ref(state.user?.gallerySize);
 
-      return `${parts.join(' | ')} ${sizeText}`;
-    },
-    moveWithSidebar() {
-      if (getters.isStickySidebar() && getters.isSidebarVisible()) {
-        return {
-          left: "var(--sidebar-width)",
-        };
-      }
-      return {};
-    },
-    editorStatsText() {
-      const { lines, words, chars } = state.editor.stats;
-      const parts = [];
-      if (words !== null) parts.push(this.$t('editor.stats.words', { count: words }));
-      if (chars !== null) parts.push(this.$t('editor.stats.chars', { count: chars }));
-      if (lines !== null) parts.push(this.$t('editor.stats.lines', { count: lines }));
-      return parts.join(' | ');
-    },
-    editorFontSize: {
-      get() {
-        return state.editor.fontSize;
-      },
-      set(value) {
-        mutations.setEditorFontSize(value);
-      }
-    },
-  },
-  mounted() {
-    window.addEventListener('wheel', this.handleWheel, { passive: false });
-  },
-  beforeUnmount() {
-    window.removeEventListener('wheel', this.handleWheel);
-  },
-  methods: {
-    updateGallerySize(event) {
-      const newValue = Number.parseInt(event.target.value, 10);
-      this.gallerySize = newValue;
-    },
-    commitGallerySize() {
-      mutations.setGallerySize(this.gallerySize);
-      // Automatically adjust view mode based on gallery size
-      this.adjustViewMode();
-    },
-    adjustViewMode() {
-      const currentMode = getters.viewMode();
-      let newMode = currentMode;
-      const size = this.gallerySize;
+const currentView = computed(() => getters.currentView());
+const isEditorOrMarkdownView = computed(() => getters.isEditorOrMarkdownView());
+const showStatusBar = computed(() => getters.showStatusBar());
+const showGallerySizeSlider = computed(() => getters.showGallerySizeSlider());
 
-      // Gallery/Icons family - switch based on size
-      if (currentMode === "gallery" || currentMode === "icons") {
-        if (size <= 4) {
-          newMode = "icons";
-        } else {
-          newMode = "gallery";
-        }
-      }
+const selectedCount = computed(() => {
+  // keep the main listing selection when a item from a FileList owns state.selected
+  return (state.selected.find((entry) => typeof entry !== 'number')?.heldSelected ?? state.selected).length;
+});
 
-      // List/Compact family - switch based on size
-      if (currentMode === "list" || currentMode === "compact") {
-        if (size <= 3) {
-          newMode = "compact";
-        } else {
-          newMode = "list";
-        }
-      }
+const numDirs = computed(() => getters.reqNumDirs());
+const numFiles = computed(() => getters.reqNumFiles());
 
-      // Only update if the mode actually changed
-      if (newMode !== currentMode) {
-        mutations.updateDisplayPreferences({ viewMode: newMode });
-        void mutations.updateCurrentUser({ viewMode: newMode });
-      }
-    },
-    // Ctrl + Mouse Wheel to adjust the slider sizes
-    handleWheel(event) {
-      if (!(event.ctrlKey || event.metaKey)) return;
+const totalDirectorySize = computed(() => {
+  if (!Array.isArray(state.req?.items)) return 0;
+  return state.req.items.reduce((total, item) => total + (item.size || 0), 0);
+});
 
-      const delta = event.deltaY > 0 ? 1 : -1; // Scroll down increases, up decreases
-
-      const advSearch = (state.route.path || "").startsWith("/tools/advancedSearch");
-      if (this.currentView === "listingView" || advSearch) {
-        event.preventDefault();
-        const newSize = Math.min(9, Math.max(1, this.gallerySize - delta));
-        if (newSize !== this.gallerySize) {
-          this.gallerySize = newSize;
-          mutations.setGallerySize(newSize);
-          this.adjustViewMode();
-        }
-      } else if (this.currentView === 'editor') {
-        event.preventDefault();
-        const newSize = Math.min(24, Math.max(8, this.editorFontSize - delta));
-        if (newSize !== this.editorFontSize) {
-          this.editorFontSize = newSize;
-        }
-      }
+// Calculate total size of selected items
+const totalSelectedSize = computed(() => {
+  if (selectedCount.value === 0) return 0;
+  const reqItems = Array.isArray(state.req?.items) ? state.req.items : [];
+  let total = 0;
+  const selected = state.selected.find((entry) => typeof entry !== 'number')?.heldSelected ?? state.selected;
+  for (const entry of selected) {
+    const item = typeof entry === 'number' ? reqItems.at(entry) : entry;
+    if (item?.size) {
+      total += item.size;
     }
+  }
+  return total;
+});
+
+// Total size
+const displayTotalSize = computed(() => {
+  const size = selectedCount.value > 0 ? totalSelectedSize.value : totalDirectorySize.value;
+  return getHumanReadableFilesize(size);
+});
+
+// i18n labels with compile-time checked keys
+const itemsSelectedLabel = computed(() => {
+  if (selectedCount.value === 1) {
+    return t("general.selectionSingle");
+  }
+  return t("general.selectionMultiple");
+});
+
+const foldersLabel = computed(() => numDirs.value === 1
+  ? t("general.folder")
+  : t("general.folders"));
+
+const filesLabel = computed(() => numFiles.value === 1
+  ? t("general.file")
+  : t("general.files"));
+
+// Complete text with raw characters moved from template
+const selectedItemsText = computed(() => `${itemsSelectedLabel.value} (${displayTotalSize.value})`);
+
+const directoryInfoText = computed(() => {
+  const dirs = numDirs.value;
+  const files = numFiles.value;
+  const sizeText = `(${displayTotalSize.value})`;
+
+  if (dirs === 0 && files === 0) {
+    return t('files.lonely');
+  }
+  const parts = [];
+  if (dirs > 0) parts.push(`${dirs} ${foldersLabel.value}`);
+  if (files > 0) parts.push(`${files} ${filesLabel.value}`);
+
+  return `${parts.join(' | ')} ${sizeText}`;
+});
+
+const moveWithSidebar = computed(() => {
+  if (getters.isStickySidebar() && getters.isSidebarVisible()) {
+    return {
+      left: "var(--sidebar-width)",
+    };
+  }
+  return {};
+});
+
+const editorStatsText = computed(() => {
+  const { lines, words, chars } = state.editor.stats;
+  const parts = [];
+  if (words !== null) parts.push(t('editor.stats.words', { count: words }));
+  if (chars !== null) parts.push(t('editor.stats.chars', { count: chars }));
+  if (lines !== null) parts.push(t('editor.stats.lines', { count: lines }));
+  return parts.join(' | ');
+});
+
+const editorFontSize = computed({
+  get: () => {
+    return state.editor.fontSize;
   },
-};
+  set: (value) => {
+    mutations.setEditorFontSize(value);
+  },
+});
+
+function updateGallerySize(event) {
+  const newValue = Number.parseInt(event.target.value, 10);
+  gallerySize.value = newValue;
+}
+
+function commitGallerySize() {
+  mutations.setGallerySize(gallerySize.value);
+  // Automatically adjust view mode based on gallery size
+  adjustViewMode();
+}
+
+function adjustViewMode() {
+  const currentMode = getters.viewMode();
+  let newMode = currentMode;
+  const size = gallerySize.value;
+
+  // Gallery/Icons family - switch based on size
+  if (currentMode === "gallery" || currentMode === "icons") {
+    if (size <= 4) {
+      newMode = "icons";
+    } else {
+      newMode = "gallery";
+    }
+  }
+
+  // List/Compact family - switch based on size
+  if (currentMode === "list" || currentMode === "compact") {
+    if (size <= 3) {
+      newMode = "compact";
+    } else {
+      newMode = "list";
+    }
+  }
+
+  // Only update if the mode actually changed
+  if (newMode !== currentMode) {
+    mutations.updateDisplayPreferences({ viewMode: newMode });
+    void mutations.updateCurrentUser({ viewMode: newMode });
+  }
+}
+
+// Ctrl + Mouse Wheel to adjust the slider sizes
+function handleWheel(event) {
+  if (!(event.ctrlKey || event.metaKey)) return;
+
+  const delta = event.deltaY > 0 ? 1 : -1; // Scroll down increases, up decreases
+
+  const advSearch = (state.route.path || "").startsWith("/tools/advancedSearch");
+  if (currentView.value === "listingView" || advSearch) {
+    event.preventDefault();
+    const newSize = Math.min(9, Math.max(1, gallerySize.value - delta));
+    if (newSize !== gallerySize.value) {
+      gallerySize.value = newSize;
+      mutations.setGallerySize(newSize);
+      adjustViewMode();
+    }
+  } else if (currentView.value === 'editor') {
+    event.preventDefault();
+    const newSize = Math.min(24, Math.max(8, editorFontSize.value - delta));
+    if (newSize !== editorFontSize.value) {
+      editorFontSize.value = newSize;
+    }
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('wheel', handleWheel, { passive: false });
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('wheel', handleWheel);
+});
 </script>
 
 <style scoped>

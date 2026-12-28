@@ -20,7 +20,7 @@
   </template>
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { useI18n } from "@/i18n/index.ts";
 import { getToolAccessDefaults, patchToolAccessDefaults } from "@/api/settings.js";
 import DialogActions from "@/components/DialogActions.vue";

@@ -1,5 +1,5 @@
 <template>
-  <SettingsItem :title="$t('settings.accountDefaults')" :collapsable="true" :start-collapsed="startCollapsed">
+  <SettingsItem :title="t('settings.accountDefaults')" :collapsable="true" :start-collapsed="startCollapsed">
     <div class="settings-items">
       <ToggleSwitch
         class="item"
@@ -10,7 +10,7 @@
         @update:enforced="(v) => emitEnforced('lockPassword', v)"
         :disabled="isFieldDisabled('lockPassword')"
         :value-tooltip="fieldDisabledTooltip('lockPassword')"
-        :name="$t('settings.lockPassword')"
+        :name="t('settings.lockPassword')"
       />
       <ToggleSwitch
         v-if="showRequirePasswordChange"
@@ -22,7 +22,7 @@
         @update:enforced="(v) => emitEnforced('requirePasswordChange', v)"
         :disabled="isFieldDisabled('requirePasswordChange')"
         :value-tooltip="fieldDisabledTooltip('requirePasswordChange')"
-        :name="$t('settings.requirePasswordChange')"
+        :name="t('settings.requirePasswordChange')"
       />
       <ToggleSwitch
         class="item"
@@ -33,7 +33,7 @@
         @update:enforced="(v) => emitEnforced('disableSettings', v)"
         :disabled="isFieldDisabled('disableSettings')"
         :value-tooltip="fieldDisabledTooltip('disableSettings')"
-        :name="$t('settings.disableUserSettings')"
+        :name="t('settings.disableUserSettings')"
       />
       <ToggleSwitch
         class="item"
@@ -44,7 +44,7 @@
         @update:enforced="(v) => emitEnforced('disableUpdateNotifications', v)"
         :disabled="isFieldDisabled('disableUpdateNotifications')"
         :value-tooltip="fieldDisabledTooltip('disableUpdateNotifications')"
-        :name="$t('profileSettings.disableUpdateNotifications')"
+        :name="t('profileSettings.disableUpdateNotifications')"
       />
       <ToggleSwitch
         class="item"
@@ -55,15 +55,15 @@
         @update:enforced="(v) => emitEnforced('allowCustomShareURL', v)"
         :disabled="isFieldDisabled('allowCustomShareURL')"
         :value-tooltip="fieldDisabledTooltip('allowCustomShareURL')"
-        :name="$t('share.customHash')"
-        :description="$t('profileSettings.allowCustomShareURLDescription')"
+        :name="t('share.customHash')"
+        :description="t('profileSettings.allowCustomShareURLDescription')"
       />
       <SettingsNumberInput
         v-if="enforceable || account.maxConcurrentTranscodes !== undefined"
         :model-value="account.maxConcurrentTranscodes"
         :input-id="maxConcurrentTranscodesInputId"
-        :label="$t('media.maxConcurrentTranscodes')"
-        :help="$t('media.maxConcurrentTranscodesHelp')"
+        :label="t('media.maxConcurrentTranscodes')"
+        :help="t('media.maxConcurrentTranscodesHelp')"
         :min="1"
         :max="maxConcurrentTranscodesLimit"
         :step="1"
@@ -72,8 +72,8 @@
       />
     </div>
     <div class="settings-items">
-      <h3>{{ $t("general.permissions") }}</h3>
-      <p class="small">{{ $t("settings.permissionsHelp") }}</p>
+      <h3>{{ t("general.permissions") }}</h3>
+      <p class="small">{{ t("settings.permissionsHelp") }}</p>
       <ToggleSwitch
         class="item"
         :enforceable="enforceable"
@@ -83,7 +83,7 @@
         @update:enforced="(v) => emitEnforcedPermission('admin', v)"
         :disabled="isPermissionDisabled('admin')"
         :value-tooltip="permissionDisabledTooltip('admin')"
-        :name="$t('settings.permissions.admin')"
+        :name="t('settings.permissions.admin')"
       />
       <ToggleSwitch
         class="item"
@@ -94,7 +94,7 @@
         @update:enforced="(v) => emitEnforcedPermission('share', v)"
         :disabled="isPermissionDisabled('share')"
         :value-tooltip="permissionDisabledTooltip('share')"
-        :name="$t('general.shareFiles')"
+        :name="t('general.shareFiles')"
       />
       <ToggleSwitch
         class="item"
@@ -105,7 +105,7 @@
         @update:enforced="(v) => emitEnforcedPermission('api', v)"
         :disabled="isPermissionDisabled('api')"
         :value-tooltip="permissionDisabledTooltip('api')"
-        :name="$t('settings.permissions.api')"
+        :name="t('settings.permissions.api')"
       />
       <ToggleSwitch
         class="item"
@@ -116,142 +116,146 @@
         @update:enforced="(v) => emitEnforcedPermission('realtime', v)"
         :disabled="isPermissionDisabled('realtime')"
         :value-tooltip="permissionDisabledTooltip('realtime')"
-        :name="$t('settings.permissions.realtime')"
+        :name="t('settings.permissions.realtime')"
       />
     </div>
   </SettingsItem>
 </template>
 
 <script>
+let transcodeInputCounter = 0;
+</script>
+
+<script setup vapor>
+import { computed, ref } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import SettingsItem from "@/components/settings/SettingsItem.vue";
 import ToggleSwitch from "@/components/settings/ToggleSwitch.vue";
 import SettingsNumberInput from "@/components/settings/SettingsNumberInput.vue";
 import { getObjectProperty } from "@/utils/object.js";
 import { state } from "@/store/index.ts";
 
-let transcodeInputCounter = 0;
+const props = defineProps({
+  startCollapsed: {
+    type: Boolean,
+    default: true,
+  },
+  enforceable: {
+    type: Boolean,
+    default: true,
+  },
+  account: {
+    type: Object,
+    required: true,
+  },
+  enforced: {
+    type: Object,
+    default: () => ({}),
+  },
+  enforcedPermissions: {
+    type: Object,
+    default: () => ({}),
+  },
+  configLockedPaths: {
+    type: Array,
+    default: () => [],
+  },
+  respectEnforcedPolicy: {
+    type: Boolean,
+    default: false,
+  },
+  showRequirePasswordChange: {
+    type: Boolean,
+    default: false,
+  },
+});
 
-export default {
-  name: "UserDefaultsAccountSection",
-  components: {
-    SettingsItem,
-    ToggleSwitch,
-    SettingsNumberInput,
-  },
-  props: {
-    startCollapsed: {
-      type: Boolean,
-      default: true,
-    },
-    enforceable: {
-      type: Boolean,
-      default: true,
-    },
-    account: {
-      type: Object,
-      required: true,
-    },
-    enforced: {
-      type: Object,
-      default: () => ({}),
-    },
-    enforcedPermissions: {
-      type: Object,
-      default: () => ({}),
-    },
-    configLockedPaths: {
-      type: Array,
-      default: () => [],
-    },
-    respectEnforcedPolicy: {
-      type: Boolean,
-      default: false,
-    },
-    showRequirePasswordChange: {
-      type: Boolean,
-      default: false,
-    },
-  },
-  emits: {
-    "account-change": (change) => typeof change?.field === "string",
-    "enforced-change": (change) => typeof change?.field === "string",
-    "enforced-permission-change": (change) => typeof change?.field === "string",
-  },
-  data() {
-    transcodeInputCounter += 1;
-    return {
-      maxConcurrentTranscodesInputId: `maxConcurrentTranscodes-${transcodeInputCounter}`,
-    };
-  },
-  computed: {
-    maxConcurrentTranscodesLimitKnown() {
-      return this.maxConcurrentTranscodesLimit !== undefined;
-    },
-    maxConcurrentTranscodesLimit() {
-      const live = state.mediaSettings?.maxConcurrentPerUser;
-      if (Number.isFinite(live) && live > 0) {
-        return live;
-      }
-      return undefined;
-    },
-  },
-  methods: {
-    clampMaxConcurrentTranscodes(raw) {
-      const value = Math.max(1, Number(raw) || 1);
-      const limit = this.maxConcurrentTranscodesLimit;
-      return limit ? Math.min(value, limit) : value;
-    },
-    isFieldLocked(field) {
-      return this.configLockedPaths.includes(`account.${field}`);
-    },
-    isPermissionLocked(field) {
-      return this.configLockedPaths.includes(`account.permissions.${field}`);
-    },
-    isFieldDisabled(field) {
-      if (this.isFieldLocked(field)) {
-        return true;
-      }
-      return this.respectEnforcedPolicy && !!getObjectProperty(this.enforced, field);
-    },
-    isPermissionDisabled(field) {
-      if (this.isPermissionLocked(field)) {
-        return true;
-      }
-      return this.respectEnforcedPolicy && !!getObjectProperty(this.enforcedPermissions, field);
-    },
-    fieldDisabledTooltip(field) {
-      if (this.respectEnforcedPolicy && getObjectProperty(this.enforced, field)) {
-        return this.$t("profileSettings.enforcedByAdmin");
-      }
-      return this.configLockTooltipForField(field);
-    },
-    permissionDisabledTooltip(field) {
-      if (this.respectEnforcedPolicy && getObjectProperty(this.enforcedPermissions, field)) {
-        return this.$t("profileSettings.enforcedByAdmin");
-      }
-      return this.configLockTooltipForPermission(field);
-    },
-    configLockTooltipForField(field) {
-      if (this.isFieldLocked(field)) {
-        return this.$t("settings.lockedFromConfig");
-      }
-      return "";
-    },
-    configLockTooltipForPermission(field) {
-      if (this.isPermissionLocked(field)) {
-        return this.$t("settings.lockedFromConfig");
-      }
-      return "";
-    },
-    emitAccountChange(field, value) {
-      this.$emit("account-change", { field, value });
-    },
-    emitEnforced(field, value) {
-      this.$emit("enforced-change", { field, value });
-    },
-    emitEnforcedPermission(field, value) {
-      this.$emit("enforced-permission-change", { field, value });
-    },
-  },
-};
+const emit = defineEmits({
+  "account-change": (change) => typeof change?.field === "string",
+  "enforced-change": (change) => typeof change?.field === "string",
+  "enforced-permission-change": (change) => typeof change?.field === "string",
+});
+
+const { t } = useI18n();
+
+transcodeInputCounter += 1;
+const maxConcurrentTranscodesInputId = ref(`maxConcurrentTranscodes-${transcodeInputCounter}`);
+
+const maxConcurrentTranscodesLimitKnown = computed(() => maxConcurrentTranscodesLimit.value !== undefined);
+
+const maxConcurrentTranscodesLimit = computed(() => {
+  const live = state.mediaSettings?.maxConcurrentPerUser;
+  if (Number.isFinite(live) && live > 0) {
+    return live;
+  }
+  return undefined;
+});
+
+function clampMaxConcurrentTranscodes(raw) {
+  const value = Math.max(1, Number(raw) || 1);
+  const limit = maxConcurrentTranscodesLimit.value;
+  return limit ? Math.min(value, limit) : value;
+}
+
+function isFieldLocked(field) {
+  return props.configLockedPaths.includes(`account.${field}`);
+}
+
+function isPermissionLocked(field) {
+  return props.configLockedPaths.includes(`account.permissions.${field}`);
+}
+
+function isFieldDisabled(field) {
+  if (isFieldLocked(field)) {
+    return true;
+  }
+  return props.respectEnforcedPolicy && !!getObjectProperty(props.enforced, field);
+}
+
+function isPermissionDisabled(field) {
+  if (isPermissionLocked(field)) {
+    return true;
+  }
+  return props.respectEnforcedPolicy && !!getObjectProperty(props.enforcedPermissions, field);
+}
+
+function fieldDisabledTooltip(field) {
+  if (props.respectEnforcedPolicy && getObjectProperty(props.enforced, field)) {
+    return t("profileSettings.enforcedByAdmin");
+  }
+  return configLockTooltipForField(field);
+}
+
+function permissionDisabledTooltip(field) {
+  if (props.respectEnforcedPolicy && getObjectProperty(props.enforcedPermissions, field)) {
+    return t("profileSettings.enforcedByAdmin");
+  }
+  return configLockTooltipForPermission(field);
+}
+
+function configLockTooltipForField(field) {
+  if (isFieldLocked(field)) {
+    return t("settings.lockedFromConfig");
+  }
+  return "";
+}
+
+function configLockTooltipForPermission(field) {
+  if (isPermissionLocked(field)) {
+    return t("settings.lockedFromConfig");
+  }
+  return "";
+}
+
+function emitAccountChange(field, value) {
+  emit("account-change", { field, value });
+}
+
+function emitEnforced(field, value) {
+  emit("enforced-change", { field, value });
+}
+
+function emitEnforcedPermission(field, value) {
+  emit("enforced-permission-change", { field, value });
+}
 </script>

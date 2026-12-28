@@ -32,8 +32,8 @@
         <button
           type="button"
           class="prompt-close"
-          :aria-label="$t('general.close')"
-          :title="$t('general.close')"
+          :aria-label="t('general.close')"
+          :title="t('general.close')"
           :disabled="isBlocked(prompt)"
           @click.stop="closeTopPrompt(prompt.id)"
           @mousedown.stop
@@ -77,14 +77,16 @@
         <div class="resize-handle resize-handle-bottom-right" @mousedown.stop="startResize($event, prompt.id, 'bottom-right')" @touchstart.stop="startResize($event, prompt.id, 'bottom-right')"></div>
       </div>
       <component
-        :is="prompt.name"
+        :is="dialogs[capitalize(camelize(prompt.name))]"
         v-bind="getPromptProps(prompt)"
       />
     </div>
   </Teleport>
 </template>
 
-<script>
+<script setup vapor>
+import { camelize, capitalize, computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import Help from "./Help.vue";
 import Info from "./Info.vue";
 import Delete from "./Delete.vue";
@@ -146,667 +148,680 @@ import { state, getters, mutations } from "@/store/index.ts";
 import { getObjectProperty, omitObjectProperty, setObjectProperty } from "@/utils/object.js";
 import { isEditableTarget } from "@/utils/editableTarget.ts";
 
-export default {
-  name: "Prompts",
-  components: {
-    UserEdit,
-    GroupEdit,
-    Info,
-    Delete,
-    Rename,
-    Download,
-    Move: MoveCopy,
-    Copy: MoveCopy,
-    Share,
-    NewFile,
-    NewDir,
-    Help,
-    Replace,
-    ReplaceRename,
-    Totp,
-    RequirePasswordChange,
-    Upload,
-    Sidebar,
-    CreateApi,
-    ActionApi,
-    SidebarLinks,
-    IconPicker,
-    Access,
-    Password,
-    PlaybackQueue,
-    VisualizerSettings,
-    SlideshowOptions,
-    EditorSettings,
-    PathPicker,
-    EntityPicker,
-    SharePicker,
-    SaveBeforeExit,
-    ClipboardPaste,
-    CopyPasteConfirm,
-    CloseWithActiveUploads,
-    Generic,
-    ShareInfo,
-    FileList,
-    Archive,
-    Unarchive,
-    OfficeDebug,
-    ThreeJSControls,
-    ActivityEventDetails,
-    AnalyticsDiagnostic,
-    ConfigViewer,
-    ShadowRegressions,
-    UserDefaults,
-    SidebarLinkDefaults,
-    ToolAccessDefaults,
-    ShareDefaults,
-    UserEditTools,
-    UserEditPreferences,
-    UserEditSidebarLinks,
-    Quota,
-    NewFileTemplate,
-    DefaultViewPrefs,
-    MediaConversionFormats,
-    MediaTranscodeSettings,
-  },
-  data() {
-    return {
-      dragOffsets: {},
-      dragStarts: {},
-      draggingIds: new Set(),
-      touchIds: {},
-      sizes: {},
-      resizingId: null,
-      resizingEdge: null,
-      resizeStart: {
-        width: 0,
-        height: 0,
-        offsetX: 0,
-        offsetY: 0,
-        clientX: 0,
-        clientY: 0,
-      },
-      /** Prompt ids that should play the border highlight (cleared after animation). */
-      flashBorderIds: {},
-      flashBorderTimers: {},
-    };
-  },
-  watch: {
-    prompts: {
-      handler(newVal, oldVal) {
-        const prev = oldVal ?? [];
-        const oldIds = new Set(prev.map((p) => p.id));
-        const newIds = new Set(newVal.map((p) => p.id));
-        for (const p of newVal) {
-          if (!oldIds.has(p.id)) {
-            this.triggerPromptBorderFlash(p.id);
-            if (this.isEditorPrompt(p)) {
-              this.ensureEditorPromptSize(p.id);
-            }
-          }
-        }
-        for (const id of oldIds) {
-          if (!newIds.has(id)) {
-            this.cleanupDragState(id);
-          }
-        }
-      },
-      deep: true,
-    },
-  },
-  computed: {
-    prompts() {
-      // Filter out ContextMenu - it's rendered separately in Layout.vue
-      const p = (state.prompts || []).filter(prompt => prompt.name !== "ContextMenu" && prompt.name !== "OverflowMenu");
-      return p;
-    },
-    promptRightCloseButton() {
-      return !!state.user?.promptRightCloseButton;
-    },
-    pinnedPromptExists() {
-      return this.prompts.some(p => p.pinned);
-    },
-  },
-  mounted() {
-    window.addEventListener('resize', this.handleWindowResize);
-    // Bubble phase so prompt inputs (e.g. Rename) handle Enter before we trigger primary action
-    window.addEventListener('keydown', this.onDocumentKeydown);
-  },
-  beforeUnmount() {
-    window.removeEventListener('resize', this.handleWindowResize);
-    window.removeEventListener('keydown', this.onDocumentKeydown);
-    for (const tid of Object.values(this.flashBorderTimers)) { clearTimeout(tid); }
-  },
-  methods: {
-    triggerPromptBorderFlash(id) {
-      const timer = getObjectProperty(this.flashBorderTimers, id);
-      if (timer) {
-        clearTimeout(timer);
-      }
-      this.flashBorderIds = setObjectProperty(this.flashBorderIds, id, true);
-      this.flashBorderTimers = setObjectProperty(this.flashBorderTimers, id, setTimeout(() => {
-        const next = omitObjectProperty(this.flashBorderIds, id);
-        this.flashBorderIds = next;
-        this.flashBorderTimers = omitObjectProperty(this.flashBorderTimers, id);
-      }, 500));
-    },
-    handleWindowResize() {
-      const maxWidth = window.innerWidth * 0.9;
-      const maxHeight = window.innerHeight * 0.9;
+/** The dialogs by the name `mutations.showPrompt` gets, in PascalCase */
+const dialogs = {
+  UserEdit,
+  GroupEdit,
+  Info,
+  Delete,
+  Rename,
+  Download,
+  Move: MoveCopy,
+  Copy: MoveCopy,
+  Share,
+  NewFile,
+  NewDir,
+  Help,
+  Replace,
+  ReplaceRename,
+  Totp,
+  RequirePasswordChange,
+  Upload,
+  Sidebar,
+  CreateApi,
+  ActionApi,
+  SidebarLinks,
+  IconPicker,
+  Access,
+  Password,
+  PlaybackQueue,
+  VisualizerSettings,
+  SlideshowOptions,
+  EditorSettings,
+  PathPicker,
+  EntityPicker,
+  SharePicker,
+  SaveBeforeExit,
+  ClipboardPaste,
+  CopyPasteConfirm,
+  CloseWithActiveUploads,
+  Generic,
+  ShareInfo,
+  FileList,
+  Archive,
+  Unarchive,
+  OfficeDebug,
+  ThreeJSControls,
+  ActivityEventDetails,
+  AnalyticsDiagnostic,
+  ConfigViewer,
+  ShadowRegressions,
+  UserDefaults,
+  SidebarLinkDefaults,
+  ToolAccessDefaults,
+  ShareDefaults,
+  UserEditTools,
+  UserEditPreferences,
+  UserEditSidebarLinks,
+  Quota,
+  NewFileTemplate,
+  DefaultViewPrefs,
+  MediaConversionFormats,
+  MediaTranscodeSettings,
+};
 
-      for (const prompt of this.prompts) {
-        const size = this.sizes[prompt.id];
-        if (size) {
-          if (size.width > maxWidth || size.height > maxHeight) {
-            this.sizes[prompt.id] = {
-              width: Math.min(size.width, maxWidth),
-              height: Math.min(size.height, maxHeight),
-            };
-          }
-        }
+const { t } = useI18n();
+const promptWindowRef = useTemplateRef("promptWindow");
 
-        const el = this.getPromptElement(prompt.id);
-        if (el) {
-          this.clampDragOffset(prompt.id, el);
-        }
-      }
-    },
-    isTopmost(id) {
-      const allPrompts = this.prompts;
-      return allPrompts.at(-1)?.id === id;
-    },
-    isDragging(id) {
-      return this.draggingIds.has(id);
-    },
-    isBlocked(prompt) {
-      // If there is a pinned prompt and this prompt isn't it, it's blocked
-      if (this.pinnedPromptExists && !prompt.pinned) return true;
-      // If this prompt has any open child, also it's blocked (parent)
-      if (this.prompts.some(p => p.parentId === prompt.id)) return true;
-      return false;
-    },
-    isEditorPrompt(prompt) {
-      return prompt?.name === "analytics-diagnostic" || prompt?.name === "config-viewer" || prompt?.name === "shadow-regressions" || prompt?.name === "user-defaults" || prompt?.name === "sidebar-link-defaults" || prompt?.name === "tool-access-defaults" || prompt?.name === "share-defaults" || prompt?.name === "sidebarLinks" || prompt?.name === "sidebarlinks" || prompt?.name === "user-edit-preferences" || prompt?.name === "user-edit-tools" || prompt?.name === "user-edit-sidebar-links";
-    },
-    ensureEditorPromptSize(id) {
-      if (getObjectProperty(this.sizes, id)) {
-        return;
-      }
-      const width = Math.min(720, Math.round(window.innerWidth * 0.9));
-      const height = Math.min(Math.round(window.innerHeight * 0.65), Math.round(window.innerHeight * 0.8));
-      this.sizes = setObjectProperty(this.sizes, id, { width, height });
-    },
-    getPromptProps(prompt) {
-      const rawProps = { ...(prompt.props || {}) };
-      // Title is prompt chrome only (Prompts.vue header); must not fall through as a native tooltip.
-      delete rawProps.title;
-      const baseProps = {
-        ...rawProps,
-        promptId: prompt.id,
-      };
-      if (prompt.name === "move" || prompt.name === "copy") {
-        return {
-          ...baseProps,
-          operation: prompt.name,
+const dragOffsets = ref({});
+const dragStarts = ref({});
+const draggingIds = ref(new Set());
+const touchIds = ref({});
+const sizes = ref({});
+const resizingId = ref(null);
+const resizingEdge = ref(null);
+const resizeStart = ref({
+  width: 0,
+  height: 0,
+  offsetX: 0,
+  offsetY: 0,
+  clientX: 0,
+  clientY: 0,
+});
+/** Prompt ids that should play the border highlight (cleared after animation). */
+const flashBorderIds = ref({});
+const flashBorderTimers = ref({});
+
+const prompts = computed(() => {
+  // Filter out ContextMenu - it's rendered separately in Layout.vue
+  const p = (state.prompts || []).filter(prompt => prompt.name !== "ContextMenu" && prompt.name !== "OverflowMenu");
+  return p;
+});
+
+const promptRightCloseButton = computed(() => !!state.user?.promptRightCloseButton);
+const pinnedPromptExists = computed(() => prompts.value.some(p => p.pinned));
+
+function triggerPromptBorderFlash(id) {
+  const timer = getObjectProperty(flashBorderTimers.value, id);
+  if (timer) {
+    clearTimeout(timer);
+  }
+  flashBorderIds.value = setObjectProperty(flashBorderIds.value, id, true);
+  flashBorderTimers.value = setObjectProperty(flashBorderTimers.value, id, setTimeout(() => {
+    const next = omitObjectProperty(flashBorderIds.value, id);
+    flashBorderIds.value = next;
+    flashBorderTimers.value = omitObjectProperty(flashBorderTimers.value, id);
+  }, 500));
+}
+
+function handleWindowResize() {
+  const maxWidth = window.innerWidth * 0.9;
+  const maxHeight = window.innerHeight * 0.9;
+
+  for (const prompt of prompts.value) {
+    const size = sizes.value[prompt.id];
+    if (size) {
+      if (size.width > maxWidth || size.height > maxHeight) {
+        sizes.value[prompt.id] = {
+          width: Math.min(size.width, maxWidth),
+          height: Math.min(size.height, maxHeight),
         };
       }
-      return baseProps;
-    },
-    makeTopPrompt(id) {
-      if (getters.isMobile()) return; // Don't allow in mobile since we can lose the prompt easily.
-      const prompt = this.prompts.find(p => p.id === id);
-      if (!prompt) return;
-      if (this.pinnedPromptExists && !prompt.pinned) return;
-      const index = state.prompts.findIndex(p => p.id === id);
-      if (index === -1) return;
-      const pinnedCount = state.prompts.filter(p => p.pinned).length;
-      const targetIndex = state.prompts.length - pinnedCount;
-      if (index >= targetIndex) return;
-      const [movedPrompt] = state.prompts.splice(index, 1);
-      state.prompts.splice(targetIndex, 0, movedPrompt);
-    },
-    getDisplayTitle(promptName) {
-      // convert to lowercase
-      // Explicit switch statement for compile-time safety with ESLint i18n validation
-      switch (promptName.toLowerCase()) {
-        case "entitypicker":
-          return this.$t("general.select");
-        case "group-edit":
-          return this.$t("access.editGroup");
-        case "user-edit":
-          return this.$t("settings.modifyOtherUser");
-        case "delete":
-          return this.$t("prompts.deleteTitle");
-        case "access":
-          return this.$t("access.rules");
-        case "quota":
-          return this.$t("quotas.title");
-        case "officedebug":
-          return this.$t("onlyoffice.debug");
-        case "download":
-          return this.$t("general.downloadFiles");
-        case "move":
-          return this.$t("general.move");
+    }
 
-        case "copy":
-          return this.$t("general.copy");
-        case "rename":
-          return this.$t("general.rename");
-        case "share":
-          return this.$t("general.share");
-        case "replace":
-          return this.$t("general.replace");
-        case "info":
-          return this.$t("prompts.fileInfo");
-        case "help":
-          return this.$t("general.help");
-        case "analytics-diagnostic":
-          return this.$t("settings.analyticsView");
-        case "config-viewer":
-          return this.$t("settings.configViewer");
-        case "shadow-regressions":
-          return this.$t("media.shadowRegressionsView");
-        case "user-defaults":
-          return this.$t("settings.userDefaults");
-        case "sidebar-link-defaults":
-          return this.$t("sidebar.sidebarLinkDefaults");
-        case "tool-access-defaults":
-          return this.$t("tools.toolAccessDefaults");
-        case "share-defaults":
-          return this.$t("share.shareDefaults");
-        case "user-edit-preferences":
-          return this.$t("settings.userEditPreferences");
-        case "user-edit-tools":
-          return this.$t("settings.userEditTools");
-        case "user-edit-sidebar-links":
-          return this.$t("settings.userEditSidebarLinks");
-        case "upload":
-          return this.$t("general.upload");
-        case "createapi":
-          return this.$t("api.createTitle");
-        case "actionapi":
-          return this.$t("api.title");
-        case "sidebarlinks":
-          return this.$t("sidebar.customizeLinks");
-        case "password":
-          return this.$t("general.password");
-        case "playbackqueue":
-          return this.$t("player.QueuePlayback");
-        case "visualizersettings":
-          return this.$t("player.visualizer.settings");
-        case "slideshowoptions":
-          return this.$t("slideshow.title");
-        case "editorsettings":
-          return this.$t("editor.settings.title");
-        case "pathpicker":
-          return this.$t("prompts.selectPath");
-        case "savebeforeexit":
-          return this.$t("prompts.saveBeforeExit");
-        case "clipboardpaste":
-          return this.$t("prompts.saveClipboard");
-        case "copypasteconfirm":
-          return this.$t("prompts.copyPasteConfirm");
-        case "closewithactiveuploads":
-          return this.$t("prompts.closeWithActiveUploads");
-        case "shareinfo":
-          return this.$t("share.shareInfo");
-        case "totp":
-          return this.$t("otp.name");
-        case "requirepasswordchange":
-          return this.$t("login.requirePasswordChangeTitle");
-        case "useredit":
-          return this.$t("settings.modifyOtherUser");
-        case "deleteuser":
-          return this.$t("prompts.deleteUserMessage");
-        case "iconpicker":
-          return this.$t("sidebar.pickIcon");
-        case "newfile":
-          return this.$t("prompts.newFile");
-        case "newdir":
-          return this.$t("general.newFolder");
-        case "replace-rename":
-          return this.$t("general.replace");
-        case "archive":
-          return this.$t("prompts.archive");
-        case "unarchive":
-          return this.$t("prompts.unarchive");
-        case "threejscontrols":
-          return this.$t("threejs.controls");
-        case "activityeventdetails":
-          return this.$t("general.details");
-        case "new-file-template":
-          return this.$t("prompts.newFileTemplate")
-        case "default-view-prefs":
-          return this.$t("profileSettings.defaultViewMode");
-        default:
-          console.error("[Prompts.vue] unknown prompt name", promptName);
-          // Fallback for unknown prompt types
-          return promptName;
-      }
-    },
-    closeTopPrompt(id) {
-      mutations.closeTopPrompt(id);
-    },
-    cleanupDragState(id) {
-      this.dragOffsets = omitObjectProperty(this.dragOffsets, id);
-      this.dragStarts = omitObjectProperty(this.dragStarts, id);
-      this.touchIds = omitObjectProperty(this.touchIds, id);
-      this.draggingIds.delete(id);
-      this.sizes = omitObjectProperty(this.sizes, id);
-    },
-    /**
-     * Escape closes the top prompt. Enter clicks the last `.card-actions` button (far right in DOM).
-     * If that button is disabled, Enter does nothing. Skips when focus is in a text field / contenteditable.
-     */
-    onDocumentKeydown(event) {
-      if (this.prompts.length === 0) {
-        return;
-      }
-      // get last prompt by id
-      const top = getters.currentPrompt();
-      if (this.isBlocked(top)) {
-        return;
-      }
+    const el = getPromptElement(prompt.id);
+    if (el) {
+      clampDragOffset(prompt.id, el);
+    }
+  }
+}
 
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        this.closeTopPrompt(top.id);
-        return;
-      }
+function isTopmost(id) {
+  const allPrompts = prompts.value;
+  return allPrompts.at(-1)?.id === id;
+}
 
-      if (event.key !== 'Enter' || event.repeat) {
-        return;
-      }
-      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) {
-        return;
-      }
-      if (event.defaultPrevented) {
-        return;
-      }
-      // Prompts with their own Enter handling on the input (e.g. NewDir/NewFile
-      // submit on keyup) would otherwise submit twice: once from this click
-      // on keydown, once from the input's keyup. Let the input handle Enter.
-      if (isEditableTarget(event.target)) {
-        return;
-      }
+function isDragging(id) {
+  return draggingIds.value.has(id);
+}
 
-      const primary = this.findPrimaryActionButton(top.id);
-      if (!primary) {
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      primary.click();
-    },
-    findPrimaryActionButton(promptId) {
-      const root = this.getPromptElement(promptId);
-      if (!root) {
-        return null;
-      }
-      const buttons = Array.from(root.querySelectorAll('.card-actions button'));
-      if (!buttons.length) {
-        return null;
-      }
-      const last = buttons.at(-1);
-      if (last.disabled) {
-        return null;
-      }
-      return last;
-    },
-    getPointerPos(e, type) {
-      if (type === "touch") {
-        const t = e.touches?.[0];
-        return t ? { x: t.clientX, y: t.clientY } : null;
-      }
-      return { x: e.clientX, y: e.clientY };
-    },
-    clampDragOffset(id, el) {
-      if (!el || typeof el.getBoundingClientRect !== "function") return;
+function isBlocked(prompt) {
+  // If there is a pinned prompt and this prompt isn't it, it's blocked
+  if (pinnedPromptExists.value && !prompt.pinned) return true;
+  // If this prompt has any open child, also it's blocked (parent)
+  if (prompts.value.some(p => p.parentId === prompt.id)) return true;
+  return false;
+}
 
-      const viewportW = window.innerWidth;
-      const viewportH = window.innerHeight;
-      const headerEl = el.querySelector?.(".prompt-taskbar");
-      const headerHeight = headerEl ? headerEl.getBoundingClientRect().height : 40;
-      const rect = el.getBoundingClientRect();
-      const windowHeight = rect.height;
-      const offset = getObjectProperty(this.dragOffsets, id) || { x: 0, y: 0 };
-      const centerX = viewportW / 2 + offset.x;
-      const centerY = viewportH / 2 + offset.y;
+function isEditorPrompt(prompt) {
+  return prompt?.name === "analytics-diagnostic" || prompt?.name === "config-viewer" || prompt?.name === "shadow-regressions" || prompt?.name === "user-defaults" || prompt?.name === "sidebar-link-defaults" || prompt?.name === "tool-access-defaults" || prompt?.name === "share-defaults" || prompt?.name === "sidebarLinks" || prompt?.name === "sidebarlinks" || prompt?.name === "user-edit-preferences" || prompt?.name === "user-edit-tools" || prompt?.name === "user-edit-sidebar-links";
+}
 
-      const minCenterX = 0;
-      const maxCenterX = viewportW;
-      const minCenterY = windowHeight / 2;
-      const maxCenterY = viewportH - headerHeight / 2;
-      const clampedX = Math.max(minCenterX, Math.min(maxCenterX, centerX));
-      const clampedY = Math.max(minCenterY, Math.min(maxCenterY, centerY));
+function ensureEditorPromptSize(id) {
+  if (getObjectProperty(sizes.value, id)) {
+    return;
+  }
+  const width = Math.min(720, Math.round(window.innerWidth * 0.9));
+  const height = Math.min(Math.round(window.innerHeight * 0.65), Math.round(window.innerHeight * 0.8));
+  sizes.value = setObjectProperty(sizes.value, id, { width, height });
+}
 
-      this.dragOffsets = setObjectProperty(this.dragOffsets, id, {
-        x: clampedX - viewportW / 2,
-        y: clampedY - viewportH / 2,
-      });
-    },
-    getPromptElement(id) {
-      const windows = this.$refs.promptWindow;
-      const prompt = this.prompts.find(p => p.id === id);
-      if (!prompt) return null;
-      const label = `${prompt.name}-prompt`;
-      return Array.isArray(windows)
-        ? windows.find(w => w?.getAttribute('aria-label') === label)
-        : windows;
-    },
-    onPointerDown(e, id, type) {
-      this.makeTopPrompt(id);
-      if (type === "mouse" && e.button !== 0) return;
-      if (type === "touch") {
-        const touchId = e.changedTouches?.[0]?.identifier;
-        if (touchId !== undefined) {
-          this.touchIds = setObjectProperty(this.touchIds, id, touchId);
-        }
+function getPromptProps(prompt) {
+  const rawProps = { ...(prompt.props || {}) };
+  // Title is prompt chrome only (Prompts.vue header); must not fall through as a native tooltip.
+  delete rawProps.title;
+  const baseProps = {
+    ...rawProps,
+    promptId: prompt.id,
+  };
+  if (prompt.name === "move" || prompt.name === "copy") {
+    return {
+      ...baseProps,
+      operation: prompt.name,
+    };
+  }
+  return baseProps;
+}
+
+function makeTopPrompt(id) {
+  if (getters.isMobile()) return; // Don't allow in mobile since we can lose the prompt easily.
+  const prompt = prompts.value.find(p => p.id === id);
+  if (!prompt) return;
+  if (pinnedPromptExists.value && !prompt.pinned) return;
+  const index = state.prompts.findIndex(p => p.id === id);
+  if (index === -1) return;
+  const pinnedCount = state.prompts.filter(p => p.pinned).length;
+  const targetIndex = state.prompts.length - pinnedCount;
+  if (index >= targetIndex) return;
+  const [movedPrompt] = state.prompts.splice(index, 1);
+  state.prompts.splice(targetIndex, 0, movedPrompt);
+}
+
+function getDisplayTitle(promptName) {
+  // convert to lowercase
+  // Explicit switch statement for compile-time safety with ESLint i18n validation
+  switch (promptName.toLowerCase()) {
+    case "entitypicker":
+      return t("general.select");
+    case "group-edit":
+      return t("access.editGroup");
+    case "user-edit":
+      return t("settings.modifyOtherUser");
+    case "delete":
+      return t("prompts.deleteTitle");
+    case "access":
+      return t("access.rules");
+    case "quota":
+      return t("quotas.title");
+    case "officedebug":
+      return t("onlyoffice.debug");
+    case "download":
+      return t("general.downloadFiles");
+    case "move":
+      return t("general.move");
+
+    case "copy":
+      return t("general.copy");
+    case "rename":
+      return t("general.rename");
+    case "share":
+      return t("general.share");
+    case "replace":
+      return t("general.replace");
+    case "info":
+      return t("prompts.fileInfo");
+    case "help":
+      return t("general.help");
+    case "analytics-diagnostic":
+      return t("settings.analyticsView");
+    case "config-viewer":
+      return t("settings.configViewer");
+    case "shadow-regressions":
+      return t("media.shadowRegressionsView");
+    case "user-defaults":
+      return t("settings.userDefaults");
+    case "sidebar-link-defaults":
+      return t("sidebar.sidebarLinkDefaults");
+    case "tool-access-defaults":
+      return t("tools.toolAccessDefaults");
+    case "share-defaults":
+      return t("share.shareDefaults");
+    case "user-edit-preferences":
+      return t("settings.userEditPreferences");
+    case "user-edit-tools":
+      return t("settings.userEditTools");
+    case "user-edit-sidebar-links":
+      return t("settings.userEditSidebarLinks");
+    case "upload":
+      return t("general.upload");
+    case "createapi":
+      return t("api.createTitle");
+    case "actionapi":
+      return t("api.title");
+    case "sidebarlinks":
+      return t("sidebar.customizeLinks");
+    case "password":
+      return t("general.password");
+    case "playbackqueue":
+      return t("player.QueuePlayback");
+    case "visualizersettings":
+      return t("player.visualizer.settings");
+    case "slideshowoptions":
+      return t("slideshow.title");
+    case "editorsettings":
+      return t("editor.settings.title");
+    case "pathpicker":
+      return t("prompts.selectPath");
+    case "savebeforeexit":
+      return t("prompts.saveBeforeExit");
+    case "clipboardpaste":
+      return t("prompts.saveClipboard");
+    case "copypasteconfirm":
+      return t("prompts.copyPasteConfirm");
+    case "closewithactiveuploads":
+      return t("prompts.closeWithActiveUploads");
+    case "shareinfo":
+      return t("share.shareInfo");
+    case "totp":
+      return t("otp.name");
+    case "requirepasswordchange":
+      return t("login.requirePasswordChangeTitle");
+    case "useredit":
+      return t("settings.modifyOtherUser");
+    case "deleteuser":
+      return t("prompts.deleteUserMessage");
+    case "iconpicker":
+      return t("sidebar.pickIcon");
+    case "newfile":
+      return t("prompts.newFile");
+    case "newdir":
+      return t("general.newFolder");
+    case "replace-rename":
+      return t("general.replace");
+    case "archive":
+      return t("prompts.archive");
+    case "unarchive":
+      return t("prompts.unarchive");
+    case "threejscontrols":
+      return t("threejs.controls");
+    case "activityeventdetails":
+      return t("general.details");
+    case "new-file-template":
+      return t("prompts.newFileTemplate")
+    case "default-view-prefs":
+      return t("profileSettings.defaultViewMode");
+    default:
+      console.error("[Prompts.vue] unknown prompt name", promptName);
+      // Fallback for unknown prompt types
+      return promptName;
+  }
+}
+
+function closeTopPrompt(id) {
+  mutations.closeTopPrompt(id);
+}
+
+function cleanupDragState(id) {
+  dragOffsets.value = omitObjectProperty(dragOffsets.value, id);
+  dragStarts.value = omitObjectProperty(dragStarts.value, id);
+  touchIds.value = omitObjectProperty(touchIds.value, id);
+  draggingIds.value.delete(id);
+  sizes.value = omitObjectProperty(sizes.value, id);
+}
+
+/**
+ * Escape closes the top prompt. Enter clicks the last `.card-actions` button (far right in DOM).
+ * If that button is disabled, Enter does nothing. Skips when focus is in a text field / contenteditable.
+ */
+function onDocumentKeydown(event) {
+  if (prompts.value.length === 0) {
+    return;
+  }
+  // get last prompt by id
+  const top = getters.currentPrompt();
+  if (isBlocked(top)) {
+    return;
+  }
+
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    closeTopPrompt(top.id);
+    return;
+  }
+
+  if (event.key !== 'Enter' || event.repeat) {
+    return;
+  }
+  if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) {
+    return;
+  }
+  if (event.defaultPrevented) {
+    return;
+  }
+  // Prompts with their own Enter handling on the input (e.g. NewDir/NewFile
+  // submit on keyup) would otherwise submit twice: once from this click
+  // on keydown, once from the input's keyup. Let the input handle Enter.
+  if (isEditableTarget(event.target)) {
+    return;
+  }
+
+  const primary = findPrimaryActionButton(top.id);
+  if (!primary) {
+    return;
+  }
+  event.preventDefault();
+  event.stopPropagation();
+  primary.click();
+}
+
+function findPrimaryActionButton(promptId) {
+  const root = getPromptElement(promptId);
+  if (!root) {
+    return null;
+  }
+  const buttons = Array.from(root.querySelectorAll('.card-actions button'));
+  if (!buttons.length) {
+    return null;
+  }
+  const last = buttons.at(-1);
+  if (last.disabled) {
+    return null;
+  }
+  return last;
+}
+
+function getPointerPos(e, type) {
+  if (type === "touch") {
+    const t = e.touches?.[0];
+    return t ? { x: t.clientX, y: t.clientY } : null;
+  }
+  return { x: e.clientX, y: e.clientY };
+}
+
+function clampDragOffset(id, el) {
+  if (!el || typeof el.getBoundingClientRect !== "function") return;
+
+  const viewportW = window.innerWidth;
+  const viewportH = window.innerHeight;
+  const headerEl = el.querySelector?.(".prompt-taskbar");
+  const headerHeight = headerEl ? headerEl.getBoundingClientRect().height : 40;
+  const rect = el.getBoundingClientRect();
+  const windowHeight = rect.height;
+  const offset = getObjectProperty(dragOffsets.value, id) || { x: 0, y: 0 };
+  const centerX = viewportW / 2 + offset.x;
+  const centerY = viewportH / 2 + offset.y;
+
+  const minCenterX = 0;
+  const maxCenterX = viewportW;
+  const minCenterY = windowHeight / 2;
+  const maxCenterY = viewportH - headerHeight / 2;
+  const clampedX = Math.max(minCenterX, Math.min(maxCenterX, centerX));
+  const clampedY = Math.max(minCenterY, Math.min(maxCenterY, centerY));
+
+  dragOffsets.value = setObjectProperty(dragOffsets.value, id, {
+    x: clampedX - viewportW / 2,
+    y: clampedY - viewportH / 2,
+  });
+}
+
+function getPromptElement(id) {
+  const windows = promptWindowRef.value;
+  const prompt = prompts.value.find(p => p.id === id);
+  if (!prompt) return null;
+  const label = `${prompt.name}-prompt`;
+  return Array.isArray(windows)
+    ? windows.find(w => w?.getAttribute('aria-label') === label)
+    : windows;
+}
+
+function onPointerDown(e, id, type) {
+  makeTopPrompt(id);
+  if (type === "mouse" && e.button !== 0) return;
+  if (type === "touch") {
+    const touchId = e.changedTouches?.[0]?.identifier;
+    if (touchId !== undefined) {
+      touchIds.value = setObjectProperty(touchIds.value, id, touchId);
+    }
+  }
+
+  const pos = getPointerPos(e, type);
+  if (!pos) return;
+
+  let localDragOffsets = dragOffsets.value;
+  const existingOffset = getObjectProperty(localDragOffsets, id);
+  if (!existingOffset) {
+    localDragOffsets = setObjectProperty(localDragOffsets, id, { x: 0, y: 0 });
+    dragOffsets.value = localDragOffsets;
+  }
+  const offset = getObjectProperty(dragOffsets.value, id);
+  dragStarts.value = setObjectProperty(dragStarts.value, id, {
+    x: pos.x - offset.x,
+    y: pos.y - offset.y,
+  });
+  draggingIds.value.add(id);
+
+  const move = (moveEvent) => onPointerMove(moveEvent, id, type);
+  const end = (endEvent) => onPointerEnd(endEvent, id, type, move, end);
+
+  if (type === "mouse") {
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mouseup", end);
+  } else {
+    window.addEventListener("touchmove", move, { passive: false });
+    window.addEventListener("touchend", end, { passive: true });
+    window.addEventListener("touchcancel", end, { passive: true });
+  }
+}
+
+function onPointerMove(e, id, type) {
+  const dragStart = getObjectProperty(dragStarts.value, id);
+  if (!dragStart) return;
+  let pos;
+  if (type === "touch") {
+    if (!e.touches) return;
+    const t = Array.from(e.touches).find((touch) => touch.identifier === getObjectProperty(touchIds.value, id));
+    if (!t) return;
+    e.preventDefault();
+    pos = { x: t.clientX, y: t.clientY };
+  } else {
+    pos = { x: e.clientX, y: e.clientY };
+  }
+
+  dragOffsets.value = setObjectProperty(dragOffsets.value, id, {
+    x: pos.x - dragStart.x,
+    y: pos.y - dragStart.y,
+  });
+
+  // Find the element for this prompt
+  const windows = promptWindowRef.value;
+  const el = Array.isArray(windows) ? windows.find(w => w?.getAttribute('aria-label') === `${prompts.value.find(p => p.id === id)?.name}-prompt`) : windows;
+  if (el) clampDragOffset(id, el);
+}
+
+function onPointerEnd(_e, id, type, moveHandler, endHandler) {
+  if (type === "touch") {
+    touchIds.value = omitObjectProperty(touchIds.value, id);
+    window.removeEventListener("touchmove", moveHandler);
+    window.removeEventListener("touchend", endHandler);
+    window.removeEventListener("touchcancel", endHandler);
+  } else {
+    window.removeEventListener("mousemove", moveHandler);
+    window.removeEventListener("mouseup", endHandler);
+  }
+  dragStarts.value = omitObjectProperty(dragStarts.value, id);
+  draggingIds.value.delete(id);
+}
+
+function startResize(e, id, edge) {
+  const type = e.type === 'touchstart' ? 'touch' : 'mouse';
+  const pos = getPointerPos(e, type);
+  if (!pos) return;
+  // Find the window
+  const windows = promptWindowRef.value;
+  const el = Array.isArray(windows)
+    ? windows.find(w => w?.getAttribute('aria-label') === `${prompts.value.find(p => p.id === id)?.name}-prompt`)
+    : windows;
+  if (!el) return;
+  // Capture current size (if not already fixed, set it)
+  let localSizes = sizes.value;
+  const existingSize = getObjectProperty(localSizes, id);
+  if (!existingSize) {
+    localSizes = setObjectProperty(localSizes, id, {
+      width: el.offsetWidth,
+      height: el.offsetHeight,
+    });
+    sizes.value = localSizes;
+  }
+  const currentSize = getObjectProperty(sizes.value, id);
+  const dragOffset = getObjectProperty(dragOffsets.value, id) || { x: 0, y: 0 };
+  // Initial values
+  resizingId.value = id;
+  resizingEdge.value = edge;
+  resizeStart.value = {
+    width: currentSize.width,
+    height: currentSize.height,
+    offsetX: dragOffset.x,
+    offsetY: dragOffset.y,
+    clientX: pos.x,
+    clientY: pos.y,
+  };
+
+  const moveHandler = (moveEvent) => onResizeMove(moveEvent, type);
+  const endHandler = (endEvent) => onResizeEnd(endEvent, type, moveHandler, endHandler);
+
+  if (type === 'mouse') {
+    window.addEventListener('mousemove', moveHandler);
+    window.addEventListener('mouseup', endHandler);
+  } else {
+    window.addEventListener('touchmove', moveHandler, { passive: false });
+    window.addEventListener('touchend', endHandler, { passive: true });
+    window.addEventListener('touchcancel', endHandler, { passive: true });
+  }
+  e.preventDefault();
+  e.stopPropagation();
+}
+
+function onResizeMove(e, type) {
+  if (!resizingId.value) return;
+  const pos = getPointerPos(e, type);
+  if (!pos) return;
+  if (type === 'touch') {
+    e.preventDefault(); // prevent scrolling while resizing
+  }
+
+  const id = resizingId.value;
+  const edge = resizingEdge.value;
+  const start = resizeStart.value;
+
+  const dx = pos.x - start.clientX;
+  const dy = pos.y - start.clientY;
+
+  let newWidth = start.width;
+  let newHeight = start.height;
+  let deltaOffsetX = 0;
+  let deltaOffsetY = 0;
+
+  const MIN_WIDTH = 200;
+  const MIN_HEIGHT = 150;
+
+  // Calculate new dimensions and the required offset change to keep opposite edges fixed
+  // If not we'll have some weird behaviors when resizing.
+  if (edge.includes('left')) {
+    newWidth = Math.max(MIN_WIDTH, start.width - dx);
+    deltaOffsetX = -(newWidth - start.width) / 2;   // right
+  } else if (edge.includes('right')) {
+    newWidth = Math.max(MIN_WIDTH, start.width + dx);
+    deltaOffsetX = +(newWidth - start.width) / 2;   // left
+  }
+  if (edge.includes('top') && !edge.includes('left') && !edge.includes('right')) {
+    // pure top edge, not part of a corner
+    newHeight = Math.max(MIN_HEIGHT, start.height - dy);
+    deltaOffsetY = -(newHeight - start.height) / 2; // bottom
+  } else if (edge.includes('bottom') && !edge.includes('left') && !edge.includes('right')) {
+    // pure bottom edge
+    newHeight = Math.max(MIN_HEIGHT, start.height + dy);
+    deltaOffsetY = +(newHeight - start.height) / 2; // top
+  } else if (edge.includes('top-left')) {
+    newWidth = Math.max(MIN_WIDTH, start.width - dx);
+    newHeight = Math.max(MIN_HEIGHT, start.height - dy);
+    deltaOffsetX = -(newWidth - start.width) / 2;
+    deltaOffsetY = -(newHeight - start.height) / 2;
+  } else if (edge.includes('top-right')) {
+    newWidth = Math.max(MIN_WIDTH, start.width + dx);
+    newHeight = Math.max(MIN_HEIGHT, start.height - dy);
+    deltaOffsetX = +(newWidth - start.width) / 2;
+    deltaOffsetY = -(newHeight - start.height) / 2;
+  } else if (edge.includes('bottom-left')) {
+    newWidth = Math.max(MIN_WIDTH, start.width - dx);
+    newHeight = Math.max(MIN_HEIGHT, start.height + dy);
+    deltaOffsetX = -(newWidth - start.width) / 2;
+    deltaOffsetY = +(newHeight - start.height) / 2;
+  } else if (edge.includes('bottom-right')) {
+    newWidth = Math.max(MIN_WIDTH, start.width + dx);
+    newHeight = Math.max(MIN_HEIGHT, start.height + dy);
+    deltaOffsetX = +(newWidth - start.width) / 2;
+    deltaOffsetY = +(newHeight - start.height) / 2;
+  }
+  // Update sizes
+  sizes.value = setObjectProperty(sizes.value, id, { width: newWidth, height: newHeight });
+  // Update drag
+  dragOffsets.value = setObjectProperty(dragOffsets.value, id, {
+    x: start.offsetX + deltaOffsetX,
+    y: start.offsetY + deltaOffsetY,
+  });
+  // Clamp to viewport
+  const windows = promptWindowRef.value;
+  const el = Array.isArray(windows)
+    ? windows.find(w => w?.getAttribute('aria-label') === `${prompts.value.find(p => p.id === id)?.name}-prompt`)
+    : windows;
+  if (el) clampDragOffset(id, el);
+}
+
+function onResizeEnd(_e, type, moveHandler, endHandler) {
+  if (type === 'mouse') {
+    window.removeEventListener('mousemove', moveHandler);
+    window.removeEventListener('mouseup', endHandler);
+  } else {
+    window.removeEventListener('touchmove', moveHandler);
+    window.removeEventListener('touchend', endHandler);
+    window.removeEventListener('touchcancel', endHandler);
+  }
+  resizingId.value = null;
+  resizingEdge.value = null;
+  resizeStart.value = { width:0, height:0, offsetX:0, offsetY:0, clientX:0, clientY:0 };
+}
+
+watch(prompts, (newVal, oldVal) => {
+  const prev = oldVal ?? [];
+  const oldIds = new Set(prev.map((p) => p.id));
+  const newIds = new Set(newVal.map((p) => p.id));
+  for (const p of newVal) {
+    if (!oldIds.has(p.id)) {
+      triggerPromptBorderFlash(p.id);
+      if (isEditorPrompt(p)) {
+        ensureEditorPromptSize(p.id);
       }
+    }
+  }
+  for (const id of oldIds) {
+    if (!newIds.has(id)) {
+      cleanupDragState(id);
+    }
+  }
+}, { deep: true });
 
-      const pos = this.getPointerPos(e, type);
-      if (!pos) return;
+onMounted(() => {
+  window.addEventListener('resize', handleWindowResize);
+  // Bubble phase so prompt inputs (e.g. Rename) handle Enter before we trigger primary action
+  window.addEventListener('keydown', onDocumentKeydown);
+});
 
-      let dragOffsets = this.dragOffsets;
-      const existingOffset = getObjectProperty(dragOffsets, id);
-      if (!existingOffset) {
-        dragOffsets = setObjectProperty(dragOffsets, id, { x: 0, y: 0 });
-        this.dragOffsets = dragOffsets;
-      }
-      const offset = getObjectProperty(this.dragOffsets, id);
-      this.dragStarts = setObjectProperty(this.dragStarts, id, {
-        x: pos.x - offset.x,
-        y: pos.y - offset.y,
-      });
-      this.draggingIds.add(id);
-
-      const move = (moveEvent) => this.onPointerMove(moveEvent, id, type);
-      const end = (endEvent) => this.onPointerEnd(endEvent, id, type, move, end);
-
-      if (type === "mouse") {
-        window.addEventListener("mousemove", move);
-        window.addEventListener("mouseup", end);
-      } else {
-        window.addEventListener("touchmove", move, { passive: false });
-        window.addEventListener("touchend", end, { passive: true });
-        window.addEventListener("touchcancel", end, { passive: true });
-      }
-    },
-    onPointerMove(e, id, type) {
-      const dragStart = getObjectProperty(this.dragStarts, id);
-      if (!dragStart) return;
-      let pos;
-      if (type === "touch") {
-        if (!e.touches) return;
-        const t = Array.from(e.touches).find((touch) => touch.identifier === getObjectProperty(this.touchIds, id));
-        if (!t) return;
-        e.preventDefault();
-        pos = { x: t.clientX, y: t.clientY };
-      } else {
-        pos = { x: e.clientX, y: e.clientY };
-      }
-
-      this.dragOffsets = setObjectProperty(this.dragOffsets, id, {
-        x: pos.x - dragStart.x,
-        y: pos.y - dragStart.y,
-      });
-
-      // Find the element for this prompt
-      const windows = this.$refs.promptWindow;
-      const el = Array.isArray(windows) ? windows.find(w => w?.getAttribute('aria-label') === `${this.prompts.find(p => p.id === id)?.name}-prompt`) : windows;
-      if (el) this.clampDragOffset(id, el);
-    },
-    onPointerEnd(_e, id, type, moveHandler, endHandler) {
-      if (type === "touch") {
-        this.touchIds = omitObjectProperty(this.touchIds, id);
-        window.removeEventListener("touchmove", moveHandler);
-        window.removeEventListener("touchend", endHandler);
-        window.removeEventListener("touchcancel", endHandler);
-      } else {
-        window.removeEventListener("mousemove", moveHandler);
-        window.removeEventListener("mouseup", endHandler);
-      }
-      this.dragStarts = omitObjectProperty(this.dragStarts, id);
-      this.draggingIds.delete(id);
-    },
-    startResize(e, id, edge) {
-      const type = e.type === 'touchstart' ? 'touch' : 'mouse';
-      const pos = this.getPointerPos(e, type);
-      if (!pos) return;
-      // Find the window
-      const windows = this.$refs.promptWindow;
-      const el = Array.isArray(windows)
-        ? windows.find(w => w?.getAttribute('aria-label') === `${this.prompts.find(p => p.id === id)?.name}-prompt`)
-        : windows;
-      if (!el) return;
-      // Capture current size (if not already fixed, set it)
-      let sizes = this.sizes;
-      const existingSize = getObjectProperty(sizes, id);
-      if (!existingSize) {
-        sizes = setObjectProperty(sizes, id, {
-          width: el.offsetWidth,
-          height: el.offsetHeight,
-        });
-        this.sizes = sizes;
-      }
-      const currentSize = getObjectProperty(this.sizes, id);
-      const dragOffset = getObjectProperty(this.dragOffsets, id) || { x: 0, y: 0 };
-      // Initial values
-      this.resizingId = id;
-      this.resizingEdge = edge;
-      this.resizeStart = {
-        width: currentSize.width,
-        height: currentSize.height,
-        offsetX: dragOffset.x,
-        offsetY: dragOffset.y,
-        clientX: pos.x,
-        clientY: pos.y,
-      };
-
-      const moveHandler = (moveEvent) => this.onResizeMove(moveEvent, type);
-      const endHandler = (endEvent) => this.onResizeEnd(endEvent, type, moveHandler, endHandler);
-
-      if (type === 'mouse') {
-        window.addEventListener('mousemove', moveHandler);
-        window.addEventListener('mouseup', endHandler);
-      } else {
-        window.addEventListener('touchmove', moveHandler, { passive: false });
-        window.addEventListener('touchend', endHandler, { passive: true });
-        window.addEventListener('touchcancel', endHandler, { passive: true });
-      }
-      e.preventDefault();
-      e.stopPropagation();
-    },
-    onResizeMove(e, type) {
-      if (!this.resizingId) return;
-      const pos = this.getPointerPos(e, type);
-      if (!pos) return;
-      if (type === 'touch') {
-        e.preventDefault(); // prevent scrolling while resizing
-      }
-
-      const id = this.resizingId;
-      const edge = this.resizingEdge;
-      const start = this.resizeStart;
-
-      const dx = pos.x - start.clientX;
-      const dy = pos.y - start.clientY;
-
-      let newWidth = start.width;
-      let newHeight = start.height;
-      let deltaOffsetX = 0;
-      let deltaOffsetY = 0;
-
-      const MIN_WIDTH = 200;
-      const MIN_HEIGHT = 150;
-
-      // Calculate new dimensions and the required offset change to keep opposite edges fixed
-      // If not we'll have some weird behaviors when resizing.
-      if (edge.includes('left')) {
-        newWidth = Math.max(MIN_WIDTH, start.width - dx);
-        deltaOffsetX = -(newWidth - start.width) / 2;   // right
-      } else if (edge.includes('right')) {
-        newWidth = Math.max(MIN_WIDTH, start.width + dx);
-        deltaOffsetX = +(newWidth - start.width) / 2;   // left
-      }
-      if (edge.includes('top') && !edge.includes('left') && !edge.includes('right')) {
-        // pure top edge, not part of a corner
-        newHeight = Math.max(MIN_HEIGHT, start.height - dy);
-        deltaOffsetY = -(newHeight - start.height) / 2; // bottom
-      } else if (edge.includes('bottom') && !edge.includes('left') && !edge.includes('right')) {
-        // pure bottom edge
-        newHeight = Math.max(MIN_HEIGHT, start.height + dy);
-        deltaOffsetY = +(newHeight - start.height) / 2; // top
-      } else if (edge.includes('top-left')) {
-        newWidth = Math.max(MIN_WIDTH, start.width - dx);
-        newHeight = Math.max(MIN_HEIGHT, start.height - dy);
-        deltaOffsetX = -(newWidth - start.width) / 2;
-        deltaOffsetY = -(newHeight - start.height) / 2;
-      } else if (edge.includes('top-right')) {
-        newWidth = Math.max(MIN_WIDTH, start.width + dx);
-        newHeight = Math.max(MIN_HEIGHT, start.height - dy);
-        deltaOffsetX = +(newWidth - start.width) / 2;
-        deltaOffsetY = -(newHeight - start.height) / 2;
-      } else if (edge.includes('bottom-left')) {
-        newWidth = Math.max(MIN_WIDTH, start.width - dx);
-        newHeight = Math.max(MIN_HEIGHT, start.height + dy);
-        deltaOffsetX = -(newWidth - start.width) / 2;
-        deltaOffsetY = +(newHeight - start.height) / 2;
-      } else if (edge.includes('bottom-right')) {
-        newWidth = Math.max(MIN_WIDTH, start.width + dx);
-        newHeight = Math.max(MIN_HEIGHT, start.height + dy);
-        deltaOffsetX = +(newWidth - start.width) / 2;
-        deltaOffsetY = +(newHeight - start.height) / 2;
-      }
-      // Update sizes
-      this.sizes = setObjectProperty(this.sizes, id, { width: newWidth, height: newHeight });
-      // Update drag
-      this.dragOffsets = setObjectProperty(this.dragOffsets, id, {
-        x: start.offsetX + deltaOffsetX,
-        y: start.offsetY + deltaOffsetY,
-      });
-      // Clamp to viewport
-      const windows = this.$refs.promptWindow;
-      const el = Array.isArray(windows)
-        ? windows.find(w => w?.getAttribute('aria-label') === `${this.prompts.find(p => p.id === id)?.name}-prompt`)
-        : windows;
-      if (el) this.clampDragOffset(id, el);
-    },
-    onResizeEnd(_e, type, moveHandler, endHandler) {
-      if (type === 'mouse') {
-        window.removeEventListener('mousemove', moveHandler);
-        window.removeEventListener('mouseup', endHandler);
-      } else {
-        window.removeEventListener('touchmove', moveHandler);
-        window.removeEventListener('touchend', endHandler);
-        window.removeEventListener('touchcancel', endHandler);
-      }
-      this.resizingId = null;
-      this.resizingEdge = null;
-      this.resizeStart = { width:0, height:0, offsetX:0, offsetY:0, clientX:0, clientY:0 };
-    },
-  },
-};
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', handleWindowResize);
+  window.removeEventListener('keydown', onDocumentKeydown);
+  for (const tid of Object.values(flashBorderTimers.value)) { clearTimeout(tid); }
+});
 </script>
 
 <style scoped>

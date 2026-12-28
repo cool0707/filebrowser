@@ -3,14 +3,14 @@
     <div v-if="loading" class="share-picker-loading">
       <i class="material-symbols spin">progress_activity</i>
     </div>
-    <errors v-else-if="error" :errorCode="error.status" />
-    <settings-table
+    <Errors v-else-if="error" :errorCode="error.status" />
+    <SettingsTable
       v-else
       :columns="columns"
       :items="shares"
       item-key="hash"
       default-sort-key="path"
-      :aria-label="$t('sidebar.chooseShare')"
+      :aria-label="t('sidebar.chooseShare')"
       row-clickable
       @row-click="selectShare"
     >
@@ -24,18 +24,20 @@
       <template #cell-shareType="{ row }">
         {{ row.shareType || "normal" }}
       </template>
-    </settings-table>
+    </SettingsTable>
   </div>
 
   <DialogActions
     @cancel="onCancel"
-    :confirm-label="$t('general.select')"
+    :confirm-label="t('general.select')"
     :confirm-disabled="!selectedHash"
     @confirm="confirmSelection"
   />
 </template>
 
-<script>
+<script setup vapor>
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { shareApi } from "@/api/index.js";
 import SettingsTable from "@/components/settings/Table.vue";
 import Errors from "@/views/Errors.vue";
@@ -43,99 +45,91 @@ import { mutations } from "@/store/index.ts";
 import { eventBus } from "@/store/eventBus.ts";
 import DialogActions from "@/components/DialogActions.vue";
 
-export default {
-  name: "share-picker",
-  components: {
-    DialogActions,
-    SettingsTable,
-    Errors,
+const props = defineProps({
+  promptId: {
+    type: [String, Number],
+    default: null,
   },
-  props: {
-    promptId: {
-      type: [String, Number],
-      default: null,
-    },
-    currentHash: {
-      type: String,
-      default: "",
-    },
-    selectionContextId: {
-      type: String,
-      default: null,
-    },
+  currentHash: {
+    type: String,
+    default: "",
   },
-  data() {
-    return {
-      shares: [],
-      loading: true,
-      error: null,
-      selectedHash: "",
-      selectionFinished: false,
-    };
+  selectionContextId: {
+    type: String,
+    default: null,
   },
-  computed: {
-    columns() {
-      return [
-        { key: "path", label: this.$t("general.path"), sortable: true },
-        { key: "hash", label: this.$t("general.hash"), sortable: true, narrow: true },
-        { key: "shareType", label: this.$t("general.type"), sortable: true, narrow: true },
-      ];
-    },
-  },
-  async mounted() {
-    this.selectedHash = this.currentHash || "";
-    await this.loadShares();
-  },
-  beforeUnmount() {
-    if (this.selectionContextId && !this.selectionFinished) {
-      eventBus.emit("sharePickerCancelled", {
-        selectionContextId: this.selectionContextId,
-      });
-    }
-  },
-  methods: {
-    async loadShares() {
-      this.loading = true;
-      this.error = null;
-      try {
-        this.shares = await shareApi.list();
-      } catch (e) {
-        this.error = e;
-        this.shares = [];
-      } finally {
-        this.loading = false;
-      }
-    },
-    selectShare(row) {
-      if (row?.hash) {
-        this.selectedHash = row.hash;
-      }
-    },
-    onCancel() {
-      this.selectionFinished = true;
-      if (this.selectionContextId) {
-        eventBus.emit("sharePickerCancelled", {
-          selectionContextId: this.selectionContextId,
-        });
-      }
-      mutations.closeTopPrompt();
-    },
-    confirmSelection() {
-      if (!this.selectedHash) {
-        return;
-      }
-      this.selectionFinished = true;
-      const share = this.shares.find((s) => s.hash === this.selectedHash);
-      eventBus.emit("shareSelected", {
-        selectionContextId: this.selectionContextId,
-        hash: this.selectedHash,
-        path: share?.path || "",
-        title: share?.title || "",
-      });
-      mutations.closeTopPrompt();
-    },
-  },
-};
+});
+
+const { t } = useI18n();
+
+const shares = ref([]);
+const loading = ref(true);
+const error = ref(null);
+const selectedHash = ref("");
+const selectionFinished = ref(false);
+
+const columns = computed(() => [
+  { key: "path", label: t("general.path"), sortable: true },
+  { key: "hash", label: t("general.hash"), sortable: true, narrow: true },
+  { key: "shareType", label: t("general.type"), sortable: true, narrow: true },
+]);
+
+async function loadShares() {
+  loading.value = true;
+  error.value = null;
+  try {
+    shares.value = await shareApi.list();
+  } catch (e) {
+    error.value = e;
+    shares.value = [];
+  } finally {
+    loading.value = false;
+  }
+}
+
+function selectShare(row) {
+  if (row?.hash) {
+    selectedHash.value = row.hash;
+  }
+}
+
+function onCancel() {
+  selectionFinished.value = true;
+  if (props.selectionContextId) {
+    eventBus.emit("sharePickerCancelled", {
+      selectionContextId: props.selectionContextId,
+    });
+  }
+  mutations.closeTopPrompt();
+}
+
+function confirmSelection() {
+  if (!selectedHash.value) {
+    return;
+  }
+  selectionFinished.value = true;
+  const share = shares.value.find((s) => s.hash === selectedHash.value);
+  eventBus.emit("shareSelected", {
+    selectionContextId: props.selectionContextId,
+    hash: selectedHash.value,
+    path: share?.path || "",
+    title: share?.title || "",
+  });
+  mutations.closeTopPrompt();
+}
+
+onMounted(async () => {
+  selectedHash.value = props.currentHash || "";
+  await loadShares();
+});
+
+onBeforeUnmount(() => {
+  if (props.selectionContextId && !selectionFinished.value) {
+    eventBus.emit("sharePickerCancelled", {
+      selectionContextId: props.selectionContextId,
+    });
+  }
+});
 </script>
 
 <style scoped>

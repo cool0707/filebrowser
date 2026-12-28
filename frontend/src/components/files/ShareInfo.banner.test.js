@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, h } from "vue";
 
 const { mockState } = vi.hoisted(() => ({ mockState: {} }));
+vi.mock("@/i18n/index.ts", () => ({ default: { global: { t: (key) => key } }, useI18n: () => ({ t: (key) => key }) }));
 vi.mock("@/store", () => ({ state: mockState, getters: { getTime: () => "" } }));
 vi.mock("@/api", () => ({ resourcesApi: {} }));
 vi.mock("qrcode.vue", () => ({ default: { render: () => null } }));
@@ -20,7 +21,6 @@ const publicShareInfo = {
 function render(component, props = {}) {
   const el = document.createElement("div");
   const app = createApp({ render: () => h(component, props) });
-  app.config.globalProperties.$t = (key) => key;
   app.mount(el);
   return { el, app };
 }

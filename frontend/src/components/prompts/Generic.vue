@@ -15,7 +15,7 @@
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { computed } from "vue";
 // use this component for any prompt to display text message and custom buttons
 // body is rendered as plain text, anything with markup should get its own component.

@@ -5,19 +5,19 @@
     position="bottom-right"
     :edge-offset="{ bottom: '1rem', right: '1rem' }"
     :auto-hide="false"
-    :label="$t('access.newGroup')"
+    :label="t('access.newGroup')"
     @press="openPrompt(null)"
   />
-  <errors v-if="error" :errorCode="error.status" />
+  <Errors v-if="error" :errorCode="error.status" />
 
   <div class="card-content full has-fab-bottom-right">
-    <p v-if="globalVars.oidcAvailable" class="note">{{ $t("access.groupsOidcNote") }}</p>
-    <settings-table
+    <p v-if="globalVars.oidcAvailable" class="note">{{ t("access.groupsOidcNote") }}</p>
+    <SettingsTable
       :columns="columns"
       :items="rows"
       item-key="name"
       default-sort-key="name"
-      :aria-label="$t('general.groups')"
+      :aria-label="t('general.groups')"
       :loading="loading"
     >
       <template #cell-members="{ row }">{{ row.members.join(", ") }}</template>
@@ -26,8 +26,8 @@
           <button
             type="button"
             class="action"
-            :aria-label="$t('general.edit')"
-            :title="$t('general.edit')"
+            :aria-label="t('general.edit')"
+            :title="t('general.edit')"
             @click="openPrompt(row.name)"
           >
             <i class="material-symbols">edit</i>
@@ -35,19 +35,21 @@
           <button
             type="button"
             class="action"
-            :aria-label="$t('general.delete')"
-            :title="$t('general.delete')"
+            :aria-label="t('general.delete')"
+            :title="t('general.delete')"
             @click="remove(row.name)"
           >
             <i class="material-symbols">delete</i>
           </button>
         </div>
       </template>
-    </settings-table>
+    </SettingsTable>
   </div>
 </template>
 
-<script>
+<script setup vapor>
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { mutations } from "@/store/index.ts";
 import { accessApi } from "@/api/index.js";
 import { notify } from "@/notify/index.ts";
@@ -57,105 +59,100 @@ import FloatingActionButton from "@/components/settings/FloatingActionButton.vue
 import { eventBus } from "@/store/eventBus.ts";
 import { globalVars } from "@/utils/constants.ts";
 
-export default {
-  name: "groups",
-  components: { Errors, SettingsTable, FloatingActionButton },
-  data() {
-    return {
-      globalVars,
-      error: null,
-      groups: [],
-      members: new Map(),
-      loading: true,
-    };
-  },
-  async created() {
-    await this.reload();
-  },
-  mounted() {
-    eventBus.on("groupsChanged", this.reload);
-  },
-  beforeUnmount() {
-    eventBus.off("groupsChanged", this.reload);
-  },
-  computed: {
-    rows() {
-      return this.groups.map((name) => {
-        const members = this.members.get(name) || [];
-        return { name, members, memberCount: members.length };
-      });
+const { t } = useI18n();
+
+const error = ref(null);
+const groups = ref([]);
+const members = ref(new Map());
+const loading = ref(true);
+
+const rows = computed(() => groups.value.map((name) => {
+  const localMembers = members.value.get(name) || [];
+  return { name, members: localMembers, memberCount: localMembers.length };
+}));
+
+const columns = computed(() => {
+  return [
+    { key: "name", label: t("access.groupName"), sortable: true },
+    {
+      key: "memberCount",
+      label: t("access.groupMembers"),
+      sortable: true,
+      // Compare numerically; the default comparator sorts as strings ("10" < "9").
+      sortFn: (a, b) => a.memberCount - b.memberCount,
     },
-    columns() {
-      return [
-        { key: "name", label: this.$t("access.groupName"), sortable: true },
+    { key: "members", label: t("general.users", { suffix: "" }) },
+    { key: "actions", label: t("general.edit"), align: "right", narrow: true },
+  ];
+});
+
+async function reload() {
+  loading.value = true;
+  try {
+    const res = await accessApi.getGroupsWithMembers();
+    groups.value = res.groups || [];
+    members.value = new Map(Object.entries(res.members || {}));
+    error.value = null;
+  } catch (e) {
+    error.value = e;
+  } finally {
+    loading.value = false;
+  }
+}
+
+function openPrompt(group) {
+  mutations.showPrompt({
+    name: "group-edit",
+    props: {
+      title: group ? t("access.editGroup") : t("access.newGroup"),
+      existingGroups: groups.value,
+      ...(group ? { group, members: members.value.get(group) || [] } : {}),
+    },
+  });
+}
+
+function remove(group) {
+  mutations.showPrompt({
+    name: "generic",
+    props: {
+      title: t("general.delete"),
+      body: t("access.deleteGroupConfirm", { name: group }),
+      buttons: [
         {
-          key: "memberCount",
-          label: this.$t("access.groupMembers"),
-          sortable: true,
-          // Compare numerically; the default comparator sorts as strings ("10" < "9").
-          sortFn: (a, b) => a.memberCount - b.memberCount,
+          label: t("general.cancel"),
+          className: "button--grey",
+          action: () => mutations.closeTopPrompt(),
         },
-        { key: "members", label: this.$t("general.users", { suffix: "" }) },
-        { key: "actions", label: this.$t("general.edit"), align: "right", narrow: true },
-      ];
-    },
-  },
-  methods: {
-    async reload() {
-      this.loading = true;
-      try {
-        const res = await accessApi.getGroupsWithMembers();
-        this.groups = res.groups || [];
-        this.members = new Map(Object.entries(res.members || {}));
-        this.error = null;
-      } catch (e) {
-        this.error = e;
-      } finally {
-        this.loading = false;
-      }
-    },
-    openPrompt(group) {
-      mutations.showPrompt({
-        name: "group-edit",
-        props: {
-          title: group ? this.$t("access.editGroup") : this.$t("access.newGroup"),
-          existingGroups: this.groups,
-          ...(group ? { group, members: this.members.get(group) || [] } : {}),
+        {
+          label: t("general.delete"),
+          className: "button--red",
+          action: async () => {
+            try {
+              await accessApi.deleteGroup(group);
+              eventBus.emit("groupsChanged");
+            } catch (e) {
+              notify.showError(e);
+            } finally {
+              mutations.closeTopPrompt();
+            }
+          },
         },
-      });
+      ],
     },
-    remove(group) {
-      mutations.showPrompt({
-        name: "generic",
-        props: {
-          title: this.$t("general.delete"),
-          body: this.$t("access.deleteGroupConfirm", { name: group }),
-          buttons: [
-            {
-              label: this.$t("general.cancel"),
-              className: "button--grey",
-              action: () => mutations.closeTopPrompt(),
-            },
-            {
-              label: this.$t("general.delete"),
-              className: "button--red",
-              action: async () => {
-                try {
-                  await accessApi.deleteGroup(group);
-                  eventBus.emit("groupsChanged");
-                } catch (e) {
-                  notify.showError(e);
-                } finally {
-                  mutations.closeTopPrompt();
-                }
-              },
-            },
-          ],
-        },
-      });
-    },
-  },
-};
+  });
+}
+
+void (async () => {
+  await reload();
+})();
+
+onMounted(() => {
+  eventBus.on("groupsChanged", reload);
+});
+
+onBeforeUnmount(() => {
+  eventBus.off("groupsChanged", reload);
+});
 </script>
 
 <style scoped>

@@ -9,72 +9,71 @@
   />
 </template>
 
-<script>
+<script setup vapor>
+import { onMounted } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { notify } from "@/notify/index.ts";
 import { mutations } from "@/store/index.ts";
 import { shareApi } from "@/api/index.js";
 import { eventBus } from "@/store/eventBus.ts";
 import SidebarLinksEditor from "@/components/sidebar/SidebarLinksEditor.vue";
 
-export default {
-  name: "SidebarLinks",
-  components: {
-    SidebarLinksEditor,
+const props = defineProps({
+  promptId: {
+    type: [String, Number],
+    default: null,
   },
-  props: {
-    promptId: {
-      type: [String, Number],
-      default: null,
-    },
-    context: {
-      type: String,
-      default: "user",
-    },
-    shareData: {
-      type: Object,
-      default: null,
-    },
+  context: {
+    type: String,
+    default: "user",
   },
-  mounted() {
-    if (this.context === "user") {
-      void mutations.syncSidebarLinkDefaultsPolicy();
-    }
+  shareData: {
+    type: Object,
+    default: null,
   },
-  methods: {
-    closeTopPrompt() {
-      mutations.closeTopPrompt();
-    },
-    async saveLinks({ links, showToolsInSidebar }) {
-      try {
-        if (this.context === "share") {
-          const hash = this.shareData?.hash;
-          // Share Defaults and unsaved new shares persist sidebar links through their parent form.
-          if (hash && hash !== "share-defaults" && hash !== "new") {
-            const payload = {
-              hash,
-              sidebarLinks: links,
-            };
+});
 
-            await shareApi.create(payload);
-          }
+const { t } = useI18n();
 
-          eventBus.emit("shareSidebarLinksUpdated", {
-            hash,
-            sidebarLinks: links,
-          });
-        } else {
-          await mutations.updateCurrentUser({
-            sidebarLinks: [...links],
-            showToolsInSidebar,
-          });
-        }
+function closeTopPrompt() {
+  mutations.closeTopPrompt();
+}
 
-        mutations.closeTopPrompt();
-        notify.showSuccessToast(this.$t("settings.settingsUpdated"));
-      } catch (e) {
-        notify.showError(e);
+async function saveLinks({ links, showToolsInSidebar }) {
+  try {
+    if (props.context === "share") {
+      const hash = props.shareData?.hash;
+      // Share Defaults and unsaved new shares persist sidebar links through their parent form.
+      if (hash && hash !== "share-defaults" && hash !== "new") {
+        const payload = {
+          hash,
+          sidebarLinks: links,
+        };
+
+        await shareApi.create(payload);
       }
-    },
-  },
-};
+
+      eventBus.emit("shareSidebarLinksUpdated", {
+        hash,
+        sidebarLinks: links,
+      });
+    } else {
+      await mutations.updateCurrentUser({
+        sidebarLinks: [...links],
+        showToolsInSidebar,
+      });
+    }
+
+    mutations.closeTopPrompt();
+    notify.showSuccessToast(t("settings.settingsUpdated"));
+  } catch (e) {
+    notify.showError(e);
+  }
+}
+
+onMounted(() => {
+  if (props.context === "user") {
+    void mutations.syncSidebarLinkDefaultsPolicy();
+  }
+});
 </script>

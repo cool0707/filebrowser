@@ -46,12 +46,19 @@
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { useI18n } from "@/i18n/index.ts";
 import { computed, nextTick, ref, useTemplateRef } from "vue";
 import { resourcesApi } from "@/api/index.js";
-import type FileList from "@/components/files/FileList.vue";
 import { getters, mutations } from "@/store/index.ts";
+
+/** What this uses of the FileList of the dialog. */
+interface Picker {
+  items: { name: string }[];
+  path: string;
+  source: string | null | undefined;
+  fillOptions: (listing: Awaited<ReturnType<typeof resourcesApi.fetchFiles>>) => unknown;
+}
 
 /** True while a folder is being made. The dialog may set it for its own work too. */
 const busy = defineModel<boolean>("busy", { required: true });
@@ -63,7 +70,7 @@ const busy = defineModel<boolean>("busy", { required: true });
 const props = withDefaults(
   defineProps<{
     /** Called when needed, since the list is a template ref of the dialog. */
-    fileList: () => InstanceType<typeof FileList> | null | undefined;
+    fileList: () => Picker | null | undefined;
     canCreate: boolean;
     /** Suggested name of the new folder. */
     defaultName?: string;

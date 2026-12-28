@@ -1,26 +1,32 @@
-import { createApp, nextTick } from "vue";
+import { h, nextTick } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createUserEditSession, destroyUserEditSession, getUserEditSession } from "@/utils/userEditSession.js";
 import { applySectionsToFlatUser, sectionsFromFlatUser } from "@/utils/userProfileSections.js";
 
-const { fetchURL, fetchJSON, state, mutations } = vi.hoisted(() => ({
+const { fetchURL, fetchJSON, state, mutations, accessApi } = vi.hoisted(() => ({
   fetchURL: vi.fn(),
   fetchJSON: vi.fn(),
-  state: { user: { username: "admin" }, enforcedUserDefaults: {} },
-  mutations: { closeTopPrompt: vi.fn() },
+  state: { user: { username: "admin", permissions: { admin: true } }, enforcedUserDefaults: {} },
+  mutations: {
+    closeTopPrompt: vi.fn(),
+    setLoading: vi.fn(),
+    syncEnforcedUserDefaults: vi.fn(),
+    updatePromptTitle: vi.fn(),
+  },
+  accessApi: { getUserGroups: vi.fn(async () => ({ groups: [] })), saveUserGroups: vi.fn() },
 }));
 vi.mock("@/api", async () => ({
   usersApi: await vi.importActual("@/api/users.js"),
-  settingsApi: {},
+  settingsApi: { getSourceSettings: vi.fn(async () => ({})), get: vi.fn(async () => []) },
   authApi: {},
-  accessApi: {},
+  accessApi,
 }));
 vi.mock("@/api/utils.ts", () => ({ fetchURL, fetchJSON }));
 vi.mock("@/router/index.ts", () => ({ router: {} }));
 vi.mock("@/store", () => ({ state, mutations }));
 vi.mock("@/store/state.ts", () => ({ state }));
 vi.mock("@/store/mutations.ts", () => ({ mutations }));
-vi.mock("@/store/eventBus", () => ({ eventBus: { emit: vi.fn() } }));
+vi.mock("@/store/eventBus", () => ({ eventBus: { emit: vi.fn(), on: vi.fn(), off: vi.fn() } }));
 vi.mock("@/notify", () => ({ notify: { showSuccessToast: vi.fn(), showError: vi.fn() } }));
 vi.mock("@/i18n/index.ts", () => ({ default: { global: { t: (key) => key } }, useI18n: () => ({ t: (key) => key }) }));
 vi.mock("@/utils/auth", () => ({ validateLogin: vi.fn() }));
@@ -28,20 +34,22 @@ vi.mock("@/components/settings/UserProfilePreferences.vue", () => ({
   default: {
     props: ["modelValue"],
     emits: ["update:modelValue"],
-    template: `
-      <select aria-label="test-locale" :value="modelValue.ui.locale"
-        @change="$emit('update:modelValue', {
-          ...modelValue, ui: { ...modelValue.ui, locale: $event.target.value }
-        })">
-        <option value="eu">Euskara</option>
-        <option value="es">Español</option>
-        <option value="en">English</option>
-      </select>
-    `,
+    render() {
+      const { modelValue } = this;
+      const locales = { eu: "Euskara", es: "Español", en: "English" };
+      return h("select", {
+        "aria-label": "test-locale",
+        value: modelValue.ui.locale,
+        onChange: (event) => this.$emit("update:modelValue", {
+          ...modelValue, ui: { ...modelValue.ui, locale: event.target.value },
+        }),
+      }, Object.entries(locales).map(([value, label]) => h("option", { value }, label)));
+    },
   },
 }));
 
 import { get } from "@/api/users.js";
+import { mountSetup } from "../../../tests/mocks/setupState.ts";
 import UserEdit from "./UserEdit.vue";
 import UserEditPreferences from "./UserEditPreferences.vue";
 
@@ -50,9 +58,9 @@ function openPreferences(user) {
   createUserEditSession({ user, profileUser: { ...user } });
   root = document.createElement("div");
   document.body.append(root);
-  app = createApp(UserEditPreferences);
-  app.config.globalProperties.$t = (key) => key;
-  preferences = app.mount(root);
+  const mounted = mountSetup(UserEditPreferences, {}, { root });
+  app = mounted.app;
+  preferences = mounted.state;
 }
 
 function passwordChangeToggle() {
@@ -91,24 +99,11 @@ describe("password changes in user edit preferences", () => {
   it.each([false, true])("passes the changed requirement to the parent save (initially %s)", async (initial) => {
     const user = { username: "user", loginMethod: "password", requirePasswordChange: initial };
     applySectionsToFlatUser(user, sectionsFromFlatUser(user));
-    const editor = {
-      ...UserEdit.data(),
-      user: { ...user },
-      profileUser: { ...user },
-      loaded: true,
-      groupsReady: true,
-      isNew: false,
-      enforcedAccount: {},
-      enforcedAccountPermissions: {},
-      enforcedPreferences: {},
-      $t: (key) => key,
-    };
-    for (const [name, method] of Object.entries(UserEdit.methods)) {
-      editor[name] = method.bind(editor);
-    }
-    editor.saveGroups = vi.fn();
-    editor.syncEditAccountForm();
-    editor.originalSnapshot = editor.buildEditableSnapshot();
+    fetchJSON.mockResolvedValue({ ...user });
+    const { app: editorApp, state: editor } = mountSetup(UserEdit, { targetUsername: "user" }, { render: false });
+    await vi.waitFor(() => expect(editor.loaded && editor.groupsReady).toBe(true));
+    expect(editor.error).toBeNull();
+    fetchURL.mockClear();
 
     openPreferences(user);
     await nextTick();
@@ -130,6 +125,7 @@ describe("password changes in user edit preferences", () => {
       data: { requirePasswordChange: !initial },
     });
 
+    editorApp.unmount();
     app.unmount();
     root.remove();
     fetchJSON.mockResolvedValue({ ...user, ...body.data });

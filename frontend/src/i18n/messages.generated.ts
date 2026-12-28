@@ -625,7 +625,6 @@ export interface MessageParams {
   "settings.scopes": never;
   "settings.scopePath": never;
   "settings.userNotAdmin": never;
-  "settings.avoidChanges": never;
   "settings.lockPassword": never;
   "settings.requirePasswordChange": never;
   "settings.permissions.admin": never;

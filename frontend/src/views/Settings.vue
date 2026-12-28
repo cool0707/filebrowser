@@ -8,7 +8,7 @@
           <span class="settings-page-scope">{{ activeGroup.label }}</span>
           <h2>{{ activePage.label() }}</h2>
         </div>
-        <component :is="activePage.component" />
+        <component :is="pages[activePage.component]" />
       </div>
     </div>
     <div v-if="loading">
@@ -17,7 +17,9 @@
   </div>
 </template>
 
-<script>
+<script setup vapor>
+import { computed, onBeforeUnmount, onMounted, watch } from "vue";
+import { useRoute } from "vue-router";
 import { state, getters, mutations } from "@/store/index.ts";
 import { settingsGroups } from "@/utils/settingsPages.ts";
 import SettingsNav from "@/components/settings/SettingsNav.vue";
@@ -35,68 +37,61 @@ import MediaSettings from "@/views/settings/Media.vue";
 import NotificationsSettings from "@/views/settings/Notifications.vue";
 import StatusMessage from "@/components/StatusMessage.vue";
 
-export default {
-  name: "settings",
-  components: {
-    StatusMessage,
-    SettingsNav,
-    UserManagement,
-    ProfileSettings,
-    AccountSettings,
-    DefaultsSettings,
-    SharesSettings,
-    ApiKeys,
-    AccessSettings,
-    GroupsSettings,
-    FileLoading,
-    SystemAdmin,
-    MediaSettings,
-    NotificationsSettings,
-  },
-  computed: {
-    loading: () => getters.isLoading(),
-    isMobile: () => getters.isMobile(),
-    groups: () => settingsGroups(state.user),
-    activeGroup() {
-      return this.groups.find((group) => group.pages.some((page) => page.id === state.activeSettingsView));
-    },
-    activePage() {
-      return this.activeGroup?.pages.find((page) => page.id === state.activeSettingsView);
-    },
-  },
-  watch: {
-    "$route.hash"() {
-      this.openPageFromHash();
-    },
-    isMobile() {
-      this.openPageFromHash();
-    },
-  },
-  created() {
-    this.openPageFromHash();
-  },
-  mounted() {
-    mutations.closeHovers();
-    mutations.setSearch(false);
-    mutations.closeSidebar();
-    window.addEventListener("hashchange", this.openPageFromHash);
-  },
-  beforeUnmount() {
-    window.removeEventListener("hashchange", this.openPageFromHash);
-  },
-  methods: {
-    openPageFromHash() {
-      const pages = this.groups.flatMap((group) => group.pages);
-      const fromUserLink = getters.routePath().startsWith("/settings/users/") ? "users-main" : "";
-      const wanted = window.location.hash.replace("#", "") || fromUserLink;
-      if (pages.some((page) => page.id === wanted)) {
-        mutations.setActiveSettingsView(wanted);
-        return;
-      }
-      mutations.setActiveSettingsView(this.isMobile ? "" : pages[0].id);
-    },
-  },
+/** The pages by the name settingsPages.ts gives them */
+const pages = {
+  ProfileSettings,
+  AccountSettings,
+  DefaultsSettings,
+  SharesSettings,
+  UserManagement,
+  AccessSettings,
+  GroupsSettings,
+  FileLoading,
+  ApiKeys,
+  SystemAdmin,
+  MediaSettings,
+  NotificationsSettings,
 };
+
+const route = useRoute();
+
+const loading = computed(() => getters.isLoading());
+const isMobile = computed(() => getters.isMobile());
+const groups = computed(() => settingsGroups(state.user));
+const activeGroup = computed(() => groups.value.find((group) => group.pages.some((page) => page.id === state.activeSettingsView)));
+const activePage = computed(() => activeGroup.value?.pages.find((page) => page.id === state.activeSettingsView));
+
+function openPageFromHash() {
+  const pages = groups.value.flatMap((group) => group.pages);
+  const fromUserLink = getters.routePath().startsWith("/settings/users/") ? "users-main" : "";
+  const wanted = window.location.hash.replace("#", "") || fromUserLink;
+  if (pages.some((page) => page.id === wanted)) {
+    mutations.setActiveSettingsView(wanted);
+    return;
+  }
+  mutations.setActiveSettingsView(isMobile.value ? "" : pages[0].id);
+}
+
+watch(() => route.hash, () => {
+  openPageFromHash();
+});
+
+watch(isMobile, () => {
+  openPageFromHash();
+});
+
+openPageFromHash();
+
+onMounted(() => {
+  mutations.closeHovers();
+  mutations.setSearch(false);
+  mutations.closeSidebar();
+  window.addEventListener("hashchange", openPageFromHash);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("hashchange", openPageFromHash);
+});
 </script>
 
 <style>

@@ -652,7 +652,6 @@
     "scopes": "使えるフォルダ",
     "scopePath": "スコープパス",
     "userNotAdmin": "ユーザーは管理者ではありません",
-    "avoidChanges": "（変更を避けるために空白にしてください）",
     "lockPassword": "パスワードを変更させない",
     "requirePasswordChange": "次のログインでパスワードを変更させる",
     "permissions": {

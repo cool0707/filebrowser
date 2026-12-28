@@ -1,5 +1,5 @@
 <template>
-  <div class="audio-side-panel">
+  <div ref="root" class="audio-side-panel">
     <div class="panel-tabs">
       <SlidingTabs v-model="activeTab" :tabs="panelTabs" />
     </div>
@@ -30,9 +30,9 @@
               :key="index"
               :class="{ active: syncedLyrics && lyrics[index].timestamp === lyrics[activeLyricIndex]?.timestamp, 'no-seek': !syncedLyrics }"
               class="lyric-line"
-              @click.stop="syncedLyrics && $emit('seek', line.timestamp)"
-              @keydown.enter.stop.prevent="syncedLyrics && $emit('seek', line.timestamp)"
-              @keydown.space.stop.prevent="syncedLyrics && $emit('seek', line.timestamp)"
+              @click.stop="syncedLyrics && emit('seek', line.timestamp)"
+              @keydown.enter.stop.prevent="syncedLyrics && emit('seek', line.timestamp)"
+              @keydown.space.stop.prevent="syncedLyrics && emit('seek', line.timestamp)"
               :role="syncedLyrics ? 'button' : undefined"
               :tabindex="syncedLyrics ? 0 : undefined"
               :aria-label="syncedLyrics ? `Seek to ${line.text}` : undefined"
@@ -50,7 +50,7 @@
           </div>
           <div v-else class="no-lyrics">
             <i class="material-symbols">lyrics</i>
-            <p>{{ $t('player.noLyrics') }}</p>
+            <p>{{ t('player.noLyrics') }}</p>
           </div>
         </div>
       </div>
@@ -71,17 +71,15 @@
 </template>
 
 <script>
-import SlidingTabs from "@/components/settings/SlidingTabs.vue";
-import PlaybackQueue from "@/components/prompts/PlaybackQueue.vue";
-import FloatingActionButton from "@/components/settings/FloatingActionButton.vue";
-import { mutations, state } from "@/store/index.ts";
-import { visualizerConfig } from "@/utils/visualizerConfig.js";
-
 const LAST_TAB_KEY = 'plyrSidePanelActiveTab';
+
 const VIS_PAD_LEFT   = 34; // px reserved on the left for Y-axis (dB) labels
+
 const VIS_PAD_BOTTOM = 18; // px reserved at the bottom for X-axis (Hz) labels
+
 const VIS_PAD_TOP    = 10; // px top margin inside the canvas
-const VIS_PAD_RIGHT  = 6;  // px right margin inside the canvas
+
+const VIS_PAD_RIGHT  = 6; // px right margin inside the canvas
 
 // frequency marks shown in the X-axis (in Hz)
 // they are filtered at runtime to show only those inside minFrequency and maxFrequency in the config
@@ -98,670 +96,666 @@ const FREQ_LABELS = [
   { hz: 10000, label: '10k' },
   { hz: 20000, label: '20k' },
 ];
+</script>
 
-export default {
-  name: "AudioPanel",
-  components: { SlidingTabs, PlaybackQueue, FloatingActionButton },
-  props: {
-    lyrics: { type: Array, default: () => [] },
-    lyricsMeta: { type: String, default: '' },
-    activeLyricIndex: { type: Number, default: -1 },
-    activeWordIndex: { type: Number, default: -1 },
-    player: { type: Object, default: null },
-    audioContext: { type: Object, default: null },
-    audioSource: { type: Object, default: null }, // MediaElementAudioSourceNode, see https://developer.mozilla.org/en-US/docs/Web/API/MediaElementAudioSourceNode
+<script setup vapor>
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
+import { useI18n } from "@/i18n/index.ts";
+import SlidingTabs from "@/components/settings/SlidingTabs.vue";
+import PlaybackQueue from "@/components/prompts/PlaybackQueue.vue";
+import FloatingActionButton from "@/components/settings/FloatingActionButton.vue";
+import { mutations, state } from "@/store/index.ts";
+import { visualizerConfig } from "@/utils/visualizerConfig.js";
+
+const props = defineProps({
+  lyrics: { type: Array, default: () => [] },
+  lyricsMeta: { type: String, default: '' },
+  activeLyricIndex: { type: Number, default: -1 },
+  activeWordIndex: { type: Number, default: -1 },
+  player: { type: Object, default: null },
+  audioContext: { type: Object, default: null },
+  audioSource: { type: Object, default: null }, // MediaElementAudioSourceNode, see https://developer.mozilla.org/en-US/docs/Web/API/MediaElementAudioSourceNode
+});
+
+const emit = defineEmits({
+  seek: (timestamp) => typeof timestamp === "number",
+  "needs-audio-graph": () => true,
+});
+
+const { t } = useI18n();
+const rootRef = useTemplateRef("root");
+const lyricsScrollableRef = useTemplateRef("lyricsScrollable");
+const visualizerCanvasRef = useTemplateRef("visualizerCanvas");
+
+const activeTab = ref((() => {
+  const stored = localStorage.getItem(LAST_TAB_KEY);
+  return stored && ['queue', 'lyrics', 'visualizer'].includes(stored) ? stored : 'queue';
+})());
+const lyricsScrollLocked = ref(false);
+const resizeObserver = ref(null);
+// Visualizer state
+const visualizerAnalyserLeft = ref(null);
+const visualizerAnalyserRight = ref(null);
+const visualizerSplitter = ref(null);
+const visualizerAnimationId = ref(null);
+const visualizerRunId = ref(0);
+const visualizerActive = ref(false);
+const barFrequencyRanges = ref([]); // for each bar { start, end } indices into the FFT data
+const barPositions = ref([]); // for each bar { x, width } in pixels for rendering
+const drawArea = ref({ x: 0, y: 0, w: 0, h: 0 }); // pixel inside axis padding where bars are drawn
+const fftDataLeft = ref(null);
+const fftDataRight = ref(null);
+const peaksLeft = ref([]);
+const peaksRight = ref([]);
+const primaryColor = ref("");
+const lastAppliedConfig = ref(null);
+
+const queueCount = computed(() => state.playbackQueue.queue.length);
+const syncedLyrics = computed(() => props.lyrics.length > 0 && !props.lyrics.every(line => line.timestamp === 0));
+const lyricsLockToggleLabel = computed(() => lyricsScrollLocked.value ? t('player.unlockLyrics') : t('player.lockLyrics'));
+const visualizerSettingsLabel = computed(() => t('player.visualizer.settings'));
+
+const panelTabs = computed(() => [
+  {
+    id: 'queue',
+    icon: 'queue_music',
+    label: t('player.queue'),
+    title: t('player.QueuePlayback'),
+    suffix: queueCount.value > 0 ? `(${queueCount.value})` : undefined,
   },
-  emits: {
-    seek: (timestamp) => typeof timestamp === "number",
-    "needs-audio-graph": () => true,
-  },
-  data() {
-    return {
-      activeTab: (() => {
-        const stored = localStorage.getItem(LAST_TAB_KEY);
-        return stored && ['queue', 'lyrics', 'visualizer'].includes(stored) ? stored : 'queue';
-      })(),
-      lyricsScrollLocked: false,
-      resizeObserver: null,
-      // Visualizer state
-      visualizerAnalyserLeft: null,
-      visualizerAnalyserRight: null,
-      visualizerSplitter: null,
-      visualizerAnimationId: null,
-      visualizerRunId: 0,
-      visualizerActive: false,
-      barFrequencyRanges: [], // for each bar { start, end } indices into the FFT data
-      barPositions: [],       // for each bar { x, width } in pixels for rendering
-      drawArea: { x: 0, y: 0, w: 0, h: 0 }, // pixel inside axis padding where bars are drawn
-      fftDataLeft: null,
-      fftDataRight: null,
-      peaksLeft: [],
-      peaksRight: [],
-      primaryColor: "",
-      lastAppliedConfig: null,
-    };
-  },
-  computed: {
-    /**
-     * Visualizer config
-     * @property {number} barCount      – number of bars (split between L/R channels)
-     * @property {number} smoothing     – higher = smoother motion, but if set too high will look a bit slow
-     * @property {number} fftSize       – FFT size (must be a power of two). Larger = better frequency resolution, but slower.
-     * @property {number} minFrequency  – Hz – lowest frequency shown and maps to centre of the stereo display
-     * @property {number} maxFrequency  – Hz – highest frequency shown, which gets capped at the maxFreqLimit
-     * @property {number} minDecibels   – dBFS – the quietest level that still shows as a bar.
-     * @property {number} maxDecibels   – dBFS – the loudest level before clipping.
-     * @property {boolean} showScales   – show axis labels and grid lines (if false, bars fill all the canvas)
-     * @property {boolean} showPeaks    – show peak indicators above the bars
-     */
-    visualizerConfig() {
-      return visualizerConfig;
-    },
-    queueCount() {
-      return state.playbackQueue.queue.length;
-    },
-    syncedLyrics() {
-      return this.lyrics.length > 0 && !this.lyrics.every(line => line.timestamp === 0);
-    },
-    lyricsLockToggleLabel() {
-      return this.lyricsScrollLocked ? this.$t('player.unlockLyrics') : this.$t('player.lockLyrics');
-    },
-    visualizerSettingsLabel() {
-      return this.$t('player.visualizer.settings');
-    },
-    panelTabs() {
-      return [
-        {
-          id: 'queue',
-          icon: 'queue_music',
-          label: this.$t('player.queue'),
-          title: this.$t('player.QueuePlayback'),
-          suffix: this.queueCount > 0 ? `(${this.queueCount})` : undefined,
-        },
-        { id: 'lyrics', icon: 'lyrics', label: this.$t('player.lyrics') },
-        { id: 'visualizer', icon: 'equalizer', label: this.$t('player.visualizer.title') },
-      ];
-    },
-  },
-  watch: {
-    async activeTab(val) {
-      // Persist to localStorage
-      localStorage.setItem(LAST_TAB_KEY, val);
-      if (val === "visualizer") {
-        if (!this.audioContext || !this.audioSource) {
-          this.$emit("needs-audio-graph");
-        }
-        this.$nextTick(this.startVisualizer);
-        return;
+  { id: 'lyrics', icon: 'lyrics', label: t('player.lyrics') },
+  { id: 'visualizer', icon: 'equalizer', label: t('player.visualizer.title') },
+]);
+
+function onWindowResize() {
+  if (activeTab.value === 'visualizer' && visualizerAnalyserLeft.value) resizeVisualizer();
+}
+
+function onVisibilityChange() {
+  if (activeTab.value !== 'visualizer') return;
+  if (document.hidden) {
+    stopVisualizer();
+  } else {
+    startVisualizer();
+  }
+}
+
+function scrollToActiveLine() {
+  if (lyricsScrollLocked.value) return;
+  const el = lyricsScrollableRef.value;
+  if (!el) return;
+  const active = el.querySelector(".lyric-line.active");
+  if (active) {
+    active.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+}
+
+function showVisualizerSettings() {
+  mutations.showPrompt({ name: "VisualizerSettings" });
+}
+
+function applyVisualizerConfig(config) {
+  const analyserL = visualizerAnalyserLeft.value;
+  const analyserR = visualizerAnalyserRight.value;
+  const prev = lastAppliedConfig.value;
+  const audioRelevantChanged = !prev ||
+    prev.fftSize !== config.fftSize ||
+    prev.smoothing !== config.smoothing ||
+    prev.minDecibels !== config.minDecibels ||
+    prev.maxDecibels !== config.maxDecibels;
+  if (analyserL && analyserR && audioRelevantChanged) {
+    try {
+      for (const analyser of [analyserL, analyserR]) {
+        analyser.fftSize = config.fftSize;
+        analyser.smoothingTimeConstant = config.smoothing;
+        analyser.minDecibels = config.minDecibels;
+        analyser.maxDecibels = config.maxDecibels;
       }
-      this.stopVisualizer();
-      // Scroll to active line when switching to lyrics
-      if (val === 'lyrics') {
-        await this.$nextTick();
-        this.scrollToActiveLine();
-      }
-    },
-    async activeLyricIndex() {
-      if (this.activeTab === "lyrics") {
-        await this.$nextTick();
-        this.scrollToActiveLine();
-      }
-    },
-    lyrics: {
-      async handler() {
-        if (this.activeTab === 'lyrics' && this.lyrics.length) {
-          await this.$nextTick();
-          this.scrollToActiveLine();
-        }
-      },
-      immediate: true,
-    },
-    async lyricsScrollLocked(val) {
-      if (!val && this.activeTab === 'lyrics' && this.lyrics.length) {
-        await this.$nextTick();
-        this.scrollToActiveLine();
-      }
-    },
-    visualizerConfig: {
-      deep: true,
-      handler(config) {
-        this.applyVisualizerConfig(config);
-      },
-    },
-    player: {
-      handler(newPlayer, oldPlayer) {
-        if (oldPlayer) {
-          this.fullCleanup();
-        }
-        if (newPlayer && this.activeTab === 'visualizer') {
-          if (!this.audioContext || !this.audioSource) {
-            this.$emit("needs-audio-graph");
-          }
-          this.$nextTick(this.startVisualizer);
-        }
-      },
-      immediate: true,
-    },
-  },
-  async mounted() {
-    document.addEventListener('keydown', this.onKeyDown);
-    this.resizeObserver = new ResizeObserver(() => {
-      if (this.activeTab === 'visualizer' && this.visualizerAnalyserLeft) this.resizeVisualizer();
+      const binCount = analyserL.frequencyBinCount;
+      fftDataLeft.value = new Float32Array(binCount);
+      fftDataRight.value = new Float32Array(binCount);
+      lastAppliedConfig.value = {
+        fftSize: config.fftSize,
+        smoothing: config.smoothing,
+        minDecibels: config.minDecibels,
+        maxDecibels: config.maxDecibels,
+      };
+    } catch (err) {
+      console.warn('Visualizer config update failed:', err);
+    }
+  }
+  computeGeometry();
+}
+
+function onKeyDown(event) {
+  // 'E' shortcut to switch between tabs more easily
+  if (event.key.toLowerCase() !== 'e' || event.repeat) return;
+  if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') return;
+  event.preventDefault();
+  if (activeTab.value === 'queue') {
+    activeTab.value = 'lyrics';
+  } else if (activeTab.value === 'lyrics') {
+    activeTab.value = 'visualizer';
+  } else {
+    activeTab.value = 'queue';
+  }
+}
+
+function initVisualizer() {
+  if (visualizerAnalyserLeft.value || visualizerAnalyserRight.value) return;
+  if (!props.audioContext || !props.audioSource) {
+    console.warn('AudioPanel: audioContext or audioSource not provided.');
+    return;
+  }
+  let splitter = null;
+  let analyserL = null;
+  let analyserR = null;
+  try {
+    const ctx = props.audioContext;
+    const source = props.audioSource;
+    const { fftSize, smoothing, minDecibels, maxDecibels } = visualizerConfig;
+
+    splitter = ctx.createChannelSplitter(2);
+    source.connect(splitter);
+
+    analyserL = ctx.createAnalyser();
+    analyserL.fftSize = fftSize;
+    analyserL.smoothingTimeConstant = smoothing;
+    analyserL.minDecibels = minDecibels;
+    analyserL.maxDecibels = maxDecibels;
+    splitter.connect(analyserL, 0);
+
+    analyserR = ctx.createAnalyser();
+    analyserR.fftSize = fftSize;
+    analyserR.smoothingTimeConstant = smoothing;
+    analyserR.minDecibels = minDecibels;
+    analyserR.maxDecibels = maxDecibels;
+    splitter.connect(analyserR, 1);
+
+    visualizerAnalyserLeft.value = analyserL;
+    visualizerAnalyserRight.value = analyserR;
+    visualizerSplitter.value = splitter;
+
+    const binCount = analyserL.frequencyBinCount;
+    fftDataLeft.value  = new Float32Array(binCount);
+    fftDataRight.value = new Float32Array(binCount);
+    lastAppliedConfig.value = { fftSize, smoothing, minDecibels, maxDecibels };
+
+    // Read primary color once and store it
+    const color = getComputedStyle(document.documentElement)
+      .getPropertyValue('--primaryColor').trim();
+    primaryColor.value = color;
+
+    computeGeometry();
+
+    if (props.audioContext.state === 'suspended') {
+      props.audioContext.resume();
+    }
+  } catch (err) {
+    // Clean up all in case it fails
+    if (splitter) {
+      try { props.audioSource?.disconnect(splitter); } catch (_) { /* ignore */ }
+      try { splitter.disconnect(); } catch (_) { /* ignore */ }
+    }
+    if (analyserL) {
+      try { splitter?.disconnect(analyserL); } catch (_) { /* ignore */ }
+      try { analyserL.disconnect(); } catch (_) { /* ignore */ }
+    }
+    if (analyserR) {
+      try { splitter?.disconnect(analyserR); } catch (_) { /* ignore */ }
+      try { analyserR.disconnect(); } catch (_) { /* ignore */ }
+    }
+    visualizerAnalyserLeft.value = null;
+    visualizerAnalyserRight.value = null;
+    visualizerSplitter.value = null;
+    fftDataLeft.value = null;
+    fftDataRight.value = null;
+    peaksLeft.value = [];
+    peaksRight.value = [];
+    console.warn('Visualizer init failed:', err);
+  }
+}
+
+function startVisualizer() {
+  initVisualizer();
+  if (!visualizerAnalyserLeft.value || !visualizerAnalyserRight.value || visualizerActive.value) return;
+  visualizerActive.value = true;
+  visualizerRunId.value += 1;
+  resizeVisualizer();
+  drawVisualizer(visualizerRunId.value);
+}
+
+function stopVisualizer() {
+  visualizerRunId.value += 1;
+  if (visualizerAnimationId.value) {
+    cancelAnimationFrame(visualizerAnimationId.value);
+    visualizerAnimationId.value = null;
+  }
+  visualizerActive.value = false;
+}
+
+function fullCleanup() {
+  stopVisualizer();
+  const analysers = [visualizerAnalyserLeft.value, visualizerAnalyserRight.value];
+  for (const analyser of analysers) {
+    if (analyser) {
+      try { props.audioSource?.disconnect(analyser); } catch (_) { /* ignore */ }
+      try { analyser.disconnect(); } catch (_) { /* ignore */ }
+    }
+  }
+  if (visualizerSplitter.value) {
+    try { props.audioSource?.disconnect(visualizerSplitter.value); } catch (_) { /* ignore */ }
+    try { visualizerSplitter.value.disconnect(); } catch (_) { /* ignore */ }
+    visualizerSplitter.value = null;
+  }
+  visualizerAnalyserLeft.value = null;
+  visualizerAnalyserRight.value = null;
+  fftDataLeft.value = null;
+  fftDataRight.value = null;
+  peaksLeft.value = [];
+  peaksRight.value = [];
+}
+
+function computeGeometry() {
+  const analyser = visualizerAnalyserLeft.value || visualizerAnalyserRight.value;
+  if (!analyser) return;
+  const canvas = visualizerCanvasRef.value;
+  if (!canvas) return;
+  const width  = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  if (width === 0 || height === 0) return;
+
+  const { barCount, minFrequency, maxFrequency, showScales } = visualizerConfig;
+  // compute padding based on showScales
+  const padLeft   = showScales ? VIS_PAD_LEFT   : 0;
+  const padRight  = showScales ? VIS_PAD_RIGHT  : 0;
+  const padTop    = showScales ? VIS_PAD_TOP    : 0;
+  const padBottom = showScales ? VIS_PAD_BOTTOM : 0;
+
+  // drawable area inside the axis padding – this is where bars live
+  const drawW = width  - padLeft - padRight;
+  const drawH = height - padTop  - padBottom;
+  if (drawW <= 0 || drawH <= 0) return;
+  drawArea.value = { x: padLeft, y: padTop, w: drawW, h: drawH };
+
+  const halfCount = Math.floor(barCount / 2);
+
+  const gap       = 1.5;
+  const centerGap = gap;
+  const centerX   = padLeft + drawW / 2; // pixel x of the stereo axis
+  const sideWidth = drawW / 2 - centerGap / 2;
+  // Bar width
+  const barWidth  = (sideWidth - (halfCount - 1) * gap) / halfCount;
+  if (barWidth <= 0) return;
+
+  barPositions.value = [];
+
+  // left-channel bars: bar 0 is nearest to centre (lowest freq), the bar halfCount-1 is at the left edge (highest freq)
+  for (let i = 0; i < halfCount; i++) {
+    const x = (centerX - centerGap / 2 - barWidth) - i * (barWidth + gap);
+    barPositions.value.push({ x, width: barWidth, side: 'left' });
+  }
+  // right-channel bars: same, but at the contrary sides
+  for (let i = 0; i < halfCount; i++) {
+    const x = (centerX + centerGap / 2) + i * (barWidth + gap);
+    barPositions.value.push({ x, width: barWidth, side: 'right' });
+  }
+
+  // compute frequency bin ranges using a true logarithmic scale.
+  const sampleRate  = props.audioContext?.sampleRate ?? 44100;
+  const maxFreqLimit     = sampleRate / 2;
+  const binHz       = sampleRate / analyser.fftSize; // Hz per FFT bin
+  const bufferLength = analyser.frequencyBinCount;   // = fftSize / 2
+  const logMin = Math.log10(Math.max(1, minFrequency));
+  const logMax = Math.log10(Math.min(maxFreqLimit, maxFrequency));
+
+  barFrequencyRanges.value = [];
+  for (let i = 0; i < halfCount; i++) {
+    const t0 = i / halfCount;
+    const t1 = (i + 1) / halfCount;
+    const fStart   = 10 ** (logMin + t0 * (logMax - logMin));
+    const fEnd     = 10 ** (logMin + t1 * (logMax - logMin));
+    const binStart = Math.max(1, Math.round(fStart / binHz));
+    const binEnd   = Math.min(bufferLength - 1, Math.round(fEnd / binHz));
+    const centerHz = Math.sqrt(fStart * fEnd);
+    barFrequencyRanges.value.push({
+      start:    binStart,
+      end:      Math.max(binStart + 1, binEnd),
+      centerHz,
     });
-    window.addEventListener('resize', this.onWindowResize);
-    document.addEventListener('visibilitychange', this.onVisibilityChange);
-    await this.$nextTick();
-    const container = this.$el?.querySelector('.tab-visualizer');
-    if (container) this.resizeObserver.observe(container);
-  },
-  beforeUnmount() {
-    document.removeEventListener('keydown', this.onKeyDown);
-    this.resizeObserver?.disconnect();
-    window.removeEventListener('resize', this.onWindowResize);
-    document.removeEventListener('visibilitychange', this.onVisibilityChange);
-    this.stopVisualizer();
-    this.fullCleanup();
-  },
-  methods: {
-    onWindowResize() {
-      if (this.activeTab === 'visualizer' && this.visualizerAnalyserLeft) this.resizeVisualizer();
-    },
-    onVisibilityChange() {
-      if (this.activeTab !== 'visualizer') return;
-      if (document.hidden) {
-        this.stopVisualizer();
-      } else {
-        this.startVisualizer();
-      }
-    },
-    scrollToActiveLine() {
-      if (this.lyricsScrollLocked) return;
-      const el = this.$refs.lyricsScrollable;
-      if (!el) return;
-      const active = el.querySelector(".lyric-line.active");
-      if (active) {
-        active.scrollIntoView({ behavior: "smooth", block: "center" });
-      }
-    },
-    showVisualizerSettings() {
-      mutations.showPrompt({ name: "VisualizerSettings" });
-    },
-    applyVisualizerConfig(config) {
-      const analyserL = this.visualizerAnalyserLeft;
-      const analyserR = this.visualizerAnalyserRight;
-      const prev = this.lastAppliedConfig;
-      const audioRelevantChanged = !prev ||
-        prev.fftSize !== config.fftSize ||
-        prev.smoothing !== config.smoothing ||
-        prev.minDecibels !== config.minDecibels ||
-        prev.maxDecibels !== config.maxDecibels;
-      if (analyserL && analyserR && audioRelevantChanged) {
-        try {
-          for (const analyser of [analyserL, analyserR]) {
-            analyser.fftSize = config.fftSize;
-            analyser.smoothingTimeConstant = config.smoothing;
-            analyser.minDecibels = config.minDecibels;
-            analyser.maxDecibels = config.maxDecibels;
-          }
-          const binCount = analyserL.frequencyBinCount;
-          this.fftDataLeft = new Float32Array(binCount);
-          this.fftDataRight = new Float32Array(binCount);
-          this.lastAppliedConfig = {
-            fftSize: config.fftSize,
-            smoothing: config.smoothing,
-            minDecibels: config.minDecibels,
-            maxDecibels: config.maxDecibels,
-          };
-        } catch (err) {
-          console.warn('Visualizer config update failed:', err);
-        }
-      }
-      this.computeGeometry();
-    },
-    onKeyDown(event) {
-      // 'E' shortcut to switch between tabs more easily
-      if (event.key.toLowerCase() !== 'e' || event.repeat) return;
-      if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') return;
-      event.preventDefault();
-      if (this.activeTab === 'queue') {
-        this.activeTab = 'lyrics';
-      } else if (this.activeTab === 'lyrics') {
-        this.activeTab = 'visualizer';
-      } else {
-        this.activeTab = 'queue';
-      }
-    },
-    initVisualizer() {
-      if (this.visualizerAnalyserLeft || this.visualizerAnalyserRight) return;
-      if (!this.audioContext || !this.audioSource) {
-        console.warn('AudioPanel: audioContext or audioSource not provided.');
-        return;
-      }
-      let splitter = null;
-      let analyserL = null;
-      let analyserR = null;
-      try {
-        const ctx = this.audioContext;
-        const source = this.audioSource;
-        const { fftSize, smoothing, minDecibels, maxDecibels } = this.visualizerConfig;
+  }
+  peaksLeft.value  = new Array(halfCount).fill(0);
+  peaksRight.value = new Array(halfCount).fill(0);
+}
 
-        splitter = ctx.createChannelSplitter(2);
-        source.connect(splitter);
+function drawVisualizer(runId) {
+  if (runId !== visualizerRunId.value) return;
+  if (!visualizerActive.value || activeTab.value !== 'visualizer') return;
+  if (!visualizerAnalyserLeft.value || !visualizerAnalyserRight.value) {
+    visualizerAnimationId.value = requestAnimationFrame(() => drawVisualizer(runId));
+    return;
+  }
 
-        analyserL = ctx.createAnalyser();
-        analyserL.fftSize = fftSize;
-        analyserL.smoothingTimeConstant = smoothing;
-        analyserL.minDecibels = minDecibels;
-        analyserL.maxDecibels = maxDecibels;
-        splitter.connect(analyserL, 0);
+  const canvas = visualizerCanvasRef.value;
+  if (!canvas) {
+    visualizerAnimationId.value = requestAnimationFrame(() => drawVisualizer(runId));
+    return;
+  }
+  const ctx    = canvas.getContext('2d');
+  if (!ctx) {
+    visualizerAnimationId.value = requestAnimationFrame(() => drawVisualizer(runId));
+    return;
+  }
+  const width  = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  if (width === 0 || height === 0) {
+    visualizerAnimationId.value = requestAnimationFrame(() => drawVisualizer(runId));
+    return;
+  }
 
-        analyserR = ctx.createAnalyser();
-        analyserR.fftSize = fftSize;
-        analyserR.smoothingTimeConstant = smoothing;
-        analyserR.minDecibels = minDecibels;
-        analyserR.maxDecibels = maxDecibels;
-        splitter.connect(analyserR, 1);
+  const { barCount, minDecibels, maxDecibels } = visualizerConfig;
+  const halfCount = Math.floor(barCount / 2);
 
-        this.visualizerAnalyserLeft = analyserL;
-        this.visualizerAnalyserRight = analyserR;
-        this.visualizerSplitter = splitter;
+  // ensure geometry is ready before using arrays
+  if (
+    barFrequencyRanges.value.length !== halfCount ||
+    barPositions.value.length !== halfCount * 2
+  ) {
+    computeGeometry();
+    visualizerAnimationId.value = requestAnimationFrame(() => drawVisualizer(runId));
+    return;
+  }
 
-        const binCount = analyserL.frequencyBinCount;
-        this.fftDataLeft  = new Float32Array(binCount);
-        this.fftDataRight = new Float32Array(binCount);
-        this.lastAppliedConfig = { fftSize, smoothing, minDecibels, maxDecibels };
+  // values are real decibel numbers (negative, e.g. -45.3 dBFS)
+  // -Infinity is returned for bins with no signal
+  const dataL = fftDataLeft.value;
+  const dataR = fftDataRight.value;
+  visualizerAnalyserLeft.value.getFloatFrequencyData(dataL);
+  visualizerAnalyserRight.value.getFloatFrequencyData(dataR);
 
-        // Read primary color once and store it
-        const color = getComputedStyle(document.documentElement)
-          .getPropertyValue('--primaryColor').trim();
-        this.primaryColor = color;
+  ctx.clearRect(0, 0, width, height);
+  drawAxes(ctx);
 
-        this.computeGeometry();
+  ctx.shadowBlur  = 4;
+  ctx.shadowColor = 'rgba(255,255,255,0.06)';
 
-        if (this.audioContext.state === 'suspended') {
-          this.audioContext.resume();
-        }
-      } catch (err) {
-        // Clean up all in case it fails
-        if (splitter) {
-          try { this.audioSource?.disconnect(splitter); } catch (_) { /* ignore */ }
-          try { splitter.disconnect(); } catch (_) { /* ignore */ }
-        }
-        if (analyserL) {
-          try { splitter?.disconnect(analyserL); } catch (_) { /* ignore */ }
-          try { analyserL.disconnect(); } catch (_) { /* ignore */ }
-        }
-        if (analyserR) {
-          try { splitter?.disconnect(analyserR); } catch (_) { /* ignore */ }
-          try { analyserR.disconnect(); } catch (_) { /* ignore */ }
-        }
-        this.visualizerAnalyserLeft = null;
-        this.visualizerAnalyserRight = null;
-        this.visualizerSplitter = null;
-        this.fftDataLeft = null;
-        this.fftDataRight = null;
-        this.peaksLeft = [];
-        this.peaksRight = [];
-        console.warn('Visualizer init failed:', err);
-      }
-    },
-    startVisualizer() {
-      this.initVisualizer();
-      if (!this.visualizerAnalyserLeft || !this.visualizerAnalyserRight || this.visualizerActive) return;
-      this.visualizerActive = true;
-      this.visualizerRunId += 1;
-      this.resizeVisualizer();
-      this.drawVisualizer(this.visualizerRunId);
-    },
-    stopVisualizer() {
-      this.visualizerRunId += 1;
-      if (this.visualizerAnimationId) {
-        cancelAnimationFrame(this.visualizerAnimationId);
-        this.visualizerAnimationId = null;
-      }
-      this.visualizerActive = false;
-    },
-    fullCleanup() {
-      this.stopVisualizer();
-      const analysers = [this.visualizerAnalyserLeft, this.visualizerAnalyserRight];
-      for (const analyser of analysers) {
-        if (analyser) {
-          try { this.audioSource?.disconnect(analyser); } catch (_) { /* ignore */ }
-          try { analyser.disconnect(); } catch (_) { /* ignore */ }
-        }
-      }
-      if (this.visualizerSplitter) {
-        try { this.audioSource?.disconnect(this.visualizerSplitter); } catch (_) { /* ignore */ }
-        try { this.visualizerSplitter.disconnect(); } catch (_) { /* ignore */ }
-        this.visualizerSplitter = null;
-      }
-      this.visualizerAnalyserLeft = null;
-      this.visualizerAnalyserRight = null;
-      this.fftDataLeft = null;
-      this.fftDataRight = null;
-      this.peaksLeft = [];
-      this.peaksRight = [];
-    },
-    computeGeometry() {
-      const analyser = this.visualizerAnalyserLeft || this.visualizerAnalyserRight;
-      if (!analyser) return;
-      const canvas = this.$refs.visualizerCanvas;
-      if (!canvas) return;
-      const width  = canvas.clientWidth;
-      const height = canvas.clientHeight;
-      if (width === 0 || height === 0) return;
+  const { y: drawY, h: drawH } = drawArea.value;
+  const dbRange = maxDecibels - minDecibels;
 
-      const { barCount, minFrequency, maxFrequency, showScales } = this.visualizerConfig;
-      // compute padding based on showScales
-      const padLeft   = showScales ? VIS_PAD_LEFT   : 0;
-      const padRight  = showScales ? VIS_PAD_RIGHT  : 0;
-      const padTop    = showScales ? VIS_PAD_TOP    : 0;
-      const padBottom = showScales ? VIS_PAD_BOTTOM : 0;
+  // low‑frequency boost
+  for (let i = 0; i < halfCount; i++) {
+    const { start, end } = barFrequencyRanges.value.at(i);
 
-      // drawable area inside the axis padding – this is where bars live
-      const drawW = width  - padLeft - padRight;
-      const drawH = height - padTop  - padBottom;
-      if (drawW <= 0 || drawH <= 0) return;
-      this.drawArea = { x: padLeft, y: padTop, w: drawW, h: drawH };
+    // average dBFS values across all FFT bins that fall in this bar's frequency range
+    let sumL = 0, sumR = 0, count = 0;
+    for (let f = start; f < end; f++) {
+      const dbL = dataL.at(f);
+      const dbR = dataR.at(f);
+      sumL += Number.isFinite(dbL) ? 10 ** (dbL / 10) : 0;
+      sumR += Number.isFinite(dbR) ? 10 ** (dbR / 10) : 0;
+      count++;
+    }
+    const avgDbL = count > 0 && sumL > 0 ? 10 * Math.log10(sumL / count) : minDecibels;
+    const avgDbR = count > 0 && sumR > 0 ? 10 * Math.log10(sumR / count) : minDecibels;
 
-      const halfCount = Math.floor(barCount / 2);
+    // normalise dBFS, so the bars directly reflect the audio level
+    const normL = Math.max(0, Math.min(1, (avgDbL - minDecibels) / dbRange));
+    const normR = Math.max(0, Math.min(1, (avgDbR - minDecibels) / dbRange));
 
-      const gap       = 1.5;
-      const centerGap = gap;
-      const centerX   = padLeft + drawW / 2; // pixel x of the stereo axis
-      const sideWidth = drawW / 2 - centerGap / 2;
-      // Bar width
-      const barWidth  = (sideWidth - (halfCount - 1) * gap) / halfCount;
-      if (barWidth <= 0) return;
+    const barHeightL = Math.max(2, normL * drawH);
+    const barHeightR = Math.max(2, normR * drawH);
+    const leftBar  = barPositions.value.at(i);
+    const rightBar = barPositions.value.at(halfCount + i);
 
-      this.barPositions = [];
+    drawBar(ctx, leftBar.x,  drawY + drawH - barHeightL, leftBar.width,  barHeightL);
+    drawBar(ctx, rightBar.x, drawY + drawH - barHeightR, rightBar.width, barHeightR);
+    updatePeak(i, normL, 'left');
+    updatePeak(i, normR, 'right');
+  }
+  drawPeaks(ctx);
+  ctx.shadowBlur = 0;
+  visualizerAnimationId.value = requestAnimationFrame(() => drawVisualizer(runId));
+}
 
-      // left-channel bars: bar 0 is nearest to centre (lowest freq), the bar halfCount-1 is at the left edge (highest freq)
-      for (let i = 0; i < halfCount; i++) {
-        const x = (centerX - centerGap / 2 - barWidth) - i * (barWidth + gap);
-        this.barPositions.push({ x, width: barWidth, side: 'left' });
-      }
-      // right-channel bars: same, but at the contrary sides
-      for (let i = 0; i < halfCount; i++) {
-        const x = (centerX + centerGap / 2) + i * (barWidth + gap);
-        this.barPositions.push({ x, width: barWidth, side: 'right' });
-      }
+// Draw the Y-axis (dB) grid lines & labels on the left and the X-axis (Hz) in the bottom.
+function drawAxes(ctx) {
+  const { showScales } = visualizerConfig;
+  if (!showScales) return;
 
-      // compute frequency bin ranges using a true logarithmic scale.
-      const sampleRate  = this.audioContext?.sampleRate ?? 44100;
-      const maxFreqLimit     = sampleRate / 2;
-      const binHz       = sampleRate / analyser.fftSize; // Hz per FFT bin
-      const bufferLength = analyser.frequencyBinCount;   // = fftSize / 2
-      const logMin = Math.log10(Math.max(1, minFrequency));
-      const logMax = Math.log10(Math.min(maxFreqLimit, maxFrequency));
+  const { x: drawX, y: drawY, w: drawW, h: drawH } = drawArea.value;
+  const { minDecibels, maxDecibels, minFrequency, maxFrequency } = visualizerConfig;
+  const halfCount = Math.floor(visualizerConfig.barCount / 2);
+  const dbRange   = maxDecibels - minDecibels;
 
-      this.barFrequencyRanges = [];
-      for (let i = 0; i < halfCount; i++) {
-        const t0 = i / halfCount;
-        const t1 = (i + 1) / halfCount;
-        const fStart   = 10 ** (logMin + t0 * (logMax - logMin));
-        const fEnd     = 10 ** (logMin + t1 * (logMax - logMin));
-        const binStart = Math.max(1, Math.round(fStart / binHz));
-        const binEnd   = Math.min(bufferLength - 1, Math.round(fEnd / binHz));
-        const centerHz = Math.sqrt(fStart * fEnd);
-        this.barFrequencyRanges.push({
-          start:    binStart,
-          end:      Math.max(binStart + 1, binEnd),
-          centerHz,
-        });
-      }
-      this.peaksLeft  = new Array(halfCount).fill(0);
-      this.peaksRight = new Array(halfCount).fill(0);
-    },
-    drawVisualizer(runId) {
-      if (runId !== this.visualizerRunId) return;
-      if (!this.visualizerActive || this.activeTab !== 'visualizer') return;
-      if (!this.visualizerAnalyserLeft || !this.visualizerAnalyserRight) {
-        this.visualizerAnimationId = requestAnimationFrame(() => this.drawVisualizer(runId));
-        return;
-      }
+  ctx.save();
+  ctx.font = '10px system-ui, -apple-system, sans-serif';
 
-      const canvas = this.$refs.visualizerCanvas;
-      if (!canvas) {
-        this.visualizerAnimationId = requestAnimationFrame(() => this.drawVisualizer(runId));
-        return;
-      }
-      const ctx    = canvas.getContext('2d');
-      if (!ctx) {
-        this.visualizerAnimationId = requestAnimationFrame(() => this.drawVisualizer(runId));
-        return;
-      }
-      const width  = canvas.clientWidth;
-      const height = canvas.clientHeight;
-      if (width === 0 || height === 0) {
-        this.visualizerAnimationId = requestAnimationFrame(() => this.drawVisualizer(runId));
-        return;
-      }
+  const labelColor = 'rgba(255,255,255,0.45)';
+  const gridColor  = 'rgba(255,255,255,0.07)';
 
-      const { barCount, minDecibels, maxDecibels } = this.visualizerConfig;
-      const halfCount = Math.floor(barCount / 2);
+  const dbStep  = 20; // dB between each grid line (gives 0, -20, -40, -60, -80, -100 for the default range)
+  const dbStart = Math.ceil(minDecibels / dbStep) * dbStep;
+  for (let db = dbStart; db <= maxDecibels; db += dbStep) {
+    const norm = (db - minDecibels) / dbRange;
+    const y    = drawY + drawH - norm * drawH;
 
-      // ensure geometry is ready before using arrays
-      if (
-        this.barFrequencyRanges.length !== halfCount ||
-        this.barPositions.length !== halfCount * 2
-      ) {
-        this.computeGeometry();
-        this.visualizerAnimationId = requestAnimationFrame(() => this.drawVisualizer(runId));
-        return;
-      }
+    ctx.strokeStyle = gridColor;
+    ctx.lineWidth   = 1;
+    ctx.beginPath();
+    ctx.moveTo(drawX,         y);
+    ctx.lineTo(drawX + drawW, y);
+    ctx.stroke();
+    ctx.fillStyle    = labelColor;
+    ctx.textAlign    = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${db}`, drawX - 4, y);
+  }
 
-      // values are real decibel numbers (negative, e.g. -45.3 dBFS)
-      // -Infinity is returned for bins with no signal
-      const dataL = this.fftDataLeft;
-      const dataR = this.fftDataRight;
-      this.visualizerAnalyserLeft.getFloatFrequencyData(dataL);
-      this.visualizerAnalyserRight.getFloatFrequencyData(dataR);
+  // convert a target frequency (Hz) to a pixel in x by interpolating between the bar positions
+  const sampleRate = props.audioContext?.sampleRate ?? 44100;
+  const maxFreqLimit    = sampleRate / 2;
+  const effectiveMaxFrequency = Math.min(maxFreqLimit, maxFrequency);
+  const logMin  = Math.log10(Math.max(1, minFrequency));
+  const logMax  = Math.log10(effectiveMaxFrequency);
+  const logRange = logMax - logMin;
+  const xAxisY   = drawY + drawH + 13;
+  const hzToBarX = (hz, offset) => {
+    const clamped = Math.max(minFrequency, Math.min(effectiveMaxFrequency, hz));
+    const t       = (Math.log10(clamped) - logMin) / logRange; // 0 = low, 1 = high
+    const barIdx  = t * (halfCount - 1);
+    const i0 = Math.max(0, Math.min(halfCount - 2, Math.floor(barIdx)));
+    const i1 = i0 + 1;
+    const frac = barIdx - i0;
+    const p0 = barPositions.value.at(offset + i0);
+    const p1 = barPositions.value.at(offset + i1);
+    if (!p0 || !p1) return null;
+    const x0 = p0.x + p0.width / 2;
+    const x1 = p1.x + p1.width / 2;
+    return x0 + frac * (x1 - x0);
+  };
 
-      ctx.clearRect(0, 0, width, height);
-      this.drawAxes(ctx);
+  const visibleTicks = FREQ_LABELS.filter(t => t.hz >= minFrequency && t.hz <= effectiveMaxFrequency);
 
-      ctx.shadowBlur  = 4;
-      ctx.shadowColor = 'rgba(255,255,255,0.06)';
+  ctx.fillStyle    = labelColor;
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign    = 'center';
 
-      const { y: drawY, h: drawH } = this.drawArea;
-      const dbRange = maxDecibels - minDecibels;
+  const drawnPositions = [];
 
-      // low‑frequency boost
-      for (let i = 0; i < halfCount; i++) {
-        const { start, end } = this.barFrequencyRanges.at(i);
+  const shouldDraw = (x) => {
+    const MIN_DIST = 22; // px – if two labels are closer than this skip the second
+    for (const pos of drawnPositions) {
+      if (Math.abs(pos - x) < MIN_DIST) return false;
+    }
+    return true;
+  };
 
-        // average dBFS values across all FFT bins that fall in this bar's frequency range
-        let sumL = 0, sumR = 0, count = 0;
-        for (let f = start; f < end; f++) {
-          const dbL = dataL.at(f);
-          const dbR = dataR.at(f);
-          sumL += Number.isFinite(dbL) ? 10 ** (dbL / 10) : 0;
-          sumR += Number.isFinite(dbR) ? 10 ** (dbR / 10) : 0;
-          count++;
-        }
-        const avgDbL = count > 0 && sumL > 0 ? 10 * Math.log10(sumL / count) : minDecibels;
-        const avgDbR = count > 0 && sumR > 0 ? 10 * Math.log10(sumR / count) : minDecibels;
+  // right half - ascending hz means x increases (center to right edge)
+  let lastXRight = Number.NEGATIVE_INFINITY;
+  for (const { hz, label } of visibleTicks) {
+    const x = hzToBarX(hz, halfCount);
+    if (x === null || x - lastXRight < 20) continue; // if too near on this side, skip
+    if (!shouldDraw(x)) continue; // also skip if is too close to a label from the other side
+    drawnPositions.push(x);
+    lastXRight = x;
+    ctx.fillText(label, x, xAxisY);
+  }
 
-        // normalise dBFS, so the bars directly reflect the audio level
-        const normL = Math.max(0, Math.min(1, (avgDbL - minDecibels) / dbRange));
-        const normR = Math.max(0, Math.min(1, (avgDbR - minDecibels) / dbRange));
+  // left half - ascending hz means x decreases (center to left edge)
+  let lastXLeft = Number.POSITIVE_INFINITY;
+  for (const { hz, label } of visibleTicks) {
+    const x = hzToBarX(hz, 0);
+    if (x === null || lastXLeft - x < 20) continue;
+    if (!shouldDraw(x)) continue;
+    drawnPositions.push(x);
+    lastXLeft = x;
+    ctx.fillText(label, x, xAxisY);
+  }
 
-        const barHeightL = Math.max(2, normL * drawH);
-        const barHeightR = Math.max(2, normR * drawH);
-        const leftBar  = this.barPositions.at(i);
-        const rightBar = this.barPositions.at(halfCount + i);
+  ctx.restore();
+}
 
-        this.drawBar(ctx, leftBar.x,  drawY + drawH - barHeightL, leftBar.width,  barHeightL);
-        this.drawBar(ctx, rightBar.x, drawY + drawH - barHeightR, rightBar.width, barHeightR);
-        this.updatePeak(i, normL, 'left');
-        this.updatePeak(i, normR, 'right');
-      }
-      this.drawPeaks(ctx);
-      ctx.shadowBlur = 0;
-      this.visualizerAnimationId = requestAnimationFrame(() => this.drawVisualizer(runId));
-    },
-    // Draw the Y-axis (dB) grid lines & labels on the left and the X-axis (Hz) in the bottom.
-    drawAxes(ctx) {
-      const { showScales } = this.visualizerConfig;
-      if (!showScales) return;
+function drawBar(ctx, x, y, width, height) {
+  if (height <= 1) return;
+  // Use primary color directly
+  ctx.fillStyle = primaryColor.value;
+  const radius = Math.min(3, width / 2);
+  if (ctx.roundRect) {
+    ctx.beginPath();
+    ctx.roundRect(x, y, width, height, radius);
+    ctx.fill();
+  } else {
+    ctx.fillRect(x, y, width, height);
+  }
+}
 
-      const { x: drawX, y: drawY, w: drawW, h: drawH } = this.drawArea;
-      const { minDecibels, maxDecibels, minFrequency, maxFrequency } = this.visualizerConfig;
-      const halfCount = Math.floor(this.visualizerConfig.barCount / 2);
-      const dbRange   = maxDecibels - minDecibels;
+function updatePeak(index, currentNorm, side) {
+  const peaks = side === 'left' ? peaksLeft.value : peaksRight.value;
+  const decay = 0.98;
+  const prev = peaks.at(index) ?? 0;
+  const newValue = Math.max(currentNorm, prev * decay);
+  peaks[index] = newValue;
+}
 
-      ctx.save();
-      ctx.font = '10px system-ui, -apple-system, sans-serif';
+function drawPeaks(ctx) {
+  const { showPeaks } = visualizerConfig;
+  if (!showPeaks) return;
 
-      const labelColor = 'rgba(255,255,255,0.45)';
-      const gridColor  = 'rgba(255,255,255,0.07)';
+  const { y: drawY, h: drawH } = drawArea.value;
+  const halfCount = peaksLeft.value.length;
+  for (let i = 0; i < halfCount; i++) {
+    const peakL = peaksLeft.value.at(i);
+    const peakR = peaksRight.value.at(i);
+    if (peakL > 0.01) {
+      const leftBar = barPositions.value.at(i);
+      const peakY = drawY + drawH - peakL * drawH;
+      ctx.fillStyle = 'rgba(255,255,255,0.85)'; // white peak indicators
+      ctx.fillRect(leftBar.x, peakY - 1, leftBar.width, 2);
+    }
+    if (peakR > 0.01) {
+      const rightBar = barPositions.value.at(halfCount + i);
+      const peakY = drawY + drawH - peakR * drawH;
+      ctx.fillStyle = 'rgba(255,255,255,0.85)'; // white peak indicators
+      ctx.fillRect(rightBar.x, peakY - 1, rightBar.width, 2);
+    }
+  }
+}
 
-      const dbStep  = 20; // dB between each grid line (gives 0, -20, -40, -60, -80, -100 for the default range)
-      const dbStart = Math.ceil(minDecibels / dbStep) * dbStep;
-      for (let db = dbStart; db <= maxDecibels; db += dbStep) {
-        const norm = (db - minDecibels) / dbRange;
-        const y    = drawY + drawH - norm * drawH;
+function resizeVisualizer() {
+  const canvas = visualizerCanvasRef.value;
+  if (!canvas) return;
+  const container = canvas.parentElement;
+  if (!container) return;
+  const rect = container.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const w = rect.width;
+  const h = rect.height;
+  if (w > 0 && h > 0) {
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    canvas.style.width = `${w}px`;
+    canvas.style.height = `${h}px`;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    computeGeometry();
+  }
+}
 
-        ctx.strokeStyle = gridColor;
-        ctx.lineWidth   = 1;
-        ctx.beginPath();
-        ctx.moveTo(drawX,         y);
-        ctx.lineTo(drawX + drawW, y);
-        ctx.stroke();
-        ctx.fillStyle    = labelColor;
-        ctx.textAlign    = 'right';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(`${db}`, drawX - 4, y);
-      }
+watch(activeTab, async (val) => {
+  // Persist to localStorage
+  localStorage.setItem(LAST_TAB_KEY, val);
+  if (val === "visualizer") {
+    if (!props.audioContext || !props.audioSource) {
+      emit("needs-audio-graph");
+    }
+    nextTick(startVisualizer);
+    return;
+  }
+  stopVisualizer();
+  // Scroll to active line when switching to lyrics
+  if (val === 'lyrics') {
+    await nextTick();
+    scrollToActiveLine();
+  }
+});
 
-      // convert a target frequency (Hz) to a pixel in x by interpolating between the bar positions
-      const sampleRate = this.audioContext?.sampleRate ?? 44100;
-      const maxFreqLimit    = sampleRate / 2;
-      const effectiveMaxFrequency = Math.min(maxFreqLimit, maxFrequency);
-      const logMin  = Math.log10(Math.max(1, minFrequency));
-      const logMax  = Math.log10(effectiveMaxFrequency);
-      const logRange = logMax - logMin;
-      const xAxisY   = drawY + drawH + 13;
-      const hzToBarX = (hz, offset) => {
-        const clamped = Math.max(minFrequency, Math.min(effectiveMaxFrequency, hz));
-        const t       = (Math.log10(clamped) - logMin) / logRange; // 0 = low, 1 = high
-        const barIdx  = t * (halfCount - 1);
-        const i0 = Math.max(0, Math.min(halfCount - 2, Math.floor(barIdx)));
-        const i1 = i0 + 1;
-        const frac = barIdx - i0;
-        const p0 = this.barPositions.at(offset + i0);
-        const p1 = this.barPositions.at(offset + i1);
-        if (!p0 || !p1) return null;
-        const x0 = p0.x + p0.width / 2;
-        const x1 = p1.x + p1.width / 2;
-        return x0 + frac * (x1 - x0);
-      };
+watch(() => props.activeLyricIndex, async () => {
+  if (activeTab.value === "lyrics") {
+    await nextTick();
+    scrollToActiveLine();
+  }
+});
 
-      const visibleTicks = FREQ_LABELS.filter(t => t.hz >= minFrequency && t.hz <= effectiveMaxFrequency);
+watch(() => props.lyrics, async () => {
+  if (activeTab.value === 'lyrics' && props.lyrics.length) {
+    await nextTick();
+    scrollToActiveLine();
+  }
+}, { immediate: true });
 
-      ctx.fillStyle    = labelColor;
-      ctx.textBaseline = 'alphabetic';
-      ctx.textAlign    = 'center';
+watch(lyricsScrollLocked, async (val) => {
+  if (!val && activeTab.value === 'lyrics' && props.lyrics.length) {
+    await nextTick();
+    scrollToActiveLine();
+  }
+});
 
-      const drawnPositions = [];
+watch(() => visualizerConfig, (config) => {
+  applyVisualizerConfig(config);
+}, { deep: true });
 
-      const shouldDraw = (x) => {
-        const MIN_DIST = 22; // px – if two labels are closer than this skip the second
-        for (const pos of drawnPositions) {
-          if (Math.abs(pos - x) < MIN_DIST) return false;
-        }
-        return true;
-      };
+watch(() => props.player, (newPlayer, oldPlayer) => {
+  if (oldPlayer) {
+    fullCleanup();
+  }
+  if (newPlayer && activeTab.value === 'visualizer') {
+    if (!props.audioContext || !props.audioSource) {
+      emit("needs-audio-graph");
+    }
+    nextTick(startVisualizer);
+  }
+}, { immediate: true });
 
-      // right half - ascending hz means x increases (center to right edge)
-      let lastXRight = Number.NEGATIVE_INFINITY;
-      for (const { hz, label } of visibleTicks) {
-        const x = hzToBarX(hz, halfCount);
-        if (x === null || x - lastXRight < 20) continue; // if too near on this side, skip
-        if (!shouldDraw(x)) continue; // also skip if is too close to a label from the other side
-        drawnPositions.push(x);
-        lastXRight = x;
-        ctx.fillText(label, x, xAxisY);
-      }
+onMounted(async () => {
+  document.addEventListener('keydown', onKeyDown);
+  resizeObserver.value = new ResizeObserver(() => {
+    if (activeTab.value === 'visualizer' && visualizerAnalyserLeft.value) resizeVisualizer();
+  });
+  window.addEventListener('resize', onWindowResize);
+  document.addEventListener('visibilitychange', onVisibilityChange);
+  await nextTick();
+  const container = rootRef.value?.querySelector('.tab-visualizer');
+  if (container) resizeObserver.value.observe(container);
+});
 
-      // left half - ascending hz means x decreases (center to left edge)
-      let lastXLeft = Number.POSITIVE_INFINITY;
-      for (const { hz, label } of visibleTicks) {
-        const x = hzToBarX(hz, 0);
-        if (x === null || lastXLeft - x < 20) continue;
-        if (!shouldDraw(x)) continue;
-        drawnPositions.push(x);
-        lastXLeft = x;
-        ctx.fillText(label, x, xAxisY);
-      }
-
-      ctx.restore();
-    },
-    drawBar(ctx, x, y, width, height) {
-      if (height <= 1) return;
-      // Use primary color directly
-      ctx.fillStyle = this.primaryColor;
-      const radius = Math.min(3, width / 2);
-      if (ctx.roundRect) {
-        ctx.beginPath();
-        ctx.roundRect(x, y, width, height, radius);
-        ctx.fill();
-      } else {
-        ctx.fillRect(x, y, width, height);
-      }
-    },
-    updatePeak(index, currentNorm, side) {
-      const peaks = side === 'left' ? this.peaksLeft : this.peaksRight;
-      const decay = 0.98;
-      const prev = peaks.at(index) ?? 0;
-      const newValue = Math.max(currentNorm, prev * decay);
-      peaks[index] = newValue;
-    },
-    drawPeaks(ctx) {
-      const { showPeaks } = this.visualizerConfig;
-      if (!showPeaks) return;
-
-      const { y: drawY, h: drawH } = this.drawArea;
-      const halfCount = this.peaksLeft.length;
-      for (let i = 0; i < halfCount; i++) {
-        const peakL = this.peaksLeft.at(i);
-        const peakR = this.peaksRight.at(i);
-        if (peakL > 0.01) {
-          const leftBar = this.barPositions.at(i);
-          const peakY = drawY + drawH - peakL * drawH;
-          ctx.fillStyle = 'rgba(255,255,255,0.85)'; // white peak indicators
-          ctx.fillRect(leftBar.x, peakY - 1, leftBar.width, 2);
-        }
-        if (peakR > 0.01) {
-          const rightBar = this.barPositions.at(halfCount + i);
-          const peakY = drawY + drawH - peakR * drawH;
-          ctx.fillStyle = 'rgba(255,255,255,0.85)'; // white peak indicators
-          ctx.fillRect(rightBar.x, peakY - 1, rightBar.width, 2);
-        }
-      }
-    },
-    resizeVisualizer() {
-      const canvas = this.$refs.visualizerCanvas;
-      if (!canvas) return;
-      const container = canvas.parentElement;
-      if (!container) return;
-      const rect = container.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      const w = rect.width;
-      const h = rect.height;
-      if (w > 0 && h > 0) {
-        canvas.width = w * dpr;
-        canvas.height = h * dpr;
-        canvas.style.width = `${w}px`;
-        canvas.style.height = `${h}px`;
-        const ctx = canvas.getContext('2d');
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        this.computeGeometry();
-      }
-    },
-  },
-};
+onBeforeUnmount(() => {
+  document.removeEventListener('keydown', onKeyDown);
+  resizeObserver.value?.disconnect();
+  window.removeEventListener('resize', onWindowResize);
+  document.removeEventListener('visibilitychange', onVisibilityChange);
+  stopVisualizer();
+  fullCleanup();
+});
 </script>
 
 <style scoped>

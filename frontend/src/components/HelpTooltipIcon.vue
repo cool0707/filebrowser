@@ -13,7 +13,8 @@
   </i>
 </template>
 
-<script>
+<script setup vapor>
+import { computed, ref } from "vue";
 import {
   onTooltipHelpClick,
   onTooltipHelpMouseEnter,
@@ -22,71 +23,66 @@ import {
   useTapForTooltip,
 } from "@/utils/tooltipHelp.js";
 
-export default {
-  name: "HelpTooltipIcon",
-  props: {
-    text: {
-      type: String,
-      required: true,
-    },
-    icon: {
-      type: String,
-      default: "help",
-    },
-    iconStyle: {
-      type: String,
-      default: "outlined",
-      validator: (value) => value === "outlined" || value === "symbols",
-    },
-    iconClass: {
-      type: String,
-      default: "",
-    },
-    ariaLabel: {
-      type: String,
-      default: "",
-    },
+const props = defineProps({
+  text: {
+    type: String,
+    required: true,
   },
-  data() {
-    return {
-      pressed: false,
-    };
+  icon: {
+    type: String,
+    default: "help",
   },
-  computed: {
-    iconClasses() {
-      return [
-        "no-select",
-        "tooltip-info-icon",
-        this.iconStyle === "symbols"
-          ? "material-symbols"
-          : "material-symbols-outlined",
-        this.iconClass,
-      ];
-    },
+  iconStyle: {
+    type: String,
+    default: "outlined",
+    validator: (value) => value === "outlined" || value === "symbols",
   },
-  methods: {
-    onClick(event) {
-      onTooltipHelpClick(event, this.text);
-    },
-    onTouchStart() {
-      if (useTapForTooltip()) {
-        this.pressed = true;
-      }
-    },
-    onTouchEnd(event) {
-      this.pressed = false;
-      onTooltipHelpTouchEnd(event, this.text);
-    },
-    onTouchCancel() {
-      this.pressed = false;
-    },
-    onMouseEnter(event) {
-      onTooltipHelpMouseEnter(event, this.text);
-    },
-    onMouseLeave() {
-      this.pressed = false;
-      onTooltipHelpMouseLeave();
-    },
+  iconClass: {
+    type: String,
+    default: "",
   },
-};
+  ariaLabel: {
+    type: String,
+    default: "",
+  },
+});
+
+const pressed = ref(false);
+
+const iconClasses = computed(() => [
+  "no-select",
+  "tooltip-info-icon",
+  props.iconStyle === "symbols"
+    ? "material-symbols"
+    : "material-symbols-outlined",
+  props.iconClass,
+]);
+
+function onClick(event) {
+  onTooltipHelpClick(event, props.text);
+}
+
+function onTouchStart() {
+  if (useTapForTooltip()) {
+    pressed.value = true;
+  }
+}
+
+function onTouchEnd(event) {
+  pressed.value = false;
+  onTooltipHelpTouchEnd(event, props.text);
+}
+
+function onTouchCancel() {
+  pressed.value = false;
+}
+
+function onMouseEnter(event) {
+  onTooltipHelpMouseEnter(event, props.text);
+}
+
+function onMouseLeave() {
+  pressed.value = false;
+  onTooltipHelpMouseLeave();
+}
 </script>

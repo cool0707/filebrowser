@@ -1,6 +1,6 @@
 <template>
   <div class="card-content prompt-panel">
-    <div ref="spotlights" class="spotlights">
+    <div ref="spotlightRow" class="spotlights">
       <div
         v-for="card in spotlights"
         :key="card.key"
@@ -10,21 +10,21 @@
         <div class="spotlight-title">{{ card.title }}</div>
         <div class="spotlight-grid">
           <div class="metric" :class="`tone-${card.successTone}`">
-            <span class="metric-label">{{ $t("media.shadowRegressionsSucceeded") }}</span>
+            <span class="metric-label">{{ t("media.shadowRegressionsSucceeded") }}</span>
             <span class="metric-value">{{ card.succeeded }} / {{ card.runs }}</span>
             <span class="metric-sub">{{ card.successPct }}</span>
           </div>
           <div class="metric" :class="`tone-${card.regressionTone}`">
-            <span class="metric-label">{{ $t("media.shadowRegressionsRegressions") }}</span>
+            <span class="metric-label">{{ t("media.shadowRegressionsRegressions") }}</span>
             <span class="metric-value">{{ card.regressions }}</span>
             <span class="metric-sub">{{ card.regressionPct }}</span>
           </div>
           <div class="metric metric-wide" :class="`tone-${card.timingTone}`">
-            <span class="metric-label">{{ $t("media.shadowRegressionsAverageTime") }}</span>
+            <span class="metric-label">{{ t("media.shadowRegressionsAverageTime") }}</span>
             <span class="metric-value">
-              {{ $t("media.shadowRegressionsGoMedia") }} {{ card.goAvg }}
-              <span class="metric-vs">{{ $t("media.shadowRegressionsVersus") }}</span>
-              {{ $t("media.shadowRegressionsFfmpeg") }} {{ card.ffAvg }}
+              {{ t("media.shadowRegressionsGoMedia") }} {{ card.goAvg }}
+              <span class="metric-vs">{{ t("media.shadowRegressionsVersus") }}</span>
+              {{ t("media.shadowRegressionsFfmpeg") }} {{ card.ffAvg }}
             </span>
             <span class="metric-sub">{{ card.timingRatio }}</span>
           </div>
@@ -32,17 +32,17 @@
       </div>
     </div>
     <div class="incompatible" :style="incompatibleStyle">
-      <div class="incompatible-title">{{ $t("media.shadowIncompatibleTitle") }}</div>
+      <div class="incompatible-title">{{ t("media.shadowIncompatibleTitle") }}</div>
       <div v-if="!incompatible.length" class="incompatible-empty">
-        {{ $t("media.shadowIncompatibleEmpty") }}
+        {{ t("media.shadowIncompatibleEmpty") }}
       </div>
       <table v-else class="incompatible-table">
         <thead>
           <tr>
-            <th>{{ $t("media.shadowIncompatibleFile") }}</th>
-            <th>{{ $t("media.shadowIncompatibleOperation") }}</th>
-            <th>{{ $t("media.shadowIncompatibleFormat") }}</th>
-            <th class="num">{{ $t("media.shadowIncompatibleSeen") }}</th>
+            <th>{{ t("media.shadowIncompatibleFile") }}</th>
+            <th>{{ t("media.shadowIncompatibleOperation") }}</th>
+            <th>{{ t("media.shadowIncompatibleFormat") }}</th>
+            <th class="num">{{ t("media.shadowIncompatibleSeen") }}</th>
           </tr>
         </thead>
         <tbody>
@@ -66,15 +66,16 @@
   </div>
   <DialogActions
     no-cancel
-    :confirm-label="$t('notifications.clearAll')"
+    :confirm-label="t('notifications.clearAll')"
     :confirm-disabled="clearing"
     danger
     @confirm="clearAll"
   />
 </template>
 
-<script>
-import { markRaw } from "vue";
+<script setup vapor>
+import { computed, markRaw, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import i18n from "@/i18n/index.ts";
 import { createAsyncComponent } from "@/utils/asyncComponent.js";
 import { notify } from "@/notify/index.ts";
@@ -86,12 +87,23 @@ import {
 } from "@/api/settings.js";
 import DialogActions from "@/components/DialogActions.vue";
 
+defineProps({
+  promptId: {
+    type: [String, Number],
+    default: null,
+  },
+});
+
 // Thresholds for the spotlight colours. Timing uses the same 2x ratio as the
 // backend's timeRegressionRatio, so a red timing card matches a recorded regression.
 const SUCCESS_GOOD = 0.95;
+
 const SUCCESS_WARN = 0.8;
+
 const REGRESSION_WARN = 0.1;
+
 const TIMING_GOOD = 1;
+
 const TIMING_BAD = 2;
 
 function successTone(rate) {
@@ -156,119 +168,109 @@ function summarise(key, title, s) {
   };
 }
 
-export default {
-  name: "ShadowRegressions",
-  components: {
-    DialogActions,
-    Editor: createAsyncComponent(() => import("@/views/files/Editor.vue")),
-  },
-  props: {
-    promptId: {
-      type: [String, Number],
-      default: null,
-    },
-  },
-  data() {
-    return {
-      regressionsContent: "",
-      stats: [],
-      incompatible: [],
-      spotlightHeight: 0,
-      observer: null,
-      clearing: false,
-      loadGeneration: 0,
-    };
-  },
-  computed: {
-    // The incompatible list is never taller than the spotlight cards. With no
-    // cards the row is only padding, so it uses a fixed cap instead.
-    incompatibleStyle() {
-      const cardsShown = this.spotlights.length > 0 && this.spotlightHeight > 0;
-      return { maxHeight: cardsShown ? `${this.spotlightHeight}px` : "12em" };
-    },
-    spotlights() {
-      if (!this.stats.length) return [];
-      const total = this.stats.reduce(
-        (acc, s) => ({
-          runs: acc.runs + s.runs,
-          succeeded: acc.succeeded + s.succeeded,
-          regressions: acc.regressions + s.regressions,
-          pairedRuns: acc.pairedRuns + s.pairedRuns,
-          goSum: acc.goSum + s.goAvgMs * s.pairedRuns,
-          ffSum: acc.ffSum + s.ffmpegAvgMs * s.pairedRuns,
-        }),
-        { runs: 0, succeeded: 0, regressions: 0, pairedRuns: 0, goSum: 0, ffSum: 0 }
-      );
-      // Weight each operation's average by its paired runs, so the overall
-      // average is the average over every paired run.
-      const all = {
-        runs: total.runs,
-        succeeded: total.succeeded,
-        regressions: total.regressions,
-        pairedRuns: total.pairedRuns,
-        goAvgMs: total.pairedRuns ? total.goSum / total.pairedRuns : 0,
-        ffmpegAvgMs: total.pairedRuns ? total.ffSum / total.pairedRuns : 0,
-      };
-      return [
-        summarise("all", this.$t("media.shadowRegressionsAllOperations"), all),
-        ...this.stats.map((s) => summarise(s.operation, s.operation, s)),
-      ];
-    },
-  },
-  mounted() {
-    void this.loadRegressions();
-    const el = this.$refs.spotlights;
-    if (el && typeof ResizeObserver !== "undefined") {
-      this.observer = markRaw(
-        new ResizeObserver(() => {
-          this.spotlightHeight = el.offsetHeight;
-        })
-      );
-      this.observer.observe(el);
-    }
-  },
-  beforeUnmount() {
-    this.observer?.disconnect();
-  },
-  methods: {
-    async loadRegressions() {
-      // Each load gets a new generation number. Only the latest load may write to the
-      // view, so a slow response from before a clear cannot restore deleted records.
-      const generation = ++this.loadGeneration;
-      try {
-        const [entries, stats, incompatible] = await Promise.all([
-          getShadowRegressions(),
-          getShadowRegressionStats(),
-          getShadowIncompatible(),
-        ]);
-        if (generation !== this.loadGeneration) return;
-        this.regressionsContent = JSON.stringify(entries, null, 2);
-        this.stats = stats;
-        this.incompatible = incompatible;
-      } catch (e) {
-        if (generation !== this.loadGeneration) return;
-        console.error(e);
-        notify.showErrorToast(this.$t("media.shadowRegressionsLoadFailed"));
-        this.regressionsContent = "";
-        this.stats = [];
-        this.incompatible = [];
-      }
-    },
-    async clearAll() {
-      this.clearing = true;
-      try {
-        await clearShadowRegressions();
-        notify.showSuccessToast(this.$t("media.shadowRegressionsCleared"));
-        await this.loadRegressions();
-      } catch (e) {
-        console.error(e);
-        notify.showErrorToast(this.$t("media.shadowRegressionsClearFailed"));
-      } finally {
-        this.clearing = false;
-      }
-    },
-  },
-};
+const Editor = createAsyncComponent(() => import("@/views/files/Editor.vue"));
+
+const { t } = useI18n();
+const spotlightRowRef = useTemplateRef("spotlightRow");
+
+const regressionsContent = ref("");
+const stats = ref([]);
+const incompatible = ref([]);
+const spotlightHeight = ref(0);
+const observer = ref(null);
+const clearing = ref(false);
+const loadGeneration = ref(0);
+
+// The incompatible list is never taller than the spotlight cards. With no
+// cards the row is only padding, so it uses a fixed cap instead.
+const incompatibleStyle = computed(() => {
+  const cardsShown = spotlights.value.length > 0 && spotlightHeight.value > 0;
+  return { maxHeight: cardsShown ? `${spotlightHeight.value}px` : "12em" };
+});
+
+const spotlights = computed(() => {
+  if (!stats.value.length) return [];
+  const total = stats.value.reduce(
+    (acc, s) => ({
+      runs: acc.runs + s.runs,
+      succeeded: acc.succeeded + s.succeeded,
+      regressions: acc.regressions + s.regressions,
+      pairedRuns: acc.pairedRuns + s.pairedRuns,
+      goSum: acc.goSum + s.goAvgMs * s.pairedRuns,
+      ffSum: acc.ffSum + s.ffmpegAvgMs * s.pairedRuns,
+    }),
+    { runs: 0, succeeded: 0, regressions: 0, pairedRuns: 0, goSum: 0, ffSum: 0 }
+  );
+  // Weight each operation's average by its paired runs, so the overall
+  // average is the average over every paired run.
+  const all = {
+    runs: total.runs,
+    succeeded: total.succeeded,
+    regressions: total.regressions,
+    pairedRuns: total.pairedRuns,
+    goAvgMs: total.pairedRuns ? total.goSum / total.pairedRuns : 0,
+    ffmpegAvgMs: total.pairedRuns ? total.ffSum / total.pairedRuns : 0,
+  };
+  return [
+    summarise("all", t("media.shadowRegressionsAllOperations"), all),
+    ...stats.value.map((s) => summarise(s.operation, s.operation, s)),
+  ];
+});
+
+async function loadRegressions() {
+  // Each load gets a new generation number. Only the latest load may write to the
+  // view, so a slow response from before a clear cannot restore deleted records.
+  const generation = ++loadGeneration.value;
+  try {
+    const [entries, localStats, localIncompatible] = await Promise.all([
+      getShadowRegressions(),
+      getShadowRegressionStats(),
+      getShadowIncompatible(),
+    ]);
+    if (generation !== loadGeneration.value) return;
+    regressionsContent.value = JSON.stringify(entries, null, 2);
+    stats.value = localStats;
+    incompatible.value = localIncompatible;
+  } catch (e) {
+    if (generation !== loadGeneration.value) return;
+    console.error(e);
+    notify.showErrorToast(t("media.shadowRegressionsLoadFailed"));
+    regressionsContent.value = "";
+    stats.value = [];
+    incompatible.value = [];
+  }
+}
+
+async function clearAll() {
+  clearing.value = true;
+  try {
+    await clearShadowRegressions();
+    notify.showSuccessToast(t("media.shadowRegressionsCleared"));
+    await loadRegressions();
+  } catch (e) {
+    console.error(e);
+    notify.showErrorToast(t("media.shadowRegressionsClearFailed"));
+  } finally {
+    clearing.value = false;
+  }
+}
+
+onMounted(() => {
+  void loadRegressions();
+  const el = spotlightRowRef.value;
+  if (el && typeof ResizeObserver !== "undefined") {
+    observer.value = markRaw(
+      new ResizeObserver(() => {
+        spotlightHeight.value = el.offsetHeight;
+      })
+    );
+    observer.value.observe(el);
+  }
+});
+
+onBeforeUnmount(() => {
+  observer.value?.disconnect();
+});
 </script>
 
 <style scoped>

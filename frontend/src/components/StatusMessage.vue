@@ -6,7 +6,7 @@
   </h2>
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { useI18n } from "@/i18n/index.ts";
 import LoadingSpinner from "@/components/LoadingSpinner.vue";
 
