@@ -207,6 +207,11 @@ const searchSourceOptions = computed(() => {
 const isSearchingMultipleSources = computed(
   () => selectedSource.value === "__all__" || (selectedSource.value === "" && multipleSources.value),
 );
+/** Home stands above all sources, so a search there covers them all */
+function startSource() {
+  return getters.isHome() ? "__all__" : state.sources.current;
+}
+
 const getContext = computed(() => {
   // If searching all sources (explicitly or by default), always use root context
   if (selectedSource.value === "__all__" || (selectedSource.value === "" && multipleSources.value)) {
@@ -226,9 +231,9 @@ useListingContextMenu(resultListEl, {
 });
 
 watch(
-  () => state.sources.current,
-  () => {
-    selectedSource.value = state.sources.current;
+  startSource,
+  (source) => {
+    selectedSource.value = source;
   },
 );
 watch(value, () => {
@@ -267,7 +272,7 @@ function handleKeydown(event: KeyboardEvent) {
 }
 
 onMounted(() => {
-  selectedSource.value = state.sources.current;
+  selectedSource.value = startSource();
   if (state.searchResults?.focus && state.previousHistoryItem?.returnTo === state.route.fullPath) {
     mutations.setPreviousHistoryItem(null);
     void nextTick().then(() => mutations.setSearch(true));

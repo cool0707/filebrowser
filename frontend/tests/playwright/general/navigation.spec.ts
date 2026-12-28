@@ -1,8 +1,27 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../test-setup.ts";
 
-test("navigate with hash in file name", async({ page, checkForErrors }) => {
+test("home lists the sources like folders", async ({ page, checkForErrors }) => {
   await page.goto("/files/");
+  await expect(page).toHaveTitle("Graham's Filebrowser - Files - Home");
+  const sources = page.locator(".listing-item");
+  await expect(sources).toHaveCount(2);
+
+  // Nothing can be changed there
+  await expect(page.locator('[data-testid="file-actions-ready"]')).toHaveCount(0);
+
+  await page.locator('.listing-item[aria-label="playwright + files"]').click();
+  await expect(page).toHaveTitle("Graham's Filebrowser - Files - playwright-files");
+  await page.locator('a[aria-label="myfolder"]').dblclick();
+  await expect(page).toHaveTitle("Graham's Filebrowser - Files - myfolder");
+  await page.locator('#breadcrumbs a[aria-label="Home"]').click();
+  await expect(page).toHaveTitle("Graham's Filebrowser - Files - Home");
+  await expect(sources).toHaveCount(2);
+  checkForErrors();
+});
+
+test("navigate with hash in file name", async({ page, checkForErrors }) => {
+  await page.goto("/files/playwright%20+%20files/");
   await expect(page).toHaveTitle("Graham's Filebrowser - Files - playwright-files");
   await page.locator('a[aria-label="folder#hash"]').waitFor({ state: 'visible' });
   await page.locator('a[aria-label="folder#hash"]').dblclick();
@@ -18,28 +37,28 @@ test("breadcrumbs navigation checks", async({ page, checkForErrors }) => {
   await page.goto("/files/playwright%20+%20files/myfolder");
   await page.locator('#breadcrumbs').waitFor();
   let spanChildrenCount = await page.locator('#breadcrumbs > ul > li.item').count();
-  expect(spanChildrenCount).toBe(1);
+  expect(spanChildrenCount).toBe(2); // the source and the folder
   let breadCrumbLink = page.locator('a[aria-label="breadcrumb-link-myfolder"]')
   await expect(breadCrumbLink).toHaveText("myfolder");
 
   await page.goto("/files/playwright%20+%20files/myfolder/testdata");
   await page.locator('#breadcrumbs').waitFor();
   spanChildrenCount = await page.locator('#breadcrumbs > ul > li.item').count();
-  expect(spanChildrenCount).toBe(2);
+  expect(spanChildrenCount).toBe(3);
   breadCrumbLink = page.locator('a[aria-label="breadcrumb-link-testdata"]')
   await expect(breadCrumbLink).toHaveText("testdata");
 
   await page.goto("/files/playwright%20+%20files/files");
   await page.locator('#breadcrumbs').waitFor();
   spanChildrenCount = await page.locator('#breadcrumbs > ul > li.item').count();
-  expect(spanChildrenCount).toBe(1);
+  expect(spanChildrenCount).toBe(2); // the source and the folder
   breadCrumbLink = page.locator('a[aria-label="breadcrumb-link-files"]')
   await expect(breadCrumbLink).toHaveText("files");
   checkForErrors();
 });
 
 test("navigate from search item", async({ page, checkForErrors }) => {
-  await page.goto("/files/");
+  await page.goto("/files/playwright%20+%20files/");
   await expect(page).toHaveTitle("Graham's Filebrowser - Files - playwright-files");
   await page.locator('#search-bar-input').click()
   await page.locator('#search-input').fill('for testing');
@@ -160,7 +179,7 @@ test("listing highlights the item we navigated with next/previous after closing"
 });
 
 async function quickSearch(page: Page, term: string) {
-  await page.goto("/files/");
+  await page.goto("/files/playwright%20+%20files/");
   await page.locator('#search-bar-input').click();
   await page.locator('#search-input').fill(term);
   const entries = page.locator('#result-list li.search-entry');

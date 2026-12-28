@@ -592,7 +592,7 @@ function onSidebarModeToggle(isNavigation) {
 }
 
 function navigateToSource(sourceName) {
-  if (!sourceName || sourceName === activeSource.value) {
+  if (!sourceName || (sourceName === activeSource.value && !getters.isHome())) {
     return;
   }
   goToItem(sourceName, '/', {}, false, false);

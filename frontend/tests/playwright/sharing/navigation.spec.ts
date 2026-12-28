@@ -4,7 +4,7 @@ test("share folder breadcrumbs navigation checks", async ({ page, checkForErrors
     await page.goto("/files/playwright%20+%20files/share");
     await expect(page.locator('#breadcrumbs')).toBeVisible();
     let spanChildrenCount = await page.locator('#breadcrumbs > ul > li.item').count();
-    expect(spanChildrenCount).toBe(1);
+    expect(spanChildrenCount).toBe(2); // the source and the folder
     let breadCrumbLink = page.locator('a[aria-label="breadcrumb-link-share"]')
     await expect(breadCrumbLink).toHaveText("share");
 
@@ -13,7 +13,7 @@ test("share folder breadcrumbs navigation checks", async ({ page, checkForErrors
     await expect(page).toHaveTitle("Graham's Filebrowser - Files - share");
     await expect(page.locator('#breadcrumbs')).toBeVisible();
     spanChildrenCount = await page.locator('#breadcrumbs > ul > li.item').count();
-    expect(spanChildrenCount).toBe(1);
+    expect(spanChildrenCount).toBe(2); // the source and the folder
     breadCrumbLink = page.locator('a[aria-label="breadcrumb-link-share"]')
     await expect(breadCrumbLink).toHaveText("share");
 
@@ -21,7 +21,7 @@ test("share folder breadcrumbs navigation checks", async ({ page, checkForErrors
 });
 
 test("breadcrumbs navigation checks", async ({ page, checkForErrors }) => {
-    await page.goto("/files/");
+    await page.goto("/files/playwright%20+%20files/");
     await expect(page).toHaveTitle("Graham's Filebrowser - Files - playwright-files");
 
     const shareHash = await page.evaluate(() => localStorage.getItem('shareHash'));

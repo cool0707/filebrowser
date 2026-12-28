@@ -85,7 +85,7 @@ const showScrollbar = computed(() => {
   if (props.forceEnabled) return true;
   const view = getters.currentView();
   if (view === 'markdownViewer' && isHtmlMimeType(state.req?.type)) return false;
-  return view === 'listingView' || view === 'settings' || view === 'tools' || view === 'markdownViewer' || view === 'archiveViewer';
+  return getters.isFolderView() || view === 'settings' || view === 'tools' || view === 'markdownViewer' || view === 'archiveViewer';
 });
 
 function getBottomOffset() {

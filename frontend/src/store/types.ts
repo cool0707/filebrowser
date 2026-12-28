@@ -313,6 +313,7 @@ export interface UserObject {
   showCopyPath?: boolean;
   showSelectMultiple?: boolean;
   showTypeColumn?: boolean;
+  quickDownload?: boolean;
   showCreationDateColumn?: boolean;
   hideFileExt?: string;
   newFileTemplate?: string[];

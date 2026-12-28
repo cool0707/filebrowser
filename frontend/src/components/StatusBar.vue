@@ -202,7 +202,7 @@ function handleWheel(event) {
   const delta = event.deltaY > 0 ? 1 : -1; // Scroll down increases, up decreases
 
   const advSearch = (state.route.path || "").startsWith("/tools/advancedSearch");
-  if (currentView.value === "listingView" || advSearch) {
+  if (getters.isFolderView() || advSearch) {
     event.preventDefault();
     const newSize = Math.min(9, Math.max(1, gallerySize.value - delta));
     if (newSize !== gallerySize.value) {

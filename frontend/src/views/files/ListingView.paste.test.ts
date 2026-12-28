@@ -38,6 +38,7 @@ vi.mock("@/store", () => ({
     hasDuration: () => false,
     viewMode: () => "normal",
     isCardView: () => true,
+    hasHome: () => false,
     isMobile: () => false,
     isStickySidebar: () => false,
     currentView: () => "listingView",
