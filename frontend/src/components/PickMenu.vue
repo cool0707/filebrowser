@@ -28,7 +28,7 @@
               :style="{ paddingLeft: `${1 + (item.level ?? 0) * 0.9}em` }"
               @click="pick(item)"
             >
-              <i class="material-symbols">{{ item.icon ?? (item.checked ? "check" : "") }}</i>
+              <i :class="item.icon ? 'material-symbols-outlined' : 'material-symbols'">{{ item.icon ?? (item.checked ? "check" : "") }}</i>
               <span>{{ item.label }}</span>
             </button>
           </template>

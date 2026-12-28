@@ -1,9 +1,9 @@
 <template>
   <!-- Unified preview container for all types -->
-  <span v-if="hasPreviewImage || (shouldUse3DPreview && !threeJsError) || shouldUseTextPreview" ref="tileEl" class="image-preview" @mouseenter="handleMouseEnter" @mouseleave="handleMouseLeave">
+  <span v-if="hasPreviewImage || (shouldUse3DPreview && !threeJsError) || shouldUseTextPreview" ref="tileEl" class="image-preview has-preview" @mouseenter="handleMouseEnter" @mouseleave="handleMouseLeave">
     <!-- Overlay icons (folder/animation) positioned top-left -->
     <i v-if="hasPreviewImage && hasMotion && isFile" class="material-symbols-outlined overlay-icon">animation</i>
-    <i v-else-if="hasPreviewImage && !isFile" class="material-symbols overlay-icon">folder</i>
+    <i v-else-if="hasPreviewImage && !isFile" class="material-symbols-outlined overlay-icon">folder</i>
     <i v-if="isShared" class="material-symbols overlay-icon">group</i>
     <!-- Preview content: image, 3D, or fallback -->
     <img
@@ -29,7 +29,7 @@
   <!-- Regular material icon (no preview) -->
   <span v-else ref="tileEl" class="image-preview" @mouseenter="hasTextPreview && handleMouseEnter()" @mouseleave="hasTextPreview && handleMouseLeave()">
     <i :class="[classes, { active: active, clickable: clickable }]"> {{ materialSymbol }} </i>
-    <i v-if="isShared" class="material-symbols overlay-icon">group</i>
+    <i v-if="isShared" class="material-symbols overlay-icon overlay-icon--shared">group</i>
     <!-- Text file with a popup preview, but the tile is too small to render it inline -->
     <i
       v-if="textPreviewHintVisible"
@@ -619,8 +619,34 @@ onBeforeUnmount(() => {
   pointer-events: none;
 }
 
+/* In rows the badge would cover most of the small icon */
+.image-preview .overlay-icon--preview-hint {
+  display: none;
+}
+
+.listing-items:is(.normal, .icons) .overlay-icon--preview-hint {
+  display: block;
+}
+
 .overlay-icon--preview-hint-shared {
   inset: 0.2em auto auto 2.2em;
+}
+
+/* Without a preview below, a white badge would not be readable */
+.image-preview:not(.has-preview) .overlay-icon {
+  padding: 0.05em;
+  border-radius: 50%;
+  background: var(--background);
+  color: var(--textPrimary);
+  opacity: 1;
+  text-shadow: none;
+}
+
+.image-preview:not(.has-preview) .overlay-icon--shared {
+  inset: auto 0 0 auto;
+  width: auto !important;
+  height: auto !important;
+  font-size: 0.95em !important;
 }
 
 .overlay-icon--bottom.clickable:hover {
@@ -659,6 +685,8 @@ onBeforeUnmount(() => {
 
 /* -----------
    Icon Colors
+   Icons sit directly on the page: every color needs a contrast of 3:1 or more
+   with the light and the dark background.
    ----------- */
 .primary-icons {
   color: var(--primaryColor);
@@ -668,77 +696,124 @@ onBeforeUnmount(() => {
   text-shadow: 0 0 1px #000;
 }
 
-/* blue variations */
 .blue-icons {
-  color: var(--icon-blue);
+  color: #1a7fd0;
 }
 
 .deep-blue-icons {
-  color: rgb(29 95 191);
+  color: #1d5fbf;
 }
 
 .lightblue-icons {
-  color: lightskyblue;
+  color: #0288b8;
 }
 
-/* purple variations */
 .purple-icons {
-  color: var(--icon-violet);
+  color: #9b59b6;
 }
 
 .plum-icons {
-  color: var(--icon-plum);
+  color: #b05cb0;
 }
 
 .yellow-icons {
-  color: var(--icon-yellow)
+  color: #a88400;
 }
 
 .orange-icons {
-  color: var(--icon-orange)
+  color: #c76a00;
 }
 
 .red-icons {
-  color: var(--red)
+  color: #e53935;
 }
 
 .deep-orange-icons {
-  color: var(--icon-deep-orange)
+  color: #dd5a00;
 }
 
 .brown-icons {
-  color: var(--icon-brown)
+  color: #a52a2a;
 }
 
 .coral-icons {
-  color: var(--icon-coral);
+  color: #d95c5c;
 }
 
 .tan-icons {
-  color: var(--icon-tan);
+  color: #a07840;
 }
 
-/* green variations */
 .green-icons {
-  color: var(--icon-green)
+  color: #36883a;
 }
 
-/* white variations */
-.white-icons {
-  color: white;
+.teal-icons {
+  color: #00897b;
 }
 
-.gray-icons {
-  color: var(--divider);
+.slate-icons {
+  color: #607d8b;
 }
 
-.lightgray-icons {
-  color: var(--light-gray)
+.dark-mode .blue-icons {
+  color: #42a5f5;
 }
 
-#listingView.gallery .listing-item i.white-icons,
-.active.white-icons {
-  color: var(--activeWhiteIcon);
+.dark-mode .deep-blue-icons {
+  color: #6b9ff0;
+}
+
+.dark-mode .lightblue-icons {
+  color: #87cefa;
+}
+
+.dark-mode .purple-icons {
+  color: #b983d0;
+}
+
+.dark-mode .plum-icons {
+  color: #dda0dd;
+}
+
+.dark-mode .yellow-icons {
+  color: #fdd34b;
+}
+
+.dark-mode .orange-icons {
+  color: #ff9d26;
+}
+
+.dark-mode .red-icons {
+  color: #f4665b;
+}
+
+.dark-mode .deep-orange-icons {
+  color: #ff7a1f;
+}
+
+.dark-mode .brown-icons {
+  color: #d9776c;
+}
+
+.dark-mode .coral-icons {
+  color: #f08080;
+}
+
+.dark-mode .tan-icons {
+  color: #d2b48c;
+}
+
+.dark-mode .green-icons {
+  color: #5cbf60;
+}
+
+.dark-mode .teal-icons {
+  color: #4db6ac;
+}
+
+.dark-mode .slate-icons {
+  color: #90a4ae;
 }
 
 /* Unified .image-preview container - works universally, always square */
@@ -749,13 +824,16 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 0.5em;
-  background: var(--iconBackground);
   overflow: hidden;
   position: relative;
 }
 
-.gallery .image-preview {
+.image-preview.has-preview {
+  border-radius: 0.5em;
+  background: var(--iconBackground);
+}
+
+.gallery .image-preview.has-preview {
   border-radius: 0;
 }
 
