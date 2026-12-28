@@ -6878,7 +6878,7 @@ const docTemplate = `{
                     ]
                 },
                 "walMode": {
-                    "description": "enable the more complex WAL journaling mode. Slower, more memory usage, but better for deployments with constant user activity.",
+                    "description": "keeps the index usable when the server is killed while it is indexing, and readable while it is written. Disable it when the cache directory is on a network share (default: true)",
                     "type": "boolean"
                 }
             }

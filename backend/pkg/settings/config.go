@@ -80,8 +80,11 @@ func initializeConfig(configFile string, cliMode bool) {
 
 func setupServer() {
 	// Check environment variable first (overrides config file)
-	if os.Getenv("FILEBROWSER_SQL_WAL") == "true" {
+	switch os.Getenv("FILEBROWSER_SQL_WAL") {
+	case "true":
 		Config.Server.IndexSqlConfig.WalMode = true
+	case "false":
+		Config.Server.IndexSqlConfig.WalMode = false
 	}
 }
 
@@ -979,7 +982,7 @@ func SetDefaults(generate bool) Settings {
 			CacheDir:         "tmp",
 			MaxArchiveSizeGB: 20,
 			IndexSqlConfig: IndexSqlConfig{
-				WalMode:               false,
+				WalMode:               true,
 				BatchSize:             1000,
 				DisableReuse:          false,
 				StartupIntegrityCheck: IndexStartupIntegrityQuickCheck,

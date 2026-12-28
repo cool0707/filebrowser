@@ -33,14 +33,6 @@ func computeNextSlotTime(lastScanned, ref time.Time, interval time.Duration) tim
 	return alignCeilToInterval(minNext, interval)
 }
 
-// scannerMissedAlignedSlot reports whether at least one aligned scan slot after
-// lastScanned has passed before now (e.g. process was down across a due time).
-func scannerMissedAlignedSlot(lastScanned, now time.Time, tier int) bool {
-	d := scanScheduleDuration(tier)
-	due := computeNextSlotTime(lastScanned, lastScanned, d)
-	return due.Before(now)
-}
-
 func (idx *Index) removeScannerFromSlotLocked(s *Scanner) {
 	sec := s.calendarSlotSec
 	if sec == 0 {
@@ -153,13 +145,10 @@ func (idx *Index) restoreScannerNextRuns() {
 			d := scanScheduleDuration(tier)
 			next = computeNextSlotTime(s.lastScanned, now, d)
 			s.nextRun = next
-			if scannerMissedAlignedSlot(s.lastScanned, now, tier) {
-				// This scanner missed at least one aligned slot while the process
-				// was down. In-place file edits update file mtimes but not their
-				// parent directory mtime, so quick scans cannot see them — force
-				// the first run after restart to be a full scan.
-				s.fullScanCounter = 0
-			}
+			// The quick and full scans continue in the stored order, also when slots were
+			// missed while the server was down: a quick scan finds the folders that
+			// changed meanwhile, and files edited in place wait for the next full scan as
+			// they always do. A full scan of a network share can take hours.
 		})
 		if !next.IsZero() {
 			idx.registerScannerNextRun(s, next)
@@ -223,7 +212,8 @@ func (idx *Index) needsAdaptiveBootstrap() bool {
 	return false
 }
 
-func (idx *Index) runSerialScanPass() {
+// runSerialScanPass runs a full scan for the scanners that have none yet, or for all.
+func (idx *Index) runSerialScanPass(all bool) {
 	idx.pruneGoneChildScanners()
 	paths := sortedScannerPaths(idx)
 	idx.mu.Lock()
@@ -242,8 +232,11 @@ func (idx *Index) runSerialScanPass() {
 		idx.mu.RLock()
 		s, ok := idx.scanners[p]
 		idx.mu.RUnlock()
-		if !ok {
+		if !ok || !all && !s.lastScanned.IsZero() {
 			continue
+		}
+		if idx.stopping() {
+			return
 		}
 		if s.scanPath != "/" && !s.directoryExists() {
 			s.removeSelf()
@@ -258,13 +251,17 @@ func (idx *Index) runSerialScanPass() {
 }
 
 func (idx *Index) schedulerAdaptiveTick() {
+	if !idx.waitUntilReachable() {
+		return
+	}
 	idx.pruneGoneChildScanners()
 	if idx.needsAdaptiveBootstrap() {
-		logger.Debugf("[%s] scheduler: adaptive bootstrap (serial pass all scanners)", idx.Name)
+		logger.Debugf("[%s] scheduler: adaptive bootstrap (serial pass)", idx.Name)
 		idx.mu.Lock()
+		all := idx.startupScanPending
 		idx.startupScanPending = false
 		idx.mu.Unlock()
-		idx.runSerialScanPass()
+		idx.runSerialScanPass(all)
 		return
 	}
 	drainedAny := false
@@ -288,6 +285,9 @@ func (idx *Index) schedulerAdaptiveTick() {
 					nextRunStr = s.nextRun.UTC().Format(time.RFC3339)
 				}
 			})
+			if idx.stopping() {
+				return
+			}
 			logger.Debugf("[%s] scheduler: adaptive run path=%s nextRun=%s", idx.Name, s.scanPath, nextRunStr)
 			if s.scanPath != "/" && !s.directoryExists() {
 				s.removeSelf()
@@ -320,6 +320,9 @@ func (idx *Index) runIndexScheduler() {
 	for {
 		now := time.Now()
 		next := idx.earliestSlotWake(now)
+		if retry := now.Add(time.Minute); next.After(retry) && idx.needsAdaptiveBootstrap() {
+			next = retry // a first scan is missing or did not succeed
+		}
 		d := time.Until(next).Truncate(time.Second)
 		if d < time.Second {
 			d = time.Second
@@ -332,6 +335,41 @@ func (idx *Index) runIndexScheduler() {
 		case <-time.After(d):
 			idx.schedulerAdaptiveTick()
 		}
+	}
+}
+
+// reachableRetry is how often an offline source is checked.
+var reachableRetry = 15 * time.Second
+
+// waitUntilReachable waits for a source that is offline, such as a network share that is
+// not connected yet when the server starts. Scanning it would empty the index. It returns
+// false when the server is shutting down.
+func (idx *Index) waitUntilReachable() bool {
+	for warned := false; !idx.stopping(); warned = true {
+		if idx.reachable() {
+			if warned {
+				logger.Infof("[%s] source is available again", idx.Name)
+			}
+			return true
+		}
+		if !warned {
+			logger.Warningf("[%s] source is not available, indexing waits for it: %s", idx.Name, idx.Path)
+		}
+		select {
+		case <-idx.schedulerStop:
+		case <-time.After(reachableRetry):
+		}
+	}
+	return false
+}
+
+// stopping reports whether the server is shutting down.
+func (idx *Index) stopping() bool {
+	select {
+	case <-idx.schedulerStop:
+		return true
+	default:
+		return false
 	}
 }
 

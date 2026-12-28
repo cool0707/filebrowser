@@ -429,53 +429,57 @@ func IsMatchingDetectedType(detectedType string, extension string, matchType str
 
 // DetectType detects the MIME type of a file and updates the ItemInfo struct.
 func (i *ItemInfo) DetectType(realPath string, saveContent bool) {
-	name := i.Name
-	ext := strings.ToLower(filepath.Ext(name))
+	ext := strings.ToLower(filepath.Ext(i.Name))
+	mimeType, ambiguous := typeByExtension(ext)
+	if ambiguous && !settings.Config.Server.DisableTypeDetectionByHeader {
+		mimeType = DetectTypeByHeader(realPath)
+		if ext == ".ts" || ext == ".xcf" {
+			i.Type = mimeType
+			return
+		}
+	}
+	if mimeType == "" || mimeType == "application/octet-stream" {
+		mimeType = "blob"
+	}
+	i.Type = mimeType
+}
 
+// NeedsContent reports whether the type or the preview flag of a file can only be told by
+// opening it.
+func NeedsContent(name string) bool {
+	ext := strings.ToLower(filepath.Ext(name))
+	mimeType, ambiguous := typeByExtension(ext)
+	return ambiguous && !settings.Config.Server.DisableTypeDetectionByHeader ||
+		strings.HasPrefix(mimeType, "audio/") && CouldHaveAlbumArt(ext)
+}
+
+// typeByExtension returns the MIME type for a lowercase extension (with dot). ambiguous
+// means that the header of the file should be checked instead.
+func typeByExtension(ext string) (mimeType string, ambiguous bool) {
 	// Raw image and 3D model types from single source (no duplicate extension lists)
 	if m := RawImageMimeType(ext); m != "" {
-		i.Type = m
-		return
+		return m, false
 	}
 	if m := Model3DMimeType(ext); m != "" {
-		i.Type = m
-		return
+		return m, false
 	}
 
 	// Other extension-based MIME detection
 	switch ext {
 	case ".md":
-		i.Type = "text/markdown"
-		return
+		return "text/markdown", false
 	case ".heic", ".heif":
-		i.Type = "image/heic"
-		return
+		return "image/heic", false
 	case ".jxl":
-		i.Type = "image/jxl"
-		return
+		return "image/jxl", false
 	case ".kmz":
-		i.Type = "application/vnd.google-earth.kmz"
-		return
+		return "application/vnd.google-earth.kmz", false
 	}
-	i.Type = strings.Split(mime.TypeByExtension(ext), ";")[0]
-
-	if i.Type == "" {
-		i.Type = ExtendedMimeTypeCheck(ext)
+	mimeType = strings.Split(mime.TypeByExtension(ext), ";")[0]
+	if mimeType == "" {
+		mimeType = ExtendedMimeTypeCheck(ext)
 	}
-	// do header detection for certain files to ensure the type is correct for undetected or ambiguous files
-	if !settings.Config.Server.DisableTypeDetectionByHeader {
-		switch ext {
-		case ".ts", ".xcf":
-			i.Type = DetectTypeByHeader(realPath)
-			return
-		}
-		if i.Type == "blob" || i.Type == "" {
-			i.Type = DetectTypeByHeader(realPath)
-		}
-	}
-	if i.Type == "" || i.Type == "application/octet-stream" {
-		i.Type = "blob"
-	}
+	return mimeType, ext == ".ts" || ext == ".xcf" || mimeType == "blob" || mimeType == ""
 }
 
 // hasBundleExtension checks if a file has a known bundle-style extension.

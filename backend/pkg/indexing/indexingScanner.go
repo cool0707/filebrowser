@@ -4,10 +4,13 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
+	fberrors "github.com/gtsteffaniak/filebrowser/backend/internal/errors"
 	"github.com/gtsteffaniak/filebrowser/backend/internal/utils"
 	"github.com/gtsteffaniak/filebrowser/backend/pkg/indexing/iteminfo"
 	"github.com/gtsteffaniak/go-logger/logger"
@@ -39,6 +42,8 @@ type Scanner struct {
 	processedInodes map[uint64]struct{}  // Track inodes to detect hardlinks
 	foundHardLinks  map[string]uint64    // Path -> size for hardlinks found
 	batchItems      []*iteminfo.FileInfo // Accumulates items for bulk insert
+	walk            *walk                // Reads ahead during a recursive scan, else nil
+	offline         bool                 // The source went offline during the scan
 
 	idx *Index
 }
@@ -79,6 +84,7 @@ func (s *Scanner) executeScan() {
 	}
 
 	s.prepareScanState()
+	s.offline = false
 
 	s.idx.mu.Lock()
 	s.idx.activeScannerPath = s.scanPath
@@ -95,42 +101,90 @@ func (s *Scanner) executeScan() {
 			s.fullScanCounter = 0
 		}
 	})
-	s.runIndexing(quick)
+	finished := s.runIndexing(quick)
+	if s.stopped() {
+		// Continue with the same kind of scan after the restart.
+		s.withStatsLock(func() { s.fullScanCounter = pre })
+		return
+	}
+	if !finished {
+		// Only a full scan finds what is missing now.
+		s.withStatsLock(func() { s.fullScanCounter = 0 })
+	}
+	if !finished && s.lastScanned.IsZero() {
+		return // tried again soon, see needsAdaptiveBootstrap
+	}
 	s.updateSchedule()
 }
 
-// runIndexing performs the actual indexing work
-func (s *Scanner) runIndexing(quick bool) {
+// runIndexing performs the actual indexing work. It returns false when the scan could not
+// be done at all or was stopped.
+func (s *Scanner) runIndexing(quick bool) bool {
 	if s.scanPath == "/" {
-		s.runRootScan(quick)
-	} else {
-		s.runChildScan(quick)
+		return s.runRootScan(quick)
 	}
+	return s.runChildScan(quick)
 }
 
-func (s *Scanner) runRootScan(quick bool) {
+// stopped reports whether the server is shutting down.
+func (s *Scanner) stopped() bool {
+	return s.idx.stopping()
+}
+
+// aborted reports whether the scan ends early, so that what it has collected is partial.
+func (s *Scanner) aborted() bool {
+	return s.stopped() || s.offline
+}
+
+// directoryFailed handles a directory that could not be read. When only that directory has
+// a problem, the scan goes on and what is indexed below it stays. When the source is
+// offline, the scan ends.
+func (s *Scanner) directoryFailed(path string, err error) {
+	switch {
+	case errors.Is(err, errScanStopped):
+		return
+	case errors.Is(err, fberrors.ErrNotIndexed), errors.Is(err, os.ErrPermission):
+		// Not part of the index: what is indexed below it is stale.
+	case errors.Is(err, errSourceOffline), !s.idx.reachable():
+		// Trying all of the other directories could take very long.
+		s.offline = true
+	case !errors.Is(err, os.ErrNotExist):
+		if err := s.idx.db.KeepTree(s.idx.Name, path); err != nil {
+			logger.Errorf("[DB_MAINTENANCE] Failed to keep entries of %s: %v", path, err)
+		}
+	}
+	logger.Errorf("Failed to index directory %s: %v", path, err)
+}
+
+func (s *Scanner) runRootScan(quick bool) bool {
 	startTime := time.Now()
 
 	if quick {
-		s.runQuickScanRoot()
-		s.statsMu.Lock()
-		s.quickScanTime = int(time.Since(startTime).Seconds())
-		s.statsMu.Unlock()
+		if !s.runQuickScanRoot() {
+			return false
+		}
+		s.scanFinished(&s.quickScanTime, startTime)
 	} else {
-		s.runFullScanRoot()
-		s.statsMu.Lock()
-		s.fullScanTime = int(time.Since(startTime).Seconds())
-		s.statsMu.Unlock()
+		if !s.runFullScanRoot() {
+			return false
+		}
+		s.scanFinished(&s.fullScanTime, startTime)
 		s.updateComplexity()
 	}
-
-	s.statsMu.Lock()
-	s.lastScanned = time.Now()
-	s.statsMu.Unlock()
 	s.checkForNewChildDirectories()
+	return true
 }
 
-func (s *Scanner) runFullScanRoot() {
+// scanFinished stores when the scan ended and how long it took. This comes before
+// anything saves the scanner, so that a restart does not repeat a finished scan.
+func (s *Scanner) scanFinished(duration *int, startTime time.Time) {
+	s.withStatsLock(func() {
+		s.lastScanned = time.Now()
+		*duration = int(time.Since(startTime).Seconds())
+	})
+}
+
+func (s *Scanner) runFullScanRoot() bool {
 	config := Options{
 		Recursive:     false,
 		IsRoutineScan: true,
@@ -159,7 +213,11 @@ func (s *Scanner) runFullScanRoot() {
 
 	_, _, err := s.idx.indexDirectory("/", config, s)
 	if err != nil {
-		logger.Errorf("Root scanner error: %v", err)
+		s.directoryFailed("/", err)
+		if s.aborted() {
+			s.flushBatch()
+			return false
+		}
 	}
 
 	s.flushBatch()
@@ -175,9 +233,10 @@ func (s *Scanner) runFullScanRoot() {
 		clear(s.idx.scanUpdatedPaths)
 	}
 	s.idx.mu.Unlock()
+	return true
 }
 
-func (s *Scanner) runQuickScanRoot() {
+func (s *Scanner) runQuickScanRoot() bool {
 	s.scanStartTime = time.Now().Unix()
 	s.withStatsLock(func() {
 		s.filesChanged = false
@@ -197,52 +256,79 @@ func (s *Scanner) runQuickScanRoot() {
 	batchSize := s.idx.db.BatchSize
 	s.batchItems = make([]*iteminfo.FileInfo, 0, batchSize)
 
-	// Track stats
-	unchangedCount := 0
-	changedCount := 0
-	errorCount := 0
-
-	// Check each folder's modtime
-	for _, folderPath := range foldersToCheck {
-		changed, err := s.checkFolderModtime(folderPath)
-		if err != nil {
-			errorCount++
-		} else if changed {
-			changedCount++
-		} else {
-			unchangedCount++
-		}
+	if !s.checkFolders(foldersToCheck) {
+		return false
 	}
-
-	s.flushBatch()
 	s.purgeStaleEntries(true, true) // isRoot=true, isQuickScan=true
 	s.syncStatsWithDB()
+	return true
 }
 
-func (s *Scanner) runChildScan(quick bool) {
+// checkFolders checks the modtime of each folder and reads the changed ones. It returns
+// false when the server is shutting down.
+func (s *Scanner) checkFolders(paths []string) bool {
+	slices.Sort(paths)
+	infos := make([]os.FileInfo, 512)
+	errs := make([]error, len(infos))
+	for chunk := range slices.Chunk(paths, len(infos)) {
+		// All of the waiting is for these requests, so they are sent together.
+		var next atomic.Int64
+		var workers sync.WaitGroup
+		for range min(walkWorkers, len(chunk)) {
+			workers.Go(func() {
+				for i := int(next.Add(1)) - 1; i < len(chunk) && !s.stopped(); i = int(next.Add(1)) - 1 {
+					infos[i], errs[i] = os.Stat(s.folderRealPath(chunk[i]))
+				}
+			})
+		}
+		workers.Wait()
+		if slices.ContainsFunc(errs[:len(chunk)], func(err error) bool { return err != nil }) && !s.idx.reachable() {
+			logger.Errorf("Scanner [%s] stopped: the source is not available", s.scanPath)
+			s.offline = true
+			s.flushBatch()
+			return false
+		}
+		for i, path := range chunk {
+			if s.stopped() {
+				s.flushBatch()
+				return false
+			}
+			_, _ = s.checkFolder(path, infos[i], errs[i])
+			if s.offline {
+				s.flushBatch()
+				return false
+			}
+		}
+	}
+	s.flushBatch()
+	return true
+}
+
+func (s *Scanner) folderRealPath(folderPath string) string {
+	return strings.TrimSuffix(strings.TrimRight(s.idx.Path, "/")+folderPath, "/")
+}
+
+func (s *Scanner) runChildScan(quick bool) bool {
 	startTime := time.Now()
 
 	if quick {
 		// Quick scan: iterate folderSizes, check modtimes only (257x faster!)
-		s.runQuickScanChild()
-		s.withStatsLock(func() {
-			s.quickScanTime = int(time.Since(startTime).Seconds())
-		})
+		if !s.runQuickScanChild() {
+			return false
+		}
+		s.scanFinished(&s.quickScanTime, startTime)
 	} else {
 		// Full scan: walk filesystem recursively, read all directory contents
-		s.runFullScanChild()
-		s.withStatsLock(func() {
-			s.fullScanTime = int(time.Since(startTime).Seconds())
-		})
+		if !s.runFullScanChild() {
+			return false
+		}
+		s.scanFinished(&s.fullScanTime, startTime)
 		s.updateComplexity()
 	}
-
-	s.withStatsLock(func() {
-		s.lastScanned = time.Now()
-	})
+	return true
 }
 
-func (s *Scanner) runFullScanChild() {
+func (s *Scanner) runFullScanChild() bool {
 	config := Options{
 		Recursive:     true,
 		IsRoutineScan: true,
@@ -269,13 +355,20 @@ func (s *Scanner) runFullScanChild() {
 	batchSize := s.idx.db.BatchSize
 	s.batchItems = make([]*iteminfo.FileInfo, 0, batchSize)
 
+	s.walk = newWalk(s.idx, config, s.idx.schedulerStop)
 	_, _, err := s.idx.indexDirectory(s.scanPath, config, s)
+	s.walk.close()
+	s.walk = nil
 	if err != nil {
-		if isPathGone(err) {
+		if s.idx.isPathGone(err) {
 			s.handlePathGone("full scan")
-			return
+			return true
 		}
-		logger.Errorf("Scanner [%s] error: %v", s.scanPath, err)
+		s.directoryFailed(s.scanPath, err)
+		if s.aborted() {
+			s.flushBatch() // keep what was read, so that the next scan is faster
+			return false
+		}
 	} else if config.Recursive && config.IsRoutineScan {
 		s.idx.mu.Lock()
 		s.idx.incrementScannerDirsUnlocked()
@@ -301,9 +394,10 @@ func (s *Scanner) runFullScanChild() {
 		}
 	}
 	s.idx.mu.Unlock()
+	return true
 }
 
-func (s *Scanner) runQuickScanChild() {
+func (s *Scanner) runQuickScanChild() bool {
 	s.scanStartTime = time.Now().Unix()
 	s.withStatsLock(func() {
 		s.filesChanged = false
@@ -326,27 +420,12 @@ func (s *Scanner) runQuickScanChild() {
 	batchSize := s.idx.db.BatchSize
 	s.batchItems = make([]*iteminfo.FileInfo, 0, batchSize)
 
-	// Track stats
-	unchangedCount := 0
-	changedCount := 0
-	errorCount := 0
-
-	// Check each folder's modtime
-	for _, folderPath := range foldersToCheck {
-		changed, err := s.checkFolderModtime(folderPath)
-		if err != nil {
-			errorCount++
-		} else if changed {
-			changedCount++
-		} else {
-			unchangedCount++
-		}
+	if !s.checkFolders(foldersToCheck) {
+		return false
 	}
-
-	s.flushBatch()
 	s.purgeStaleEntries(false, true) // isRoot=false, isQuickScan=true
 	s.syncStatsWithDB()
-
+	return true
 }
 
 // checkForNewChildDirectories detects new top-level directories and creates scanners for them
@@ -357,7 +436,10 @@ func (s *Scanner) checkForNewChildDirectories() {
 	}
 
 	// Get current top-level directories from filesystem (already filtered by exclusion rules)
-	currentDirs := s.getTopLevelDirs()
+	currentDirs, err := s.getTopLevelDirs()
+	if err != nil {
+		return // keep the scanners, the source may only be offline
+	}
 	currentDirsMap := make(map[string]bool)
 	for _, dir := range currentDirs {
 		currentDirsMap[dir] = true
@@ -397,19 +479,19 @@ func (s *Scanner) checkForNewChildDirectories() {
 }
 
 // getTopLevelDirs returns a list of top-level directory paths in the root
-func (s *Scanner) getTopLevelDirs() []string {
+func (s *Scanner) getTopLevelDirs() ([]string, error) {
 	dirs := []string{}
 	dir, err := os.Open(s.idx.Path)
 	if err != nil {
 		logger.Errorf("Failed to open root directory: %v", err)
-		return dirs
+		return dirs, err
 	}
 	defer dir.Close()
 
 	files, err := dir.Readdir(-1)
 	if err != nil {
 		logger.Errorf("Failed to read root directory: %v", err)
-		return dirs
+		return dirs, err
 	}
 
 	for _, file := range files {
@@ -436,7 +518,7 @@ func (s *Scanner) getTopLevelDirs() []string {
 		dirs = append(dirs, indexPath)
 	}
 
-	return dirs
+	return dirs, nil
 }
 
 // updateSchedule adjusts the scanner's schedule based on whether files changed (adaptive mode only).
@@ -519,10 +601,6 @@ func (s *Scanner) resetHardlinkTracking() {
 	s.foundHardLinks = nil
 }
 
-func isPathGone(err error) bool {
-	return err != nil && (os.IsNotExist(err) || errors.Is(err, os.ErrNotExist))
-}
-
 // handlePathGone removes a child scanner whose root directory was deleted.
 func (s *Scanner) handlePathGone(context string) {
 	if s.scanPath == "/" {
@@ -534,11 +612,8 @@ func (s *Scanner) handlePathGone(context string) {
 
 // directoryExists checks if the scanner's directory still exists
 func (s *Scanner) directoryExists() bool {
-	realPath := strings.TrimRight(s.idx.Path, "/") + s.scanPath
-	realPath = strings.TrimSuffix(realPath, "/")
-
-	_, err := os.Stat(realPath)
-	return err == nil
+	_, err := os.Stat(s.folderRealPath(s.scanPath))
+	return err == nil || !s.idx.isPathGone(err)
 }
 
 // removeSelf removes this scanner from the index's scanner map
@@ -581,19 +656,22 @@ func (s *Scanner) syncStatsWithDB() {
 // checkFolderModtime checks if a folder's modtime changed since last scan
 // Returns (changed, error) where changed=true if modtime is after lastScanned, false otherwise
 func (s *Scanner) checkFolderModtime(folderPath string) (bool, error) {
-	realPath := strings.TrimRight(s.idx.Path, "/") + folderPath
-	realPath = strings.TrimSuffix(realPath, "/")
+	info, err := os.Stat(s.folderRealPath(folderPath))
+	return s.checkFolder(folderPath, info, err)
+}
 
-	info, err := os.Stat(realPath)
+// checkFolder is checkFolderModtime for a folder that has been stat'ed already.
+func (s *Scanner) checkFolder(folderPath string, info os.FileInfo, err error) (bool, error) {
+	realPath := s.folderRealPath(folderPath)
 	if err != nil {
-		if os.IsNotExist(err) {
+		if s.idx.isPathGone(err) {
 			if folderPath == s.scanPath {
 				s.handlePathGone("quick scan")
 			}
 			// Subfolder deleted — stale entries are removed by purge
 			return false, nil
 		}
-		logger.Errorf("[QUICK_SCAN] Error stating %s: %v", folderPath, err)
+		s.directoryFailed(folderPath, err)
 		return false, err
 	}
 
@@ -609,7 +687,7 @@ func (s *Scanner) checkFolderModtime(folderPath string) (bool, error) {
 
 		dir, err := os.Open(realPath)
 		if err != nil {
-			logger.Errorf("[QUICK_SCAN] Error opening %s: %v", folderPath, err)
+			s.directoryFailed(folderPath, err)
 			return true, err
 		}
 		defer dir.Close()
@@ -621,7 +699,7 @@ func (s *Scanner) checkFolderModtime(folderPath string) (bool, error) {
 
 		dirInfo, err := s.idx.GetDirInfo(dir, info, folderPath, opts, s)
 		if err != nil {
-			logger.Errorf("[QUICK_SCAN] Error getting dir info for %s: %v", folderPath, err)
+			s.directoryFailed(folderPath, err)
 			return true, err
 		}
 
@@ -651,7 +729,7 @@ func (s *Scanner) checkFolderModtime(folderPath string) (bool, error) {
 		sizeForDB = int64(cached)
 	}
 	hasPreview := false
-	hidden := IsHidden(realPath)
+	hidden := IsHiddenFromInfo(info, realPath)
 	if existing, ok := s.idx.GetReducedMetadata(folderPath, true); ok && existing != nil {
 		hasPreview = existing.HasPreview
 		hidden = existing.Hidden

@@ -215,8 +215,9 @@ func NewTempDB(id string, config ...*TempDBConfig) (*TempDB, error) {
 	}
 
 	// Open SQLite database with basic connection string.
-	// busy_timeout is set in the DSN so every pooled connection honors it.
-	db, err := sql.Open(SqliteDriver, sqlitebusy.WithBusyTimeout(tmpPath))
+	// busy_timeout and synchronous are set in the DSN so every pooled connection honors them.
+	dsn := fmt.Sprintf("%s&_pragma=synchronous(%s)", sqlitebusy.WithBusyTimeout(tmpPath), cfg.Synchronous)
+	db, err := sql.Open(SqliteDriver, dsn)
 	if err != nil {
 		os.Remove(tmpPath)
 		return nil, fmt.Errorf("failed to open SQLite database: %w", err)
@@ -352,6 +353,16 @@ func (t *TempDB) BeginTransaction() (*sql.Tx, error) {
 	return t.db.Begin()
 }
 
+// lockRead waits for the transaction in progress and returns the function that ends the
+// lock. In WAL mode there is nothing to wait for: readers have their own connections.
+func (t *TempDB) lockRead() func() {
+	if t.config.LockingMode != "EXCLUSIVE" && t.config.JournalMode == "WAL" {
+		return func() {}
+	}
+	t.mu.Lock()
+	return t.mu.Unlock
+}
+
 // Exec executes a SQL statement that doesn't return rows.
 // This is a convenience method that handles locking.
 func (t *TempDB) Exec(query string, args ...interface{}) (sql.Result, error) {
@@ -363,31 +374,27 @@ func (t *TempDB) Exec(query string, args ...interface{}) (sql.Result, error) {
 // Query executes a query that returns rows.
 // This is a convenience method that handles locking.
 func (t *TempDB) Query(query string, args ...interface{}) (*sql.Rows, error) {
-	t.mu.Lock()
-	defer t.mu.Unlock()
+	defer t.lockRead()()
 	return t.db.Query(query, args...)
 }
 
 // QueryContext executes a query that returns rows, honoring context cancellation so
 // an abandoned request interrupts the running statement instead of holding the connection.
 func (t *TempDB) QueryContext(ctx context.Context, query string, args ...interface{}) (*sql.Rows, error) {
-	t.mu.Lock()
-	defer t.mu.Unlock()
+	defer t.lockRead()()
 	return t.db.QueryContext(ctx, query, args...)
 }
 
 // QueryRow executes a query that is expected to return at most one row.
 // This is a convenience method that handles locking.
 func (t *TempDB) QueryRow(query string, args ...interface{}) *sql.Row {
-	t.mu.Lock()
-	defer t.mu.Unlock()
+	defer t.lockRead()()
 	return t.db.QueryRow(query, args...)
 }
 
 // queryRowContext is QueryRow, honoring context cancellation.
 func (t *TempDB) queryRowContext(ctx context.Context, query string, args ...interface{}) *sql.Row {
-	t.mu.Lock()
-	defer t.mu.Unlock()
+	defer t.lockRead()()
 	return t.db.QueryRowContext(ctx, query, args...)
 }
 

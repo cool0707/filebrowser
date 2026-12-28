@@ -46,16 +46,23 @@ func createIndexDB(name string, journalMode string, lockingMode string, batchSiz
 		}
 	}
 
+	// Without a journal a crash can damage the database whatever is synced, and then it is
+	// rebuilt. With WAL, NORMAL keeps it intact and only syncs at checkpoints.
+	synchronous := "OFF"
+	if journalMode == "WAL" {
+		synchronous = "NORMAL"
+	}
+
 	db, err := NewTempDB("index_"+name, &TempDBConfig{
 		BatchSize:           batchSize,
 		CacheSizeKB:         minAutoCache / 1024, // TuneMemory sets the final size
 		CacheSpillThreshold: 2000,                // Spill dirty pages to disk when cache exceeds 2000 pages (~8MB)
 		MmapSize:            0,                   // Disable mmap to prevent additional OS page cache usage
-		Synchronous:         "OFF",               // No sync for maximum performance - safe since DB can be rebuilt
-		TempStore:           "FILE",              // FILE instead of MEMORY to reduce memory usage
-		JournalMode:         journalMode,         // Configurable journal mode
-		LockingMode:         lockingMode,         // Configurable locking mode
-		PersistentFile:      persistentFile,      // Use fixed filename or empty for temp file
+		Synchronous:         synchronous,
+		TempStore:           "FILE",         // FILE instead of MEMORY to reduce memory usage
+		JournalMode:         journalMode,    // Configurable journal mode
+		LockingMode:         lockingMode,    // Configurable locking mode
+		PersistentFile:      persistentFile, // Use fixed filename or empty for temp file
 	})
 	if err != nil {
 		return nil, err
@@ -617,6 +624,14 @@ func (db *IndexDB) DeleteItem(source, path string, recursive bool) error {
 	// Delete children - use range query on PRIMARY KEY (source, path) for optimal index utilization
 	nextPrefix := getNextPathPrefix(dirPrefix)
 	_, err := db.deleteItems("DELETE FROM index_items WHERE source = ? AND path >= ? AND path < ?", source, dirPrefix, nextPrefix)
+	return err
+}
+
+// KeepTree marks a directory and everything below it as seen, so that the cleanup after a
+// scan does not delete what the scan could not read.
+func (db *IndexDB) KeepTree(source, dirPath string) error {
+	_, err := db.Exec("UPDATE index_items SET last_updated = ? WHERE source = ? AND path >= ? AND path < ?",
+		time.Now().Unix(), source, dirPath, getNextPathPrefix(dirPath))
 	return err
 }
 
