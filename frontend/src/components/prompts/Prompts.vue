@@ -118,6 +118,7 @@ import SharePicker from "./SharePicker.vue";
 import PathPicker from "./PathPicker.vue";
 import EntityPicker from "./EntityPicker.vue";
 import SaveBeforeExit from "./SaveBeforeExit.vue";
+import SaveShared from "./SaveShared.vue";
 import ClipboardPaste from "./ClipboardPaste.vue";
 import CopyPasteConfirm from "./CopyPasteConfirm.vue";
 import CloseWithActiveUploads from "./CloseWithActiveUploads.vue";
@@ -182,6 +183,7 @@ const dialogs = {
   EntityPicker,
   SharePicker,
   SaveBeforeExit,
+  SaveShared,
   ClipboardPaste,
   CopyPasteConfirm,
   CloseWithActiveUploads,
@@ -414,6 +416,8 @@ function getDisplayTitle(promptName) {
       return t("prompts.selectPath");
     case "savebeforeexit":
       return t("prompts.saveBeforeExit");
+    case "save-shared":
+      return t("prompts.saveShared");
     case "clipboardpaste":
       return t("prompts.saveClipboard");
     case "copypasteconfirm":

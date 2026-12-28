@@ -499,6 +499,8 @@
     "conflictsDetected": "Conflits détectés",
     "uploadMissing": "Importer uniquement ce qui manque",
     "optionLabel": "{name} :",
+    "saveShared": "Enregistrer les fichiers partagés",
+    "shareReceiveFailed": "Les fichiers partagés n'ont pas pu être reçus. Veuillez les partager à nouveau.",
     "uploadConflictTitle": "Les fichiers existent déjà",
     "uploadConflictMessage": "Certains de ces fichiers existent déjà dans ce dossier. Que voulez-vous faire ?",
     "uploadMissingInfo": "Les fichiers déjà complets (même taille) ne sont pas importés à nouveau, les fichiers vides sont remplacés et les fichiers de taille différente sont enregistrés avec le suffixe _01, _02... Rien n'est supprimé.",

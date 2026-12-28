@@ -499,6 +499,8 @@
     "conflictsDetected": "检测到冲突",
     "uploadMissing": "仅上传缺失的文件",
     "optionLabel": "{name}：",
+    "saveShared": "保存共享的文件",
+    "shareReceiveFailed": "无法接收共享的文件。请重新共享。",
     "uploadConflictTitle": "文件已存在",
     "uploadConflictMessage": "其中一些文件已存在于此文件夹中。您想怎么做？",
     "uploadMissingInfo": "已完整的文件（大小相同）不会重新上传，空文件会被替换，大小不同的文件会以后缀 _01、_02... 保存。不会删除任何内容。",

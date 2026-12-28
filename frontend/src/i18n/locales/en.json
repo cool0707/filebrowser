@@ -499,6 +499,8 @@
     "conflictsDetected": "Conflicts detected",
     "uploadMissing": "Upload only what's missing",
     "optionLabel": "{name}:",
+    "saveShared": "Save shared files",
+    "shareReceiveFailed": "The shared files could not be received. Please share them again.",
     "uploadConflictTitle": "Files already exist",
     "uploadConflictMessage": "Some of these files already exist in this folder. What do you want to do?",
     "uploadMissingInfo": "Files that are already complete (same size) are not uploaded again, empty files are replaced, and files with a different size are saved with a _01, _02... suffix. Nothing is deleted.",

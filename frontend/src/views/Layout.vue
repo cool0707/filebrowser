@@ -58,6 +58,7 @@ import { globalVars } from "@/utils/constants.ts";
 import { syncDocumentTheme, syncEventTheme } from "@/utils/theme.js";
 import Search from "@/components/Search.vue";
 import { showHalloweenNotice } from "@/utils/halloweenNotice.ts";
+import { registerShareTarget } from "@/utils/shareTarget.ts";
 
 const { t } = useI18n();
 const router = useRouter();
@@ -154,6 +155,7 @@ async function initialize() {
   if (getters.isShare()) {
     return;
   }
+  void registerShareTarget();
   const sourceinfo = await settingsApi.sources();
   mutations.updateSourceInfo(sourceinfo);
   syncEventTheme(getters.eventTheme() === "halloween");

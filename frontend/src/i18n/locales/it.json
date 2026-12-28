@@ -499,6 +499,8 @@
     "conflictsDetected": "Conflitti rilevati",
     "uploadMissing": "Carica solo ciò che manca",
     "optionLabel": "{name}:",
+    "saveShared": "Salva i file condivisi",
+    "shareReceiveFailed": "Impossibile ricevere i file condivisi. Condividili di nuovo.",
     "uploadConflictTitle": "I file esistono già",
     "uploadConflictMessage": "Alcuni di questi file esistono già in questa cartella. Cosa vuoi fare?",
     "uploadMissingInfo": "I file già completi (stessa dimensione) non vengono caricati di nuovo, i file vuoti vengono sostituiti e i file con dimensione diversa vengono salvati con il suffisso _01, _02... Nulla viene eliminato.",

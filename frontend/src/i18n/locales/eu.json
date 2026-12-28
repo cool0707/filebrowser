@@ -499,6 +499,8 @@
     "conflictsDetected": "Gatazkak hauteman dira",
     "uploadMissing": "Igo falta dena soilik",
     "optionLabel": "{name}:",
+    "saveShared": "Gorde partekatutako fitxategiak",
+    "shareReceiveFailed": "Ezin izan dira partekatutako fitxategiak jaso. Partekatu berriro, mesedez.",
     "uploadConflictTitle": "Fitxategiak badaude lehendik",
     "uploadConflictMessage": "Fitxategi hauetako batzuk badaude lehendik karpeta honetan. Zer egin nahi duzu?",
     "uploadMissingInfo": "Osatuta dauden fitxategiak (tamaina berekoak) ez dira berriro igotzen, fitxategi hutsak ordezten dira, eta tamaina desberdineko fitxategiak _01, _02... atzizkiarekin gordetzen dira. Ez da ezer ezabatzen.",

@@ -499,6 +499,8 @@
     "conflictsDetected": "Conflicte detectate",
     "uploadMissing": "Încarcă doar ce lipsește",
     "optionLabel": "{name}:",
+    "saveShared": "Salvează fișierele partajate",
+    "shareReceiveFailed": "Fișierele partajate nu au putut fi primite. Partajați-le din nou.",
     "uploadConflictTitle": "Fișierele există deja",
     "uploadConflictMessage": "Unele dintre aceste fișiere există deja în acest dosar. Ce doriți să faceți?",
     "uploadMissingInfo": "Fișierele care sunt deja complete (aceeași dimensiune) nu sunt încărcate din nou, fișierele goale sunt înlocuite, iar fișierele cu altă dimensiune sunt salvate cu sufixul _01, _02... Nimic nu este șters.",

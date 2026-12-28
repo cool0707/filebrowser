@@ -17,6 +17,28 @@ type PWAManifest struct {
 	BackgroundColor string    `json:"background_color"`
 	ThemeColor      string    `json:"theme_color"`
 	Description     string    `json:"description"`
+	// ShareTarget is nil for the manifests of shares, which cannot save files of other apps
+	ShareTarget *PWAShareTarget `json:"share_target,omitempty"`
+}
+
+// PWAShareTarget puts the installed app in the share sheet of the system. The files come as a
+// form POST to Action, which the frontend's share-target-sw.js answers.
+type PWAShareTarget struct {
+	Action  string               `json:"action"`
+	Method  string               `json:"method"`
+	Enctype string               `json:"enctype"`
+	Params  PWAShareTargetParams `json:"params"`
+}
+
+// PWAShareTargetParams names the form fields of the shared data
+type PWAShareTargetParams struct {
+	Files []PWAShareTargetFiles `json:"files"`
+}
+
+// PWAShareTargetFiles is a form field for files and the types it takes
+type PWAShareTargetFiles struct {
+	Name   string   `json:"name"`
+	Accept []string `json:"accept"`
 }
 
 // PWAIcon represents an icon in the web app manifest
@@ -54,6 +76,14 @@ func generatePWAManifest(name, description, baseURL, themeColor, backgroundColor
 		BackgroundColor: backgroundColor,
 		ThemeColor:      themeColor,
 		Description:     description,
+		ShareTarget: &PWAShareTarget{
+			Action:  baseURL + "share-target",
+			Method:  "POST",
+			Enctype: "multipart/form-data",
+			Params: PWAShareTargetParams{
+				Files: []PWAShareTargetFiles{{Name: "files", Accept: []string{"*/*"}}},
+			},
+		},
 		Icons: []PWAIcon{
 			{
 				Src:     pwaIcon192,

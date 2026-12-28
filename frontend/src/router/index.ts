@@ -17,6 +17,7 @@ import Files from "@/views/Files.vue";
 import Layout from "@/views/Layout.vue";
 import Login from "@/views/Login.vue";
 import Recent from "@/views/Recent.vue";
+import Receive from "@/views/Receive.vue";
 import Settings from "@/views/Settings.vue";
 import Tools from "@/views/Tools.vue";
 
@@ -29,6 +30,7 @@ const titles = (): Record<string, string> => ({
   PublicShare: t("general.share"),
   Files: t("general.files"),
   Recent: t("general.recentlyUpdated"),
+  Receive: t("prompts.saveShared"),
   Tools: t("tools.title"),
   ChildTool: t("tools.title"),
   Settings: t("general.settings"),
@@ -99,6 +101,20 @@ const routes: RouteRecordRaw[] = [
         path: "",
         name: "Recent",
         component: Recent,
+      },
+    ],
+  },
+  {
+    path: "/receive",
+    component: Layout,
+    meta: {
+      requiresAuth: true,
+    },
+    children: [
+      {
+        path: "",
+        name: "Receive",
+        component: Receive,
       },
     ],
   },

@@ -261,6 +261,7 @@ func configureHTTPRouter(router, api, publicRoutes, publicApi *http.ServeMux) {
 
 	// Index and utility routes
 	router.HandleFunc(settings.Config.Http.BaseURL, withOrWithoutUser(indexHandler))
+	router.HandleFunc(fmt.Sprintf("POST %vshare-target", settings.Config.Http.BaseURL), shareTargetHandler)
 	router.HandleFunc(fmt.Sprintf("GET %vhealth", settings.Config.Http.BaseURL), healthHandler)
 	router.Handle(fmt.Sprintf("%vswagger/", settings.Config.Http.BaseURL), withUser(swaggerHandler))
 

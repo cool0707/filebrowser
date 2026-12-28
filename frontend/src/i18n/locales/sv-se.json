@@ -499,6 +499,8 @@
     "conflictsDetected": "Namnkonflikter upptäcktes",
     "uploadMissing": "Ladda bara upp det som saknas",
     "optionLabel": "{name}:",
+    "saveShared": "Spara delade filer",
+    "shareReceiveFailed": "De delade filerna kunde inte tas emot. Dela dem igen.",
     "uploadConflictTitle": "Filerna finns redan",
     "uploadConflictMessage": "Vissa av de här filerna finns redan i mappen. Vad vill du göra?",
     "uploadMissingInfo": "Redan uppladdade filer med samma storlek hoppas över. Tomma filer ersätts. Om storleken skiljer sig åt sparas den nya filen med ett tillägg i namnet, till exempel _01 eller _02. Inget tas bort.",
