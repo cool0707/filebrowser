@@ -1,23 +1,26 @@
 <template>
   <div class="notifications-view">
-    <div class="card-title">
-      <h2>{{ $t("notifications.title") }}</h2>
-    </div>
     <div class="card-content app-notifications-settings">
       <p v-if="!notificationsSupported" class="settings-hint">
         {{ $t("notifications.appUnsupported") }}
       </p>
-      <template v-else>
-        <div class="settings-items">
-          <ToggleSwitch
-            class="item"
-            v-model="appNotificationsEnabled"
-            @change="onAppNotificationsChange"
-            :name="$t('notifications.appEnabled')"
-            :description="$t('notifications.appEnabledDescription')"
-          />
-        </div>
-      </template>
+      <div class="settings-items">
+        <ToggleSwitch
+          v-if="notificationsSupported"
+          class="item"
+          v-model="appNotificationsEnabled"
+          @change="onAppNotificationsChange"
+          :name="$t('notifications.appEnabled')"
+          :description="$t('notifications.appEnabledDescription')"
+        />
+        <ToggleSwitch
+          v-if="isAdmin"
+          class="item"
+          :model-value="!!user.disableUpdateNotifications"
+          @update:model-value="setUpdateNoticeDisabled"
+          :name="$t('profileSettings.disableUpdateNotifications')"
+        />
+      </div>
     </div>
 
     <div class="notifications-history">
@@ -80,7 +83,7 @@
 </template>
 
 <script>
-import { state } from "@/store/index.ts";
+import { getters, mutations, state } from "@/store/index.ts";
 import { fromNow } from "@/utils/moment.ts";
 import { notify } from "@/notify/index.ts";
 import ToggleSwitch from "@/components/settings/ToggleSwitch.vue";
@@ -106,6 +109,8 @@ export default {
     };
   },
   computed: {
+    user: () => state.user,
+    isAdmin: () => getters.isAdmin(),
     sortedNotifications() {
       const activeNotifications = notify.getNotifications();
       return [...state.notificationHistory]
@@ -128,6 +133,14 @@ export default {
   },
   methods: {
     formatNotificationCount,
+    async setUpdateNoticeDisabled(disabled) {
+      try {
+        await mutations.updateCurrentUser({ disableUpdateNotifications: disabled });
+        notify.showSuccessToast(this.$t("settings.settingsUpdated"));
+      } catch (e) {
+        notify.showError(e?.message || e);
+      }
+    },
     formatTimestamp(timestamp) {
       return fromNow(timestamp, state.user.locale);
     },

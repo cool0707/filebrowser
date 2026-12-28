@@ -1,5 +1,5 @@
 //import { Page } from "@playwright/test";
-import { expect, openAdvancedProfileSettings, test } from "../test-setup.ts";
+import { expect, openPreferences, test } from "../test-setup.ts";
 
 const jpgQuality = 85;
 
@@ -17,7 +17,7 @@ test("setup theme", async ({ page, theme }) => {
 
 // run npx playwright test --ui to run these tests locally in ui mode
 test("profile settings", async ({ page, theme }) => {
-  await openAdvancedProfileSettings(page, "listingOptions");
+  await openPreferences(page, "listingOptions");
   await page.screenshot({ path: `./generated/settings/profile-listing-options-${theme}.jpg`, quality: jpgQuality, animations: "disabled" });
   if (theme === 'light') {
     return;
@@ -27,13 +27,12 @@ test("profile settings", async ({ page, theme }) => {
   const sections = [
     { id: "thumbnailOptions", file: "profile-thumbnail-options" },
     { id: "sidebarOptions", file: "profile-sidebar-options" },
-    { id: "searchOptions", file: "profile-search-options" },
     { id: "fileViewerOptions", file: "profile-file-viewer-options" },
     { id: "themeLanguage", file: "profile-theme-language-options" },
   ];
 
   for (const section of sections) {
-    await openAdvancedProfileSettings(page, section.id);
+    await openPreferences(page, section.id);
     await page.locator(`div[aria-label="${section.id}"]`).evaluate((el) => {
       el.scrollIntoView({ block: "center", behavior: "instant" });
     });

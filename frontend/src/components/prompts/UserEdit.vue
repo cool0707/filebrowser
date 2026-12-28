@@ -171,19 +171,16 @@
         <SettingsButton
           class="item"
           :name="$t('settings.userEditPreferences')"
-          :description="$t('settings.userDefaultsDescription')"
           @activate="openPreferencesPrompt"
         />
         <SettingsButton
           class="item"
           :name="$t('settings.userEditTools')"
-          :description="$t('settings.userEditToolsDescription')"
           @activate="openToolsPrompt"
         />
         <SettingsButton
           class="item"
           :name="$t('settings.userEditSidebarLinks')"
-          :description="$t('sidebar.customizeLinksDescription')"
           @activate="openSidebarLinksPrompt"
         />
         <UserGroupsField
@@ -191,7 +188,6 @@
           v-model="groups"
           :disabled="!groupsReady"
           :username="user.username"
-          :description="$t('access.userGroupsDescription')"
         />
         <p v-if="ssoGroupSyncApplies" class="group-note">{{ $t("access.groupsOidcNote") }}</p>
       </div>

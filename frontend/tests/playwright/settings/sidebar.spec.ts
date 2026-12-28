@@ -113,7 +113,7 @@ test("Edit Links opens customize prompt; Show tools in sidebar is on", async ({ 
     ).toBeVisible();
 
     const showToolsToggle = prompt.locator(".toggle-container").filter({
-        hasText: "Show tools in sidebar",
+        hasText: "Show tools",
     });
     await expect(showToolsToggle.locator('input[type="checkbox"]')).toBeChecked();
 

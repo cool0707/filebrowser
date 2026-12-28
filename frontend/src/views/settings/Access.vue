@@ -9,9 +9,8 @@
     @press="addAccess"
   />
   <errors v-if="error" :errorCode="error.status" />
-  <div class="card-title">
-    <h2>{{ $t("general.access") }}</h2>
-    <div v-if="sourceOptions.length > 1" class="form-flex-group">
+  <div v-if="sourceOptions.length > 1" class="card-title">
+    <div class="form-flex-group">
       <ExpandDropdown
         input-id="source-select"
         v-model="selectedSource"
@@ -26,7 +25,7 @@
       <ActivityViewerButton class="item" :href="activityViewerHref" />
     </div>
     <SettingsItem
-      :title="$t('general.permissions')"
+      :title="`${$t('general.permissions')} (${$t('settings.defaults')})`"
       :collapsable="true"
       :start-collapsed="true"
     >

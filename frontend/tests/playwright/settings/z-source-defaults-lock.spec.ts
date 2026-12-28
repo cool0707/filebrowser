@@ -6,20 +6,13 @@ import {
 } from "../test-setup.ts";
 
 async function openAccessSettings(page: import("@playwright/test").Page) {
-  await page.goto("/settings#profile-main");
+  await page.goto("/settings");
   await expect(page).toHaveTitle("Graham's Filebrowser - Settings");
 
   const defaultsResponse = page.waitForResponse(
     (apiResponse) => isExactSettingsApiResponse(apiResponse, "settings/source", "GET"),
   );
-  const usersCard = page
-    .locator(".settings-card-collapsible")
-    .filter({ hasText: "User management" });
-  await usersCard.locator(".settings-card-collapsible-chevron").click();
-  await usersCard
-    .locator(".settings-card-collapsible-sub-item")
-    .filter({ hasText: "Access" })
-    .click();
+  await page.locator("#users-access-sidebar").click();
 
   const permissionsGroup = page
     .locator(".settings-group")

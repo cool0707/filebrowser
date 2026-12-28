@@ -18,58 +18,6 @@ if (typeof window !== 'undefined') {
 }
 const origin = window.location.origin;
 
-export interface SettingsSection {
-  id: string;
-  /** Translated on every call, so the label follows the current locale */
-  label?: () => string;
-  component?: string;
-  icon: string;
-  permissions?: Record<string, boolean>;
-}
-
-export interface SettingsEntry extends SettingsSection {
-  sections?: (SettingsSection & { label: () => string })[];
-}
-
-const settings: SettingsEntry[] = [
-  {
-    id: 'profile',
-    component: 'ProfileSettings',
-    icon: 'person',
-    sections: [
-      { id: 'listingOptions', label: () => i18n.global.t('settings.listingOptions'), icon: 'view_list' },
-      { id: 'thumbnailOptions', label: () => i18n.global.t('profileSettings.thumbnailOptions'), icon: 'image' },
-      { id: 'sidebarOptions', label: () => i18n.global.t('profileSettings.sidebarOptions'), icon: 'dock_to_right' },
-      { id: 'searchOptions', label: () => i18n.global.t('settings.searchOptions'), icon: 'search' },
-      { id: 'fileViewerOptions', label: () => i18n.global.t('profileSettings.fileViewerOptions'), icon: 'play_circle' },
-      { id: 'themeLanguage', label: () => i18n.global.t('profileSettings.themeAndLanguage'), icon: 'palette' },
-      { id: 'accountOptions', label: () => i18n.global.t('profileSettings.accountOptions'), icon: 'person' },
-    ],
-  },
-  { id: 'fileLoading', label: () => i18n.global.t('fileLoading.title'), component: 'FileLoading', icon: 'cloud_download' },
-  { id: 'notifications', label: () => i18n.global.t('notifications.title'), component: 'NotificationsSettings', icon: 'notifications' },
-  { id: 'shares', component: 'SharesSettings', permissions: { share: true }, icon: 'share' },
-  { id: 'api', label: () => i18n.global.t('api.title'), component: 'ApiKeys', permissions: { api: true }, icon: 'key' },
-  {
-    id: 'users',
-    component: 'UserManagement',
-    icon: 'group',
-    sections: [
-      { id: 'main', label: () => i18n.global.t('general.users', { suffix: '' }), permissions: { admin: true }, icon: 'person' },
-      { id: 'access', label: () => i18n.global.t('general.access'), component: 'AccessSettings', permissions: { admin: true }, icon: 'lock' },
-      { id: 'groups', label: () => i18n.global.t('general.groups'), component: 'GroupsSettings', permissions: { admin: true }, icon: 'groups' },
-    ],
-  },
-  {
-    id: 'media',
-    label: () => i18n.global.t('general.media'),
-    component: 'MediaSettings',
-    permissions: { admin: true },
-    icon: 'movie',
-  },
-  { id: 'systemAdmin', label: () => i18n.global.t('settings.systemAdmin'), component: 'SystemAdmin', permissions: { admin: true }, icon: 'admin_panel_settings' },
-];
-
 const previewViews = [
   'preview',
   'markdownViewer',
@@ -152,6 +100,5 @@ export {
   globalVars,
   origin,
   previewViews,
-  settings,
   tools,
 };

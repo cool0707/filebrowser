@@ -9,9 +9,6 @@
     @press="createPrompt"
   />
   <errors v-if="error" :errorCode="error.status" />
-  <div class="card-title">
-    <h2>{{ $t("api.title") }}</h2>
-  </div>
 
   <div class="card-content full has-fab-bottom-right">
     <div class="settings-items">

@@ -235,8 +235,10 @@ export default {
     performNavigation(cv) {
       if (cv === "listingView" || ( getters.isShare() && getters.multibuttonState() !== "close") || cv === "tools") {
         mutations.toggleSidebar();
-      } else if (cv === "settings" && getters.isMobile()) {
-        mutations.toggleSidebar();
+      } else if (cv === "settings" && getters.isMobile() && state.activeSettingsView) {
+        // From a page to the list of pages
+        if (window.history.state?.back === "/settings") router.back();
+        else void router.replace({ path: "/settings" });
       } else {
         mutations.closeHovers();
         if (cv === "settings") {

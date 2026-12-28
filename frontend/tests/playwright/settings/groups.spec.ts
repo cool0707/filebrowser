@@ -17,9 +17,7 @@ test.describe("Groups management", () => {
         // Create a user to pick as a member.
         await page.goto("/settings");
         await page
-            .locator(".settings-card-collapsible")
-            .filter({ hasText: "User management" })
-            .locator(".settings-card-collapsible-header")
+            .locator("#users-main-sidebar")
             .click();
         await page.locator('button[aria-label="New user"]').click();
         await page.locator("#username").fill(username);
@@ -59,9 +57,7 @@ test.describe("Groups management", () => {
         // then re-add through the group picker.
         await page.goto("/settings");
         await page
-            .locator(".settings-card-collapsible")
-            .filter({ hasText: "User management" })
-            .locator(".settings-card-collapsible-header")
+            .locator("#users-main-sidebar")
             .click();
         const modal = await openUserEdit(page, userRowInSettingsUsersTable(page, username), {
             username,
@@ -99,9 +95,7 @@ test.describe("Groups management", () => {
         // Clean up the user.
         await page.goto("/settings");
         await page
-            .locator(".settings-card-collapsible")
-            .filter({ hasText: "User management" })
-            .locator(".settings-card-collapsible-header")
+            .locator("#users-main-sidebar")
             .click();
         const modal2 = await openUserEdit(page, userRowInSettingsUsersTable(page, username), {
             username,

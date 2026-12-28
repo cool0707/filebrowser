@@ -1,13 +1,14 @@
 <template>
   <div class="dashboard">
-    <div v-if="isRootSettings && !userPage" class="settings-views">
-      <div v-if="activeSetting" :id="`${activeSetting.id}-main`">
-        <component :is="activeComponent" />
-      </div>
-    </div>
-    <div v-else class="settings-views">
-      <div class="active">
-        <UserSettings />
+    <div class="settings-views">
+      <!-- Phones have no sidebar here: the list of pages is the first screen -->
+      <SettingsNav v-if="!activePage" />
+      <div v-else :id="activePage.id" :key="activePage.id">
+        <div class="settings-page-title">
+          <span class="settings-page-scope">{{ activeGroup.label }}</span>
+          <h2>{{ activePage.label() }}</h2>
+        </div>
+        <component :is="activePage.component" />
       </div>
     </div>
     <div v-if="loading">
@@ -21,165 +22,81 @@
 
 <script>
 import { state, getters, mutations } from "@/store/index.ts";
-import { settings } from "@/utils/constants.ts";
-import GlobalSettings from "@/views/settings/Global.vue";
+import { settingsGroups } from "@/utils/settingsPages.ts";
+import SettingsNav from "@/components/settings/SettingsNav.vue";
 import ProfileSettings from "@/views/settings/Profile.vue";
+import AccountSettings from "@/views/settings/Account.vue";
+import DefaultsSettings from "@/views/settings/Defaults.vue";
 import SharesSettings from "@/views/settings/Shares.vue";
 import UserManagement from "@/views/settings/Users.vue";
 import AccessSettings from "@/views/settings/Access.vue";
 import GroupsSettings from "@/views/settings/Groups.vue";
-import UserSettings from "@/views/settings/Users.vue";
 import FileLoading from "@/views/settings/FileLoading.vue";
 import ApiKeys from "@/views/settings/Api.vue";
 import SystemAdmin from "@/views/settings/SystemAdmin.vue";
 import MediaSettings from "@/views/settings/Media.vue";
 import NotificationsSettings from "@/views/settings/Notifications.vue";
 import LoadingSpinner from "@/components/LoadingSpinner.vue";
-import { getObjectProperty } from '@/utils/object.js';
-import { router } from "@/router/index.ts";
 
 export default {
   name: "settings",
   components: {
+    SettingsNav,
     UserManagement,
-    GlobalSettings,
     ProfileSettings,
+    AccountSettings,
+    DefaultsSettings,
     SharesSettings,
     ApiKeys,
     AccessSettings,
     GroupsSettings,
     FileLoading,
-    UserSettings,
     SystemAdmin,
     MediaSettings,
     NotificationsSettings,
     LoadingSpinner,
   },
-  data() {
-    return {
-      settings, // Initialize the settings array in data
-    };
-  },
   computed: {
-    isRootSettings() {
-      return getters.currentView() === "settings";
+    loading: () => getters.isLoading(),
+    isMobile: () => getters.isMobile(),
+    groups: () => settingsGroups(state.user),
+    activeGroup() {
+      return this.groups.find((group) => group.pages.some((page) => page.id === state.activeSettingsView));
     },
-    userPage() {
-      return getters.routePath().startsWith(`/settings/users/`);
-    },
-    loading() {
-      return getters.isLoading();
-    },
-    user() {
-      return state.user;
-    },
-    currentHash() {
-      return getters.currentHash();
-    },
-    activeSetting() {
-      // Find the setting that matches the current activeSettingsView
-      let active = this.settings.find(
-        (setting) =>
-          (`${setting.id}-main` === state.activeSettingsView || this.findSection(setting, state.activeSettingsView)) &&
-          this.shouldShow(setting)
-      );
-      // Fallback: first allowed setting
-      if (!active) {
-        active = this.settings.find((setting) => this.shouldShow(setting));
-      }
-      return active;
-    },
-    activeComponent() {
-      const section = this.findSection(this.activeSetting, state.activeSettingsView);
-      return section?.component || this.activeSetting?.component;
-    },
-    profileSections() {
-      return this.settings.find((setting) => setting.id === 'profile')?.sections || [];
+    activePage() {
+      return this.activeGroup?.pages.find((page) => page.id === state.activeSettingsView);
     },
   },
   watch: {
-    "user.showAdvancedProfile"(enabled) {
-      if (enabled && state.activeSettingsView === 'profile-main') this.initializeActiveSettingFromHash();
-    },
-    // Watch for route hash changes
     "$route.hash"() {
-      this.initializeActiveSettingFromHash();
-    }
+      this.openPageFromHash();
+    },
+    isMobile() {
+      this.openPageFromHash();
+    },
+  },
+  created() {
+    this.openPageFromHash();
   },
   mounted() {
     mutations.closeHovers();
     mutations.setSearch(false);
-    this.initializeActiveSettingFromHash();
-    // Listen for hash changes (browser navigation)
-    window.addEventListener('hashchange', this.handleHashChange);
+    mutations.closeSidebar();
+    window.addEventListener("hashchange", this.openPageFromHash);
   },
   beforeUnmount() {
-    // Clean up event listener
-    window.removeEventListener('hashchange', this.handleHashChange);
+    window.removeEventListener("hashchange", this.openPageFromHash);
   },
   methods: {
-    /**
-     * @param {any} setting
-     */
-    shouldShow(setting) {
-      const perm = setting?.permissions || {};
-      const userPermissions = /** @type {Record<string, boolean>} */ (state.user.permissions || {});
-      const permitted = Object.keys(perm).every((key) => getObjectProperty(userPermissions, key));
-      return permitted;
-    },
-    findSection(setting, view) {
-      return setting?.sections?.find(
-        (section) => section.component && `${setting.id}-${section.id}` === view && this.shouldShow(section)
-      );
-    },
-    handleHashChange() {
-      // Handle browser back/forward navigation
-      this.initializeActiveSettingFromHash();
-    },
-    initializeActiveSettingFromHash() {
-      // Get the current hash from the URL
-      const originalHash = window.location.hash.replace('#', '');
-      let hash = originalHash;
-      const advancedProfile = !!state.user?.showAdvancedProfile;
-      if (hash === 'profile-main' && advancedProfile) {
-        hash = 'profile-listingOptions';
-        void router.replace({ path: "/settings", hash: `#${hash}` }, () => {});
+    openPageFromHash() {
+      const pages = this.groups.flatMap((group) => group.pages);
+      const fromUserLink = getters.routePath().startsWith("/settings/users/") ? "users-main" : "";
+      const wanted = window.location.hash.replace("#", "") || fromUserLink;
+      if (pages.some((page) => page.id === wanted)) {
+        mutations.setActiveSettingsView(wanted);
+        return;
       }
-
-      if (hash) {
-        // Check if the hash corresponds to a valid setting
-        const validSetting = this.settings.find(
-          (setting) => `${setting.id}-main` === hash && this.shouldShow(setting)
-        );
-        const validProfileSection =
-          hash.startsWith('profile-') &&
-          !!state.user?.showAdvancedProfile &&
-          this.profileSections.some((section) => `profile-${section.id}` === hash) &&
-          this.settings.some((setting) => setting.id === 'profile' && this.shouldShow(setting));
-        const validSubSection = this.settings.some(
-          (setting) => this.findSection(setting, hash) && this.shouldShow(setting)
-        );
-        if (validSetting || validProfileSection || validSubSection) {
-          // Set the active settings view to the hash value
-          mutations.setActiveSettingsView(hash);
-          return;
-        }
-      }
-
-      // Default to profile-main if no hash or invalid hash
-      const defaultSetting = this.settings.find(
-        (setting) => setting.id === 'profile' && this.shouldShow(setting)
-      );
-
-      if (defaultSetting) {
-        mutations.setActiveSettingsView(advancedProfile ? 'profile-listingOptions' : 'profile-main');
-      } else {
-        // Fallback to first allowed setting if profile is not available
-        const firstAllowed = this.settings.find((setting) => this.shouldShow(setting));
-        if (firstAllowed) {
-          mutations.setActiveSettingsView(`${firstAllowed.id}-main`);
-        }
-      }
+      mutations.setActiveSettingsView(this.isMobile ? "" : pages[0].id);
     },
   },
 };
@@ -209,4 +126,43 @@ export default {
   opacity: 1;
 }
 
+.settings-page-title {
+  padding: 1.25em 1.25em 0.25em;
+  color: var(--textPrimary);
+}
+
+.settings-page-title h2 {
+  margin: 0.1em 0 0;
+  font-weight: 500;
+}
+
+.settings-page-scope {
+  color: var(--textSecondary);
+  font-size: 0.85em;
+}
+
+.settings-items > .settings-subtitle,
+.settings-views .settings-items > h3 {
+  margin: 1.25em 0 0.25em;
+  padding: 0 1em;
+  color: var(--textSecondary);
+  font-size: 0.9em;
+  font-weight: 600;
+  text-align: start;
+}
+
+/* Fields with their own label line up with the switches */
+.settings-views .preference-field-block {
+  padding: 0.5em 1em;
+}
+
+.settings-views .preference-field-block h4 {
+  margin: 0 0 0.5em;
+  font-weight: 400;
+}
+
+.settings-views .preference-field-block .settings-items > .item {
+  margin-inline: -1em;
+  width: auto;
+}
 </style>

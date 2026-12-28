@@ -147,7 +147,9 @@ function scanMimetype(icons) {
 }
 
 function scanConstants(icons) {
-  const content = fs.readFileSync(path.join(srcDir, 'utils/constants.ts'), 'utf8');
+  const content = ['utils/constants.ts', 'utils/settingsPages.ts']
+    .map((rel) => fs.readFileSync(path.join(srcDir, rel), 'utf8'))
+    .join('\n');
   const iconField = new RegExp(`\\bicon:\\s*["'](${ICON_NAME})["']`, 'g');
   for (const match of content.matchAll(iconField)) addIcon(icons, match[1]);
 }
