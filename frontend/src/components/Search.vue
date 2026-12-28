@@ -93,10 +93,33 @@
           <!-- Loading icon when search is ongoing -->
           <LoadingSpinner v-if="isEmpty && showSpinner" size="medium" />
           <!-- Message when no results are found -->
-          <div class="searchPrompt" v-show="isEmpty && !showSpinner">
+          <div class="searchPrompt" v-show="isEmpty && !showSpinner && !showRecent">
             <p>{{ noneMessage }}</p>
             <HelpTooltipIcon :text="searchHelpText" />
           </div>
+          <section v-if="showRecent" class="recent-searches" :aria-label="t('search.recent')">
+            <div class="recent-searches__title">
+              <span>{{ t("search.recent") }}</span>
+              <button type="button" class="action search-link" @click="clearRecent">{{ t("search.clearRecent") }}</button>
+            </div>
+            <ul>
+              <li v-for="term in recentSearches" :key="term" class="recent-search">
+                <button type="button" class="action recent-search__term" @click="useRecent(term, !isMobile)">
+                  <i class="material-symbols" aria-hidden="true">history</i>
+                  <span>{{ term }}</span>
+                </button>
+                <!-- Phones: tapping the term hides the keyboard, the arrow is to go on typing -->
+                <button v-if="isMobile" type="button" class="action" @click="useRecent(term, true)"
+                  :aria-label="t('search.editRecent', { term })" :title="t('search.editRecent', { term })">
+                  <i class="material-symbols">north_west</i>
+                </button>
+                <button v-else type="button" class="action recent-search__remove" @click="removeRecent(term)"
+                  :aria-label="t('search.removeRecent', { term })" :title="t('search.removeRecent', { term })">
+                  <i class="material-symbols">close</i>
+                </button>
+              </li>
+            </ul>
+          </section>
           <!-- List of search results -->
           <ul v-show="results.length > 0">
             <li
@@ -173,6 +196,9 @@ import type { FileListItem } from "@/store/types.ts";
 import { url } from "@/utils/index.ts";
 import { globalVars } from "@/utils/constants.ts";
 import { debounce } from "@/utils/debounce.js";
+import {
+  addRecentSearch, clearRecentSearches, loadRecentSearches, removeRecentSearch,
+} from "@/utils/recentSearches.ts";
 import { sortedItems } from "@/utils/sort.ts";
 import { getHumanReadableFilesize } from "@/utils/filesizes.js";
 import { isTypeAheadSessionActive } from "@/utils/listingTypeAhead.js";
@@ -233,6 +259,9 @@ const canSearch = computed(() => {
   return term !== "" && term.length >= globalVars.minSearchLength;
 });
 const isEmpty = computed(() => results.value.length === 0);
+const recentSearches = ref<string[]>([]);
+/** In place of the hint to type something */
+const showRecent = computed(() => value.value.trim() === "" && isEmpty.value && recentSearches.value.length > 0);
 const searchHelpText = computed(() =>
   [
     t("search.helpText1", { minSearchLength: globalVars.minSearchLength }),
@@ -396,6 +425,7 @@ watch(
 watch(active, (isNowActive) => {
   if (isNowActive) {
     optionsOpen.value = false;
+    recentSearches.value = loadRecentSearches(state.user?.username);
     if (state.searchResults?.focus) {
       void restoreSearchResults();
     } else {
@@ -521,6 +551,27 @@ function resetOptions() {
   selectedSource.value = startSource();
   value.value = "";
   void submitNow();
+}
+
+/** Only searches that led somewhere are kept, not every text that was typed on the way */
+function rememberSearch() {
+  recentSearches.value = addRecentSearch(value.value, state.user?.username);
+}
+
+function useRecent(term: string, focus: boolean) {
+  value.value = term;
+  void submitNow();
+  if (focus) input.value?.focus();
+}
+
+function removeRecent(term: string) {
+  recentSearches.value = removeRecentSearch(term, state.user?.username);
+  input.value?.focus();
+}
+
+function clearRecent() {
+  recentSearches.value = clearRecentSearches(state.user?.username);
+  input.value?.focus();
 }
 
 /**
@@ -650,6 +701,7 @@ async function restoreSearchResults() {
 }
 
 function openResult(event: MouseEvent, index: number) {
+  rememberSearch();
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
     return;
   }
@@ -711,6 +763,7 @@ async function open() {
 /** Opens the page of the advanced search with this search */
 function showAllResults() {
   if (!canSearch.value) return;
+  rememberSearch();
   let sourcesToSearch: string[];
   if (selectedSource.value === "__all__" || selectedSource.value === "") {
     sourcesToSearch = Object.keys(sourceInfo.value || {});
@@ -903,6 +956,62 @@ function selectResultAt(target: EventTarget | null): boolean {
   margin: 0;
   padding: var(--space-2);
   list-style: none;
+}
+
+.recent-searches__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3) 0 var(--space-4);
+  color: var(--textSecondary);
+  font-size: var(--text-sm);
+}
+
+.recent-search {
+  display: flex;
+  align-items: center;
+  padding-right: var(--space-2);
+  border-radius: var(--radius-lg);
+}
+
+.recent-search__term {
+  /* The whole row has the background */
+  --hover-shadow: none;
+
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 var(--space-3);
+  justify-content: flex-start;
+}
+
+.recent-search__term span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-search i {
+  color: var(--textSecondary);
+  font-size: var(--symbol-md);
+}
+
+@media (hover: hover) {
+  .recent-search:hover {
+    background-color: var(--hoverOverlay);
+  }
+
+  .recent-search__remove {
+    opacity: 0;
+  }
+
+  .recent-search:hover .recent-search__remove,
+  .recent-search__remove:focus-visible {
+    opacity: 1;
+  }
 }
 
 .searchPrompt {

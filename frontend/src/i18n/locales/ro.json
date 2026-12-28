@@ -556,7 +556,11 @@
     "location": "Locație",
     "anyTime": "Oricând",
     "lastDays": "Ultimele {days} zile",
-    "customDates": "Date personalizate"
+    "customDates": "Date personalizate",
+    "recent": "Căutări recente",
+    "clearRecent": "Șterge",
+    "editRecent": "Editează „{term}”",
+    "removeRecent": "Elimină „{term}” din căutările recente"
   },
   "profileSettings": {
     "promptRightCloseButton": "Afișează butonul de închidere al solicitărilor în dreapta",

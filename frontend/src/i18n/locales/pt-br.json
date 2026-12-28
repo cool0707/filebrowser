@@ -556,7 +556,11 @@
     "location": "Local",
     "anyTime": "Qualquer data",
     "lastDays": "Últimos {days} dias",
-    "customDates": "Datas personalizadas"
+    "customDates": "Datas personalizadas",
+    "recent": "Pesquisas recentes",
+    "clearRecent": "Limpar",
+    "editRecent": "Editar “{term}”",
+    "removeRecent": "Remover “{term}” das pesquisas recentes"
   },
   "profileSettings": {
     "promptRightCloseButton": "Mostrar botão de fechamento de prompts à direita",

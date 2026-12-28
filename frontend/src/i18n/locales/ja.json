@@ -556,7 +556,11 @@
     "location": "場所",
     "anyTime": "全期間",
     "lastDays": "過去 {days} 日間",
-    "customDates": "期間を指定"
+    "customDates": "期間を指定",
+    "recent": "最近の検索",
+    "clearRecent": "消去",
+    "editRecent": "「{term}」を編集",
+    "removeRecent": "「{term}」を最近の検索から削除"
   },
   "profileSettings": {
     "promptRightCloseButton": "ダイアログの閉じるボタンを右側に置く",

@@ -556,7 +556,11 @@
     "location": "Местоположение",
     "anyTime": "По всяко време",
     "lastDays": "Последните {days} дни",
-    "customDates": "Избрани дати"
+    "customDates": "Избрани дати",
+    "recent": "Скорошни търсения",
+    "clearRecent": "Изчистване",
+    "editRecent": "Редактиране на „{term}“",
+    "removeRecent": "Премахване на „{term}“ от скорошните търсения"
   },
   "profileSettings": {
     "promptRightCloseButton": "Показване на бутона за затваряне на прозорците вдясно",

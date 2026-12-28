@@ -556,7 +556,11 @@
     "location": "位置",
     "anyTime": "任何时间",
     "lastDays": "过去 {days} 天",
-    "customDates": "自定义日期"
+    "customDates": "自定义日期",
+    "recent": "最近搜索",
+    "clearRecent": "清除",
+    "editRecent": "编辑“{term}”",
+    "removeRecent": "从最近搜索中移除“{term}”"
   },
   "profileSettings": {
     "promptRightCloseButton": "在右侧显示提示框关闭按钮",

@@ -556,7 +556,11 @@
     "location": "Τοποθεσία",
     "anyTime": "Οποτεδήποτε",
     "lastDays": "Τελευταίες {days} ημέρες",
-    "customDates": "Προσαρμοσμένες ημερομηνίες"
+    "customDates": "Προσαρμοσμένες ημερομηνίες",
+    "recent": "Πρόσφατες αναζητήσεις",
+    "clearRecent": "Εκκαθάριση",
+    "editRecent": "Επεξεργασία «{term}»",
+    "removeRecent": "Αφαίρεση «{term}» από τις πρόσφατες αναζητήσεις"
   },
   "profileSettings": {
     "promptRightCloseButton": "Εμφάνιση κουμπιού κλεισίματος προτροπών στα δεξιά",

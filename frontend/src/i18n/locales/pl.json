@@ -556,7 +556,11 @@
     "location": "Lokalizacja",
     "anyTime": "Dowolny czas",
     "lastDays": "Ostatnie {days} dni",
-    "customDates": "Własny zakres dat"
+    "customDates": "Własny zakres dat",
+    "recent": "Ostatnie wyszukiwania",
+    "clearRecent": "Wyczyść",
+    "editRecent": "Edytuj „{term}”",
+    "removeRecent": "Usuń „{term}” z ostatnich wyszukiwań"
   },
   "profileSettings": {
     "promptRightCloseButton": "Pokaż przycisk zamykania okien dialogowych po prawej stronie",

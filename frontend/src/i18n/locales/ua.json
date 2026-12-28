@@ -556,7 +556,11 @@
     "location": "Розташування",
     "anyTime": "За весь час",
     "lastDays": "Останні {days} дн.",
-    "customDates": "Власний період"
+    "customDates": "Власний період",
+    "recent": "Останні запити",
+    "clearRecent": "Очистити",
+    "editRecent": "Змінити «{term}»",
+    "removeRecent": "Вилучити «{term}» з останніх запитів"
   },
   "profileSettings": {
     "promptRightCloseButton": "Показувати кнопку закриття підказок справа",

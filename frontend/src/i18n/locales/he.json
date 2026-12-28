@@ -556,7 +556,11 @@
     "location": "מיקום",
     "anyTime": "כל זמן",
     "lastDays": "{days} הימים האחרונים",
-    "customDates": "תאריכים מותאמים אישית"
+    "customDates": "תאריכים מותאמים אישית",
+    "recent": "חיפושים אחרונים",
+    "clearRecent": "ניקוי",
+    "editRecent": "עריכת ״{term}״",
+    "removeRecent": "הסרת ״{term}״ מהחיפושים האחרונים"
   },
   "profileSettings": {
     "promptRightCloseButton": "הצגת כפתור סגירת ההנחיות בצד ימין",

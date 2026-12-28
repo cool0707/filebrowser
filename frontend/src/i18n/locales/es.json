@@ -556,7 +556,11 @@
     "location": "Ubicación",
     "anyTime": "Cualquier fecha",
     "lastDays": "Últimos {days} días",
-    "customDates": "Fechas personalizadas"
+    "customDates": "Fechas personalizadas",
+    "recent": "Búsquedas recientes",
+    "clearRecent": "Borrar",
+    "editRecent": "Editar «{term}»",
+    "removeRecent": "Quitar «{term}» de las búsquedas recientes"
   },
   "profileSettings": {
     "promptRightCloseButton": "Mostrar botón de cerrar en el lado derecho de las ventanas",

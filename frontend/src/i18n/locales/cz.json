@@ -556,7 +556,11 @@
     "location": "Umístění",
     "anyTime": "Kdykoli",
     "lastDays": "Posledních {days} dní",
-    "customDates": "Vlastní období"
+    "customDates": "Vlastní období",
+    "recent": "Nedávná hledání",
+    "clearRecent": "Vymazat",
+    "editRecent": "Upravit „{term}“",
+    "removeRecent": "Odebrat „{term}“ z nedávných hledání"
   },
   "profileSettings": {
     "promptRightCloseButton": "Zobrazit tlačítko zavření dialogů vpravo",

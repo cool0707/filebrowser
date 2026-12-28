@@ -556,7 +556,11 @@
     "location": "Расположение",
     "anyTime": "За всё время",
     "lastDays": "Последние {days} дн.",
-    "customDates": "Свой период"
+    "customDates": "Свой период",
+    "recent": "Недавние запросы",
+    "clearRecent": "Очистить",
+    "editRecent": "Изменить «{term}»",
+    "removeRecent": "Удалить «{term}» из недавних запросов"
   },
   "profileSettings": {
     "promptRightCloseButton": "Показывать кнопку закрытия диалогов справа",

@@ -556,7 +556,11 @@
     "location": "الموقع",
     "anyTime": "أي وقت",
     "lastDays": "آخر {days} يومًا",
-    "customDates": "تواريخ مخصصة"
+    "customDates": "تواريخ مخصصة",
+    "recent": "عمليات البحث الأخيرة",
+    "clearRecent": "مسح",
+    "editRecent": "تعديل «{term}»",
+    "removeRecent": "إزالة «{term}» من عمليات البحث الأخيرة"
   },
   "profileSettings": {
     "promptRightCloseButton": "إظهار زر الإغلاق في النوافذ المنبثقة على اليمين",

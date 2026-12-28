@@ -556,7 +556,11 @@
     "location": "Hely",
     "anyTime": "Bármikor",
     "lastDays": "Elmúlt {days} nap",
-    "customDates": "Egyéni dátumok"
+    "customDates": "Egyéni dátumok",
+    "recent": "Legutóbbi keresések",
+    "clearRecent": "Törlés",
+    "editRecent": "„{term}” szerkesztése",
+    "removeRecent": "„{term}” eltávolítása a legutóbbi keresésekből"
   },
   "profileSettings": {
     "promptRightCloseButton": "A kérések bezáró gombjának megjelenítése a jobb oldalon",

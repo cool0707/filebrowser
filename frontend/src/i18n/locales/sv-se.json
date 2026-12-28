@@ -556,7 +556,11 @@
     "location": "Plats",
     "anyTime": "När som helst",
     "lastDays": "Senaste {days} dagarna",
-    "customDates": "Egna datum"
+    "customDates": "Egna datum",
+    "recent": "Senaste sökningar",
+    "clearRecent": "Rensa",
+    "editRecent": "Redigera ”{term}”",
+    "removeRecent": "Ta bort ”{term}” från senaste sökningar"
   },
   "profileSettings": {
     "promptRightCloseButton": "Visa stängknappen till höger i dialogrutor",

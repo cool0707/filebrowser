@@ -556,7 +556,11 @@
     "location": "Ort",
     "anyTime": "Beliebige Zeit",
     "lastDays": "Letzte {days} Tage",
-    "customDates": "Eigener Zeitraum"
+    "customDates": "Eigener Zeitraum",
+    "recent": "Letzte Suchanfragen",
+    "clearRecent": "Löschen",
+    "editRecent": "„{term}“ bearbeiten",
+    "removeRecent": "„{term}“ aus den letzten Suchanfragen entfernen"
   },
   "profileSettings": {
     "promptRightCloseButton": "Schaltfläche zum Schließen von Dialogen rechts anzeigen",

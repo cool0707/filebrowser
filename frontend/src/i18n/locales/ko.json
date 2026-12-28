@@ -556,7 +556,11 @@
     "location": "위치",
     "anyTime": "전체 기간",
     "lastDays": "지난 {days}일",
-    "customDates": "기간 지정"
+    "customDates": "기간 지정",
+    "recent": "최근 검색",
+    "clearRecent": "지우기",
+    "editRecent": "‘{term}’ 수정",
+    "removeRecent": "최근 검색에서 ‘{term}’ 삭제"
   },
   "profileSettings": {
     "promptRightCloseButton": "대화 상자 닫기 버튼을 오른쪽에 표시",

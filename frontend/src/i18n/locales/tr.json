@@ -556,7 +556,11 @@
     "location": "Konum",
     "anyTime": "Tüm zamanlar",
     "lastDays": "Son {days} gün",
-    "customDates": "Özel tarihler"
+    "customDates": "Özel tarihler",
+    "recent": "Son aramalar",
+    "clearRecent": "Temizle",
+    "editRecent": "“{term}” aramasını düzenle",
+    "removeRecent": "“{term}” aramasını son aramalardan kaldır"
   },
   "profileSettings": {
     "promptRightCloseButton": "Bildirim kapatma düğmesini sağda göster",

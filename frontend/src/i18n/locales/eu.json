@@ -556,7 +556,11 @@
     "location": "Kokapena",
     "anyTime": "Edozein unetan",
     "lastDays": "Azken {days} egunak",
-    "customDates": "Data pertsonalizatuak"
+    "customDates": "Data pertsonalizatuak",
+    "recent": "Azken bilaketak",
+    "clearRecent": "Garbitu",
+    "editRecent": "Editatu “{term}”",
+    "removeRecent": "Kendu “{term}” azken bilaketetatik"
   },
   "profileSettings": {
     "promptRightCloseButton": "Erakutsi leihoen ixteko botoia eskuinean",

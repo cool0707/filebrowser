@@ -556,7 +556,11 @@
     "location": "Locatie",
     "anyTime": "Altijd",
     "lastDays": "Laatste {days} dagen",
-    "customDates": "Aangepaste datums"
+    "customDates": "Aangepaste datums",
+    "recent": "Recente zoekopdrachten",
+    "clearRecent": "Wissen",
+    "editRecent": "‘{term}’ bewerken",
+    "removeRecent": "‘{term}’ uit recente zoekopdrachten verwijderen"
   },
   "profileSettings": {
     "promptRightCloseButton": "Toon sluitknop van prompts rechts",

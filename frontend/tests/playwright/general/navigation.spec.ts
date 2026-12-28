@@ -221,6 +221,33 @@ test("the search options narrow the search and open all results", async({ page, 
   checkForErrors();
 });
 
+test("recent searches can be used again and removed", async({ page, checkForErrors }) => {
+  await quickSearch(page, "gray-sample");
+  await page.locator('#search-input').press("Enter");
+  await expect(page).toHaveURL(/tools\/advancedSearch/);
+  const entries = await quickSearch(page, "for testing");
+  await entries.first().locator("a").click();
+  await expect(page).toHaveTitle("Graham's Filebrowser - Files - for testing.md");
+
+  await page.goto("/files/playwright%20+%20files/");
+  await page.locator('#search-bar-input').click();
+  const recent = page.locator('.recent-search__term span');
+  await expect(recent).toHaveText(["for testing", "gray-sample"]);
+  await recent.last().click();
+  await expect(page.locator('#search-input')).toHaveValue("gray-sample");
+  await expect(page.locator('#result-list li[aria-label="gray-sample.jpg"]')).toBeVisible();
+  await expect(recent).toHaveCount(0);
+
+  await page.locator('#search-input').fill("");
+  await page.locator('.recent-search').last().hover();
+  await page.locator('.recent-search__remove').last().click();
+  await expect(recent).toHaveText(["for testing"]);
+  await page.locator('.recent-searches__title button').click();
+  await expect(recent).toHaveCount(0);
+  await expect(page.locator('.searchPrompt')).toBeVisible();
+  checkForErrors();
+});
+
 test("next/previous follow the quick search result order", async({ page, checkForErrors }) => {
   const entries = await quickSearch(page, "jpg");
   const names = await entries.evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")));

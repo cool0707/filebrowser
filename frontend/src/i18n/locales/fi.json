@@ -556,7 +556,11 @@
     "location": "Sijainti",
     "anyTime": "Milloin tahansa",
     "lastDays": "Viimeiset {days} päivää",
-    "customDates": "Omat päivämäärät"
+    "customDates": "Omat päivämäärät",
+    "recent": "Viimeisimmät haut",
+    "clearRecent": "Tyhjennä",
+    "editRecent": "Muokkaa hakua ”{term}”",
+    "removeRecent": "Poista ”{term}” viimeisimmistä hauista"
   },
   "profileSettings": {
     "promptRightCloseButton": "Näytä valintaikkunoiden sulkemispainike oikealla",

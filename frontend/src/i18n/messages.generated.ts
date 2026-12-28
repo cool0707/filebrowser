@@ -534,6 +534,10 @@ export interface MessageParams {
   "search.anyTime": never;
   "search.lastDays": "days";
   "search.customDates": never;
+  "search.recent": never;
+  "search.clearRecent": never;
+  "search.editRecent": "term";
+  "search.removeRecent": "term";
   "profileSettings.promptRightCloseButton": never;
   "profileSettings.enforcedByAdmin": never;
   "profileSettings.hideFileExt": never;

@@ -269,6 +269,7 @@ hover. Movement is for things that come and go, such as the sidebar and dialogs.
 - **Search**: opens on top of the search bar, as a full page on phones. Outlined menus
   (`PickMenu`) narrow the search, on `--selectedBackground` once they do. Every condition is
   in the search options, also those without a menu; a dot on their button tells when one is set.
+  Before anything is typed, the recent searches are listed.
 - **File symbols**: outlined, without a plate. Only previews have one.
 - **Notices**: `.warning-banner`, `.warning-message`, `.success-message`, `.error-banner`.
 - **Loading and empty**: `StatusMessage` for a whole view, `EmptyState` for a panel or
