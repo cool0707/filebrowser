@@ -770,3 +770,9 @@ body.rtl .listing-items {
   border-radius: 0;
   box-shadow: none;
 }
+
+/* Only a preview needs white text on top of it */
+.listing-items.gallery .gallery-div:not(:has(.has-preview)) ~ .text {
+  color: var(--textPrimary);
+  text-shadow: none;
+}

@@ -7,7 +7,6 @@
   --textSecondary: gray;
   --divider: rgb(176 176 176 / 50%);
   --iconBackground: #ddd;
-  --activeWhiteIcon: gray;
 }
 
 .dark-mode {
@@ -19,5 +18,4 @@
   --textPrimary: rgb(255 255 255 / 87%);
   --textSecondary: rgb(255 255 255 / 60%);
   --iconBackground: #171718;
-  --activeWhiteIcon: white;
 }

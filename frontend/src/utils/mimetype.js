@@ -110,7 +110,7 @@ const TYPE_TABLE = [
     mimeTypes: ["application/vnd.oasis.opendocument.formula-template"],
     prefix: "font/",
     extensions: [".ttf", ".otf", ".woff", ".woff2", ".eot"],
-    classes: "gray-icons material-symbols-outlined",
+    classes: "slate-icons material-symbols-outlined",
     materialSymbol: "format_color_text",
     simpleType: "font",
   },
@@ -387,7 +387,7 @@ const TYPE_TABLE = [
     // Temporary files: tmp, temp
     mimeTypes: ["text/tmp"],
     extensions: [".tmp", ".temp"],
-    classes: "gray-icons material-symbols-outlined",
+    classes: "slate-icons material-symbols-outlined",
     materialSymbol: "hourglass",
     simpleType: "text",
   },
@@ -397,7 +397,7 @@ const TYPE_TABLE = [
       "application/vnd.google-apps.unknown", "application/x-msdownload", "application/x-application",
       "application/x-efi", "application/x-installer", "application/vnd.microsoft.portable-executable",
     ],
-    classes: "gray-icons material-symbols-outlined",
+    classes: "slate-icons material-symbols-outlined",
     materialSymbol: "memory",
     simpleType: "binary",
   },
@@ -418,7 +418,7 @@ const TYPE_TABLE = [
       "application/x-cue", "application/x-vmdk-disk",
     ],
     extensions: [".dmg", ".iso", ".qcow2", ".img", ".cue", ".vmdk"],
-    classes: "lightgray-icons material-symbols-outlined",
+    classes: "slate-icons material-symbols-outlined",
     materialSymbol: "album",
     simpleType: "binary",
   },
@@ -426,7 +426,7 @@ const TYPE_TABLE = [
     // backup, bak
     mimeTypes: ["application/backup"],
     extensions: [".bak"],
-    classes: "gray-icons material-symbols-outlined",
+    classes: "slate-icons material-symbols-outlined",
     materialSymbol: "save",
     simpleType: "text",
   },
@@ -563,7 +563,7 @@ const TYPE_TABLE = [
   },
   {
     mimeTypes: ["invalid_link"],
-    classes: "lightgray-icons material-symbols-outlined",
+    classes: "slate-icons material-symbols-outlined",
     materialSymbol: "link_off",
     simpleType: "invalid_link",
   },
@@ -579,7 +579,7 @@ const TYPE_TABLE = [
     // Generic text/* fallback (only reached if nothing more specific matched above)
     prefix: "text/",
     extensions: [".txt"],
-    classes: "white-icons material-symbols-outlined",
+    classes: "teal-icons material-symbols-outlined",
     materialSymbol: "description",
     simpleType: "text",
   },
@@ -587,7 +587,7 @@ const TYPE_TABLE = [
 
 // fallback when nothing in TYPE_TABLE matches at all
 const DEFAULT_TYPE_INFO = {
-  classes: "lightgray-icons material-symbols-outlined",
+  classes: "slate-icons material-symbols-outlined",
   materialSymbol: "description",
   simpleType: "blob",
 };
