@@ -138,6 +138,7 @@
     "error": "Грешка{suffix}",
     "value": "Стойност{suffix}",
     "selected": "{prefix}избрани{suffix}",
+    "selectedCount": "Избрани: {count}",
     "pinned": "Закачени{suffix}",
     "created": "Създаден{suffix}",
     "actions": "Действия{suffix}",

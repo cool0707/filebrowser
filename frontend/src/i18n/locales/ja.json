@@ -138,6 +138,7 @@
     "error": "エラー{suffix}",
     "value": "値{suffix}",
     "selected": "{prefix}選択済み{suffix}",
+    "selectedCount": "{count} 個を選択中",
     "pinned": "固定済み{suffix}",
     "created": "作成日{suffix}",
     "actions": "アクション{suffix}",

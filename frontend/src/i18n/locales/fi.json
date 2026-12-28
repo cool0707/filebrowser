@@ -138,6 +138,7 @@
     "error": "Virhe{suffix}",
     "value": "Arvo{suffix}",
     "selected": "{prefix}valittu{suffix}",
+    "selectedCount": "{count} valittu",
     "pinned": "Kiinnitetyt{suffix}",
     "created": "Luotu{suffix}",
     "actions": "Toiminnot{suffix}",

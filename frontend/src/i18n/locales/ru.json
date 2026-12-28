@@ -138,6 +138,7 @@
     "error": "Ошибка{suffix}",
     "value": "Значение{suffix}",
     "selected": "{prefix}выбранный{suffix}",
+    "selectedCount": "Выбрано: {count}",
     "pinned": "Закреплено{suffix}",
     "created": "Создано{suffix}",
     "actions": "Действия{suffix}",

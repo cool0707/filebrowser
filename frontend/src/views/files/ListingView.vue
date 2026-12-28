@@ -251,7 +251,11 @@ useListingKeyboard({
   },
 });
 
-useListingContextMenu(rootEl, { getProps: () => ({ createOnly: selectedCount.value === 0 }) });
+useListingContextMenu(rootEl, {
+  getProps: () => ({ createOnly: selectedCount.value === 0 }),
+  // On phones a long press on an item selects it (see ListingItem)
+  beforeOpen: (target) => !(getters.isMobile() && target instanceof Element && target.closest(".listing-item")),
+});
 
 const { handleInternalPaste, hasInternalItems, isInternalRecent } = useListingClipboard();
 

@@ -138,6 +138,7 @@
     "error": "Fel{suffix}",
     "value": "Värde{suffix}",
     "selected": "{prefix}valda{suffix}",
+    "selectedCount": "{count} valda",
     "pinned": "Fäst{suffix}",
     "created": "Skapad{suffix}",
     "actions": "Åtgärder{suffix}",

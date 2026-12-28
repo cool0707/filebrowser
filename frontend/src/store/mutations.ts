@@ -846,7 +846,8 @@ export const mutations = {
   setMultiple: (value: boolean) => {
     if (value === state.multiple) return;
     state.multiple = value;
-    if (value) {
+    // The mobile listing has its own bar for this
+    if (value && !getters.isSelectionMode()) {
       notify.showMultipleSelection();
     } else {
       notify.hideMultipleSelection();

@@ -290,6 +290,11 @@ export default {
       });
     },
     resetItems() {
+      // On phones a row is only selected while its menu is open
+      if (getters.isMobile() && !state.multiple && getters.currentPromptName() === "ContextMenu" &&
+        getters.currentView() === "listingView") {
+        mutations.resetSelected();
+      }
       mutations.closeSidebar();
       mutations.closeHovers();
       mutations.setSearch(false);

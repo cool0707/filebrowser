@@ -138,6 +138,7 @@
     "error": "Eroare{suffix}",
     "value": "Valoare{suffix}",
     "selected": "{prefix}selectat{suffix}",
+    "selectedCount": "Selectate: {count}",
     "pinned": "Fixat{suffix}",
     "created": "Creat{suffix}",
     "actions": "Acțiuni{suffix}",

@@ -139,6 +139,7 @@ export interface MessageParams {
   "general.error": "suffix";
   "general.value": "suffix";
   "general.selected": "prefix" | "suffix";
+  "general.selectedCount": "count";
   "general.pinned": "suffix";
   "general.created": "suffix";
   "general.actions": "suffix";

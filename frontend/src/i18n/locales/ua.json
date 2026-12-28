@@ -138,6 +138,7 @@
     "error": "Помилка{suffix}",
     "value": "Значення{suffix}",
     "selected": "{prefix}обрано{suffix}",
+    "selectedCount": "Вибрано: {count}",
     "pinned": "Прикріплено{suffix}",
     "created": "Створено{suffix}",
     "actions": "Дії{suffix}",

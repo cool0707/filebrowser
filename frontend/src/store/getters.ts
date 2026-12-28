@@ -227,6 +227,9 @@ export const getters = {
     getters.viewMode() === 'icons',
   currentHash: () => state.shareInfo?.hash,
   isMobile: () => isMobileLayout.value,
+  /** The mobile listing is picking several items: rows show a check and the top bar shows what can be done */
+  isSelectionMode: () =>
+    state.multiple && getters.isMobile() && !state.isSearchActive && getters.currentView() === 'listingView',
   isLoading: () => Object.keys(state.loading).length > 0,
   isSettings: () => getters.currentView() === 'settings',
   isDarkMode: () => {

@@ -737,3 +737,18 @@ body.rtl .listing-items {
   cursor: crosshair;
   user-select: none;
 }
+
+/* The main list is flat: no panel (border, rounded corners, shadow) around the rows */
+.listing-view-root
+  .listing-items:is(.list, .compact)
+  .listing-item.listing-item {
+  border-width: 0;
+  border-radius: 0 !important;
+  box-shadow: none;
+}
+
+#shelf .listing-item-header.card {
+  border-width: 0 0 1px;
+  border-radius: 0;
+  box-shadow: none;
+}

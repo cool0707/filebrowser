@@ -138,6 +138,7 @@
     "error": "오류{suffix}",
     "value": "값{suffix}",
     "selected": "{prefix}선택됨{suffix}",
+    "selectedCount": "{count}개 선택됨",
     "pinned": "고정됨{suffix}",
     "created": "생성일{suffix}",
     "actions": "작업{suffix}",

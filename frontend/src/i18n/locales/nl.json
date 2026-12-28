@@ -138,6 +138,7 @@
     "error": "Fout{suffix}",
     "value": "Waarde{suffix}",
     "selected": "{prefix}geselecteerd{suffix}",
+    "selectedCount": "{count} geselecteerd",
     "pinned": "Vastgezet{suffix}",
     "created": "Aangemaakt{suffix}",
     "actions": "Acties{suffix}",

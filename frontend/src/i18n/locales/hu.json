@@ -138,6 +138,7 @@
     "error": "Hiba{suffix}",
     "value": "Érték{suffix}",
     "selected": "{prefix}kiválasztott{suffix}",
+    "selectedCount": "{count} kijelölve",
     "pinned": "Rögzítve{suffix}",
     "created": "Létrehozva{suffix}",
     "actions": "Műveletek{suffix}",

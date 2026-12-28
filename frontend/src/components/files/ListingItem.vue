@@ -9,6 +9,7 @@
       hiddenFile: isHiddenNotSelected && !isDraggedOver,
       'half-selected': isDraggedOver,
       'drag-hover': isDraggedOver,
+      'mobile-item': isMobileItem,
     }"
     :id="getID"
     role="button"
@@ -67,11 +68,18 @@
       <p v-else class="name">
         <span :title="nameTitle">{{ displayName }}</span>
       </p>
-      <p class="size" :data-order="humanSize">{{ humanSize }}</p>
-      <p class="modified" @mouseenter="setModifiedTitle"><time :datetime="modified">{{ formattedTime }}</time></p>
+      <p v-if="showDetailsLine" class="details">
+        <time :datetime="modified">{{ formattedTime }}</time>
+        <span>{{ humanSize }}</span>
+        <span v-if="hasDuration && formattedDuration">{{ formattedDuration }}</span>
+      </p>
+      <template v-else>
+        <p class="size" :data-order="humanSize">{{ humanSize }}</p>
+        <p class="modified" @mouseenter="setModifiedTitle"><time :datetime="modified">{{ formattedTime }}</time></p>
+      </template>
       <p v-if="showKindColumn" class="kind">{{ kindLabel }}</p>
       <p v-if="showCreatedColumn" class="created" @mouseenter="setCreatedTitle">{{ formattedCreatedTime }}</p>
-      <p v-if="hasDuration" class="duration">{{ formattedDuration }}</p>
+      <p v-if="hasDuration && !showDetailsLine" class="duration">{{ formattedDuration }}</p>
     </div>
     <div v-if="isPinned && !isListMode && !inlinePin" class="pin-icon-wrapper">
       <i class="material-symbols pinned-indicator">push_pin</i>
@@ -90,6 +98,19 @@
       :clickable="true"
       :isShared="isShared"
     />
+
+    <i v-if="isMobileItem && selectionMode" class="material-symbols item-check" aria-hidden="true">{{ isSelected ? "check_circle" : "radio_button_unchecked" }}</i>
+    <button
+      v-else-if="isMobileItem"
+      type="button"
+      class="item-menu"
+      :aria-label="$t('general.actions')"
+      @click.stop.prevent="openItemMenu"
+      @touchstart.stop.passive
+      @contextmenu.stop.prevent
+    >
+      <i class="material-symbols">more_vert</i>
+    </button>
   </component>
 </template>
 
@@ -136,6 +157,9 @@ const quickDownloadValue = computed(() =>
 );
 const showTypeColumnValue = computed(() => isListModeValue.value && state.user?.showTypeColumn);
 const showCreationDateColumnValue = computed(() => isListModeValue.value && state.user?.showCreationDateColumn);
+
+const mobileListingValue = computed(() => getters.isMobile() && getters.currentView() === "listingView");
+const selectionModeValue = computed(() => getters.isSelectionMode());
 
 /**
  * True when this item's thumbnail was loaded before and is still cached, so the Icon can show it on
@@ -229,6 +253,7 @@ export default {
       isLongPress: false,
       isSwipe: false,
       contextTimeout: null,
+      suppressClick: false,
       observedEl: null,
       observer: null,
       isUnmounted: false,
@@ -324,7 +349,17 @@ export default {
       return url.base64Encode(encodeURIComponent(`${this.source}::${this.path}`));
     },
     quickNav() {
-      return state.user.singleClick && !state.multiple;
+      return (state.user.singleClick || this.isMobileItem) && !state.multiple;
+    },
+    /** A row of the main listing on a phone: tap opens, long press selects, the menu has its own button */
+    isMobileItem() {
+      return this.clickable && this.updateGlobalState && mobileListingValue.value;
+    },
+    selectionMode() {
+      return selectionModeValue.value;
+    },
+    showDetailsLine() {
+      return this.isMobileItem && this.isListMode;
     },
     selected() {
       return state.selected;
@@ -573,6 +608,11 @@ export default {
     /** @param {MouseEvent} event */
     onRightClick(event) {
       event.preventDefault(); // Prevent default context menu
+      // A long press; a mouse in a narrow window still gets the menu
+      if (this.isMobileItem && event.pointerType !== "mouse") {
+        this.toggleSelection();
+        return;
+      }
       if (this.updateGlobalState) {
         // If one or fewer items are selected, reset the selection
         if (!state.multiple && getters.selectedCount() < 2) {
@@ -613,6 +653,28 @@ export default {
           showLimitedOptions: this.showLimitedOptions,
         },
       });
+    },
+    /** Starts selecting several items, or adds/removes this one when already doing so */
+    toggleSelection() {
+      if (!state.multiple) {
+        mutations.resetSelected();
+        mutations.setMultiple(true);
+        mutations.addSelected(this.index);
+      } else if (this.isSelected) {
+        mutations.removeSelected(this.index);
+        if (state.selected.length === 0) {
+          mutations.resetSelected();
+          return;
+        }
+      } else {
+        mutations.addSelected(this.index);
+      }
+      mutations.setLastSelectedIndex(this.index);
+    },
+    openItemMenu() {
+      mutations.resetSelected();
+      mutations.addSelected(this.index);
+      mutations.showPrompt({ name: "ContextMenu", props: { showCentered: true } });
     },
     /** @param {DragEvent} event */
     dragLeave(event) {
@@ -859,11 +921,15 @@ export default {
       this.touchStartY = touch.clientY;
       this.isLongPress = false; // Reset state
       this.isSwipe = false; // Reset swipe detection
-      if (state.multiple) {
+      this.suppressClick = false;
+      if (state.multiple && !this.isMobileItem) {
         return;
       }
       this.contextTimeout = setTimeout(() => {
-        if (!this.isSwipe) {
+        if (!this.isSwipe && this.isMobileItem) {
+          this.suppressClick = true; // Safari still sends a click when the finger is lifted
+          this.toggleSelection();
+        } else if (!this.isSwipe) {
           // Only reset selection if this item is not already selected
           // This prevents resetting selection when trying to open context menu on selected item
           if (!this.isSelected) {
@@ -879,6 +945,16 @@ export default {
     },
     /** @param {MouseEvent} event */
     click(event) {
+      if (this.suppressClick) {
+        this.suppressClick = false;
+        event.preventDefault();
+        return;
+      }
+      if (this.isMobileItem && this.selectionMode) {
+        event.preventDefault();
+        this.toggleSelection();
+        return;
+      }
       if (event.button === 0) {
         // Left-click
         event.preventDefault();

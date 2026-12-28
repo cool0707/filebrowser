@@ -1,4 +1,5 @@
 <template>
+  <SelectionBar v-if="selectionMode" v-model:barIds="barActionIds" :actions="mainActions" />
   <transition :css="false" @enter="popEnter" @leave="popLeave">
     <div
       v-if="showContext"
@@ -75,7 +76,7 @@
         </div>
         <hr v-if="showDivider" class="divider">
         <button
-          v-for="action in mainActions"
+          v-for="action in menuActions"
           :key="action.id"
           type="button"
           class="action no-select"
@@ -127,16 +128,10 @@ import { canNativeShare, nativeShareFile } from "@/utils/nativeShare.js";
 import { isRichTextPreviewMimeType, getTypeInfoFromExt } from "@/utils/mimetype.js";
 import { isMediaRequest } from "@/utils/mediaFile.js";
 import { actionIconClass } from "@/components/Action.vue";
+import SelectionBar, { type MenuAction } from "@/components/files/SelectionBar.vue";
 import { popEnter, popLeave } from "@/utils/transitions.ts";
 
 type MenuItem = FileListItem & { isDir?: boolean; from?: string; url?: string };
-
-interface MenuAction {
-  id: string;
-  icon: string;
-  label: string;
-  run: () => void | Promise<void>;
-}
 
 const props = withDefaults(
   defineProps<{
@@ -263,9 +258,13 @@ const centered = computed(
   () => props.showCentered || getters.isMobile() || !posX.value || !posY.value,
 );
 
+/** Several items picked in the mobile listing: SelectionBar shows the first actions, this menu the rest */
+const selectionMode = computed(() => getters.isSelectionMode());
+const creating = computed(() => showCreate.value && !selectionMode.value);
+
 const menuKey = computed(() => {
   if (showNewFileTemplate.value) return "template-mode";
-  return showCreate.value ? "create-mode" : "normal-mode";
+  return creating.value ? "create-mode" : "normal-mode";
 });
 
 /** Whether the (+) panel can be opened (create file ops and/or admin-only rows like access rules). */
@@ -280,22 +279,22 @@ const canOpenCreatePanel = computed(() => {
 const showCreateFileActions = computed(() => {
   if (limitedOptions.value || isAdvancedSearch.value) return false;
   if (!permissions.value.create) return false;
-  return showCreate.value && !isSearchActive.value;
+  return creating.value && !isSearchActive.value;
 });
 
 const showInfo = computed(() => {
   if (limitedOptions.value) return selectedCount.value === 1;
-  return !showCreate.value && selectedCount.value === 1;
+  return !creating.value && selectedCount.value === 1;
 });
 
 const showDownload = computed(() => {
   if (limitedOptions.value) return false;
-  return !showCreate.value && !!permissions.value.download && selectedCount.value > 0;
+  return !creating.value && !!permissions.value.download && selectedCount.value > 0;
 });
 
 const showUnarchive = computed(() => {
   if (limitedOptions.value || getters.isShare()) return false;
-  if (!permissions.value.create || showCreate.value) return false;
+  if (!permissions.value.create || creating.value) return false;
   if (selectedCount.value !== 1) return false;
   const item = firstSelected.value;
   return !!item && isArchivePath(item.path || item.from || item.name);
@@ -305,7 +304,7 @@ const showArchive = computed(() => {
   if (limitedOptions.value || getters.isShare()) return false;
   if (!permissions.value.create) return false;
   return (
-    showCreate.value &&
+    (creating.value || selectionMode.value) &&
     selectedCount.value > 0 &&
     !showUnarchive.value &&
     !isSearchActive.value
@@ -320,7 +319,7 @@ const showShareAction = computed(() => {
 
 const showSendToApp = computed(() => {
   if (!canNativeShare()) return false;
-  if (limitedOptions.value || showCreate.value) return false;
+  if (limitedOptions.value || creating.value) return false;
   if (!permissions.value.download || selectedCount.value !== 1) return false;
   const item = firstSelected.value;
   return !!item && !isFolderItem(item);
@@ -329,7 +328,7 @@ const showSendToApp = computed(() => {
 const showRename = computed(() => {
   if (limitedOptions.value) return false;
   return (
-    !showCreate.value &&
+    !creating.value &&
     selectedCount.value === 1 &&
     !!permissions.value.modify &&
     !isSearchActive.value
@@ -340,14 +339,14 @@ const showPinAction = computed(() => {
   if (limitedOptions.value) return false;
   if (!getters.isLoggedIn()) return false;
   if (getters.isShare() && !state.shareInfo?.canEditShare) return false;
-  if (showCreate.value || isSearchActive.value) return false;
+  if (creating.value || isSearchActive.value) return false;
   if (selectedCount.value !== 1) return false;
   return getters.currentView() === "listingView";
 });
 
 const showCopy = computed(() => {
   if (limitedOptions.value) return false;
-  if (showCreate.value || selectedCount.value === 0) return false;
+  if (creating.value || selectedCount.value === 0) return false;
   // A share refuses every change, copy included, unless it allows modify.
   if (getters.isShare()) return !!permissions.value.modify;
   // Copying only reads the source, so it stays available in read-only sources.
@@ -360,7 +359,7 @@ const showCopy = computed(() => {
 const showCopyPath = computed(() => {
   if (props.breadcrumb) return selectedCount.value === 1;
   if (props.showLimitedOptions) return false;
-  return !showCreate.value && selectedCount.value === 1 && !!state.user?.showCopyPath;
+  return !creating.value && selectedCount.value === 1 && !!state.user?.showCopyPath;
 });
 
 const showCopyUrl = computed(() => props.breadcrumb && selectedCount.value === 1);
@@ -371,7 +370,7 @@ const showCopyWebdavUrl = computed(
 
 const showOpenParentFolder = computed(
   () =>
-    !showCreate.value &&
+    !creating.value &&
     selectedCount.value === 1 &&
     !props.breadcrumb &&
     (isSearchActive.value || props.showLimitedOptions || isAdvancedSearch.value),
@@ -381,12 +380,12 @@ const showGoToItem = computed(() => props.showLimitedOptions && selectedCount.va
 
 const showMove = computed(() => {
   if (limitedOptions.value) return false;
-  return !showCreate.value && selectedCount.value > 0 && !!permissions.value.modify;
+  return !creating.value && selectedCount.value > 0 && !!permissions.value.modify;
 });
 
 const showSelectAll = computed(() => {
   if (limitedOptions.value) return false;
-  return !showCreate.value && !isSearchActive.value && (state.req?.items?.length ?? 0) > 0;
+  return !creating.value && !isSearchActive.value && (state.req?.items?.length ?? 0) > 0;
 });
 
 const showDelete = computed(() => {
@@ -409,12 +408,12 @@ const showSelectMultiple = computed(() => {
 const showAccess = computed(() => {
   if (limitedOptions.value || getters.isShare()) return false;
   if (selectedCount.value > 1) return false;
-  return getters.isAdmin() && showCreate.value;
+  return getters.isAdmin() && creating.value;
 });
 
 const showQuotaAction = computed(() => {
   if (limitedOptions.value || getters.isShare()) return false;
-  if (!getters.isAdmin() || !showCreate.value || isSearchActive.value) return false;
+  if (!getters.isAdmin() || !creating.value || isSearchActive.value) return false;
   if (selectedCount.value > 1) return false;
   if (selectedCount.value === 1) return isFolderItem(firstSelected.value);
   return !isAdvancedSearch.value;
@@ -422,7 +421,7 @@ const showQuotaAction = computed(() => {
 
 /** + control in listing / share directory context; disabled when the panel cannot be opened. */
 const showCreateToggle = computed(() => {
-  if (limitedOptions.value || props.createOnly) return false;
+  if (limitedOptions.value || props.createOnly || selectionMode.value) return false;
   return !isSearchActive.value;
 });
 
@@ -430,6 +429,7 @@ const createToggleDisabled = computed(() => !canOpenCreatePanel.value);
 
 const showDivider = computed(() => {
   if (limitedOptions.value || props.createOnly) return false;
+  if (selectionMode.value) return false;
   return showCreateToggle.value || selectedCount.value > 0;
 });
 
@@ -829,6 +829,12 @@ const mainActions = computed<MenuAction[]>(() => {
   return list;
 });
 
+/** Ids of the actions that already have a button in SelectionBar */
+const barActionIds = ref<string[]>([]);
+const menuActions = computed(() =>
+  selectionMode.value ? mainActions.value.filter((action) => !barActionIds.value.includes(action.id)) : mainActions.value,
+);
+
 const overflowActions = computed<MenuAction[]>(() => {
   const list: MenuAction[] = [];
 
@@ -945,6 +951,8 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onEscapeKey, true)
   left: 50% !important;
   translate: -50% -50%;
   transform-origin: center;
+  width: max-content;
+  max-width: calc(100dvw - 2em);
 }
 
 #context-menu.overflow-menu {

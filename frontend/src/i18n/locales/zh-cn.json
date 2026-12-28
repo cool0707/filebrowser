@@ -138,6 +138,7 @@
     "error": "错误{suffix}",
     "value": "值{suffix}",
     "selected": "{prefix}已选中{suffix}",
+    "selectedCount": "已选择 {count} 项",
     "pinned": "置顶{suffix}",
     "created": "创建{suffix}",
     "actions": "操作{suffix}",

@@ -138,6 +138,7 @@
     "error": "Σφάλμα{suffix}",
     "value": "Τιμή{suffix}",
     "selected": "{prefix}επιλεγμένα{suffix}",
+    "selectedCount": "Επιλεγμένα: {count}",
     "pinned": "Προεπιλεγμένο{suffix}",
     "created": "Δημιουργήθηκε{suffix}",
     "actions": "Ενέργειες{suffix}",

@@ -138,6 +138,7 @@
     "error": "خطأ{suffix}",
     "value": "القيمة{suffix}",
     "selected": "{prefix}مُختار{suffix}",
+    "selectedCount": "تم تحديد {count}",
     "pinned": "مثبت{suffix}",
     "created": "تم إنشاؤه{suffix}",
     "actions": "الإجراءات{suffix}",

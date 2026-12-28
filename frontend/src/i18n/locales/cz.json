@@ -138,6 +138,7 @@
     "error": "Chyba{suffix}",
     "value": "Hodnota{suffix}",
     "selected": "{prefix}vybrané{suffix}",
+    "selectedCount": "Vybráno: {count}",
     "pinned": "Připnuto{suffix}",
     "created": "Vytvořeno{suffix}",
     "actions": "Akce{suffix}",

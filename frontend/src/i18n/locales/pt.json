@@ -138,6 +138,7 @@
     "error": "Erro{suffix}",
     "value": "Valor{suffix}",
     "selected": "{prefix}selecionado{suffix}",
+    "selectedCount": "Selecionados: {count}",
     "pinned": "Fixado{suffix}",
     "created": "Criado{suffix}",
     "actions": "Ações{suffix}",

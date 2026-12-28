@@ -41,6 +41,7 @@ vi.mock("@/store", () => ({
     currentTool: () => null,
     currentView: () => "listingView",
     isMobile: () => false,
+    isSelectionMode: () => false,
     isAdmin: () => false,
     isLoggedIn: () => true,
     isPreviewView: () => false,

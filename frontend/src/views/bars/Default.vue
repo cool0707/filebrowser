@@ -1,5 +1,5 @@
 <template>
-  <header v-if="!isOnlyOffice" :class="['flexbar']" :inert="overlayShown">
+  <header v-if="!isOnlyOffice" :class="['flexbar']" :inert="overlayShown || selectionMode">
     <action
       v-if="!disableNavButtons"
       class="nav-toggle-button button"
@@ -122,6 +122,9 @@ export default {
     },
     overlayShown() {
       return state.isSearchActive || getters.currentPromptName() !== "";
+    },
+    selectionMode() {
+      return getters.isSelectionMode();
     },
     viewModeChangeLocked() {
       return getters.viewModeChangeLocked();

@@ -138,6 +138,7 @@
     "error": "Akatsa{suffix}",
     "value": "Balioa{suffix}",
     "selected": "{prefix}hautatuta{suffix}",
+    "selectedCount": "{count} hautatuta",
     "pinned": "Ainguratuta{suffix}",
     "created": "Sortua{suffix}",
     "actions": "Ekintzak{suffix}",

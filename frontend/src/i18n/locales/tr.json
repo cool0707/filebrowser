@@ -138,6 +138,7 @@
     "error": "Hata{suffix}",
     "value": "Değer{suffix}",
     "selected": "{prefix}seçili{suffix}",
+    "selectedCount": "{count} seçildi",
     "pinned": "Sabitlenmiş{suffix}",
     "created": "Oluşturuldu{suffix}",
     "actions": "Eylemler{suffix}",

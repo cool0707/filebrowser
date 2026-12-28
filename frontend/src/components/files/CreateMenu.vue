@@ -70,6 +70,7 @@ const visible = computed(
     state.shareInfo?.shareType !== "upload" &&
     !getters.isLoading() &&
     !getters.showOverlay() &&
+    !getters.isSelectionMode() &&
     !!getters.sourcePermissions().create,
 );
 

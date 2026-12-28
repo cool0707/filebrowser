@@ -138,6 +138,7 @@
     "error": "Chyba{suffix}",
     "value": "Hodnota{suffix}",
     "selected": "{prefix}vybrané{suffix}",
+    "selectedCount": "Vybrané: {count}",
     "pinned": "Pripnuté{suffix}",
     "created": "Vytvorené{suffix}",
     "actions": "Akcie{suffix}",

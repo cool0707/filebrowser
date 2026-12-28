@@ -138,6 +138,7 @@
     "error": "שגיאה{suffix}",
     "value": "ערך{suffix}",
     "selected": "{prefix}נבחר{suffix}",
+    "selectedCount": "נבחרו {count}",
     "pinned": "מוצמד{suffix}",
     "created": "נוצר{suffix}",
     "actions": "פעולות{suffix}",
