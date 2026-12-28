@@ -5,6 +5,7 @@ package indexing
 import (
 	"os"
 	"strings"
+	"syscall"
 
 	"golang.org/x/sys/windows"
 )
@@ -32,6 +33,18 @@ func CheckWindowsHidden(realpath string) bool {
 		return true
 	}
 	return false
+}
+
+// hiddenFromFileInfo reads the hidden/system attributes from the
+// Win32FileAttributeData that os.Readdir/os.Lstat already returned, without
+// another filesystem call.
+func hiddenFromFileInfo(info os.FileInfo) (bool, bool) {
+	data, ok := info.Sys().(*syscall.Win32FileAttributeData)
+	if !ok || data == nil {
+		return false, false
+	}
+	attrs := data.FileAttributes
+	return attrs&windows.FILE_ATTRIBUTE_HIDDEN != 0 || attrs&windows.FILE_ATTRIBUTE_SYSTEM != 0, true
 }
 
 // getFileSizeByMode returns file size based on config mode

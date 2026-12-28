@@ -16,6 +16,12 @@ func CheckWindowsHidden(realpath string) bool {
 	return false
 }
 
+// hiddenFromFileInfo: non-Windows platforms have no hidden attribute; only the
+// leading-dot rule (handled by the caller) applies.
+func hiddenFromFileInfo(_ os.FileInfo) (bool, bool) {
+	return false, true
+}
+
 // getFileSizeByMode returns file size based on config mode
 func getFileSizeByMode(stat *syscall.Stat_t, useLogicalSize bool) uint64 {
 	if useLogicalSize {

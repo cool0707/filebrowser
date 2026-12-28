@@ -430,7 +430,7 @@ func (s *Scanner) getTopLevelDirs() []string {
 			logger.Debugf("Skipping scanner creation for non-included directory: %s", realPath)
 			continue
 		}
-		hidden := IsHidden(realPath)
+		hidden := IsHiddenFromInfo(file, realPath)
 		isSymlink := file.Mode()&os.ModeSymlink != 0
 		if s.idx.ShouldSkip(true, indexPath, hidden, isSymlink, true) {
 			logger.Debugf("Skipping scanner creation for excluded directory: %s", realPath)
