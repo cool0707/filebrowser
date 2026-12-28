@@ -446,6 +446,10 @@ export interface MessageParams {
   "prompts.zipFilenamePreview": never;
   "prompts.zipEncodingUnavailable": never;
   "prompts.dragAndDrop": never;
+  "prompts.uploadFolder": never;
+  "prompts.saveClipboard": never;
+  "prompts.clipboardEmpty": never;
+  "prompts.clipboardPasteHelp": never;
   "prompts.error": never;
   "prompts.completed": never;
   "prompts.fileInfo": never;

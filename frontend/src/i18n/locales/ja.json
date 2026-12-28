@@ -467,6 +467,10 @@
     "zipFilenamePreview": "ファイル名のプレビュー",
     "zipEncodingUnavailable": "このZIPのすべてのファイル名を変換できる文字コードがありません。",
     "dragAndDrop": "ここにファイルをドラッグ＆ドロップしてください",
+    "uploadFolder": "フォルダをアップロード",
+    "saveClipboard": "クリップボードから保存",
+    "clipboardEmpty": "クリップボードにテキストや画像がありません",
+    "clipboardPasteHelp": "ブラウザの制限により、クリップボードを直接読み取れませんでした。下の欄に貼り付けると、新しいファイルとして保存できます。",
     "error": "あるエラーが発生しました。",
     "completed": "完了",
     "fileInfo": "ファイル情報",
@@ -905,7 +909,7 @@
     "clearAllDescription": "clear completedボタンは、エラー、一時停止、競合状態を含む、完了状態のすべてのアップロードをクリアします。",
     "preserveModTime": "元の更新日時を保持",
     "preserveModTimeDescription": "アップロードしたファイルは、アップロード日時ではなく、お使いのデバイスでの更新日時を保持します。",
-    "uploadSettings": "設定のアップロード"
+    "uploadSettings": "アップロード設定"
   },
   "colors": {
     "red": "赤",

@@ -1,47 +1,26 @@
 <template>
   <div class="card-content">
-    <p style="text-align: center">{{ uploadSettingsDescription }}</p>
-    <div>
-      <SettingsItem :title="t('fileLoading.uploadSettings')" :collapsable="true" :start-collapsed="true">
-        <div class="settings-items upload-settings">
-          <div class="settings-number-input item">
-            <div class="no-padding">
-              <label for="maxConcurrentUpload">{{ t("fileLoading.maxConcurrentUpload") }}</label>
-              <HelpTooltipIcon :text="t('fileLoading.maxConcurrentUploadHelp')" />
-            </div>
-            <div>
-              <input v-model.number="maxConcurrentUpload" type="range" min="1" max="10" @change="updateUploadSettings" />
-              <span class="range-value">{{ maxConcurrentUpload }}</span>
-            </div>
-          </div>
-          <div class="settings-number-input item">
-            <div class="no-padding">
-              <label for="uploadChunkSizeMb">{{ t("fileLoading.uploadChunkSizeMb") }}</label>
-              <HelpTooltipIcon :text="t('fileLoading.uploadChunkSizeMbHelp')" />
-            </div>
-            <div class="no-padding">
-              <input class="sizeInput input" v-model.number="uploadChunkSizeMb" type="number" min="0" @change="updateUploadSettings" />
-            </div>
-          </div>
-          <ToggleSwitch class="item" v-model="clearAll" @change="updateUploadSettings"
-            :name="t('fileLoading.clearAll')"
-            :description="t('fileLoading.clearAllDescription')" />
-        </div>
-      </SettingsItem>
-      <div class="upload-prompt" :class="{ dropping: isDragging }"
-        @dragenter.prevent="onDragEnter"
-        @dragover.prevent="onDragOver" @dragleave.prevent="onDragLeave" @drop.prevent="onDrop">
-        <div class="upload-prompt-container">
-          <i v-if="files.length === 0" class="material-symbols">cloud_upload</i>
-          <p v-if="files.length === 0">{{ t("prompts.dragAndDrop") }}</p>
-          <ButtonGroup
-            class="upload-action-buttons"
-            :buttons="uploadActionButtons"
-            action-mode
-            @button-clicked="onUploadAction"
-          />
-        </div>
+    <div v-if="canDropFiles" class="upload-prompt" :class="{ dropping: isDragging }"
+      @dragenter.prevent="onDragEnter"
+      @dragover.prevent="onDragOver" @dragleave.prevent="onDragLeave" @drop.prevent="onDrop">
+      <template v-if="files.length === 0">
+        <i class="material-symbols">cloud_upload</i>
+        <p>{{ t("prompts.dragAndDrop") }}</p>
+      </template>
+      <div class="upload-actions">
+        <button v-for="action in uploadActions" :key="action.id" type="button" :class="`upload-action upload-action--${action.id} clickable`"
+          @click="action.run()">
+          <i class="material-symbols">{{ action.icon }}</i>
+          <span>{{ action.label }}</span>
+        </button>
       </div>
+    </div>
+    <div v-else class="upload-actions">
+      <button v-for="action in uploadActions" :key="action.id" type="button" :class="`upload-action upload-action--${action.id} clickable`"
+        @click="action.run()">
+        <i class="material-symbols">{{ action.icon }}</i>
+        <span>{{ action.label }}</span>
+      </button>
     </div>
     <div v-if="summary.totalFiles > 1" class="upload-summary">
       <ProgressBar :val="summary.uploadedBytes" :max="summary.totalBytes" unit="bytes"
@@ -142,6 +121,35 @@
         </div>
       </div>
     </div>
+    <div class="upload-settings-section">
+      <SettingsItem :title="t('fileLoading.uploadSettings')" :collapsable="true" :start-collapsed="true">
+        <p class="upload-settings-summary">{{ uploadSettingsDescription }}</p>
+        <div class="settings-items upload-settings">
+          <div class="settings-number-input item">
+            <div class="no-padding">
+              <label for="maxConcurrentUpload">{{ t("fileLoading.maxConcurrentUpload") }}</label>
+              <HelpTooltipIcon :text="t('fileLoading.maxConcurrentUploadHelp')" />
+            </div>
+            <div>
+              <input v-model.number="maxConcurrentUpload" type="range" min="1" max="10" @change="updateUploadSettings" />
+              <span class="range-value">{{ maxConcurrentUpload }}</span>
+            </div>
+          </div>
+          <div class="settings-number-input item">
+            <div class="no-padding">
+              <label for="uploadChunkSizeMb">{{ t("fileLoading.uploadChunkSizeMb") }}</label>
+              <HelpTooltipIcon :text="t('fileLoading.uploadChunkSizeMbHelp')" />
+            </div>
+            <div class="no-padding">
+              <input class="sizeInput input" v-model.number="uploadChunkSizeMb" type="number" min="0" @change="updateUploadSettings" />
+            </div>
+          </div>
+          <ToggleSwitch class="item" v-model="clearAll" @change="updateUploadSettings"
+            :name="t('fileLoading.clearAll')"
+            :description="t('fileLoading.clearAllDescription')" />
+        </div>
+      </SettingsItem>
+    </div>
   </div>
 
   <div class="card-actions">
@@ -202,11 +210,12 @@ import type { UploadConflictResolution, UploadEntry, UploadItem, UploadStatus } 
 import { getTypeInfo, getTypeInfoFromExt } from "@/utils/mimetype.js";
 import { getters, mutations, state } from "@/store/index.ts";
 import { notify } from "@/notify/index.ts";
+import { getClipboardFiles } from "@/utils/clipboardFiles.ts";
+import { isTouchPrimary } from "@/utils/viewport.js";
 import HelpTooltipIcon from "@/components/HelpTooltipIcon.vue";
 import ProgressBar from "@/components/ProgressBar.vue";
 import SettingsItem from "@/components/settings/SettingsItem.vue";
 import ToggleSwitch from "@/components/settings/ToggleSwitch.vue";
-import ButtonGroup from "@/components/ButtonGroup.vue";
 import { findScrollParents, useListingVirtualization } from "@/composables/useListingVirtualization.ts";
 
 /** What `initialItems` can be: dropped items, picked files, or entries pasted from the OS clipboard */
@@ -538,30 +547,25 @@ onUnmounted(() => {
   stopRateSampling();
 });
 
-const uploadActionButtons = computed(() => [
-  { label: t("general.file"), value: "file" },
-  { label: t("general.folder"), value: "folder" },
-  { label: t("general.camera"), value: "camera" },
-  { label: t("general.video"), value: "video" },
+const touchPrimary = isTouchPrimary();
+const canDropFiles = computed(() => !touchPrimary && !getters.isMobile());
+
+const uploadActions = computed(() => [
+  { id: "file", icon: "upload_file", label: t("general.file"), run: () => fileInput.value?.click() },
+  { id: "folder", icon: "drive_folder_upload", label: t("general.folder"), run: () => folderInput.value?.click() },
+  // Desktop browsers ignore "capture", these would only be two more file pickers there
+  ...(canDropFiles.value
+    ? []
+    : [
+        { id: "camera", icon: "photo_camera", label: t("general.camera"), run: () => cameraInput.value?.click() },
+        { id: "video", icon: "videocam", label: t("general.video"), run: () => videoInput.value?.click() },
+      ]),
+  { id: "clipboard", icon: "content_paste", label: t("prompts.saveClipboard"), run: uploadClipboard },
 ]);
 
-function onUploadAction(value: string) {
-  switch (value) {
-    case "file":
-      fileInput.value?.click();
-      break;
-    case "folder":
-      folderInput.value?.click();
-      break;
-    case "camera":
-      cameraInput.value?.click();
-      break;
-    case "video":
-      videoInput.value?.click();
-      break;
-    default:
-      break;
-  }
+async function uploadClipboard() {
+  const clipboardFiles = await getClipboardFiles();
+  processFileList(clipboardFiles, getDestinationPath());
 }
 
 function onFilePicked(event: Event) {
@@ -707,7 +711,7 @@ function getHelpText(file: UploadItem): string {
   padding: 2em;
   border: 2px dashed #ccc;
   border-radius: 8px;
-  margin: 1em;
+  margin: 0.5em;
 }
 
 .dropping {
@@ -716,31 +720,64 @@ function getHelpText(file: UploadItem): string {
   box-shadow: var(--primaryColor) 0 0 1em;
 }
 
-.upload-prompt-container {
+.upload-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75em;
+  width: 100%;
+}
+
+.upload-action {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  max-width: 100%;
-  box-sizing: border-box;
+  gap: 0.4em;
+  min-width: 0;
+  min-height: 5.5em;
+  padding: 0.75em 0.5em;
+  border: none;
+  border-radius: var(--borderRadius);
+  background: var(--surfaceSecondary);
+  color: var(--textPrimary);
+  font: inherit;
+  overflow-wrap: anywhere;
 }
 
-.upload-action-buttons {
-  margin: 0.5em 0 0;
+.upload-action i {
+  font-size: 1.8em;
+  color: var(--primaryColor);
 }
 
-.upload-prompt i {
+/* The label is long, so it gets its own row */
+.upload-action--clipboard {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  min-height: 3.5em;
+}
+
+.upload-settings-section {
+  margin-top: 1em;
+}
+
+.upload-settings-summary {
+  margin: 0.5em 1em;
+  color: var(--textSecondary);
+  font-size: 0.85em;
+}
+
+.upload-prompt > i {
   font-size: 4em;
   color: #ccc;
 }
 
 .upload-list {
   min-height: 0;
+  margin-top: 1em;
 }
 
 .upload-summary {
-  margin-bottom: 1em;
+  margin: 1em 0;
 }
 
 .upload-summary-text {
