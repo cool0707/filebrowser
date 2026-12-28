@@ -50,7 +50,7 @@
           :modified="entry.item.originalItem?.modified || fallbackModified"
           :created="entry.item.originalItem?.created"
           :index="entry.index"
-          :class="{ 'zebra-row': entry.index % 2 === 1, 'current-item': isCurrentItem(entry.item), 'context-item': isContextItem(entry.item) }"
+          :class="{ 'current-item': isCurrentItem(entry.item), 'context-item': isContextItem(entry.item) }"
           :path="entry.item.path"
           :hasPreview="entry.item.originalItem?.hasPreview && entry.item.type !== 'directory' || false"
           :metadata="entry.item.originalItem?.metadata"

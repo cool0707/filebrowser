@@ -71,9 +71,8 @@
               :aria-label="section.label"
             >
               <Item
-                v-for="(item, idx) in virtual.group(section.key).items"
+                v-for="item in virtual.group(section.key).items"
                 :key="item.path || item.name"
-                :class="{ 'zebra-row': (virtual.group(section.key).position + idx) % 2 === 1 }"
                 :index="item.index"
                 :name="item.name"
                 :isDir="item.type === 'directory'"

@@ -64,6 +64,11 @@ body.rtl .listing-items {
   position: relative;
 }
 
+/* Rows of the main list have no color of their own */
+:where(.listing-view-root .listing-items:is(.list, .compact)) .listing-item {
+  background: transparent;
+}
+
 .listing-items.normal .listing-item {
   contain-intrinsic-block-size: auto calc(max(var(--icon-size), 3.6em) + 1em);
 }
@@ -704,15 +709,6 @@ body.rtl .listing-items {
 .listing-items.gallery .pin-icon-wrapper {
   top: 0.5em;
   right: 0.5em;
-}
-
-.listing-items.list .listing-item.zebra-row:not([aria-selected="true"]),
-.listing-items.compact .listing-item.zebra-row:not([aria-selected="true"]) {
-  background: color-mix(
-    in srgb,
-    var(--surfacePrimary) 20%,
-    var(--background) 60%
-  );
 }
 
 .search-entry.zebra-row {
