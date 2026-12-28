@@ -197,56 +197,26 @@ export default {
 
 <style scoped>
 .settings-items .item {
-  padding-top: 0.75em;
-  padding-bottom: 0.75em;
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
 }
 
 .visualizer-settings-content {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 0 0.75em;
-}
-
-.setting-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1em;
-  min-width: 0;
+  padding: 0 var(--space-3);
 }
 
 .setting-row label,
 .setting-row span[id$="-label"] {
   color: var(--textPrimary);
-  font-size: 0.95em;
+  font-size: var(--text-base);
   flex-shrink: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.setting-label {
-  display: flex;
-  align-items: center;
-  gap: 0.3em;
-  min-width: 0;
-  flex-shrink: 1;
-}
-
-.setting-control {
-  flex: 1 1 auto;
-  min-width: 0;
-  max-width: 13em;
-  display: flex;
-  justify-content: flex-end;
-}
-
-.setting-control input[type="number"] {
-  width: 100%;
-  max-width: 6em;
-  text-align: right;
 }
 
 .slider-setting {
@@ -255,7 +225,7 @@ export default {
 
 .slider-setting-value {
   align-items: center;
-  gap: 0.6em;
+  gap: var(--space-2);
 }
 
 .slider-setting-value input[type="range"] {
@@ -268,6 +238,6 @@ export default {
   text-align: right;
   font-variant-numeric: tabular-nums;
   color: var(--textSecondary);
-  font-size: 0.9em;
+  font-size: var(--text-sm);
 }
 </style>

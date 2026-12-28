@@ -52,14 +52,6 @@
   body {
     padding-bottom: 5em;
   }
-  #more {
-    display: inherit;
-  }
-  body.rtl #dropdown {
-    right: unset;
-    left: 1em;
-    transform-origin: top left;
-  }
   #listingView {
     margin-bottom: 5em;
     margin-left: 0.5em;
@@ -76,9 +68,6 @@
     margin-right: 0.5em;
   }
   body.rtl #listingView {
-    margin-right: unset;
-  }
-  body.rtl #nav .wrapper {
     margin-right: unset;
   }
   body.rtl .dashboard .row {
@@ -109,8 +98,8 @@
   .listing-item.mobile-item .text .details {
     display: flex;
     gap: 1em;
-    font-size: 0.8em;
-    opacity: 0.7;
+    font-size: 0.75em;
+    color: var(--textSecondary);
   }
   .listing-item.mobile-item .item-menu,
   .listing-item.mobile-item .item-check {
@@ -123,12 +112,12 @@
     border: none;
     background: none;
     color: inherit;
-    font-size: 1.5rem;
+    font-size: var(--text-2xl);
     cursor: pointer;
   }
   .listing-item.mobile-item .item-menu i {
     margin: 0;
-    font-size: 1.5rem;
+    font-size: var(--symbol-lg);
   }
   .listing-items:is(.icons, .gallery) .listing-item.mobile-item .item-menu,
   .listing-items:is(.icons, .gallery) .listing-item.mobile-item .item-check {
@@ -149,9 +138,3 @@
 }
 
 /* A tap leaves the row "hovered", which would keep it shifted */
-@media (hover: none) {
-  .listing-items:is(.list, .compact) .listing-item.mobile-item:hover {
-    width: 100% !important;
-    margin-left: 0 !important;
-  }
-}

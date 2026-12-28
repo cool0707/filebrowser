@@ -100,15 +100,14 @@ export default {
 
 <style scoped>
 
-
 .settings-group-title {
     display: flex;
     align-items: center;
     justify-content: space-between;
     background: var(--alt-background) !important;
     color: var(--textPrimary) !important;
-    padding: 0.5em;
-    margin-top: 0.75em;
+    padding: var(--space-2);
+    margin-top: var(--space-3);
 }
 
 .settings-group-title h3 {
@@ -127,8 +126,8 @@ export default {
 
 .settings-content {
   overflow: hidden;
-  margin-top: 0.5em;
-  padding: 0 0.5em 1em;
+  margin-top: var(--space-2);
+  padding: 0 var(--space-2) var(--space-4);
 }
 
 .settings-group-title.unclickable {

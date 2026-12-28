@@ -38,7 +38,7 @@
     </div>
 
     <div v-else>
-      <div v-if="isFiles" aria-label="share-path" class="searchContext button"> {{ $t('general.path', { suffix: ':' }) }} {{
+      <div v-if="isFiles" aria-label="share-path" class="path-text"> {{ $t('general.path', { suffix: ':' }) }} {{
         displayPath }}</div>
       <div v-else>
         <a :href="link.sourceURL" class="button button--block">
@@ -486,14 +486,12 @@ export default {
           key: "hash",
           label: this.$t("general.hash"),
           sortable: true,
-          align: "center",
         },
         {
           key: "expire",
           label: this.$t("general.expiration"),
           sortable: true,
           sortFn: (a, b) => (a.expire ?? 0) - (b.expire ?? 0),
-          align: "center",
         },
         { key: "editShare", label: "", narrow: true, align: "center" },
         { key: "copyShare", label: "", narrow: true, align: "center" },
@@ -1161,23 +1159,17 @@ export default {
 <style scoped>
 .customize-sidebar-links-button {
   width: 100%;
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.setting-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
 .description {
-  font-size: 0.9em;
-  color: #666;
-  margin-top: 4px;
-  margin-bottom: 8px;
+  font-size: var(--text-sm);
+  color: var(--textSecondary);
+  margin-top: var(--space-1);
+  margin-bottom: var(--space-2);
 }
 
 /* Prevent inputs from expanding to container height during expand transition */
@@ -1186,39 +1178,26 @@ export default {
 }
 
 .password-change-section {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .password-change-section button {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5em;
-}
-
-.file-picker-input-group {
-  display: flex;
-  gap: 0.5em;
-  align-items: center;
-  margin-bottom: 1em;
-}
-
-.file-picker-input {
-  flex: 1;
-  border-top-right-radius: 0 !important;
-  border-bottom-right-radius: 0 !important;
+  gap: var(--space-2);
 }
 
 .file-picker-button {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 3em;
-  height: 2.5em;
+  width: var(--control-height);
+  height: var(--control-height);
   background: var(--surfaceSecondary);
   border: 1px solid var(--divider);
   border-left: none;
-  border-radius: 0 0.5em 0.5em 0;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
   cursor: pointer;
   transition: background 0.2s ease;
 }
@@ -1229,19 +1208,19 @@ export default {
 
 .file-picker-button .material-symbols {
   color: var(--primaryColor);
-  font-size: 1.25em;
+  font-size: var(--symbol-md);
 }
 
 .read-only-notice {
-  font-size: 0.9em;
+  font-size: var(--text-sm);
   color: var(--textSecondary);
-  margin-top: 0.25em;
+  margin-top: var(--space-1);
 }
 
 .custom-hash-field {
   display: flex;
   flex-direction: column;
-  gap: 0.5em;
+  gap: var(--space-2);
 }
 
 .custom-hash-field > p {
@@ -1253,11 +1232,11 @@ export default {
 }
 
 .quota-share-fields {
-  margin: 0.5em 0 1em;
+  margin: var(--space-2) 0 var(--space-4);
 }
 
 .quota-custom-row {
-  margin-top: 0.5rem;
+  margin-top: var(--space-2);
 }
 
 select.input option:disabled {

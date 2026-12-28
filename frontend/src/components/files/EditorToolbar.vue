@@ -872,8 +872,8 @@ defineExpose({ save });
   display: flex;
   align-items: center;
   background: var(--background);
-  gap: 0.15em;
-  padding: 0.35em 0;
+  gap: var(--space-half);
+  padding: var(--space-1) 0;
   border-bottom: 1px solid var(--alt-background);
   flex-shrink: 0;
   overflow: auto hidden;
@@ -890,7 +890,7 @@ defineExpose({ save });
   flex-shrink: 0;
   border: none;
   background: transparent;
-  border-radius: var(--borderRadius);
+  border-radius: var(--radius-md);
   color: var(--textPrimary);
   cursor: pointer;
   transition: opacity 0.15s ease;
@@ -911,7 +911,7 @@ defineExpose({ save });
   flex-shrink: 0;
   background: var(--background);
   border-right: 1px solid var(--alt-background);
-  padding: 0.25em;
+  padding: var(--space-1);
   margin: -0.35em 0;
 }
 
@@ -930,8 +930,9 @@ defineExpose({ save });
   transform: translateX(-50%);
   width: 1.4em;
   height: 0.5em;
-  border-radius: 0.2em;
+  border-radius: var(--radius-sm);
   background-color: var(--alt-background);
+  /* design-allow: outline of a color swatch */
   box-shadow: inset 0 0 0 1px var(--alt-background);
   cursor: pointer;
 }
@@ -963,7 +964,7 @@ defineExpose({ save });
 }
 
 .editor-toolbar-btn .material-symbols {
-  font-size: 1.2em;
+  font-size: var(--symbol-md);
 }
 
 .toolbar-icon-enter-active,
@@ -980,8 +981,8 @@ defineExpose({ save });
 .editor-toolbar-menu {
   position: fixed;
   margin: 0;
-  padding: 0.25em;
-  padding-bottom: 0.65em;
+  padding: var(--space-1);
+  padding-bottom: var(--space-3);
   list-style: none;
   z-index: 9999;
   transform-origin: top right;
@@ -990,8 +991,8 @@ defineExpose({ save });
 .editor-toolbar-menu--icon-menu {
   transform-origin: top center;
   display: flex;
-  gap: 0.15em;
-  padding-bottom: 0.5em;
+  gap: var(--space-half);
+  padding-bottom: var(--space-2);
 }
 
 /* same as editor-toolbar-btn but only the layout is what changes */
@@ -999,11 +1000,11 @@ defineExpose({ save });
   width: 100%;
   height: auto;
   justify-content: flex-start;
-  gap: 0.5em;
-  padding: 0.5em 0.75em;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
 }
 
 .editor-toolbar-menu-btn .material-symbols {
-  font-size: 1.1em;
+  font-size: var(--symbol-sm);
 }
 </style>

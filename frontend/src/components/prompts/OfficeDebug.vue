@@ -406,10 +406,10 @@ export default {
 
     getLogLevelColor(level) {
       switch (level) {
-        case 'ERROR': return '#f44336';
-        case 'WARN': return '#ff9800';
-        case 'INFO': return '#4caf50';
-        case 'DEBUG': return '#2196f3';
+        case 'ERROR': return 'var(--danger)';
+        case 'WARN': return 'var(--warningText)';
+        case 'INFO': return 'var(--successText)';
+        case 'DEBUG': return 'var(--primaryText)';
         default: return '#666';
       }
     },
@@ -424,7 +424,7 @@ export default {
 <style scoped>
 .debug-tooltip {
   font-family: monospace;
-  font-size: 11px;
+  font-size: var(--text-xs);
   line-height: 1.4;
 }
 
@@ -432,32 +432,32 @@ export default {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 10px;
+  margin-bottom: var(--space-2);
 }
 
 .debug-title {
   margin: 0;
-  color: #2196F3;
+  color: var(--primaryText);
 }
 
 .debug-section {
-  margin-bottom: 15px;
-  padding: 10px;
-  border-radius: 4px;
+  margin-bottom: var(--space-4);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
 }
 
 .debug-section-basic {
-  background: #424242;
-  color: white;
+  background: var(--surfaceSecondary);
+  color: var(--textPrimary);
 }
 
 .debug-section-config {
-  background: #424242;
-  color: white;
+  background: var(--surfaceSecondary);
+  color: var(--textPrimary);
 }
 
 .debug-section-logs {
-  background: #f5f5f5;
+  background: var(--surfacePrimary);
   max-height: 200px;
   overflow-y: auto;
 }
@@ -466,80 +466,79 @@ export default {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
-  padding-bottom: 5px;
-  border-bottom: 1px solid rgb(255 255 255 / 30%);
+  margin-bottom: var(--space-2);
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--divider);
 }
 
 .debug-section-header-logs {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
-  padding-bottom: 5px;
-  border-bottom: 1px solid #ddd;
+  margin-bottom: var(--space-2);
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--divider);
 }
 
 .debug-section-title {
-  color: white;
+  color: var(--textPrimary);
 }
 
 .debug-section-title-logs {
-  color: #2196F3;
+  color: var(--primaryText);
 }
 
 .debug-section-counter {
-  font-size: 10px;
-  color: #666;
+  font-size: var(--text-xs);
+  color: var(--textSecondary);
 }
 
 .debug-log-entry {
-  margin: 2px 0;
-  font-size: 10px;
+  margin: var(--space-half) 0;
+  font-size: var(--text-xs);
   font-family: monospace;
-  padding: 2px 4px;
-  border-radius: 2px;
-  background: rgb(255 255 255 / 50%);
-  color: #000;
+  padding: var(--space-half) var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--background);
+  color: var(--textPrimary);
 }
 
 .debug-log-level {
-  font-weight: 700;
+  font-weight: var(--weight-normal);
 }
 
 .debug-log-timestamp {
-  color: #666;
-  margin-left: 4px;
+  color: var(--textSecondary);
+  margin-left: var(--space-1);
 }
 
 .debug-log-component {
-  color: #2196F3;
-  margin-left: 4px;
+  color: var(--primaryText);
+  margin-left: var(--space-1);
 }
 
 .debug-log-message {
-  color: #000;
-  margin-left: 4px;
+  margin-left: var(--space-1);
 }
 
 .debug-status-success {
-  margin-top: 15px;
-  padding: 10px;
-  background: #e8f5e8;
-  border-radius: 4px;
-  color: #2e7d32;
+  margin-top: var(--space-4);
+  padding: var(--space-2);
+  background: color-mix(in srgb, var(--success) 12%, transparent);
+  border-radius: var(--radius-sm);
+  color: var(--successText);
 }
 
 .debug-status-error {
-  margin-top: 15px;
-  padding: 10px;
-  background: #ffebee;
-  border-radius: 4px;
-  color: #c62828;
+  margin-top: var(--space-4);
+  padding: var(--space-2);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  border-radius: var(--radius-sm);
+  color: var(--dangerText);
 }
 
 .debug-status-error :deep(a) {
-  color: #1976d2;
+  color: var(--primaryText);
 }
 
 .card-content {

@@ -224,19 +224,19 @@ onBeforeUnmount(() => {
   flex-direction: column;
   box-sizing: border-box;
   min-height: 100%;
-  padding: 0 0.75em;
+  padding: 0 var(--space-3);
 }
 
 .archive-trail {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  padding: 0.5em 0.25em;
+  padding: var(--space-2) var(--space-1);
 }
 
 .archive-trail a {
-  padding: 0.25em 0.4em;
-  border-radius: var(--borderRadius);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
   color: inherit;
   overflow-wrap: anywhere;
 }
@@ -253,7 +253,7 @@ onBeforeUnmount(() => {
   position: sticky;
   top: 0;
   z-index: 10;
-  padding-top: 0.5em;
+  padding-top: var(--space-2);
   background: var(--background);
 }
 
@@ -287,11 +287,11 @@ onBeforeUnmount(() => {
 
 .archive-action,
 .archive-action i {
-  font-size: 1.4rem;
+  font-size: var(--text-2xl);
 }
 
 .archive-note {
-  margin: 0.5em;
+  margin: var(--space-2);
   opacity: 0.8;
 }
 
@@ -301,11 +301,11 @@ onBeforeUnmount(() => {
 
 .archive-error {
   margin: auto;
-  padding: 2em;
+  padding: var(--space-8);
   text-align: center;
 }
 
 .archive-error > i {
-  font-size: 4em;
+  font-size: var(--symbol-2xl);
 }
 </style>

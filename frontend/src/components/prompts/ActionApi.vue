@@ -140,24 +140,11 @@ export default {
 }
 
 .api-section {
-  margin-bottom: 2em;
+  margin-bottom: var(--space-8);
 }
 
 .api-section:last-child {
   margin-bottom: 0;
-}
-
-.section-title {
-  font-size: 0.95em;
-  font-weight: 600;
-  color: var(--textPrimary);
-  margin: 0 0 0.75em;
-  padding-bottom: 0.5em;
-  border-bottom: 1px solid var(--divider);
-}
-
-.api-key-title {
-  margin-top: 1.5em;
 }
 
 .api-key-button,
@@ -166,92 +153,84 @@ export default {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 0.75em 1em;
-  margin-top: 0.5em;
+  padding: var(--space-3) var(--space-4);
+  margin-top: var(--space-2);
   background-color: var(--surfaceSecondary);
   border: 1px solid var(--divider);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   transition: background-color 0.2s;
   cursor: pointer;
 }
 
 .api-key-name {
   font-family: monospace;
-  font-size: 0.9em;
-  font-weight: 500;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-normal);
   color: var(--textPrimary);
   word-break: break-all;
   flex: 1;
-  margin-right: 0.5em;
+  margin-right: var(--space-2);
 }
 
 .api-key-value {
-  font-size: 0.9em;
-  font-weight: 500;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-normal);
   color: var(--textSecondary);
   flex: 1;
-  margin-right: 0.5em;
+  margin-right: var(--space-2);
   font-style: italic;
 }
 
 .api-key-button .material-symbols,
 .api-key-value-button .material-symbols {
-  font-size: 1.2em;
+  font-size: var(--symbol-md);
   color: var(--textSecondary);
   flex-shrink: 0;
 }
 
 .info-item {
-  display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.75em 0.5em;
-  border-radius: 4px;
-  transition: background-color 0.2s;
-}
-
-.info-item:hover {
-  background-color: var(--hoverOverlay);
 }
 
 .info-label {
-  font-weight: 500;
+  font-weight: var(--weight-normal);
   color: var(--textSecondary);
-  font-size: 0.9em;
+  font-size: var(--text-sm);
 }
 
 .info-value {
   color: var(--textPrimary);
-  font-size: 0.9em;
+  font-size: var(--text-sm);
   text-align: right;
 }
 
 .minimal-info {
   font-style: italic;
   color: var(--textSecondary);
-  margin-top: 0.75em;
-  padding: 0.75em;
+  margin-top: var(--space-3);
+  padding: var(--space-3);
   background-color: var(--surfaceSecondary);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   line-height: 1.5;
-  font-size: 0.9em;
+  font-size: var(--text-sm);
 }
 
 .permissions-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 0.5em;
-  margin-top: 0.5em;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 .permission-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.75em;
+  padding: var(--space-3);
   background-color: var(--surfaceSecondary);
   border: 1px solid var(--divider);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   transition: background-color 0.2s;
 }
 
@@ -260,24 +239,24 @@ export default {
 }
 
 .permission-name {
-  font-size: 0.9em;
+  font-size: var(--text-sm);
   color: var(--textPrimary);
   flex: 1;
 }
 
 .permission-status {
-  font-size: 1.1em;
-  font-weight: 600;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-normal);
   min-width: 1.5em;
   text-align: center;
 }
 
 .permission-status.enabled {
-  color: #4caf50;
+  color: var(--successText);
 }
 
 .permission-status.disabled {
-  color: #f44336;
+  color: var(--dangerText);
 }
 
 /* Responsive adjustments */
@@ -288,7 +267,7 @@ export default {
   .info-item {
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.25em;
+    gap: var(--space-1);
   }
   .info-value {
     text-align: left;

@@ -90,18 +90,12 @@ export default {
 
 <style scoped>
 .password-info {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .password-info p {
   margin: 0;
   color: var(--textPrimary);
-}
-
-.wrong__password {
-  color: #ff4757;
-  text-align: center;
-  padding: 1em 0;
 }
 
 .share-password {

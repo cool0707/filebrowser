@@ -254,36 +254,12 @@ export default {
 </script>
 
 <style scoped>
-.card-content h3 {
-  text-align: center;
-}
-
-.settings-number-input {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: 1em;
-}
-
-.settings-number-input div {
-  display: flex;
-  padding: 0.5em;
-  align-items: center;
-}
-
 .settings-number-input .expand-dropdown {
   max-width: 16em;
 }
 
 .item {
-  padding: 1em;
-}
-
-.loading-hint {
-  display: flex;
-  justify-content: center;
-  padding: 2em;
+  padding: var(--space-4);
 }
 
 /* Settings pinned in the config file cannot be edited here. */

@@ -233,12 +233,8 @@ export default {
 </script>
 
 <style scoped>
-.card-content h3 {
-  text-align: center;
-}
-
 .item {
-  padding: 1em;
+  padding: var(--space-4);
 }
 
 .settings-select-input {
@@ -256,11 +252,5 @@ export default {
 
 .settings-select-input .expand-dropdown {
   max-width: 20em;
-}
-
-.loading-hint {
-  display: flex;
-  justify-content: center;
-  padding: 2em;
 }
 </style>

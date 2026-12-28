@@ -165,13 +165,13 @@
 
           <!-- Path Selection for Source - clickable path display -->
           <div v-if="!isDefaultsMode && newLink.sourceName" class="padding-top">
-            <div class="searchContext clickable button" @click="openPathBrowser('source')" aria-label="source-path">
+            <div class="searchContext clickable input" @click="openPathBrowser('source')" aria-label="source-path">
               {{ $t('general.path', { suffix: ':' }) }} {{ newLink.sourcePath || '/' }}
             </div>
           </div>
 
           <!-- Source link options: Two toggles to control usage display type -->
-          <div v-if="showSourceNameField" class="settings-items" style="margin-top: 0.5em;">
+          <div v-if="showSourceNameField" class="settings-items" style="margin-top: var(--space-2)">
             <!-- Show usage from indexed files toggle -->
             <ToggleSwitch class="item"
               :modelValue="showIndexedUsage"
@@ -186,7 +186,7 @@
               :description="$t('sidebar.showDiskUsageDescription')" />
 
             <!-- Dropdown to choose which usage text to display (only shown in hybrid mode) -->
-            <div v-if="showIndexedUsage && showDiskUsage" class="form-group" style="margin-top: 0.5em;">
+            <div v-if="showIndexedUsage && showDiskUsage" class="form-group" style="margin-top: var(--space-2)">
               <p>{{ $t('sidebar.usageTextDisplay') }}</p>
               <ExpandDropdown
                 :model-value="usageTextMode"
@@ -225,7 +225,7 @@
 
           <!-- Path Selection for Share (subpath within the share) - clickable path display -->
           <div v-if="newLink.target">
-            <div class="searchContext clickable button" @click="openPathBrowser('share')" aria-label="share-path">
+            <div class="searchContext clickable input" @click="openPathBrowser('share')" aria-label="share-path">
               {{ $t('general.path', { suffix: ':' }) }} {{ getShareSubpath(newLink.target) }}
             </div>
           </div>
@@ -1319,13 +1319,13 @@ export default {
 
 .settings-items {
   margin-top: 0;
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
   width: 100%;
   box-sizing: border-box;
 }
 
 .padding-top {
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
 }
 
 .links-list {
@@ -1335,29 +1335,26 @@ export default {
 
 .links-list h3,
 .add-link-form h3 {
-  margin-bottom: 0.5em;
-  font-size: 1em;
-  font-weight: 600;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
 }
 
 .empty-state {
-  padding: 2em 1em;
-  text-align: center;
-  color: var(--textSecondary);
   font-style: italic;
 }
 
 .add-link-form h3 {
   margin-top: 0;
-  margin-bottom: 0.75em;
-  font-size: 0.95em;
+  margin-bottom: var(--space-3);
+  font-size: var(--text-base);
 }
 
 .links-container {
   display: flex;
   flex-direction: column;
-  padding-bottom: 0.5em;
-  gap: 0.5em;
+  padding-bottom: var(--space-2);
+  gap: var(--space-2);
   min-width: 0;
   max-width: 100%;
 }
@@ -1366,7 +1363,7 @@ export default {
 .link-item {
   display: flex;
   align-items: center;
-  gap: 0.5em;
+  gap: var(--space-2);
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -1402,7 +1399,7 @@ export default {
 .link-details {
   display: flex;
   flex-direction: column;
-  gap: 0.25em;
+  gap: var(--space-1);
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -1416,18 +1413,18 @@ export default {
 }
 
 .link-name {
-  font-weight: 500;
+  font-weight: var(--weight-normal);
 }
 
 .link-category {
-  font-size: 0.85em;
+  font-size: var(--text-sm);
   color: var(--textSecondary);
 }
 
 .add-link-section {
   display: flex;
   flex-direction: column;
-  gap: 0.5em;
+  gap: var(--space-2);
   width: 100%;
   box-sizing: border-box;
 }
@@ -1437,7 +1434,7 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5em;
+  gap: var(--space-2);
 }
 
 .sidebar-links-body {
@@ -1456,12 +1453,12 @@ export default {
 }
 
 .form-group p {
-  margin: 0.5em
+  margin: var(--space-2)
 }
 
 .sidebar-links-content > p {
   width: 100%;
-  margin: 0 0 0.5em;
+  margin: 0 0 var(--space-2);
   box-sizing: border-box;
 }
 
@@ -1474,7 +1471,7 @@ export default {
 .icon-input-group {
   display: flex;
   align-items: center;
-  gap: 0.5em;
+  gap: var(--space-2);
 }
 
 .icon-input {
@@ -1497,8 +1494,8 @@ export default {
 .sidebar-link-default-edit-row {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
 }
 
 .sidebar-link-default-toggle {
@@ -1522,5 +1519,4 @@ export default {
   display: flex;
   flex-direction: column;
 }
-
 </style>

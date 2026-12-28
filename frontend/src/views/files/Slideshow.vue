@@ -667,8 +667,8 @@ onBeforeUnmount(() => {
   bottom: 0;
   /* left is set inline so the stage makes room for a pinned sidebar. */
   z-index: 2000;
-  background: #000;
-  color: #fff;
+  background: var(--mediaBackground);
+  color: var(--onColor);
   overflow: hidden;
   user-select: none;
 }
@@ -756,9 +756,9 @@ onBeforeUnmount(() => {
   position: absolute;
   top: 1em;
   right: 1em;
-  padding: 0.4em 0.8em;
-  border-radius: var(--borderRadius);
-  background: rgb(0 0 0 / 55%);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--mediaControl);
 }
 
 /* Outside fullscreen the app navbar is visible, so the top counter sits below it with extra padding. */
@@ -773,15 +773,15 @@ onBeforeUnmount(() => {
   left: 50%;
   transform: translateX(-50%);
   display: flex;
-  gap: 0.4em;
-  padding: 0.4em;
-  border-radius: var(--borderRadius);
-  background: rgb(0 0 0 / 55%);
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--mediaControl);
   backdrop-filter: blur(8px);
 }
 
 .slideshow .button {
-  color: #fff;
+  color: var(--onColor);
 }
 
 .slideshow-filename {
@@ -789,10 +789,10 @@ onBeforeUnmount(() => {
   bottom: 6em;
   left: 0;
   right: 0;
-  font-size: 1.5rem;
-  font-weight: 600;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-normal);
   text-align: center;
-  text-shadow: 0 1px 4px rgb(0 0 0 / 90%);
+  text-shadow: var(--shadow-text);
   z-index: 2;
   pointer-events: none;
 }
@@ -804,7 +804,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1em;
+  gap: var(--space-4);
   z-index: 3;
 }
 </style>

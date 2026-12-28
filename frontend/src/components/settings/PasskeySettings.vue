@@ -83,44 +83,12 @@ export default {
 
 <style scoped>
 .passkey-list {
-  margin-bottom: 1em;
-}
-
-.passkey-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.5em 0;
-  border-bottom: 1px solid var(--borderColor, #ddd);
-}
-
-.passkey-info {
-  display: flex;
-  flex-direction: column;
-}
-
-.passkey-name {
-  font-weight: 500;
-}
-
-.passkey-meta {
-  font-size: 0.8em;
-  color: var(--textSecondary, #888);
-}
-
-.passkey-last-used::before {
-  content: " · ";
-}
-
-.passkey-empty {
-  padding: 1em 0;
-  color: var(--textSecondary, #888);
-  text-align: center;
+  margin-bottom: var(--space-4);
 }
 
 .description {
-  color: var(--textSecondary, #888);
-  font-size: 0.9em;
-  margin-bottom: 1em;
+  color: var(--textSecondary);
+  font-size: var(--text-sm);
+  margin-bottom: var(--space-4);
 }
 </style>

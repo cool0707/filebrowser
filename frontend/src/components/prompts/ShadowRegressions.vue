@@ -275,31 +275,22 @@ export default {
 </script>
 
 <style scoped>
-.prompt-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75em;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: hidden;
-}
-
 .spotlights {
   display: flex;
-  gap: 0.75em;
+  gap: var(--space-3);
   overflow-x: auto;
   /* Shrinks and scrolls vertically when the panel is short, so the editor keeps its minimum height. */
   flex-shrink: 1;
   min-height: 0;
-  padding-bottom: 0.25em;
+  padding-bottom: var(--space-1);
 }
 
 .spotlight {
   flex: 0 0 auto;
   min-width: 320px;
-  border: 1px solid var(--divider, #ccc);
-  border-radius: 6px;
-  padding: 0.6em 0.75em;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
 }
 
 .spotlight-all {
@@ -307,23 +298,23 @@ export default {
 }
 
 .spotlight-title {
-  font-weight: 600;
-  margin-bottom: 0.4em;
+  font-weight: var(--weight-bold);
+  margin-bottom: var(--space-2);
   overflow-wrap: anywhere;
 }
 
 .spotlight-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.4em;
+  gap: var(--space-2);
 }
 
 .metric {
   display: flex;
   flex-direction: column;
-  border-radius: 4px;
-  padding: 0.4em 0.5em;
-  border-left: 4px solid var(--divider, #ccc);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-2);
+  border-left: 4px solid var(--divider);
   background: transparent;
 }
 
@@ -332,57 +323,57 @@ export default {
 }
 
 .metric-label {
-  font-size: 0.75em;
+  font-size: var(--text-xs);
   opacity: 0.75;
 }
 
 .metric-value {
-  font-weight: 600;
+  font-weight: var(--weight-normal);
 }
 
 .metric-vs {
-  font-weight: 400;
+  font-weight: var(--weight-normal);
   opacity: 0.7;
-  margin: 0 0.2em;
+  margin: 0 var(--space-1);
 }
 
 .metric-sub {
-  font-size: 0.8em;
+  font-size: var(--text-xs);
   opacity: 0.85;
 }
 
 .tone-good {
-  border-left-color: #2e7d32;
-  background: rgba(46, 125, 50, 0.12);
+  border-left-color: var(--success);
+  background: color-mix(in srgb, var(--success) 12%, transparent);
 }
 
 .tone-warn {
-  border-left-color: #b26a00;
-  background: rgba(178, 106, 0, 0.14);
+  border-left-color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 12%, transparent);
 }
 
 .tone-bad {
-  border-left-color: #c62828;
-  background: rgba(198, 40, 40, 0.14);
+  border-left-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
 }
 
 .tone-none {
-  border-left-color: var(--divider, #ccc);
+  border-left-color: var(--divider);
 }
 
 .incompatible {
   flex-shrink: 1;
   min-height: 0;
   overflow: auto;
-  border: 1px solid var(--divider, #ccc);
-  border-radius: 6px;
-  padding: 0.5em 0.75em;
-  font-size: 0.9em;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
 }
 
 .incompatible-title {
-  font-weight: 600;
-  margin-bottom: 0.4em;
+  font-weight: var(--weight-bold);
+  margin-bottom: var(--space-2);
 }
 
 .incompatible-empty {
@@ -397,8 +388,8 @@ export default {
 .incompatible-table th,
 .incompatible-table td {
   text-align: left;
-  padding: 0.25em 0.5em;
-  border-bottom: 1px solid var(--divider, #ccc);
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--divider);
   vertical-align: top;
 }
 
@@ -413,12 +404,7 @@ export default {
 }
 
 .editor-container {
-  position: relative;
-  flex: 1 1 auto;
   /* Keeps the regression editor usable even when the cards and incompatible list are tall. */
   min-height: 12em;
-  overflow: hidden;
-  border: 1px solid var(--divider, #ccc);
-  border-radius: 4px;
 }
 </style>

@@ -116,31 +116,13 @@ export default {
 </script>
 
 <style scoped>
-.card-content h3 {
-  text-align: center;
-}
-
-.settings-number-input {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: 1em;
-}
-
-.settings-number-input div {
-  display: flex;
-  padding: 0.5em;
-  align-items: center;
-}
-
 .range-value {
-  margin-left: 1em;
+  margin-left: var(--space-4);
   min-width: 2ch;
   text-align: center;
 }
 
 .item {
-  padding: 1em;
+  padding: var(--space-4);
 }
 </style>

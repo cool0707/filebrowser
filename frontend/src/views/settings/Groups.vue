@@ -160,17 +160,17 @@ export default {
 
 <style scoped>
 .card-content.full :deep(.settings-table-wrapper) {
-  margin-top: 0.75rem;
+  margin-top: var(--space-3);
 }
 
 .row-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 .note {
   opacity: 0.75;
-  margin: 0.5rem 1rem 0;
+  margin: var(--space-2) var(--space-4) 0;
 }
 </style>

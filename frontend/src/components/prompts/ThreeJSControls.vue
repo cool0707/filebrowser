@@ -87,70 +87,41 @@ export default {
 .shortcut-section {
   display: flex;
   flex-direction: column;
-  gap: 0.5em;
-  margin-bottom: 1.5em;
+  gap: var(--space-2);
+  margin-bottom: var(--space-6);
 }
 
 .shortcut-section:last-child {
   margin-bottom: 0;
 }
 
-.section-title {
-  font-size: 0.95em;
-  font-weight: 600;
-  color: var(--textPrimary);
-  margin: 0 0 0.75em;
-  padding-bottom: 0.5em;
-  border-bottom: 1px solid var(--divider);
-}
-
-.shortcut-item {
-  display: flex;
-  align-items: center;
-  gap: 0.75em;
-  padding: 0.5em;
-  border-radius: 4px;
-  transition: background-color 0.2s;
-}
-
-.shortcut-item:hover {
-  background-color: var(--hoverOverlay);
-}
-
 .shortcut-item kbd {
   display: inline-block;
   min-width: 80px;
-  padding: 0.35em 0.65em;
+  padding: var(--space-1) var(--space-3);
   font-family: monospace;
-  font-size: 0.85em;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-normal);
   line-height: 1.2;
   color: var(--textPrimary);
   background-color: var(--surfaceSecondary);
   border: 1px solid var(--divider);
-  border-radius: 4px;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 10%);
+  border-radius: var(--radius-sm);
   text-align: center;
-}
-
-.shortcut-item span {
-  flex: 1;
-  font-size: 0.9em;
-  color: var(--textSecondary);
 }
 
 .color-control {
   display: flex;
   align-items: center;
-  gap: 1em;
-  padding: 0.5em;
+  gap: var(--space-4);
+  padding: var(--space-2);
 }
 
 .color-picker-input {
   width: 50px;
   height: 35px;
   border: 1px solid var(--divider);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   background: transparent;
 }
@@ -161,11 +132,11 @@ export default {
 
 .color-picker-input::-webkit-color-swatch {
   border: none;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
 }
 
 .color-label {
-  font-size: 0.9em;
+  font-size: var(--text-sm);
   color: var(--textSecondary);
 }
 
@@ -173,7 +144,7 @@ export default {
 @media (width <= 768px) {
   .shortcut-item kbd {
     min-width: 70px;
-    font-size: 0.8em;
+    font-size: var(--text-xs);
   }
 }
 </style>

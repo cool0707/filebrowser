@@ -265,23 +265,3 @@ export default {
   },
 };
 </script>
-
-<style scoped>
-.settings-number-input {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: 1em;
-}
-
-.settings-number-input div {
-  display: flex;
-  padding: 0.5em;
-  align-items: center;
-}
-
-.settings-number-input .no-padding {
-  padding: 0;
-}
-</style>

@@ -60,26 +60,26 @@ export default {
 .password-requirements {
   list-style: none;
   padding: 0;
-  margin: 0.25em 0 0.75em;
-  font-size: 0.9rem;
+  margin: var(--space-1) 0 var(--space-3);
+  font-size: var(--text-sm);
 }
 
 .password-requirements li {
   display: flex;
   align-items: center;
-  gap: 0.35em;
-  color: var(--textSecondary, #666);
+  gap: var(--space-1);
+  color: var(--textSecondary);
 }
 
 .password-requirements li.met {
-  color: var(--green, #2e7d32);
+  color: var(--successText);
 }
 
 .password-requirements li.unmet {
-  color: var(--red, #c62828);
+  color: var(--dangerText);
 }
 
 .password-requirements i {
-  font-size: 1.1em;
+  font-size: var(--symbol-sm);
 }
 </style>

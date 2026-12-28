@@ -150,12 +150,12 @@ a.button {
 
 /* Controls - uses .input class from _inputs.css */
 .controls {
-  margin: 1.5em;
+  margin: var(--space-6);
 }
 
 .search-box {
   position: relative;
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 .search-box .search-icon {
@@ -170,22 +170,22 @@ a.button {
   top: 50%;
   transform: translateY(-50%);
   min-width: auto !important;
-  padding: 0.25em !important;
+  padding: var(--space-1) !important;
 }
 
 /* Results Info */
 .results-info {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
   color: var(--textSecondary);
-  font-size: 0.9em;
+  font-size: var(--text-sm);
 }
 
 /* Icon Grid */
 .icon-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-  gap: 0.75em;
-  margin-bottom: 2em;
+  gap: var(--space-3);
+  margin-bottom: var(--space-8);
 }
 
 /* Uses .clickable hover effect from styles.css */
@@ -194,10 +194,10 @@ a.button {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 1em 0.6em;
+  padding: var(--space-4) var(--space-2);
   background: var(--surfaceSecondary);
   border: 1px solid var(--divider);
-  border-radius: var(--borderRadius);
+  border-radius: var(--radius-md);
 }
 
 /* Custom Icon Styling */
@@ -207,9 +207,9 @@ a.button {
 }
 
 .icon-display {
-  font-size: 2em;
+  font-size: var(--symbol-xl);
   color: var(--primaryColor);
-  margin-bottom: 0.4em;
+  margin-bottom: var(--space-2);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -217,11 +217,14 @@ a.button {
 }
 
 .icon-name {
-  font-size: 0.75em;
+  font-size: var(--text-xs);
   color: var(--textSecondary);
   text-align: center;
   overflow-wrap: break-word;
   line-height: 1.2;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .custom-badge {
@@ -229,52 +232,36 @@ a.button {
   top: 0.5em;
   right: 0.5em;
   background: var(--primaryColor);
-  color: white;
-  padding: 0.25em 0.6em;
-  border-radius: 0.5em;
+  color: var(--onColor);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
   /* Smaller rounded corners consistent with design */
-  font-size: 0.7em;
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-normal);
   text-transform: uppercase;
 }
 
 /* Empty State */
-.empty-state {
-  text-align: center;
-  padding: 4em 2em;
-  color: var(--textSecondary);
-}
-
-.empty-state .material-symbols {
-  font-size: 4em;
-  margin-bottom: 0.5em;
-  opacity: 0.5;
-}
-
-.empty-state p {
-  font-size: 1.2em;
-  margin-bottom: 0.5em;
-}
 
 .empty-hint {
-  font-size: 0.9em;
+  font-size: var(--text-sm);
   opacity: 0.7;
 }
 
 /* Responsive */
 @media (width <= 768px) {
   #tool-material-icon-picker {
-    padding: 1em;
+    padding: var(--space-4);
   }
   .icon-grid {
     grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-    gap: 0.75em;
+    gap: var(--space-3);
   }
   .icon-card {
-    padding: 1em 0.5em;
+    padding: var(--space-4) var(--space-2);
   }
   .icon-display {
-    font-size: 2em;
+    font-size: var(--symbol-xl);
   }
 }
 </style>

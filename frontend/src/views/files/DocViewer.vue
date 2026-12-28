@@ -245,7 +245,7 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   overflow: hidden auto;
-  background-color: #f0f2f5;
+  background-color: var(--alt-background);
   padding: 2em;
   box-sizing: border-box;
 }
@@ -256,7 +256,6 @@ onBeforeUnmount(() => {
   min-height: 11in;
   margin: 0 auto;
   padding: clamp(1em, 8vw, 1in);
-  box-shadow: 0 0 10px rgb(0 0 0 / 15%);
   box-sizing: border-box;
   color: black;
   overflow-wrap: anywhere;
@@ -287,7 +286,7 @@ onBeforeUnmount(() => {
 
 .docx-page :deep(th) {
   background-color: #f3f4f6;
-  font-weight: 600;
+  font-weight: var(--weight-bold);
 }
 
 .docx-page :deep(td > p),
@@ -304,17 +303,18 @@ onBeforeUnmount(() => {
   text-align: center;
   padding: 3em;
   font-family: sans-serif;
-  color: #333;
+  color: var(--textPrimary);
   font-size: 1.2em;
 }
 
 .status-text.error {
-  color: var(--red);
+  color: var(--dangerText);
 }
 
 @media (width <= 8.5in) {
   .viewer-background {
     padding: 0;
+    background-color: var(--alt-background);
   }
   .docx-page {
     min-height: 100%;

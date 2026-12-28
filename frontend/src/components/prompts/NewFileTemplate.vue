@@ -151,8 +151,8 @@ export default {
 .new-file-template-add {
   display: flex;
   align-items: center;
-  gap: 0.25em;
-  margin-bottom: 0.5em;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
 }
 
 .new-file-template-row {
@@ -174,10 +174,6 @@ export default {
 
 .drag-handle:active {
   cursor: grabbing;
-}
-
-.file-type-icon {
-  flex-shrink: 0;
 }
 
 .new-file-template-row .material-symbols-outlined {

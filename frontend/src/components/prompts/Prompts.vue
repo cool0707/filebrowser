@@ -812,7 +812,7 @@ export default {
 <style scoped>
 /* Floating window base styles */
 .floating-window {
-  border-radius: var(--borderRadius);
+  border-radius: var(--radius-lg);
   position: fixed;
   top: 50%;
   left: 50%;
@@ -854,9 +854,9 @@ export default {
 .floating-window > :deep(.card-content) {
   position: relative;
   z-index: 1;
-  padding: 0.5em;
-  padding-top: 3.5em;
-  padding-bottom: 3.5em;
+  padding: var(--space-4);
+  padding-top: 4rem;
+  padding-bottom: 4rem;
   margin-top: 1px;
   margin-bottom: 1px;
   flex: 1 1 auto;
@@ -867,7 +867,7 @@ export default {
 
 /* No buttons variant - removes bottom padding */
 .floating-window > :deep(.card-content.no-buttons) {
-  padding-bottom: 0.5em;
+  padding-bottom: var(--space-4);
 }
 
 .floating-window > :deep(.card-content.prompt-panel) {
@@ -889,9 +889,12 @@ export default {
   right: 0;
   display: flex;
   justify-content: flex-end;
-  padding: 0.5em;
-  height: 3em;
-  gap: 0.25em;
+  padding: var(--space-2) var(--space-4);
+  height: auto;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 3.25rem;
+  box-sizing: border-box;
 }
 
 .floating-window :deep(.prompt-taskbar) {
@@ -900,8 +903,8 @@ export default {
 }
 
 .floating-window :deep(.card-actions) {
-  backdrop-filter: blur(12px);
-  background-color: transparent;
+  background-color: var(--background);
+  border-top: 1px solid var(--divider);
 }
 
 .floating-window.is-dragging {
@@ -941,9 +944,9 @@ export default {
   height: 2em;
   padding: 0;
   border: none;
-  border-radius: 50%;
-  background: #c62828;
-  color: #fff;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--textSecondary);
   cursor: pointer;
   transition: background 0.15s, filter 0.15s;
 }
@@ -972,15 +975,16 @@ export default {
   background: var(--surfaceSecondary);
   height: 3em;
   z-index: 10;
+  border-bottom: 1px solid var(--divider);
 }
 
 .prompt-taskbar:hover {
-  background: color-mix(in srgb, var(--primaryColor) 12%, var(--surfaceSecondary, #f5f5f5));
+  background: color-mix(in srgb, var(--primaryColor) 12%, var(--alt-background));
 }
 
 .prompt-taskbar.is-dragging {
   cursor: grabbing;
-  background: color-mix(in srgb, var(--primaryColor) 18%, var(--surfaceSecondary, #f5f5f5));
+  background: color-mix(in srgb, var(--primaryColor) 18%, var(--alt-background));
 }
 
 .prompt-close-right .prompt-close {
@@ -1004,12 +1008,12 @@ export default {
 }
 
 .prompt-close:hover {
-  background: #b71c1c;
-  filter: brightness(1.1);
+  background: var(--hoverOverlay);
+  color: var(--textPrimary);
 }
 
 .prompt-close .material-symbols {
-  font-size: 1em;
+  font-size: var(--symbol-md);
 }
 
 .prompt-resize-corner-left {
@@ -1025,17 +1029,23 @@ export default {
   inset: 0;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   pointer-events: none;
+  padding: 0 var(--space-12);
+}
+
+/* Without a button on the left the title starts at the content. */
+
+.prompt-close-right .prompt-taskbar-drag {
+  padding-inline-start: var(--space-4);
 }
 
 .prompt-title {
-  font-weight: 500;
-  font-size: 1rem;
+  font-weight: var(--weight-bold);
+  font-size: var(--text-lg);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 80%;
   color: var(--textPrimary);
 }
 
@@ -1115,5 +1125,4 @@ export default {
   height: 15px;
   cursor: se-resize;
 }
-
 </style>

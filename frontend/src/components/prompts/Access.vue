@@ -456,7 +456,7 @@ function cancelChanges() {
 
 <style scoped>
 .form-flex-group {
-  margin-top: 1em;
+  margin-top: var(--space-4);
 }
 
 .form-flex-group > .expand-dropdown.form-compact.access-type {
@@ -475,19 +475,19 @@ function cancelChanges() {
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 0.25em !important;
-  gap: 0.5em;
-  margin-top: 0.70rem;
+  padding: var(--space-1) !important;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
 .path-picker,
 .banner-content {
-  margin-bottom: 0.70rem;
+  margin-bottom: var(--space-3);
 }
 
 .cascade-toggle-section {
-  margin-top: 1em;
-  margin-bottom: 1em;
+  margin-top: var(--space-4);
+  margin-bottom: var(--space-4);
 }
 
 .embedded-content {
@@ -507,7 +507,7 @@ function cancelChanges() {
 .embedded-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 0.25em;
+  gap: var(--space-1);
 }
 
 .loading-spinner-wrapper {
@@ -516,5 +516,4 @@ function cancelChanges() {
   justify-content: center;
   min-height: 200px;
 }
-
 </style>

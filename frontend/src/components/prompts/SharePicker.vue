@@ -167,27 +167,18 @@ export default {
 
 .share-path {
   display: block;
-  font-weight: 500;
+  font-weight: var(--weight-normal);
 }
 
 .share-title {
   display: block;
-  font-size: 0.85em;
+  font-size: var(--text-sm);
   color: var(--textSecondary);
-  margin-top: 0.15rem;
+  margin-top: var(--space-half);
 }
 
 .share-hash {
-  font-size: 0.8em;
+  font-size: var(--text-xs);
   word-break: break-all;
-}
-
-.spin {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
 }
 </style>

@@ -845,7 +845,6 @@ export default {
   overflow: hidden;
 }
 
-
 .threejs-viewer canvas {
   display: block;
   width: 100% !important;
@@ -867,23 +866,22 @@ export default {
 
 .error-content {
   text-align: center;
-  padding: 2rem;
+  padding: var(--space-8);
   max-width: 500px;
 }
 
 .error-content i {
-  font-size: 64px;
-  color: var(--red);
-  margin-bottom: 1rem;
+  font-size: var(--symbol-2xl);
+  color: var(--dangerText);
+  margin-bottom: var(--space-4);
 }
 
 .error-content h3 {
   color: var(--textPrimary);
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-2);
 }
 
 .error-content p {
   color: var(--textSecondary);
 }
-
 </style>

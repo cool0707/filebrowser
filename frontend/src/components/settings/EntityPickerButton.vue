@@ -172,21 +172,19 @@ export default {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 1rem;
+  font-size: var(--text-base);
   width: 100%;
 }
 
 .toggle-name-container {
-  display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 0.25em;
+  gap: var(--space-1);
 }
 
 .entity-picker-button--compact {
   width: auto;
   min-width: 2.2em;
-  padding: 0 0.4em;
+  padding: 0 var(--space-2);
   display: inline-flex;
   align-items: center;
   justify-content: center;

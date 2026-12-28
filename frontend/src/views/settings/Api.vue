@@ -205,38 +205,10 @@ export default {
 };
 </script>
 <style>
-.permissions-cell {
-  position: relative;
-  display: inline-block;
-}
-
-.permissions-placeholder {
-  color: #888;
-  /* Styling for the placeholder text */
-}
-
-.permissions-list {
-  display: none;
-  position: absolute;
-  top: 100%;
-  /* Position the popup below the cell */
-  left: 0;
-  background-color: white;
-  border: 1px solid #ccc;
-  padding: 8px;
-  box-shadow: 0 4px 8px rgb(0 0 0 / 10%);
-  z-index: 10;
-  width: max-content;
-}
-
-.permissions-cell:hover .permissions-list {
-  display: block;
-}
-
 .api-table-actions {
   display: inline-flex;
   flex-flow: row nowrap;
-  gap: 0.25em;
+  gap: var(--space-1);
   justify-content: flex-end;
   align-items: center;
 }
@@ -247,6 +219,6 @@ export default {
 </style>
 <style scoped>
 .card-content.full :deep(.settings-table-wrapper) {
-  margin-top: 0.75rem;
+  margin-top: var(--space-3);
 }
 </style>

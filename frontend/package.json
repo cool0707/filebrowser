@@ -24,6 +24,7 @@
     "i18n:reorder": "node scripts/i18n/index.ts sync --reorder",
     "icons:sync": "node ./scripts/build-icon-subset.js",
     "icons:check": "node ./scripts/build-icon-subset.js --check",
+    "design:check": "node scripts/check-design.mjs",
     "test": "vitest run "
   },
   "dependencies": {
@@ -66,6 +67,7 @@
     "esbuild": "^0.28.2",
     "fs-extra": "^11.4.1",
     "jsdom": "^31.0.1",
+    "postcss": "^8.5.35",
     "typescript": "^6.0.3",
     "vite": "^8.3.8",
     "vite-plugin-checker": "^1.0.0",

@@ -14,7 +14,7 @@
         :aria-label="enforcedLabelText"
         @change="onChange"
       />
-      <span class="slider round"></span>
+      <span class="slider"></span>
       <span class="hidden">{{ enforcedLabelText }}</span>
     </label>
   </div>
@@ -80,66 +80,9 @@ export default {
 .enforced-label {
   flex: 1;
   min-width: 0;
-  padding-right: 0.75em;
+  padding-right: var(--space-3);
   cursor: pointer;
   user-select: none;
-  font-size: 1rem;
-}
-
-.switch {
-  position: relative;
-  display: inline-block;
-  padding-right: 4em;
-  height: 34px;
-}
-
-.switch input {
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-.slider {
-  position: absolute;
-  cursor: pointer;
-  inset: 0;
-  transition: background-color 0.4s;
-  background-color: gray;
-}
-
-.slider::before {
-  position: absolute;
-  content: "";
-  height: 26px;
-  width: 26px;
-  left: 6px;
-  bottom: 4px;
-  background-color: white;
-  transition: transform 0.4s;
-}
-
-input:checked + .slider {
-  background-color: var(--primaryColor);
-}
-
-input:checked + .slider::before {
-  transform: translateX(26px);
-}
-
-.slider.round {
-  border-radius: 50px;
-}
-
-.slider.round::before {
-  border-radius: 50%;
-}
-
-input:disabled + .slider {
-  cursor: not-allowed;
-  background-color: #ccc;
-}
-
-input:disabled:checked + .slider {
-  background-color: #999;
+  font-size: var(--text-base);
 }
 </style>

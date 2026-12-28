@@ -1171,11 +1171,10 @@ onBeforeUnmount(() => {
 .settings-number-input > div {
   display: flex;
   align-items: center;
-  gap: 1em;
+  gap: var(--space-4);
 }
 
 .settings-number-input {
-  justify-content: space-between;
   flex-wrap: wrap;
 }
 
@@ -1194,7 +1193,7 @@ onBeforeUnmount(() => {
 }
 
 .advanced-search-toolbar {
-  margin: 1em 0.75em;
+  margin: var(--space-4) var(--space-3);
 }
 
 .advanced-search-card-form {
@@ -1208,7 +1207,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 1.25rem;
+  gap: var(--space-4);
   width: 100%;
   box-sizing: border-box;
 }
@@ -1224,7 +1223,7 @@ onBeforeUnmount(() => {
 .config-secondary {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .advanced-search-options-section {
@@ -1238,22 +1237,19 @@ onBeforeUnmount(() => {
 }
 
 .as-section-label {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--textSecondary);
-  margin-bottom: 0.35rem;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
+  font-size: var(--text-base);
+  color: var(--textPrimary);
+  margin-bottom: var(--space-2);
 }
 
 .term-join-divider {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.2em;
+  gap: var(--space-1);
   width: fit-content;
   max-width: 100%;
-  margin: 0.25em auto;
+  margin: var(--space-1) auto;
   box-sizing: border-box;
 }
 
@@ -1262,14 +1258,14 @@ onBeforeUnmount(() => {
   width: 1.65em;
   height: 1px;
   align-self: center;
-  background-color: var(--divider, #aaa);
+  background-color: var(--divider);
 }
 
 .term-join-text {
   flex-shrink: 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
   line-height: 1.2;
-  font-weight: 600;
+  font-weight: var(--weight-normal);
   color: var(--textSecondary);
   user-select: none;
 }
@@ -1283,7 +1279,7 @@ onBeforeUnmount(() => {
   position: sticky;
   top: 0;
   z-index: 999;
-  padding: 0.5em 0.75em 0;
+  padding: var(--space-2) var(--space-3) 0;
   backdrop-filter: blur(8px);
   transition: transform 0.25s ease, opacity 0.25s ease;
 }
@@ -1306,11 +1302,11 @@ onBeforeUnmount(() => {
 }
 
 .add-term-button {
-  margin: 0.35rem 0 0.75rem;
+  margin: var(--space-1) 0 var(--space-3);
 }
 
 .advanced-search-switch {
-  margin-top: 0.25rem;
+  margin-top: var(--space-1);
 }
 
 .source-dropdown-select {
@@ -1318,13 +1314,13 @@ onBeforeUnmount(() => {
 }
 
 .scope-picker {
-  margin-top: 0.35rem;
+  margin-top: var(--space-1);
 }
 
 .advanced-search-actions-row {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-3);
   flex-wrap: wrap;
   margin-top: auto;
   width: 100%;
@@ -1351,11 +1347,11 @@ onBeforeUnmount(() => {
 }
 
 .padded-message {
-  padding: 1.5rem;
+  padding: var(--space-6);
 }
 
 .error-message {
-  color: var(--error, #c00);
+  color: var(--dangerText);
 }
 
 .empty-state-message {
@@ -1378,23 +1374,22 @@ onBeforeUnmount(() => {
 }
 
 .advanced-search-listing-results {
-  margin: 0 0 1em;
+  margin: 0 0 var(--space-4);
 }
 
 .advanced-search-inner {
-  margin-top: 0.5em;
-  padding: 0 0.25em;
+  margin-top: var(--space-2);
+  padding: 0 var(--space-1);
 }
 
 .advanced-search-inner:has(.listing-items:is(.list, .compact)) {
-  padding: 0 0.75em;
+  padding: 0 var(--space-3);
 }
 
 .advanced-search-options-section :deep(.constraints) {
   box-sizing: border-box;
-  margin-left: 1em;
-  margin-right: 1em;
+  margin-left: var(--space-4);
+  margin-right: var(--space-4);
   width: calc(100% - 2em);
 }
-
 </style>

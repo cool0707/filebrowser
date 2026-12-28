@@ -128,18 +128,18 @@ export default {
 }
 
 .menu-option-list-search {
-  padding: 0 0.25em 0.35em;
+  padding: 0 var(--space-1) var(--space-1);
 }
 
 .menu-option-list-search-input {
   width: 100%;
-  margin-top: 0.1em;
+  margin-top: var(--space-half);
 }
 
 .menu-option-list-scroll {
   display: flex;
   flex-direction: column;
-  gap: 0.1em;
+  gap: var(--space-half);
   max-height: 14rem;
   overflow-y: auto;
   scrollbar-width: none;
@@ -154,25 +154,20 @@ export default {
   align-items: center;
   justify-content: flex-start;
   width: 100%;
-  padding: 0.5em;
+  padding: var(--space-2);
   color: var(--textPrimary);
   font: inherit;
 }
 
 /* Match listing/search hover inset so scale(1.02) does not clip in the scroll pane */
-.menu-option-list :deep(.menu-option:hover) {
-  width: 98% !important;
-  margin-left: 1% !important;
-  padding-left: 0.5em !important;
-}
 
 .menu-option-list :deep(.menu-option span) {
   color: var(--textPrimary);
 }
 
 .menu-option-list :deep(.menu-option--selected) {
-  background-color: rgb(0 0 0 / 8%);
-  font-weight: 600;
+  background-color: var(--selectedBackground);
+  font-weight: var(--weight-normal);
 }
 
 .menu-option-list :deep(.menu-option--disabled) {
@@ -181,12 +176,8 @@ export default {
 }
 
 .menu-option-list-empty {
-  margin: 0.35em 0.5em;
-  font-size: 0.9em;
+  margin: var(--space-1) var(--space-2);
+  font-size: var(--text-sm);
   color: var(--textSecondary);
-}
-
-.menu-option-list .menu-option--selected {
-  background-color: color-mix(in srgb, var(--alt-background) 75%, transparent);
 }
 </style>

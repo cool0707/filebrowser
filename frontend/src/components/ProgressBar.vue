@@ -70,11 +70,11 @@ export default {
     },
     bgColor: {
       type: String,
-      default: "#eee",
+      default: "var(--surfaceSecondary)",
     },
     barColor: {
       type: String,
-      default: "var(--primaryColor)", // match .blue color to Material Design's 'Blue 500' color
+      default: "var(--primaryColor)",
     },
     barTransition: {
       type: String,
@@ -106,7 +106,7 @@ export default {
     },
     textFgColor: {
       type: String,
-      default: "#000",
+      default: "var(--textPrimary)",
     },
     status: {
       type: String,
@@ -208,7 +208,7 @@ export default {
       };
 
       if (this.status === 'indexing') {
-        style.background = '#fff8d6'; // Muted yellow/amber color
+        style.background = 'color-mix(in srgb, var(--warning) 20%, transparent)';
       }
 
       if (this.textPosition === "middle" || this.textPosition === "inside") {
@@ -226,11 +226,11 @@ export default {
     bar_style() {
       let barColor = this.barColor;
       if (this.status === 'error') {
-        barColor = '#f44336';
+        barColor = 'var(--danger)';
       } else if (this.status === 'conflict') {
-        barColor = '#ff9800';
+        barColor = 'var(--icon-orange)';
       } else if (this.status === 'disk') {
-        barColor = '#9e9e9e'; // Gray for disk usage
+        barColor = 'var(--switchTrack)';
       }
 
       let percentage = this.pct >= 1 && this.pct < 7 ? 6 : this.pct;
@@ -249,7 +249,7 @@ export default {
       // Add pulse animation for indexing status
       if (this.status === 'indexing') {
         style.animation = 'progress-pulse 4s ease-in-out infinite';
-        style.background = 'rgb(237 161 41)'; // orange
+        style.background = 'var(--icon-orange)';
       }
 
       if (this.barBorderRadius !== null) {
@@ -277,7 +277,7 @@ export default {
       const style = {
         width: `${percentage}%`,
         height: `${this.size_px}px`,
-        background: '#9e9e9e',
+        background: 'var(--switchTrack)',
         transition: this.barTransition,
         position: 'absolute',
         top: '0',
@@ -329,7 +329,7 @@ export default {
 
 <style>
 .vue-simple-progress {
-  margin: 0.5em;
+  margin: var(--space-2);
   background: var(--primaryColor);
   /* Theming hooks: set on this element, an ancestor, or via :root in
      custom CSS. Defaults live in the var() fallbacks (not on the element)
@@ -347,28 +347,6 @@ export default {
 }
 
 .vue-simple-progress-text {
-  color: black;
-}
-
-.tooltip-info-icon {
-  font-size: 1rem;
-  cursor: pointer;
-  vertical-align: middle;
-  opacity: 0.7;
-}
-
-.tooltip-info-icon:hover,
-.tooltip-info-icon:hover .material-symbols-outlined {
-  font-variation-settings: 'FILL' 1;
-  opacity: 1;
-}
-
-@keyframes progress-pulse {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.6;
-  }
+  color: var(--textPrimary);
 }
 </style>

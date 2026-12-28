@@ -160,34 +160,8 @@ export default {
 </script>
 <style scoped>
 .description {
-  font-size: 0.9em;
-  color: #666;
-  margin-top: 0.5em;
-}
-
-.info-text {
-  font-style: italic;
-  color: #666;
-  margin-top: 0.5em;
-}
-
-.loading-content {
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  padding-top: 2em;
-}
-
-.loading-text {
-  padding: 1em;
-  margin: 0;
-  font-size: 1em;
-  font-weight: 500;
-}
-
-.card-content {
-  position: relative;
+  font-size: var(--text-sm);
+  color: var(--textSecondary);
+  margin-top: var(--space-2);
 }
 </style>

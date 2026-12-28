@@ -250,6 +250,7 @@ export default {
   padding: 0;
   transition: bottom 0.5s ease, left 0.22s cubic-bezier(0.2, 0, 0, 1), width 0.22s cubic-bezier(0.2, 0, 0, 1);
   pointer-events: none;
+  border-top: 1px solid var(--divider);
 }
 
 #status-bar.active {
@@ -262,41 +263,48 @@ export default {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 0 1em;
+  padding: 0 var(--space-4);
   height: 100%;
-  font-size: 0.85em;
+  font-size: var(--text-xs);
+  gap: var(--space-3);
 }
 
 .status-info {
   display: flex;
   align-items: center;
   color: var(--textSecondary);
-  font-weight: 500;
-  gap: 0.25em;
+  font-weight: var(--weight-normal);
+  gap: var(--space-1);
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
 }
 
 .button {
-  padding: 0 0.5em;
-  font-size: 0.9em;
-  font-weight: 700;
+  padding: 0 var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-normal);
   cursor: unset;
+  border-radius: var(--radius-full);
+  min-width: 1.5rem;
+  min-height: 1.5rem;
 }
 
 .status-controls {
   display: flex;
   align-items: center;
-  gap: 1.5em;
+  gap: var(--space-6);
 }
 
 .gallery-size-control {
   display: flex;
   align-items: center;
-  gap: 0.5em;
+  gap: var(--space-2);
 }
 
 .size-label {
   color: var(--textSecondary);
-  font-size: 0.875em;
+  font-size: var(--text-xs);
   white-space: nowrap;
 }
 
@@ -310,27 +318,26 @@ input[type="range"] {
   #status-bar {
     height: 3em;
     bottom: -3em;
-    font-size: 0.9em;
-    box-shadow: 0 -2px 10px rgb(0 0 0 / 10%);
+    border-top: 1px solid var(--divider);
   }
   #status-bar.active {
     bottom: 0;
     pointer-events: auto;
   }
   .status-content {
-    padding: 0 0.8em;
+    padding: 0 var(--space-3);
+    gap: var(--space-3);
   }
   .status-controls {
-    gap: 1.2em;
+    gap: var(--space-3);
   }
   input[type="range"] {
-    width: 7em;
+    width: 6em;
   }
   .status-info {
-    font-size: 1em;
-  }
-  .size-label {
-    font-size: 0.9em;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
   }
 }
 </style>

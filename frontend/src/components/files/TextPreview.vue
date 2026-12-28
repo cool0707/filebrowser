@@ -296,7 +296,7 @@ onBeforeUnmount(() => {
 
 .text-preview-table th {
   background: var(--background);
-  font-weight: 600;
+  font-weight: var(--weight-bold);
   text-align: left;
 }
 
@@ -304,7 +304,7 @@ onBeforeUnmount(() => {
 .text-preview-html :deep(h2),
 .text-preview-html :deep(h3),
 .text-preview-html :deep(h4) {
-  font-weight: 600;
+  font-weight: var(--weight-bold);
   line-height: 1.2;
   margin: 0.6em 0 0.3em;
 }
@@ -330,7 +330,7 @@ onBeforeUnmount(() => {
 .text-preview-html :deep(code) {
   font-family: SFMono-Regular, Monaco, Inconsolata, "Liberation Mono", "Courier New", monospace;
   background: var(--background);
-  border-radius: 0.3em;
+  border-radius: var(--radius-sm);
 }
 
 .text-preview-html :deep(pre) {

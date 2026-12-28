@@ -823,12 +823,11 @@ defineExpose({ getValue });
   position: absolute;
   inset: 0;
 }
-
 </style>
 
 <style>
 .ace_editor {
-  font-size: 14px;
+  font-size: var(--text-sm);
   line-height: 1.4;
   z-index: 1 !important;
 
@@ -853,8 +852,8 @@ defineExpose({ getValue });
 
 .ace_editor .ace_gutter-active-line {
   background-color: color-mix(in srgb, var(--primaryColor) 20%, transparent) !important;
-  color: var(--primaryColor) !important;
-  font-weight: 700 !important;
+  color: var(--primaryText) !important;
+  font-weight: var(--weight-bold) !important;
 }
 
 /* Indent lines */
@@ -931,7 +930,7 @@ defineExpose({ getValue });
 }
 
 .ace_editor.ace_autocomplete .ace_completion-highlight {
-  color: var(--primaryColor) !important;
+  color: var(--primaryText) !important;
 }
 
 .ace_prompt_container {
@@ -958,5 +957,4 @@ defineExpose({ getValue });
 .ace_editor.ace_dark .ace_doc-tooltip {
   background-color: var(--ace-popup-bg);
 }
-
 </style>

@@ -304,14 +304,14 @@ onBeforeUnmount(() => {
   gap: 1em;
   background-color: var(--surfacePrimary);
   padding: 0.5em;
-  border-radius: var(--borderRadius);
-  box-shadow: 0 2px 10px rgb(0 0 0 / 10%);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
   align-items: center;
 }
 
 .nav-button {
   background-color: transparent;
-  border-radius: var(--borderRadius);
+  border-radius: var(--radius-md);
   font-size: 1.5em;
   color: var(--textPrimary);
   cursor: pointer;
@@ -321,6 +321,6 @@ onBeforeUnmount(() => {
 
 .nav-button:hover {
   background-color: var(--hoverOverlay);
-  color: var(--primaryColor);
+  color: var(--primaryText);
 }
 </style>

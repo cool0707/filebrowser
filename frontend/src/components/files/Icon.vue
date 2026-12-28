@@ -591,9 +591,9 @@ onBeforeUnmount(() => {
   top: 0.2em;
   left: 0.2em;
   font-size: 1.2em !important;
-  text-shadow: 0 0 3px rgb(0 0 0 / 80%);
+  text-shadow: var(--shadow-text);
   z-index: 2;
-  color: white;
+  color: var(--onColor);
   opacity: 0.7;
 }
 
@@ -663,16 +663,11 @@ onBeforeUnmount(() => {
   opacity: 0.33;
 }
 
-.svg-icons {
-  display: flex;
-  max-width: 100px;
-}
-
 .icon {
-  font-size: 1.5rem;
+  font-size: var(--symbol-lg);
   fill: currentcolor;
   /* Uses inherited color */
-  border-radius: 0.2em;
+  border-radius: var(--radius-sm);
   padding: 0.1em;
   background: var(--iconBackground);
   will-change: auto;
@@ -690,10 +685,6 @@ onBeforeUnmount(() => {
    ----------- */
 .primary-icons {
   color: var(--primaryColor);
-}
-
-.primary-icons.active {
-  text-shadow: 0 0 1px #000;
 }
 
 .blue-icons {
@@ -829,7 +820,7 @@ onBeforeUnmount(() => {
 }
 
 .image-preview.has-preview {
-  border-radius: 0.5em;
+  border-radius: var(--radius-md);
   background: var(--iconBackground);
 }
 
@@ -855,24 +846,10 @@ onBeforeUnmount(() => {
 }
 
 .image-preview .placeholder-icon {
-  color: white;
+  color: var(--onColor);
   opacity: 0.7;
-  text-shadow: 0 0 3px rgb(0 0 0 / 80%);
+  text-shadow: var(--shadow-text);
 }
 
 /* 3D viewers - universal */
-.image-preview .threejs-icon-container {
-  width: 100%;
-  height: 100%;
-  background: #000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.image-preview .threejs-icon-container canvas {
-  width: 100% !important;
-  height: 100% !important;
-  display: block;
-}
 </style>

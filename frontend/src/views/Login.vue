@@ -476,29 +476,29 @@ export default {
 <style >
 
 .password-entry .input {
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 .login-card {
-  padding: 1em;
+  padding: var(--space-4);
 }
 
 .login-brand {
   padding: 0;
-  padding-top: 0.5em;
+  padding-top: var(--space-2);
   display: flex;
   place-content: center center;
   align-items: center;
 }
 
 .brand-text {
-  padding: 1em;
-  padding-top: 0.9em;
+  padding: var(--space-4);
+  padding-top: var(--space-4);
   color: var(--textPrimary);
 }
 
 .login-brand i {
-  font-size: 5em;
+  font-size: var(--symbol-2xl);
   padding-top: 0;
   padding-bottom: 0;
 }
@@ -533,7 +533,7 @@ export default {
   width: 2em;
   height: 1px;
   top: 24px;
-  background-color: #aaa;
+  background-color: var(--divider);
   content: "";
 }
 
@@ -549,12 +549,12 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: .5em;
-  background: var(--red);
-  color: #fff;
+  padding: var(--space-2);
+  background: var(--danger);
+  color: var(--onColor);
   text-align: center;
   animation: .2s opac forwards;
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 .login-spinner-wrapper {
@@ -584,8 +584,8 @@ export default {
 
 #login h1 {
   text-align: center;
-  font-size: 2.5em;
-  margin: .4em 0 .67em;
+  font-size: var(--symbol-xl);
+  margin: var(--space-2) 0 var(--space-3);
 }
 
 #login form {
@@ -601,10 +601,6 @@ export default {
   min-width: 304px;
 }
 
-#login #recaptcha {
-  margin: .5em 0 0;
-}
-
 @keyframes opac {
   0% {
     opacity: 0;
@@ -617,11 +613,10 @@ export default {
 #login p {
   cursor: pointer;
   text-align: right;
-  color: var(--primaryColor);
+  color: var(--primaryText);
   text-transform: lowercase;
-  font-weight: 500;
-  font-size: 0.9rem;
-  margin: .5rem 0;
+  font-weight: var(--weight-normal);
+  font-size: var(--text-sm);
+  margin: var(--space-2) 0;
 }
-
 </style>

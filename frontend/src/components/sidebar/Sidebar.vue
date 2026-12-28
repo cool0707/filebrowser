@@ -226,7 +226,7 @@ export default {
 #sidebar {
   display: flex;
   flex-direction: column;
-  padding: 1em;
+  padding: var(--space-4);
   width: 20em;
   position: fixed;
   left: 0;
@@ -292,15 +292,15 @@ body.sidebar-resizing :is(#main, #status-bar, #shelf, .progress-line, .nav-butto
 }
 
 .credits {
-  font-size: 1em;
+  font-size: var(--text-base);
   color: var(--textPrimary);
-  padding-left: 1em;
-  padding-bottom: 1em;
+  padding-left: var(--space-4);
+  padding-bottom: var(--space-4);
 }
 
 .credits > span {
   display: block;
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
   margin-left: 0;
 }
 
@@ -314,7 +314,7 @@ body.sidebar-resizing :is(#main, #status-bar, #shelf, .progress-line, .nav-butto
   height: fit-content !important;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
 }
 
 #sidebar.scrollable {
@@ -347,7 +347,7 @@ body.sidebar-resizing :is(#main, #status-bar, #shelf, .progress-line, .nav-butto
 body.sidebar-resizing .resizer-handle,
 .sidebar-resizer:hover .resizer-handle {
   background-color: var(--primaryColor);
-  border-radius: var(--borderRadius);
+  border-radius: var(--radius-md);
   width: 0.3em;
 }
 </style>

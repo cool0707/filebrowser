@@ -299,56 +299,18 @@ export default {
 
 <style scoped>
 .form-invalid {
-  border-color: var(--red) !important;
+  border-color: var(--danger) !important;
 }
 
 .validation-error {
-  color: var(--red);
-  font-size: 0.9em;
-  margin-top: 0.5em;
+  color: var(--dangerText);
+  font-size: var(--text-sm);
+  margin-top: var(--space-2);
   margin-bottom: 0;
 }
 
 .button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-.filename-inputs {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.extension-input {
-  width: 6em;
-}
-
-.extension-separator {
-  font-weight: 700;
-}
-
-.file-type-icon {
-  flex-shrink: 0;
-}
-
-.loading-content {
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  padding-top: 2em;
-}
-
-.loading-text {
-  padding: 1em;
-  margin: 0;
-  font-size: 1em;
-  font-weight: 500;
-}
-
-.card-content {
-  position: relative;
 }
 </style>

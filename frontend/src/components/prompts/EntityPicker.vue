@@ -122,9 +122,9 @@ export default {
 .entity-picker-user {
   display: flex;
   align-items: center;
-  gap: 0.4em;
-  margin-bottom: 0.5em;
-  font-weight: 600;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  font-weight: var(--weight-normal);
 }
 
 .entity-picker-username {

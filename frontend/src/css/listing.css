@@ -21,10 +21,11 @@ body.rtl .listing-items {
 
 .listing-items h2 {
   margin: 0 0 0 0.5em;
-  font-size: 0.9em;
-  font-weight: 500;
+  font-size: 0.875em;
+  font-weight: var(--weight-bold);
   padding-bottom: 0.25em;
   background: transparent;
+  color: var(--textSecondary);
 }
 
 .listing-item .text * {
@@ -52,7 +53,7 @@ body.rtl .listing-items {
   overflow: hidden;
   width: var(--item-width);
   height: var(--item-height);
-  border-radius: var(--borderRadius);
+  border-radius: var(--radius-md);
   padding: 0.5em;
   color: var(--textPrimary);
   border-color: var(--divider);
@@ -93,7 +94,7 @@ body.rtl .listing-items {
 .listing-item .created,
 .listing-item .kind,
 .listing-item .duration {
-  font-size: 0.9em;
+  font-size: 0.875em;
 }
 
 .listing-items.normal {
@@ -117,7 +118,7 @@ body.rtl .listing-items {
 }
 
 .message i {
-  font-size: 2.5em;
+  font-size: var(--symbol-2xl);
   margin-bottom: 0.2em;
   display: block;
 }
@@ -129,12 +130,12 @@ body.rtl .listing-items {
 
 .message {
   text-align: center;
-  font-size: 2em;
+  font-size: var(--text-xl);
   margin: 1em auto;
   display: block !important;
   width: 95%;
-  color: color-mix(in srgb, var(--textPrimary) 90%, transparent);
-  font-weight: 500;
+  color: var(--textSecondary);
+  font-weight: var(--weight-normal);
 }
 
 .listing-items.gallery .listing-item,
@@ -143,9 +144,6 @@ body.rtl .listing-items {
 .listing-items.icons .listing-item {
   margin: 0.5em;
   padding: 0.5em;
-  box-shadow:
-    rgb(0 0 0 / 6%) 0 1px 3px,
-    rgb(0 0 0 / 12%) 0 1px 2px;
 }
 
 /* Rows join into one panel — no radius of their own, even if a theme
@@ -212,25 +210,11 @@ body.rtl .listing-items {
 }
 
 .listing-items:not(.list, .compact) .listing-item {
-  border: var(--borderWidth) solid transparent;
-}
-
-.listing-items:not(.list, .compact) :where(.folder-items) .listing-item,
-.listing-items:not(.list, .compact)
-  :where(.pinned-items)
-  .listing-item[data-type="directory"] {
-  border-color: var(--divider);
+  border: var(--borderWidth) solid var(--divider);
 }
 
 .listing-items.rectangle-selecting .listing-item {
   pointer-events: none;
-}
-
-.listing-items.compact .listing-item:hover,
-.listing-items.list .listing-item:hover {
-  width: 98% !important;
-  margin-left: 1% !important;
-  padding-left: 0.5em !important;
 }
 
 /* Flat color instead of the shading that buttons get */
@@ -262,9 +246,6 @@ body.rtl .listing-items {
   border-radius: 50%;
   width: 1.8em;
   height: 1.8em;
-  box-shadow:
-    0 0 4px rgb(0 0 0 / 30%),
-    0 0 10px rgb(0 0 0 / 15%);
 }
 
 .listing-items.gallery .listing-item .gallery-div {
@@ -281,10 +262,10 @@ body.rtl .listing-items {
 }
 
 .listing-items.gallery .listing-item .text {
-  color: white;
-  text-shadow: 0 0 2px black;
+  color: var(--onColor);
+  text-shadow: var(--shadow-text);
   pointer-events: none;
-  font-weight: 700;
+  font-weight: var(--weight-normal);
   position: absolute;
   z-index: 1;
   bottom: 0;
@@ -294,7 +275,7 @@ body.rtl .listing-items {
 }
 
 .listing-items .name {
-  font-weight: 400;
+  font-weight: var(--weight-normal);
 }
 
 .listing-items.list .listing-item .name,
@@ -312,13 +293,13 @@ body.rtl .listing-items {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-weight: 600;
+  font-weight: var(--weight-normal);
 }
 
 .listing-items.compact :where(.lastGroup) .listing-item:last-child {
   border-bottom: var(--borderWidth) solid var(--divider);
-  border-bottom-left-radius: var(--borderRadius) !important;
-  border-bottom-right-radius: var(--borderRadius) !important;
+  border-bottom-left-radius: var(--radius-md) !important;
+  border-bottom-right-radius: var(--radius-md) !important;
 }
 
 .listing-items.compact .listing-item div:last-of-type,
@@ -331,7 +312,7 @@ body.rtl .listing-items {
 }
 
 .listing-items.gallery .listing-item[data-type="image"] div:last-of-type {
-  color: white;
+  color: var(--onColor);
 }
 
 .listing-items.gallery .listing-item i {
@@ -483,8 +464,8 @@ body.rtl .listing-items {
 
 .listing-items.compact :where(.firstGroup) .listing-item:first-child {
   border-top: var(--borderWidth) solid var(--divider);
-  border-top-left-radius: var(--borderRadius) !important;
-  border-top-right-radius: var(--borderRadius) !important;
+  border-top-left-radius: var(--radius-md) !important;
+  border-top-right-radius: var(--radius-md) !important;
 }
 
 /* =========== */
@@ -501,8 +482,8 @@ body.rtl .listing-items {
   :where(.pinned-items, .folder-items, .file-items, [data-virtual-group])
   .listing-item:first-child {
   border-top: var(--borderWidth) solid var(--divider);
-  border-top-left-radius: var(--borderRadius) !important;
-  border-top-right-radius: var(--borderRadius) !important;
+  border-top-left-radius: var(--radius-md) !important;
+  border-top-right-radius: var(--radius-md) !important;
 }
 
 .listing-items.list > .listing-item:not(:has(~ .listing-item)),
@@ -511,8 +492,8 @@ body.rtl .listing-items {
   .listing-item:last-child {
   border-bottom: var(--borderWidth) solid var(--divider);
   margin-bottom: 0.5em;
-  border-bottom-left-radius: var(--borderRadius) !important;
-  border-bottom-right-radius: var(--borderRadius) !important;
+  border-bottom-left-radius: var(--radius-md) !important;
+  border-bottom-right-radius: var(--radius-md) !important;
 }
 
 /* size, modified, type, date added, duration */
@@ -569,16 +550,15 @@ body.rtl .listing-items {
 }
 
 .pinned-indicator {
-  font-size: 1.2em !important;
+  font-size: 1.25em !important;
   color: var(--primaryColor);
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 30%));
   line-height: 1;
 }
 
 .listing-items.list .pinned-indicator,
 .listing-items.compact .pinned-indicator {
   flex-shrink: 0;
-  font-size: 1rem;
+  font-size: var(--text-base);
   color: var(--primaryColor);
   background: var(--iconBackground);
   border-radius: 50%;
@@ -590,9 +570,6 @@ body.rtl .listing-items {
   overflow: visible;
   line-height: 1;
   margin-left: 0.25em;
-  box-shadow:
-    0 0 4px rgb(0 0 0 / 30%),
-    0 0 10px rgb(0 0 0 / 15%);
 }
 
 .placeholder {
@@ -601,8 +578,8 @@ body.rtl .listing-items {
 }
 
 .listing-item[aria-selected="true"] {
-  background-color: color-mix(in srgb, var(--primaryColor) 50%, transparent);
-  color: white;
+  background-color: var(--selectedBackground);
+  color: var(--textPrimary);
   scroll-margin-top: 9em;
   scroll-margin-bottom: 3em;
 }
@@ -731,10 +708,9 @@ body.rtl .listing-items {
   position: absolute;
   border: 2px solid var(--primaryColor);
   background-color: color-mix(in srgb, var(--primaryColor) 25%, transparent);
-  border-radius: var(--borderRadius);
+  border-radius: var(--radius-md);
   pointer-events: none;
   z-index: 10;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
 }
 
 .rectangle-selecting {
@@ -749,7 +725,7 @@ body.rtl .listing-items {
   /* The transparent border leaves a gap between selected rows without changing the row height */
   border: 0 solid transparent;
   border-width: 2px 0;
-  border-radius: 1.1em !important;
+  border-radius: var(--radius-lg) !important;
   background-clip: padding-box;
   box-shadow: none;
 }
@@ -757,9 +733,6 @@ body.rtl .listing-items {
 .listing-view-root
   .listing-items:is(.list, .compact)
   .listing-item.listing-item[aria-selected="true"] {
-  background-color: color-mix(in srgb, var(--primaryColor) 25%, transparent);
-  color: var(--textPrimary);
-
   &::before {
     display: none;
   }

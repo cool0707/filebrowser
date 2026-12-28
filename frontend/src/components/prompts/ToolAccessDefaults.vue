@@ -122,9 +122,3 @@ export default {
   },
 };
 </script>
-
-<style scoped>
-.loading-hint {
-  opacity: 0.7;
-}
-</style>

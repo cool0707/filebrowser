@@ -183,160 +183,103 @@ export default {
 .notifications-view {
   max-width: 60em;
   margin: 0 auto;
-  padding: 1em;
+  padding: 0;
 }
 
 .card-title h2 {
-  font-size: 1.5em;
-  font-weight: 500;
-  margin-bottom: 1em;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  margin-bottom: var(--space-4);
 }
 
 .app-notifications-settings {
-  margin-bottom: 1.5em;
+  margin-bottom: var(--space-6);
 }
 
 .settings-hint {
   margin: 0;
-  padding: 0 1em 0.5em;
+  padding: 0 var(--space-4) var(--space-2);
   opacity: 0.85;
-  font-size: 0.95em;
+  font-size: var(--text-base);
   color: var(--textSecondary);
 }
 
 .item {
-  padding: 1em;
+  padding: var(--space-4);
 }
 
 .notifications-history {
-  margin-top: 0.5em;
+  margin-top: var(--space-2);
+  padding: 0 var(--space-4);
 }
 
 .notifications-description {
   color: var(--textSecondary);
-  margin: 0 0 1em;
+  margin: 0 0 var(--space-4);
 }
 
 .header-actions {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 0.5em;
+  gap: var(--space-2);
   flex-shrink: 0;
-  margin-bottom: 1em;
-}
-
-.empty-state {
-  text-align: center;
-  padding: 4em 2em;
-  color: var(--textSecondary);
+  margin-bottom: var(--space-4);
 }
 
 .empty-icon {
-  font-size: 4em;
+  font-size: var(--symbol-2xl);
   opacity: 0.5;
-  margin-bottom: 0.5em;
-}
-
-.empty-state p {
-  font-size: 1.1em;
+  margin-bottom: var(--space-2);
 }
 
 .notifications-scroll-container {
   flex: 1;
   overflow-y: auto;
   max-height: calc(100vh - 20em);
-  padding-right: 0.5em;
+  padding-right: var(--space-2);
 }
 
 .notifications-list {
   display: flex;
   flex-direction: column;
-  gap: 1em;
+  gap: var(--space-4);
 }
 
 .notification-wrapper {
   display: flex;
   flex-direction: column;
-  gap: 0.5em;
+  gap: var(--space-2);
   width: 100%;
 }
 
 .notification-item {
-  border-radius: var(--borderRadius);
-  color: #fff;
+  border-radius: var(--radius-md);
+  color: var(--onColor);
   position: relative;
   width: 100%;
   height: auto;
   display: flex;
-  padding: 0.5em;
+  padding: var(--space-2);
   align-items: center;
   z-index: 7;
 }
 
-.notification-content-wrapper {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.notification-header {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-}
-
 .notification-message {
-  color: white;
-  padding: 1em;
+  color: var(--onColor);
+  padding: var(--space-4);
   flex: 1;
   overflow-wrap: break-word;
   user-select: text;
   cursor: text;
 }
 
-.notification-icon {
-  font-size: 1.5em;
-  opacity: 0.9;
-  flex-shrink: 0;
-}
-
-.notification-buttons {
-  display: flex;
-  gap: 0.5em;
-  flex-wrap: wrap;
-  margin-top: 0.25em;
-}
-
-.notification-buttons .button {
-  color: white !important;
-  border-color: rgb(255 255 255 / 30%);
-}
-
-.notification-buttons .button:hover {
-  background: rgb(255 255 255 / 10%);
-  border-color: rgb(255 255 255 / 50%);
-}
-
-.notification-item.success {
-  background: var(--primaryColor);
-}
-
-.notification-item.error {
-  background: var(--red);
-}
-
-.notification-item.action {
-  background: var(--primaryColor);
-}
-
 .notification-metadata {
   display: flex;
-  gap: 1em;
+  gap: var(--space-4);
   align-items: center;
-  padding: 0.5em 1em;
-  font-size: 0.875em;
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-sm);
   color: var(--textSecondary);
   user-select: text;
   cursor: text;
@@ -351,37 +294,34 @@ export default {
 
 .notification-type {
   text-transform: uppercase;
-  font-weight: 500;
+  font-weight: var(--weight-normal);
 }
 
 .clear-button {
   display: flex;
   align-items: center;
-  gap: 0.5em;
+  gap: var(--space-2);
 }
 
 .notification-count {
   color: var(--textSecondary);
-  font-size: 0.875em;
+  font-size: var(--text-sm);
 }
 
 @media (width <= 768px) {
   .notifications-view {
-    padding: 1em;
+    padding: 0;
   }
   .header-actions {
     align-items: stretch;
   }
   .notification-item {
-    padding: 0.75em;
-  }
-  .notification-icon {
-    font-size: 1.25em;
+    padding: var(--space-3);
   }
   .notification-metadata {
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.25em;
+    gap: var(--space-1);
   }
   .clear-button {
     width: 100%;

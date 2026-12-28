@@ -176,14 +176,14 @@ export default {
 
 <style scoped>
 .wrong-login {
-  background: var(--red) !important;
-  color: #fff;
-  padding: 0.5em;
+  background: var(--danger) !important;
+  color: var(--onColor);
+  padding: var(--space-2);
   text-align: center;
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 .input {
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 </style>

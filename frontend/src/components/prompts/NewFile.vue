@@ -279,51 +279,13 @@ export default {
 </script>
 
 <style scoped>
-.loading-content {
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  padding-top: 2em;
-}
-
-.loading-text {
-  padding: 1em;
-  margin: 0;
-  font-size: 1em;
-  font-weight: 500;
-}
-
-.card-content {
-  position: relative;
-}
-
 .new-file-input-row {
   display: flex;
   align-items: center;
-  gap: 0.5em;
+  gap: var(--space-2);
 }
 
 .new-file-input-row .input {
   flex: 1;
-}
-
-.filename-inputs {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.extension-input {
-  width: 6em;
-}
-
-.extension-separator {
-  font-weight: 700;
-}
-
-.file-type-icon {
-  flex-shrink: 0;
 }
 </style>

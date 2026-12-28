@@ -1096,10 +1096,6 @@ export default {
   color: var(--surfaceSecondary);
 }
 
-.icon-download {
-  font-size: 0.5em;
-}
-
 .listing-item {
   -webkit-touch-callout: none; /* Disable the default long press preview */
 }
@@ -1119,15 +1115,6 @@ export default {
 
 .activebutton {
   height: 10em;
-}
-
-.iconActive {
-  font-size: 6em !important;
-}
-
-.activetitle {
-  width: 9em !important;
-  margin-right: 1em !important;
 }
 
 .half-selected {

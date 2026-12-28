@@ -91,7 +91,7 @@ export default {
 <style scoped>
 .banner {
   width: 100%;
-  padding-bottom: 1em;
+  padding-bottom: var(--space-4);
 }
 
 .banner img {
@@ -104,7 +104,7 @@ export default {
 }
 
 .share-info-element {
-  margin: 0.5em 0;
+  margin: var(--space-2) 0;
 }
 
 .share-info-center {
@@ -112,18 +112,18 @@ export default {
 }
 
 .share-info-center .qrcode {
-  margin: 1em auto;
+  margin: var(--space-4) auto;
   display: block;
 }
 
 .share-link-text {
-  margin-top: 1em;
+  margin-top: var(--space-4);
   word-break: break-all;
-  font-size: 0.9em;
+  font-size: var(--text-sm);
   color: var(--textSecondary);
 }
 
 .share-info-element canvas {
-  border: var(--borderWidth) solid white;
+  border: 4px solid var(--onColor);
 }
 </style>

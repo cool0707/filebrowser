@@ -141,18 +141,11 @@ export default {
 }
 
 /* Two-column number row, matching the settings-number-input layout in FileLoading.vue. */
-.settings-number-input {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: 1em;
-}
 
 .settings-number-input > div {
   display: flex;
   align-items: center;
-  padding: 0.5em;
+  padding: var(--space-2);
 }
 
 .no-padding {

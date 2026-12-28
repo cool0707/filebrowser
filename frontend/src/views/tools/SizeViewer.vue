@@ -11,7 +11,7 @@
           :placeholder="$t('sidebar.chooseSource')"
         />
 
-        <h3>{{ $t('fileSizeAnalyzer.largerThan') }}</h3>
+        <h4>{{ $t('fileSizeAnalyzer.largerThan') }}</h4>
         <input aria-label="Larger than size input" v-model.number="largerThanValue" type="number" min="0" placeholder="100" class="input" />
 
         <ToggleSwitch v-model="includeFoldersValue" :name="$t('fileSizeAnalyzer.includeFolders')"
@@ -713,50 +713,50 @@ export default {
   max-width: 1200px;
   margin-left: auto;
   margin-right: auto;
-  padding: 1em;
+  padding: var(--space-4);
 }
 
 .toggle-container {
-  padding: 1em;
+  padding: var(--space-4) 0;
 }
 
 .size-viewer-results {
-  margin-bottom: 2em;
+  margin-bottom: var(--space-8);
 }
 
 .button {
-  margin-top: 1rem;
+  margin-top: var(--space-4);
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .button .material-symbols {
-  font-size: 1.2rem;
+  font-size: var(--symbol-md);
 }
 
 .error-message {
-  background: color-mix(in srgb, var(--red), transparent 90%);
+  background: color-mix(in srgb, var(--danger), transparent 90%);
   color: var(--icon-red);
-  padding: 1rem;
-  border-radius: 4px;
-  margin-bottom: 1rem;
-  border: 1px solid color-mix(in srgb, var(--red), transparent 60%);
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+  margin-bottom: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--danger), transparent 60%);
 }
 
 .stats {
   display: flex;
-  gap: 2rem;
-  margin-bottom: 1rem;
+  gap: var(--space-8);
+  margin-bottom: var(--space-4);
 }
 
 .treemap {
   position: relative;
-  margin-bottom: 2rem;
+  margin-bottom: var(--space-8);
   width: 100%;
   height: 600px;
   background: var(--surfacePrimary);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
 }
 
@@ -797,7 +797,7 @@ export default {
 }
 
 .treemap-item {
-  border: 1px solid rgb(0 0 0 / 10%);
+  border: 1px solid var(--divider);
   cursor: pointer;
   transition: left 0.4s cubic-bezier(0.4, 0, 0.2, 1), top 0.4s cubic-bezier(0.4, 0, 0.2, 1), width 0.4s cubic-bezier(0.4, 0, 0.2, 1), height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), filter 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   display: flex;
@@ -826,18 +826,18 @@ export default {
   height: 50% !important;
   left: 25% !important;
   top: 25% !important;
-  box-shadow: 0 8px 32px rgb(0 0 0 / 70%);
-  border: 2px solid rgb(255 255 255 / 90%);
+  border: 2px solid var(--onColor);
   pointer-events: auto;
+  box-shadow: var(--shadow-lg);
 }
 
 .item-content {
   text-align: center;
-  color: white;
-  font-weight: 500;
-  text-shadow: 1px 1px 2px rgb(0 0 0 / 50%);
+  color: var(--onColor);
+  font-weight: var(--weight-normal);
+  text-shadow: var(--shadow-text);
   width: 100%;
-  padding: 0.5rem;
+  padding: var(--space-2);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -853,8 +853,8 @@ export default {
 }
 
 .item-name {
-  font-size: 0.85rem;
-  margin-bottom: 0.25rem;
+  font-size: var(--text-sm);
+  margin-bottom: var(--space-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -862,15 +862,15 @@ export default {
 }
 
 .item-size {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   opacity: 0.95;
   white-space: nowrap;
 }
 
 .item-percentage {
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
   opacity: 0.85;
-  margin-top: 0.2rem;
+  margin-top: var(--space-1);
   white-space: nowrap;
 }
 
@@ -878,11 +878,11 @@ export default {
 .item-expanded {
   position: absolute;
   inset: 0;
-  padding: 0.75rem;
+  padding: var(--space-3);
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 0.4rem;
+  gap: var(--space-2);
   opacity: 0;
   transform: scale(0.9);
   transition: opacity 0.2s ease, transform 0.2s ease;
@@ -900,25 +900,25 @@ export default {
 .expanded-field {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: var(--space-half);
   text-align: left;
 }
 
 .field-label {
-  font-size: 0.65rem;
+  font-size: var(--text-xs);
   opacity: 0.85;
-  font-weight: 600;
+  font-weight: var(--weight-normal);
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: white;
-  text-shadow: 1px 1px 2px rgb(0 0 0 / 50%);
+  color: var(--onColor);
+  text-shadow: var(--shadow-text);
 }
 
 .field-value {
-  font-size: 0.8rem;
-  color: white;
-  font-weight: 500;
-  text-shadow: 1px 1px 2px rgb(0 0 0 / 50%);
+  font-size: var(--text-xs);
+  color: var(--onColor);
+  font-weight: var(--weight-normal);
+  text-shadow: var(--shadow-text);
   overflow-wrap: break-word;
   max-height: 3em;
   overflow: hidden;
@@ -968,87 +968,56 @@ export default {
 }
 
 .type-other {
-  background: var(--light-gray);
+  background: var(--textSecondary);
 }
 
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
-  margin-top: 0.5rem;
+  gap: var(--space-4);
+  margin-top: var(--space-2);
 }
 
 .legend-item {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .legend-color {
   width: 20px;
   height: 20px;
-  border-radius: 3px;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 20%);
-}
-
-.empty-state {
-  text-align: center;
-  padding: 4rem 2rem;
-  color: var(--textSecondary);
-}
-
-.empty-state .material-symbols {
-  font-size: 4rem;
-  opacity: 0.3;
-  margin-bottom: 1rem;
-}
-
-.empty-state p {
-  font-size: 1.1rem;
-}
-
-.spin {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+  border-radius: var(--radius-sm);
 }
 
 /* Responsive adjustments */
 @media (width <= 768px) {
   .size-viewer {
-    padding: 1rem;
+    padding: var(--space-4);
   }
   .treemap {
     height: 400px;
   }
-  .item-path {
-    font-size: 0.7rem;
-  }
   .item-size {
-    font-size: 0.65rem;
+    font-size: var(--text-xs);
   }
   .stats {
     flex-direction: column;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
   .treemap-item.expanded {
     width: 50% !important;
     height: 50% !important;
     left: 25% !important;
     top: 25% !important;
+    border: 2px solid var(--onColor);
+    box-shadow: var(--shadow-lg);
   }
   .field-label {
-    font-size: 0.6rem;
+    font-size: var(--text-xs);
   }
   .field-value {
-    font-size: 0.75rem;
+    font-size: var(--text-xs);
   }
 }
 </style>

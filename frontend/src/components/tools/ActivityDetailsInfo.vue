@@ -48,11 +48,11 @@ export default {
 <style scoped>
 .activity-details-table :deep(thead th),
 .activity-details-table :deep(tbody td) {
-  padding: 0.5em;
+  padding: var(--space-2);
 }
 
 .activity-details-table :deep(tbody td:first-child) {
-  font-weight: 500;
+  font-weight: var(--weight-normal);
   color: var(--textSecondary);
   white-space: nowrap;
   vertical-align: top;

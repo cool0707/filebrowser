@@ -203,22 +203,22 @@ export default {
 .tools-access-editor {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .tools-access-list {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .tool-access-item {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.35em;
-  padding-left: 0.75em;
-  border-radius: var(--borderRadius);
+  gap: var(--space-3);
+  padding: var(--space-1);
+  padding-left: var(--space-3);
+  border-radius: var(--radius-md);
   transition: background-color 0.15s ease;
 }
 

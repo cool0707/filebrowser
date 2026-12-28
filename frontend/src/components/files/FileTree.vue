@@ -852,14 +852,14 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .file-tree {
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   user-select: none;
   min-width: 100%;
   width: fit-content;
 }
 
 .file-tree-root {
-  padding: 0.25em 0;
+  padding: var(--space-1) 0;
 }
 
 .tree-list {
@@ -879,7 +879,7 @@ onBeforeUnmount(() => {
   flex: 0 0 auto;
   box-sizing: content-box;
   width: 0.2em;
-  margin-left: 1.2em;
+  margin-left: var(--space-4);
   border-left: 0.05em dotted var(--primaryColor);
 }
 
@@ -892,8 +892,8 @@ onBeforeUnmount(() => {
 .tree-node {
   display: flex;
   align-items: center;
-  padding: 0.15em 0.3em;
-  border-radius: 0.4em;
+  padding: var(--space-half) var(--space-1);
+  border-radius: var(--radius-sm);
   transition: background-color 0.1s;
   white-space: nowrap;
   overflow: hidden;
@@ -917,7 +917,7 @@ onBeforeUnmount(() => {
 
 .tree-node.current-item {
   background-color: var(--primaryColor);
-  color: white;
+  color: var(--onColor);
 }
 
 .tree-node.context-item,
@@ -954,14 +954,14 @@ onBeforeUnmount(() => {
 }
 
 .pinned-indicator {
-  font-size: 0.9rem !important;
+  font-size: var(--text-sm) !important;
   flex-shrink: 0;
   margin: 0;
 }
 
 .tree-node.current-item .expand-icon:hover,
 .tree-node.current-item .pinned-indicator {
-  color: white;
+  color: var(--onColor);
 }
 
 .node-icon {
@@ -970,7 +970,7 @@ onBeforeUnmount(() => {
      like listing/search small icons instead of overflowing it. */
   --icon-size: 1.75em;
   --icon-font-size: 1.3em;
-  margin-right: 0.3em;
+  margin-right: var(--space-1);
   flex-shrink: 0;
 }
 
@@ -978,14 +978,14 @@ onBeforeUnmount(() => {
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
-  margin-left: 0.2em;
+  margin-left: var(--space-1);
   min-width: 0;
 }
 
 .tree-loading {
   display: flex;
   justify-content: center;
-  padding: 0.5em;
+  padding: var(--space-2);
   opacity: 0.7;
 }
 
@@ -995,21 +995,21 @@ onBeforeUnmount(() => {
 }
 
 .tree-error {
-  padding: 1em;
+  padding: var(--space-4);
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.5em;
+  gap: var(--space-2);
 }
 
 .tree-error.small {
-  padding: 0.5em;
-  font-size: 0.9em;
+  padding: var(--space-2);
+  font-size: var(--text-sm);
 }
 
 .tree-empty {
-  padding: 0.5em;
+  padding: var(--space-2);
   text-align: center;
   color: var(--textSecondary);
   font-style: italic;
@@ -1018,20 +1018,19 @@ onBeforeUnmount(() => {
 .tree-empty-folder {
   display: flex;
   align-items: center;
-  gap: 0.3em;
-  padding: 0.5em 1em;
-  margin-left: 1.2em;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-4);
+  margin-left: var(--space-4);
   color: var(--textSecondary);
   font-style: italic;
-  font-size: 0.9em;
+  font-size: var(--text-sm);
 }
 
 .tree-empty-folder i {
-  font-size: 1.4em;
+  font-size: var(--symbol-lg);
   line-height: 1;
   display: inline-flex;
   align-items: center;
   height: 1em;
 }
-
 </style>

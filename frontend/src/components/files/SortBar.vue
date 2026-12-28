@@ -71,15 +71,15 @@ function pick(id: string) {
 }
 
 .sort-bar :deep(.pick-trigger) {
-  gap: 0.4em;
-  padding: 0 0.5em;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
 }
 
 .sort-label {
-  font-weight: 500;
+  font-weight: var(--weight-normal);
 }
 
 .sort-bar i {
-  font-size: 1.3em;
+  font-size: var(--symbol-md);
 }
 </style>

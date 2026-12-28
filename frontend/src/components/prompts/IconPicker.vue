@@ -178,25 +178,25 @@ export default {
 .external-link-banner {
   display: flex;
   align-items: center;
-  gap: 0.5em;
-  padding: 0.5em 1em; /* Use button padding */
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4); /* Use button padding */
   background: var(--surfaceSecondary);
   border: 1px solid var(--divider);
-  border-radius: var(--borderRadius);
-  margin-bottom: 1em;
-  font-size: 0.9em;
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-4);
+  font-size: var(--text-sm);
   color: var(--textSecondary);
 }
 
 .external-link-banner .material-symbols {
-  font-size: 1.2em;
+  font-size: var(--symbol-md);
   color: var(--primaryColor);
 }
 
 .external-link-banner a {
-  color: var(--primaryColor);
+  color: var(--primaryText);
   text-decoration: none;
-  font-weight: 500;
+  font-weight: var(--weight-normal);
   margin-left: auto;
 }
 
@@ -207,7 +207,7 @@ export default {
 /* Search Box - uses .input class from _inputs.css */
 .search-box {
   position: relative;
-  margin: 1em 0;
+  margin: var(--space-4) 0;
 }
 
 .search-box .search-icon {
@@ -217,7 +217,7 @@ export default {
   transform: translateY(-50%);
   color: var(--textSecondary);
   pointer-events: none;
-  font-size: 1.2em;
+  font-size: var(--symbol-md);
 }
 
 .clear-button {
@@ -226,25 +226,25 @@ export default {
   top: 50%;
   transform: translateY(-50%);
   min-width: auto !important;
-  padding: 0.25em !important;
+  padding: var(--space-1) !important;
 }
 
 .clear-button .material-symbols {
-  font-size: 1.2em;
+  font-size: var(--symbol-md);
 }
 
 /* Results Info */
 .results-info {
-  margin-bottom: 1em;
+  margin-bottom: var(--space-4);
   color: var(--textSecondary);
-  font-size: 0.85em;
+  font-size: var(--text-sm);
 }
 
 /* Icon Grid */
 .icon-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
-  gap: 0.4em;
+  gap: var(--space-2);
 }
 
 /* Uses .clickable hover effect from styles.css */
@@ -253,16 +253,16 @@ export default {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 0.6em 0.3em;
+  padding: var(--space-2) var(--space-1);
   background: var(--surfaceSecondary);
   border: 1px solid var(--divider);
-  border-radius: var(--borderRadius);
+  border-radius: var(--radius-md);
 }
 
 .icon-display {
-  font-size: 1.75em;
+  font-size: var(--symbol-lg);
   color: var(--primaryColor);
-  margin-bottom: 0.3em;
+  margin-bottom: var(--space-1);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -270,7 +270,7 @@ export default {
 }
 
 .icon-name {
-  font-size: 0.65em;
+  font-size: var(--text-xs);
   color: var(--textSecondary);
   text-align: center;
   overflow-wrap: break-word;
@@ -294,28 +294,13 @@ export default {
   top: 0.25em;
   right: 0.25em;
   background: var(--primaryColor);
-  color: white;
-  padding: 0.15em 0.4em;
-  border-radius: var(--borderRadius);
-  font-size: 0.6em;
-  font-weight: 600;
+  color: var(--onColor);
+  padding: var(--space-half) var(--space-2);
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-normal);
   text-transform: uppercase;
 }
 
 /* Empty State */
-.empty-state {
-  text-align: center;
-  padding: 3em 2em;
-  color: var(--textSecondary);
-}
-
-.empty-state .material-symbols {
-  font-size: 3em;
-  margin-bottom: 0.5em;
-  opacity: 0.5;
-}
-
-.empty-state p {
-  font-size: 1em;
-}
 </style>

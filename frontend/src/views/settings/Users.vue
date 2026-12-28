@@ -157,10 +157,6 @@ export default {
 
 <style scoped>
 .card-content.full :deep(.settings-table-wrapper) {
-  margin-top: 0.75rem;
-}
-
-.clickable {
-  cursor: pointer;
+  margin-top: var(--space-3);
 }
 </style>

@@ -248,33 +248,33 @@ async function removeQuota() {
 
 <style scoped>
 .quota-prompt-content {
-  padding-left: 1em;
-  padding-right: 1em;
+  padding-left: var(--space-4);
+  padding-right: var(--space-4);
 }
 
 .quota-path {
-  font-weight: 600;
+  font-weight: var(--weight-normal);
 }
 
 .quota-source {
   opacity: 0.8;
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-4);
 }
 
 .quota-usage-bar {
-  margin: 1em 0 1.5rem;
+  margin: var(--space-4) 0 var(--space-6);
 }
 
 .quota-custom-row {
   width: 100%;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: center;
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-4);
 }
 
 .quota-help {
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   opacity: 0.85;
-  margin-bottom: 0.75rem;
+  margin-bottom: var(--space-3);
 }
 </style>

@@ -380,29 +380,19 @@ function updatePromptTitle() {
 </script>
 
 <style scoped>
-.queue-count-badge {
-  background: var(--primaryColor);
-  color: white;
-  border-radius: var(--borderRadius);
-  padding: 2px 8px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  vertical-align: middle;
-}
-
 .card-content {
   margin-top: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding-left: 15px;
-  padding-right: 15px;
+  padding-left: var(--space-4);
+  padding-right: var(--space-4);
 }
 
 .card-actions {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-3);
   justify-content: center !important;
   padding-top: 0 !important;
 }
@@ -411,17 +401,17 @@ function updatePromptTitle() {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-bottom: 0.4rem;
+  padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--divider);
-  margin-bottom: 0.12rem;
+  margin-bottom: var(--space-half);
   flex-shrink: 0;
 }
 
 .mode-info {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-weight: 500;
+  gap: var(--space-2);
+  font-weight: var(--weight-normal);
 }
 
 .mode-info i.material-symbols {
@@ -432,17 +422,17 @@ function updatePromptTitle() {
 .loop-badge {
   display: inline-flex;
   align-items: center;
-  gap: 0.2rem;
-  margin-left: 0.5rem;
+  gap: var(--space-1);
+  margin-left: var(--space-2);
   background: var(--surfaceSecondary);
-  padding: 0.1rem 0.6rem;
-  border-radius: var(--borderRadius);
-  font-size: 0.85rem;
+  padding: var(--space-half) var(--space-2);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
   color: var(--textSecondary);
 }
 
 .loop-badge i.material-symbols {
-  font-size: 1.1rem;
+  font-size: var(--symbol-sm);
   color: var(--primaryColor);
 }
 
@@ -451,8 +441,8 @@ function updatePromptTitle() {
   border: none;
   color: var(--textSecondary);
   cursor: pointer;
-  padding: 0.25rem 0.5rem;
-  border-radius: var(--borderRadius);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
   transition: background 0.2s, color 0.2s;
   display: flex;
   align-items: center;
@@ -461,11 +451,11 @@ function updatePromptTitle() {
 
 .clear-queue-btn:hover {
   background: var(--hoverOverlay);
-  color: var(--dangerColor, #e74c3c);
+  color: var(--dangerText);
 }
 
 .clear-queue-btn i.material-symbols {
-  font-size: 1.25rem;
+  font-size: var(--symbol-md);
 }
 
 .queue-container {
@@ -478,7 +468,7 @@ function updatePromptTitle() {
 .queue-list {
   overflow-y: auto;
   min-height: 0;
-  border-radius: var(--borderRadius);
+  border-radius: var(--radius-md);
   padding: 0;
 }
 
@@ -486,11 +476,11 @@ function updatePromptTitle() {
   display: flex;
   align-items: center;
   text-align: left;
-  padding: 0.22rem 0.85rem;
+  padding: var(--space-1) var(--space-3);
   cursor: pointer;
   transition: background-color 0.2s ease;
-  gap: 0.5rem;
-  border-radius: var(--borderRadius);
+  gap: var(--space-2);
+  border-radius: var(--radius-md);
 }
 
 .queue-item-info {
@@ -499,7 +489,7 @@ function updatePromptTitle() {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 0.1em 0;
+  padding: var(--space-half) 0;
   overflow: hidden;
   line-height: 1.3;
 }
@@ -515,17 +505,16 @@ function updatePromptTitle() {
 
 .queue-item.current {
   background: var(--primaryColor);
-  color: white;
+  color: var(--onColor);
 }
 
 .repeat-one-btn i {
-  font-size: 1.5rem;
+  font-size: var(--symbol-lg);
 }
 
 .queue-item.current .queue-item-icon i,
-.queue-item.current .current-indicator,
 .queue-item-indicator {
-  color: white;
+  color: var(--onColor);
   user-select: none;
 }
 
@@ -533,7 +522,7 @@ function updatePromptTitle() {
   flex-shrink: 0;
   width: 2.65em;
   height: 2.65em;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
   position: relative;
 }
@@ -546,15 +535,15 @@ function updatePromptTitle() {
 }
 
 .queue-item-title {
-  font-weight: 500;
+  font-weight: var(--weight-normal);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 0.95em;
+  font-size: var(--text-base);
 }
 
 .queue-item-metadata {
-  font-size: 0.8em;
+  font-size: var(--text-xs);
   opacity: 0.7;
   white-space: nowrap;
   overflow: hidden;
@@ -568,9 +557,9 @@ function updatePromptTitle() {
 .queue-item-meta {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   flex-shrink: 0;
-  font-size: 0.8em;
+  font-size: var(--text-xs);
 }
 
 .queue-item-duration {
@@ -579,19 +568,19 @@ function updatePromptTitle() {
 }
 
 .file-type-badge {
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
   text-transform: uppercase;
   background: var(--surfaceSecondary);
-  padding: 0.1em 0.6em;
-  border-radius: var(--borderRadius);
+  padding: var(--space-half) var(--space-2);
+  border-radius: var(--radius-md);
   opacity: 0.7;
-  font-weight: 600;
+  font-weight: var(--weight-normal);
   letter-spacing: 0.02em;
 }
 
 .queue-item.current .file-type-badge {
-  background: rgb(255 255 255 / 20%);
-  color: white;
+  background: color-mix(in srgb, var(--onColor) 20%, transparent);
+  color: var(--onColor);
   opacity: 1;
 }
 
@@ -600,21 +589,21 @@ function updatePromptTitle() {
   align-items: center;
   justify-content: center;
   width: 1.8em;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 
 .track-number {
   color: var(--textSecondary);
-  font-weight: 600;
+  font-weight: var(--weight-normal);
   user-select: none;
 }
 
 .queue-item.current .track-number {
-  color: white;
+  color: var(--onColor);
 }
 
 .current-track i.material-symbols {
-  font-size: 1.1rem;
+  font-size: var(--symbol-sm);
 }
 
 .empty {
@@ -628,7 +617,7 @@ function updatePromptTitle() {
 }
 
 .empty i.material-symbols {
-  font-size: 3rem;
+  font-size: var(--symbol-2xl);
   opacity: 0.5;
   user-select: none;
 }
@@ -636,8 +625,8 @@ function updatePromptTitle() {
 .repeat-one-btn {
   background: transparent;
   border: none;
-  border-radius: 2em;
-  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-full);
+  padding: var(--space-1) var(--space-3);
   color: var(--textSecondary);
   cursor: pointer;
   font-size: inherit;
@@ -650,11 +639,11 @@ function updatePromptTitle() {
 
 .repeat-one-btn.active {
   background: var(--primaryColor);
-  color: white;
+  color: var(--onColor);
 }
 
 .repeat-one-btn:hover:not(.active) {
-  color: var(--primaryColor);
+  color: var(--primaryText);
   transform: scale(1.02);
 }
 
@@ -668,12 +657,12 @@ function updatePromptTitle() {
   left: 0;
   width: 100%;
   height: 100%;
-  border-radius: 8px;
-  background: rgb(0 0 0 / 40%);
+  border-radius: var(--radius-md);
+  background: var(--overlay);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: var(--space-half);
   pointer-events: none;
   z-index: 3;
 }
@@ -681,9 +670,8 @@ function updatePromptTitle() {
 .wave-indicator span {
   display: block;
   width: 3px;
-  border-radius: 2px;
-  background: #fff;
-  box-shadow: 0 0 4px rgb(0 0 0 / 30%);
+  border-radius: var(--radius-sm);
+  background: var(--onColor);
 }
 
 .wave-indicator.paused span {

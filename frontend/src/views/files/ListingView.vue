@@ -592,15 +592,15 @@ async function handleDrop(event: Event) {
   height: 100%;
   display: flex;
   flex-direction: column;
-  padding: 0 0.25em;
+  padding: 0 var(--space-1);
 }
 
 .listing-view-root:has(.listing-items:is(.list, .compact)) {
-  padding: 0 0.75em;
+  padding: 0 var(--space-3);
 }
 
 .font-size-large h2 {
-  font-size: 2em !important;
+  font-size: var(--text-2xl) !important;
 }
 
 .listing-items.dropping .listing-item:not(.activebutton, .drag-hover) {
@@ -608,7 +608,7 @@ async function handleDrop(event: Event) {
 }
 
 .listing-items.dropping {
-  margin: 0.5em;
+  margin: var(--space-2);
   overflow: hidden;
   min-height: 0;
   flex: 1 1 0;
@@ -620,7 +620,7 @@ async function handleDrop(event: Event) {
 }
 
 .listing-item .pinned-indicator {
-  font-size: 1rem;
+  font-size: var(--text-base);
 }
 
 .listing-items:not(.list, .compact) .folder-items a {
@@ -630,7 +630,7 @@ async function handleDrop(event: Event) {
 
 /* Upload Share Styles */
 .upload-share-embed {
-  padding: 2em;
+  padding: var(--space-8);
   max-width: 768px;
   margin: 0 auto;
 }
@@ -641,23 +641,23 @@ async function handleDrop(event: Event) {
   bottom: 2.5em;
   z-index: 50;
   border: 0.2em dashed var(--primaryColor);
-  background: rgb(0 0 0 / 30%);
+  background: var(--overlay);
   backdrop-filter: blur(2px);
-  border-radius: var(--borderRadius);
+  border-radius: var(--radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  box-shadow: var(--primaryColor) 0 0 1em;
+  box-shadow: var(--ring);
 }
 
 .drop-indicator-content {
   text-align: center;
   color: var(--textPrimary);
-  font-size: 1.5em;
+  font-size: var(--text-2xl);
 }
 
 .drop-indicator-content i {
-  font-size: 4em;
+  font-size: var(--symbol-2xl);
 }
 </style>

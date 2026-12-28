@@ -347,7 +347,7 @@ export default {
 <style scoped>
 .card-title .form-flex-group {
   width: 100%;
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 .card-content.full {
@@ -361,18 +361,14 @@ export default {
 .card-content.full :deep(.settings-group) {
   width: 100%;
   max-width: 100%;
-  margin-bottom: 0.75rem;
-  margin-top: 0.5em;
+  margin-bottom: var(--space-3);
+  margin-top: var(--space-2);
 }
 
 .card-content.full :deep(.settings-table-wrapper) {
   width: 100%;
   max-width: 100%;
-  margin-top: 0.75rem;
+  margin-top: var(--space-3);
   align-self: stretch;
-}
-
-.loading-hint {
-  opacity: 0.7;
 }
 </style>

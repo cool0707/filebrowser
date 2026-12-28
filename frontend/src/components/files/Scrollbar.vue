@@ -361,7 +361,7 @@ export default {
   position: fixed;
   top: 4em;
   height: 6em;
-  border-radius: 1em;
+  border-radius: var(--radius-lg);
   cursor: pointer;
   pointer-events: auto;
   touch-action: none;
@@ -374,9 +374,9 @@ export default {
 .thumb-letters {
   width: 2em;
   height: 2em;
-  border-radius: 3em;
+  border-radius: var(--radius-full);
   color: var(--textPrimary);
-  font-size: 1em;
+  font-size: var(--text-base);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -388,8 +388,8 @@ export default {
   right: 3em;
   width: 3em;
   height: 2.75em;
-  border-radius: 3em;
-  font-size: 1em;
+  border-radius: var(--radius-full);
+  font-size: var(--text-base);
   justify-content: center;
   align-items: center;
   pointer-events: none;
@@ -408,5 +408,4 @@ export default {
 .custom-scrollbar.visible .thumb-section-id {
   display: flex;
 }
-
 </style>

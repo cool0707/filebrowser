@@ -819,10 +819,6 @@ export default {
 </script>
 
 <style>
-.share-info-component {
-  margin-top: 0.5em;
-}
-
 .progress-line {
   position: fixed;
   top: 4em;
@@ -832,7 +828,5 @@ export default {
   background: var(--primaryColor);
   z-index: 2000;
   transition: width 0.3s ease, left 0.22s cubic-bezier(0.2, 0, 0, 1);
-  box-shadow: 0 0 10px var(--primaryColor);
 }
-
 </style>

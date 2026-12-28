@@ -84,6 +84,6 @@ export default {
 
 <style scoped>
 .card-content {
-  margin-top: 1em;
+  margin-top: var(--space-4);
 }
 </style>

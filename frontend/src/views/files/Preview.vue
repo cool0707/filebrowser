@@ -947,14 +947,6 @@ export default {
   animation: sk-bouncedelay 1.4s infinite ease-in-out both;
 }
 
-.transition-loading .spinner .bounce1 {
-  animation-delay: -0.32s;
-}
-
-.transition-loading .spinner .bounce2 {
-  animation-delay: -0.16s;
-}
-
 @keyframes sk-bouncedelay {
   0%, 80%, 100% {
     transform: scale(0);
@@ -981,19 +973,10 @@ export default {
   border: 0;
 }
 
-.pdf-wrapper .floating-btn {
-  background: rgb(0 0 0 / 50%);
-  color: white;
-}
-
-.pdf-wrapper .floating-btn:hover {
-  background: rgb(0 0 0 / 70%);
-}
-
 .preview-buttons {
   display: flex;
   flex-direction: row;
-  gap: 1em;
+  gap: var(--space-4);
 }
 
 .av-preview-wrap {
@@ -1011,23 +994,22 @@ export default {
 }
 
 .transcode-offer-message {
-  margin: 1rem 0;
+  margin: var(--space-4) 0;
   text-align: center;
 }
 
 .transcode-session-list {
   list-style: none;
   padding: 0;
-  margin: 0 0 1rem;
+  margin: 0 0 var(--space-4);
   text-align: center;
 }
 
 .transcode-session-list li {
-  margin: 0.25rem 0;
+  margin: var(--space-1) 0;
 }
 
 .transcode-session-source {
   opacity: 0.7;
 }
-
 </style>

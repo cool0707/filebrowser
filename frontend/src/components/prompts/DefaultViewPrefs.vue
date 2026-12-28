@@ -124,14 +124,7 @@ export default {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 0 0.75em;
-}
-
-.setting-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1em;
+  padding: 0 var(--space-3);
 }
 
 .setting-row .expand-dropdown {
@@ -141,11 +134,11 @@ export default {
 .label {
   display: flex;
   align-items: center;
-  gap: 0.35em;
+  gap: var(--space-1);
 }
 
 .slider-row.item {
-  padding-top: 0.75em;
-  padding-bottom: 0.75em;
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
 }
 </style>

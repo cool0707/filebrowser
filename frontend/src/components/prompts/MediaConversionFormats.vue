@@ -154,16 +154,6 @@ export default {
 </script>
 
 <style scoped>
-.card-content h3 {
-  text-align: center;
-}
-
-.loading-hint {
-  display: flex;
-  justify-content: center;
-  padding: 2em;
-}
-
 /* Settings pinned in the config file cannot be edited here. */
 input:disabled {
   opacity: 0.5;

@@ -57,20 +57,21 @@ function go(url: string) {
 
 .folder-title :deep(.pick-trigger) {
   height: 3em;
-  padding: 0 0.5em;
+  padding: 0 var(--space-2);
 }
 
 .folder-name {
   min-width: 0;
   overflow: hidden;
-  font-size: 1.2em;
+  font-size: var(--text-lg);
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-weight: var(--weight-bold);
 }
 
 i {
   flex-shrink: 0;
-  font-size: 1.4em;
+  font-size: var(--symbol-lg);
   opacity: 0.7;
 }
 </style>

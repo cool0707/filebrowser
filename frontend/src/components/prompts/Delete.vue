@@ -355,12 +355,12 @@ async function submit() {
   --icon-font-size: 1.8em;
   max-height: 400px;
   overflow-y: auto;
-  margin-top: 1rem;
-  padding: 0.5rem;
+  margin-top: var(--space-4);
+  padding: var(--space-2);
 }
 
 .delete-item-wrapper {
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-2);
 }
 
 .delete-item-wrapper:last-child {
@@ -368,47 +368,18 @@ async function submit() {
 }
 
 .delete-item-wrapper.has-error {
-  border-left: 3px solid var(--errorColor, #f44336);
-  padding-left: 0.5rem;
+  border-left: 3px solid var(--danger);
+  padding-left: var(--space-2);
 }
 
 .delete-listing-item a {
   pointer-events: none;
   cursor: default !important;
-  padding: 0.25em;
+  padding: var(--space-1);
 }
 
 .delete-listing-item.listing-item {
   cursor: default !important;
   content-visibility: visible;
-}
-
-.error-banner {
-  margin-top: 0.5rem;
-  padding: 0.5rem;
-  background: var(--errorBackground, rgb(244 67 54 / 10%));
-  color: var(--errorColor, #f44336);
-  border-radius: 4px;
-  font-size: 0.875rem;
-}
-
-.loading-content {
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  padding-top: 2em;
-}
-
-.loading-text {
-  padding: 1em;
-  margin: 0;
-  font-size: 1em;
-  font-weight: 500;
-}
-
-.card-content {
-  position: relative;
 }
 </style>

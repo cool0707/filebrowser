@@ -495,33 +495,9 @@ export default {
 </script>
 
 <style scoped>
-.loading-content {
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  padding-top: 2em;
-}
-
-.loading-text {
-  padding: 1em;
-  margin: 0;
-  font-size: 1em;
-  font-weight: 500;
-}
-
 /* Make card-content position relative for absolute positioning of overlay */
-.card-content {
-  position: relative;
-}
 
 .new-dir-input {
   justify-self: left
 }
-
-.split-buttons {
-  justify-content: space-between;
-}
-
 </style>

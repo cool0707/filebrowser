@@ -102,34 +102,34 @@ export default {
 
 <style scoped>
 .path-info {
-  margin-top: 1em;
+  margin-top: var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: 1em;
+  gap: var(--space-4);
 }
 
 .path-section {
   display: flex;
   flex-direction: column;
-  gap: 0.5em;
+  gap: var(--space-2);
 }
 
 .path-display {
   display: flex;
   flex-direction: column;
-  gap: 0.25em;
-  padding: 0.75em;
+  gap: var(--space-1);
+  padding: var(--space-3);
   background-color: var(--surfaceSecondary);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   max-height: 150px;
   overflow-y: auto;
 }
 
 .path-item {
   font-family: monospace;
-  font-size: 0.9em;
+  font-size: var(--text-sm);
   word-break: break-all;
-  padding: 0.25em 0;
+  padding: var(--space-1) 0;
   color: var(--textPrimary);
 }
 </style>

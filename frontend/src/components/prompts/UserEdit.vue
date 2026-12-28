@@ -37,7 +37,7 @@
       </div>
       <hr />
     </div>
-    <div v-if="globalVars.passkeyAvailable" style="margin-top: 0.5em;">
+    <div v-if="globalVars.passkeyAvailable" style="margin-top: var(--space-2)">
       <span>{{ $t("profileSettings.passkeys") }}</span>
       <div v-if="user.passkeyCredentials && user.passkeyCredentials.length > 0" class="passkey-list">
         <div v-for="pk in user.passkeyCredentials" :key="pk.id" class="passkey-item">
@@ -55,7 +55,7 @@
       <div v-else class="passkey-empty">
         {{ $t("profileSettings.noPasskeys") }}
       </div>
-      <button type="button" class="button" style="margin-top: 0.5em;" :disabled="addingPasskey" @click="addPasskey">
+      <button type="button" class="button" style="margin-top: var(--space-2)" :disabled="addingPasskey" @click="addPasskey">
         {{ addingPasskey ? $t("profileSettings.addingPasskey") : $t("profileSettings.addPasskey") }}
       </button>
     </div>
@@ -88,7 +88,7 @@
         <PasswordRequirementsHint :password="passwordRef" :confirm-password="user.password" />
       </div>
 
-      <div style="padding-bottom: 1em" v-if="stateUser.permissions.admin">
+      <div style="padding-bottom: var(--space-4)" v-if="stateUser.permissions.admin">
         <label for="scopes">{{ $t("settings.scopes") }}</label>
         <p class="small">{{ $t("settings.sourcePermissionsHelp") }}</p>
         <ExpandDropdown
@@ -1491,23 +1491,23 @@ export default {
 
 <style scoped>
 .user-edit-hub {
-  margin-top: 1rem;
+  margin-top: var(--space-4);
 }
 
 .group-note {
   opacity: 0.75;
-  margin: 0.4em 0 0;
+  margin: var(--space-2) 0 0;
 }
 
 label + .form-flex-group {
-  margin-top: 0.35em;
+  margin-top: var(--space-1);
 }
 
 .scope-blocks {
   display: flex;
   flex-direction: column;
-  gap: 0.75em;
-  margin-top: 0.75em;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
 }
 
 .source-dropdown-select {
@@ -1517,35 +1517,35 @@ label + .form-flex-group {
 .scope-path-row {
   display: flex;
   flex-direction: column;
-  gap: 0.35em;
-  margin-bottom: 0.75em;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
 }
 
 .scope-path-label {
-  font-size: 0.9em;
-  color: var(--textSecondary, #888);
+  font-size: var(--text-sm);
+  color: var(--textSecondary);
 }
 
 .scope-block :deep(.settings-group) {
-  margin-top: 0.35em;
+  margin-top: var(--space-1);
 }
 
 .scope-block :deep(.settings-group-title) {
-  padding: 0.5em 0.75em;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--divider);
-  border-radius: var(--borderRadius, 4px);
+  border-radius: var(--radius-md);
   margin-top: -0.5em;
 }
 
 .scope-quota-block {
-  margin-top: 1rem;
+  margin-top: var(--space-4);
 }
 
 .scope-quota-fields {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 .scope-path-display {
@@ -1553,38 +1553,6 @@ label + .form-flex-group {
 }
 
 .passkey-list {
-  margin-top: 0.3em;
-}
-
-.passkey-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.3em 0;
-  border-bottom: 1px solid var(--borderColor, #ddd);
-}
-
-.passkey-name {
-  font-weight: 500;
-}
-
-.passkey-meta {
-  font-size: 0.8em;
-  color: var(--textSecondary, #888);
-}
-
-.passkey-last-used::before {
-  content: " · ";
-}
-
-.passkey-info {
-  display: flex;
-  flex-direction: column;
-}
-
-.passkey-empty {
-  padding: 0.3em 0;
-  color: var(--textSecondary, #888);
-  font-size: 0.8em;
+  margin-top: var(--space-1);
 }
 </style>

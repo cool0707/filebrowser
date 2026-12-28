@@ -104,7 +104,7 @@ export default {
 <style scoped>
 .banner {
   width: 100%;
-  padding-bottom: 1em;
+  padding-bottom: var(--space-4);
 }
 
 .banner img {
@@ -119,56 +119,26 @@ export default {
   width: 100%;
 }
 
-.share-info__box__header {
-  font-size: 1.2em;
-  font-weight: 700;
-  text-align: center;
-  padding-bottom: 1em;
-  border-bottom: 1px solid var(--divider);
-  margin-bottom: 1em;
-}
-
 .share-info__box__element {
-  margin: 0.5em 0;
+  margin: var(--space-2) 0;
 }
 
 .share-info__box__element canvas {
   border: var(--borderWidth) solid var(--divider);
 }
 
-.share-info__box__center {
-  text-align: center;
-}
-
-.share-info__box__icon {
-  font-size: 4em;
-  color: var(--textSecondary);
-}
-
-.share-info__box__icon i {
-  font-size: 4em;
-}
-
-.share-info__box__icon img,
-.share-info__box__icon video {
-  max-width: 100%;
-  height: auto;
-  border-radius: 0.3em;
-}
-
 .button {
   display: inline-flex;
   align-items: center;
-  gap: 0.5em;
-  margin: 0.25em;
+  gap: var(--space-2);
+  margin: var(--space-1);
 }
 
 .button i {
-  font-size: 1.2em;
+  font-size: var(--symbol-md);
 }
 
 .card h3 {
   margin: 0;
 }
-
 </style>

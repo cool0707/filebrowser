@@ -128,6 +128,6 @@ export default {
 }
 
 .settings-group {
-  padding-top: 0.5em;
+  padding-top: var(--space-2);
 }
 </style>

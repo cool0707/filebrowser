@@ -9,8 +9,7 @@
       :val-text="barValText"
       unit="bytes"
       :status="barStatus"
-      :bg-color="enabled ? '#e8e8e8' : '#d5d5d5'"
-      :bar-color="enabled ? 'var(--primaryColor)' : '#d5d5d5'"
+      :bar-color="enabled ? 'var(--primaryColor)' : 'var(--surfaceSecondary)'"
       size="huge"
       :font-size="15"
       :bar-border-radius="12"
@@ -83,14 +82,14 @@ const barStatus = computed<BarStatus>(() => {
 }
 
 .quota-folder-bar__progress--disabled :deep(.vue-simple-progress-text) {
-  color: #5a5a5a;
-  font-weight: 600;
+  color: var(--textSecondary);
+  font-weight: var(--weight-normal);
   letter-spacing: 0.02em;
 }
 
 .quota-folder-bar__help {
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   opacity: 0.85;
-  margin: 0.35rem 0 0.5rem;
+  margin: var(--space-1) 0 var(--space-2);
 }
 </style>

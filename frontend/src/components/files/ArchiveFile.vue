@@ -111,17 +111,17 @@ onBeforeUnmount(() => {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 1em;
+  gap: var(--space-4);
   align-items: center;
   justify-content: center;
-  padding: 0.5em 0 1.5em;
+  padding: var(--space-2) 0 var(--space-6);
 }
 
 .file-name {
   align-self: stretch;
   margin: 0;
-  padding: 0.5em;
-  font-weight: 500;
+  padding: var(--space-2);
+  font-weight: var(--weight-normal);
   overflow-wrap: anywhere;
 }
 
@@ -148,7 +148,7 @@ pre {
   box-sizing: border-box;
   width: 100%;
   margin: 0;
-  padding: 0.5em;
+  padding: var(--space-2);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
   user-select: text;
@@ -159,6 +159,6 @@ pre {
 }
 
 .none i {
-  font-size: 4em;
+  font-size: var(--symbol-2xl);
 }
 </style>

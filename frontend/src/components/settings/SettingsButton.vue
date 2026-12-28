@@ -63,22 +63,12 @@ export default {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 1rem;
+  font-size: var(--text-base);
   width: 100%;
 }
 
 .settings-button--value-row {
   min-height: unset;
-}
-
-.toggle-name-container {
-  display: flex;
-  align-items: center;
-}
-
-.tooltip-info-icon {
-  font-size: 1.2rem;
-  cursor: pointer;
 }
 
 .settings-button.disabled {
@@ -87,6 +77,6 @@ export default {
 }
 
 .settings-button.disabled .toggle-name {
-  color: #999;
+  color: var(--textSecondary);
 }
 </style>

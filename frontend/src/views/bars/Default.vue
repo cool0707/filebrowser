@@ -315,14 +315,11 @@ export default {
 </script>
 
 <style scoped>
-header button:hover {
-  box-shadow: unset !important;
-}
-
 header {
   background-color: var(--panel-bg);
   backdrop-filter: var(--panel-blur);
   color: var(--textPrimary);
+  border-bottom: 1px solid var(--divider);
 }
 
 :deep(.action.nav-toggle-button .line),
@@ -333,15 +330,14 @@ header {
   color: var(--textPrimary);
 }
 
-
 .search-bar-container {
   display: flex;
   align-items: center;
   background-color: color-mix(in srgb, var(--surfaceSecondary) 75%, transparent);
-  border-radius: var(--borderRadius);
-  padding: 0.5em 0.75em;
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
   transition: background-color 0.2s ease;
-  gap: 0.5em;
+  gap: var(--space-2);
   min-width: 35em;
   max-width: 300px;
   flex: 1;
@@ -350,16 +346,16 @@ header {
 }
 
 .search-bar-container:hover {
-  filter:brightness(1.15);
+  background-color: var(--surfaceSecondary);
 }
 
 #search-bar-input {
   background: transparent;
   border: none;
   outline: none;
-  color: rgb(255 255 255 / 90%);
+  color: var(--textPrimary);
   width: 100%;
-  font-size: 0.95em;
+  font-size: var(--text-base);
   user-select: none;
 }
 
@@ -371,12 +367,11 @@ header {
 }
 
 .search-bar-container .material-symbols {
-  font-size: 1.25em;
+  font-size: var(--symbol-md);
   user-select: none;
 }
 
 #search-bar-input::placeholder {
-  color: gray;
+  color: var(--textSecondary);
 }
-
 </style>
