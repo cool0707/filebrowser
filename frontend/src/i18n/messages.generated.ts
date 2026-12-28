@@ -848,6 +848,7 @@ export interface MessageParams {
   "colors.yellow": never;
   "colors.violet": never;
   "colors.orange": never;
+  "colors.custom": never;
   "editor.stats.lines": "count";
   "editor.stats.words": "count";
   "editor.stats.chars": "count";

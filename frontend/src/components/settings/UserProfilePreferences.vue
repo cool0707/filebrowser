@@ -45,8 +45,21 @@
               :buttons="colorChoices"
               @button-clicked="setColor"
               :initialActive="themeColorValue"
-              :is-disabled="fieldDisabled('ui', 'themeColor') || halloweenActive"
+              :is-disabled="themeColorDisabled"
             />
+            <label
+              class="custom-color"
+              :class="{ active: customColorActive, disabled: themeColorDisabled }"
+            >
+              <span class="custom-color-swatch" :style="{ backgroundColor: customColorValue }"></span>
+              {{ t("colors.custom") }}
+              <input
+                type="color"
+                :value="customColorValue"
+                :disabled="themeColorDisabled"
+                @change="setColor($event.target.value)"
+              />
+            </label>
           </div>
           <template #enforce>
             <ProfileEnforceSwitch
@@ -526,6 +539,7 @@
 import { computed, onMounted, provide, ref, watch } from "vue";
 import { useI18n } from "@/i18n/index.ts";
 import { notify } from "@/notify/index.ts";
+import { isCustomThemeColor, toHexColor } from "@/utils/themeColor.ts";
 import { globalVars } from "@/utils/constants.ts";
 import {
   hideInteractiveTooltip,
@@ -721,6 +735,13 @@ const themeColorValue = computed(() => {
   }
   return sections.value.ui?.themeColor || "";
 });
+
+const themeColorDisabled = computed(() => fieldDisabled("ui", "themeColor") || halloweenActive.value);
+
+// The presets are variables, everything else was picked freely
+const customColorActive = computed(() => isCustomThemeColor(themeColorValue.value));
+
+const customColorValue = computed(() => toHexColor(themeColorValue.value || "var(--blue)"));
 
 const localeValue = computed(() => sections.value.ui?.locale || "");
 
@@ -1100,8 +1121,69 @@ onMounted(() => {
   width: 100%;
 }
 
+.theme-color-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-4) 0;
+}
+
 .theme-color-group :deep(.button-group) {
-  margin-left: 0;
-  margin-right: 0;
+  flex: 1 1 20rem;
+  width: auto;
+  margin: 0;
+}
+
+.custom-color {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--control-height);
+  padding: 0 var(--space-4);
+  border: var(--borderWidth) solid var(--inputBorder);
+  border-radius: var(--radius-control);
+  background: var(--background);
+  color: var(--textPrimary);
+  font-size: var(--text-sm);
+}
+
+.custom-color.active {
+  background: var(--primaryColor);
+  color: var(--onPrimary);
+}
+
+.custom-color.disabled {
+  opacity: 0.75;
+}
+
+.custom-color:has(input:focus-visible) {
+  box-shadow: var(--ring);
+}
+
+.custom-color-swatch {
+  box-sizing: border-box;
+  width: 1rem;
+  height: 1rem;
+  border: var(--borderWidth) solid currentcolor;
+  border-radius: 50%;
+}
+
+/* Covers the label, so the picker opens next to it */
+.custom-color input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.custom-color input:disabled {
+  cursor: not-allowed;
 }
 </style>
