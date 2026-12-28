@@ -137,15 +137,17 @@ watch(() => state.route, () => {
   padding-bottom: var(--space-4);
 }
 
-.sidebar-create__button {
+.sidebar-create .sidebar-create__button {
   --button-width: fit-content;
   --button-min-height: 3.25rem;
   --button-padding-x: var(--space-6);
-  gap: var(--space-3);
-  border-radius: var(--radius-lg);
+  gap: var(--space-2);
+  border-radius: var(--radius-full);
 }
 
 .sidebar-create__button i {
+  /* The symbol has empty space around it: without this the left side looks wider than the right */
+  margin-left: calc(-1 * var(--space-1));
   font-size: var(--symbol-lg);
 }
 
