@@ -31,6 +31,7 @@ import { invalidateDirMetadataCache } from "@/utils/cache/metadataCache.ts";
 import { clearImageCache } from "@/utils/cache/imageCache.ts";
 import { markRaw, toRaw } from "vue";
 import { listingCacheKey, getCachedListing, cacheListing, deleteCachedListing, clearListingCache } from "@/utils/cache/listingCache.ts";
+import { sameArchivePlace } from "@/utils/archiveTree.ts";
 import { showShareDownloadPrompt as openShareDownloadPrompt } from "@/utils/download.js";
 
 function directoryListingHasMediaChildren(req) {
@@ -172,6 +173,7 @@ export default {
     EpubViewer: createAsyncComponent(() => import('@/views/files/EpubViewer.vue')),
     DocViewer: createAsyncComponent(() => import('@/views/files/DocViewer.vue')),
     MarkdownViewer: createAsyncComponent(() => import('@/views/files/MarkdownViewer.vue')),
+    ArchiveViewer: createAsyncComponent(() => import('@/views/files/ArchiveViewer.vue')),
     ThreeJsViewer: createAsyncComponent(() => import('@/views/files/ThreeJs.vue')),
     Slideshow: createAsyncComponent(() => import('@/views/files/Slideshow.vue')),
   },
@@ -253,7 +255,9 @@ export default {
     this.fetchData();
   },
   watch: {
-    $route() {
+    $route(to, from) {
+      // Moving inside an open archive needs no new request
+      if (to.path === from.path && getters.currentView() === "archiveViewer" && !sameArchivePlace(to.query, from.query)) return;
       syncEventTheme(getters.eventTheme() === "halloween");
       this.fetchData();
     },

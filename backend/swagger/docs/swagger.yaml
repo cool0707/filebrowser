@@ -1,4 +1,37 @@
 definitions:
+  archiveview.Entry:
+    properties:
+      encrypted:
+        type: boolean
+      index:
+        description: 'Index identifies the entry: its position in the archive.'
+        type: integer
+      isDir:
+        type: boolean
+      localTime:
+        description: |-
+          LocalTime is set when the archive has no time zone: Modified then holds the wall clock
+          time of whoever made it, marked as UTC.
+        type: boolean
+      modified:
+        type: string
+      path:
+        description: slash separated, relative, without a trailing slash
+        type: string
+      size:
+        description: -1 when the archive does not tell
+        type: integer
+    type: object
+  archiveview.Listing:
+    properties:
+      entries:
+        items:
+          $ref: '#/definitions/archiveview.Entry'
+        type: array
+      truncated:
+        description: Truncated is set when the archive has more than MaxEntries entries.
+        type: boolean
+    type: object
   ffmpeg.AccelDeviceOption:
     properties:
       id:
@@ -4403,6 +4436,71 @@ paths:
       summary: Download content of a file, multiple files, or directory
       tags:
       - Resources
+  /api/resources/download/archive:
+    get:
+      description: Returns the content of a single file of an archive without extracting
+        the rest. With inline=true, types that are not safe to show are sent as plain
+        text. Range requests are not supported.
+      parameters:
+      - description: Source name
+        in: query
+        name: source
+        required: true
+        type: string
+      - description: Path of the archive
+        in: query
+        name: path
+        required: true
+        type: string
+      - description: Index of the file, from the listing of the archive
+        in: query
+        name: entry
+        required: true
+        type: integer
+      - description: Show the file instead of saving it
+        in: query
+        name: inline
+        type: boolean
+      produces:
+      - application/octet-stream
+      responses:
+        "200":
+          description: Content of the file
+          schema:
+            type: file
+        "400":
+          description: Invalid entry
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Access denied
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Archive or file not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "422":
+          description: The file is damaged
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "423":
+          description: The file is password protected
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Download one file from inside an archive
+      tags:
+      - Resources
   /api/resources/items:
     get:
       consumes:
@@ -4768,6 +4866,61 @@ paths:
               type: string
             type: object
       summary: Refresh view token
+      tags:
+      - Resources
+  /api/resources/view/archive:
+    get:
+      description: Returns the files and folders inside a zip, 7z, rar or tar (gz,
+        bz2, xz) archive without extracting it. At most 50000 entries are returned.
+      parameters:
+      - description: Source name
+        in: query
+        name: source
+        required: true
+        type: string
+      - description: Path of the archive
+        in: query
+        name: path
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Contents of the archive
+          schema:
+            $ref: '#/definitions/archiveview.Listing'
+        "403":
+          description: Access denied
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Archive not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "415":
+          description: Not a supported archive
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "422":
+          description: The archive is damaged
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "423":
+          description: The archive is password protected
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: List the contents of an archive
       tags:
       - Resources
   /api/settings:
@@ -6092,6 +6245,70 @@ paths:
       summary: Download files from a public share
       tags:
       - Resources
+  /public/api/resources/download/archive:
+    get:
+      description: Same as the authenticated endpoint, for an archive inside a share.
+        Follows the download rules and limits of the share.
+      parameters:
+      - description: Share hash
+        in: query
+        name: hash
+        required: true
+        type: string
+      - description: Path of the archive within the share
+        in: query
+        name: path
+        required: true
+        type: string
+      - description: Index of the file, from the listing of the archive
+        in: query
+        name: entry
+        required: true
+        type: integer
+      - description: Show the file instead of saving it
+        in: query
+        name: inline
+        type: boolean
+      produces:
+      - application/octet-stream
+      responses:
+        "200":
+          description: Content of the file
+          schema:
+            type: file
+        "400":
+          description: Invalid entry
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Access denied, or download limit reached
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Archive or file not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "422":
+          description: The file is damaged
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "423":
+          description: The file is password protected
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Download one file from inside an archive in a public share
+      tags:
+      - Resources
   /public/api/resources/items:
     get:
       consumes:
@@ -6381,6 +6598,61 @@ paths:
               type: string
             type: object
       summary: Refresh view token
+      tags:
+      - Resources
+  /public/api/resources/view/archive:
+    get:
+      description: Same as the authenticated endpoint, for an archive inside a share.
+        Not available when the share has the file viewer disabled.
+      parameters:
+      - description: Share hash
+        in: query
+        name: hash
+        required: true
+        type: string
+      - description: Path of the archive within the share
+        in: query
+        name: path
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Contents of the archive
+          schema:
+            $ref: '#/definitions/archiveview.Listing'
+        "403":
+          description: Access denied, or the file viewer is disabled for this share
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Archive not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "415":
+          description: Not a supported archive
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "422":
+          description: The archive is damaged
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "423":
+          description: The archive is password protected
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: List the contents of an archive in a public share
       tags:
       - Resources
   /public/api/share/image:

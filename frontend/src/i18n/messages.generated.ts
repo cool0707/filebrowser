@@ -248,6 +248,9 @@ export interface MessageParams {
   "files.sortDescending": never;
   "files.creationTime": never;
   "files.noPreview": never;
+  "files.archiveProtected": never;
+  "files.archiveUnreadable": never;
+  "files.archiveTruncated": "count";
   "files.mobilePdfPreviewHint": never;
   "files.noDownloadAccess": never;
   "files.newFile": "suffix";

@@ -52,6 +52,7 @@ import { getters, state, mutations } from "@/store/index.ts";
 import Action from "@/components/Action.vue";
 import FolderTitle from "@/components/files/FolderTitle.vue";
 import { globalVars } from "@/utils/constants.ts";
+import { archiveUpQuery } from "@/utils/archiveTree.ts";
 import { url } from "@/utils/index.ts";
 
 export default {
@@ -126,7 +127,7 @@ export default {
     },
     /** On phones the folder name takes the place of the search box, which becomes an icon */
     showFolderTitle() {
-      return getters.isMobile() && this.isListingView && state.shareInfo?.shareType !== "upload";
+      return getters.isMobile() && (this.isListingView || getters.currentView() === "archiveViewer") && state.shareInfo?.shareType !== "upload";
     },
     showSearch() {
       return getters.isLoggedIn() && getters.currentView() === "listingView" && !getters.isShare();
@@ -254,6 +255,12 @@ export default {
           return;
         }
         if (getters.isPreviewView()) {
+          // Inside an archive go up one folder at a time, like in a real folder
+          const up = cv === "archiveViewer" ? archiveUpQuery(state.route.query) : null;
+          if (up) {
+            void router.push({ path: state.route.path, query: up });
+            return;
+          }
           const prev = state.previousHistoryItem;
           // Consume the remembered item: leaving it set would send the next
           // close back to this same file instead of its parent directory.

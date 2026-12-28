@@ -13,7 +13,8 @@ import { useRouter } from "vue-router";
 import PickMenu, { type PickItem } from "@/components/PickMenu.vue";
 import { useI18n } from "@/i18n/index.ts";
 import { getters, state } from "@/store/index.ts";
-import { folderLinks } from "@/utils/folderLinks.ts";
+import { archiveLinks } from "@/utils/archiveTree.ts";
+import { type FolderLink, folderLinks } from "@/utils/folderLinks.ts";
 
 defineOptions({ name: "FolderTitle" });
 
@@ -21,11 +22,13 @@ const { t } = useI18n();
 const router = useRouter();
 
 /** Home, then every folder down to the open one */
-const links = computed(() => {
+const links = computed<(FolderLink & { icon?: string })[]>(() => {
   const isShare = getters.isShare();
   const base = isShare ? getters.sharePathBase() : `/files/${state.req.source}/`;
   const home = (isShare ? state.shareInfo?.title : state.req.source) || t("general.home");
-  return [{ name: home, url: base, path: "/" }, ...folderLinks(state.req.path ?? "", base)];
+  const folders = [{ name: home, url: base, path: "/" }, ...folderLinks(state.req.path ?? "", base)];
+  if (getters.currentView() !== "archiveViewer") return folders;
+  return [...folders.slice(0, -1), ...archiveLinks(state.req.name ?? "", state.route.path ?? "", state.route.query)];
 });
 const current = computed(() => links.value.at(-1));
 
@@ -33,7 +36,7 @@ const groups = computed<PickItem[][]>(() => [
   links.value.map((link, level) => ({
     id: link.url,
     label: link.name,
-    icon: level === 0 ? "home" : "folder",
+    icon: level === 0 ? "home" : (link.icon ?? "folder"),
     // Deep folders stop moving right, there is no room on a phone
     level: Math.min(level, 6),
     checked: link === current.value,
