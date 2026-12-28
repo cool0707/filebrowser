@@ -1,7 +1,7 @@
 <template>
   <button
     type="button"
-    class="button button--flat list-filter-toggle"
+    class="button button--outline list-filter-toggle"
     :disabled="disabled"
     @click="toggle"
     :aria-label="open ? t('general.cancel') : t('general.search')"

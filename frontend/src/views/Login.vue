@@ -63,7 +63,8 @@
           </div>
           <div v-if="oidcAvailable" class="password-entry">
             <div v-if="passwordAvailable" class="or">{{ getOrLabel() }}</div>
-            <a :href="loginURL" class="button button--block direct-login">
+            <a :href="loginURL" class="button button--block direct-login"
+              :class="{ 'button--outline': passwordAvailable }">
               {{ getLoginButtonText() }}
             </a>
           </div>

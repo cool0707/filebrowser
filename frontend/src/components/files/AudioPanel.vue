@@ -819,10 +819,6 @@ onBeforeUnmount(() => {
   padding: 0.25em;
 }
 
-.tab-queue :deep(.card-actions .button--flat) {
-  background: transparent;
-}
-
 .lyrics-list {
   padding-top: 1em;
   padding-bottom: 1em;

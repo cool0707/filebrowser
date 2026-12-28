@@ -38,7 +38,7 @@
             <button
               type="button"
               @click="resolveConflict(true)"
-              class="button button--flat button--red"
+              class="button button--red"
             >
               {{ t("general.replace") }}
             </button>
@@ -156,7 +156,7 @@
       v-if="canPauseAll"
       type="button"
       @click="uploadManager.pauseAll()"
-      class="button button--flat"
+      class="button button--outline"
       :aria-label="t('buttons.pauseAll')"
       :title="t('buttons.pauseAll')"
     >
@@ -166,7 +166,7 @@
       v-if="canResumeAll"
       type="button"
       @click="uploadManager.resumeAll()"
-      class="button button--flat"
+      class="button button--outline"
       :aria-label="t('buttons.resumeAll')"
       :title="t('buttons.resumeAll')"
     >
@@ -175,7 +175,7 @@
     <button
       type="button"
       @click="uploadManager.clearCompleted()"
-      class="button button--flat"
+      class="button button--outline"
       :disabled="!hasClearable"
       :aria-label="t('buttons.clearCompleted')"
       :title="t('buttons.clearCompleted')"

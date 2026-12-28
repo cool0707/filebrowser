@@ -29,7 +29,7 @@
         <button
           type="button"
           @click="clearHistory"
-          class="button button--flat button--red clear-button"
+          class="button button--outline button--red clear-button"
         >
           <i class="material-symbols">delete_sweep</i>
           {{ t("notifications.clearAll") }}

@@ -314,7 +314,7 @@ button.action {
 .quick-toggles .active {
   background-color: var(--primaryColor) !important;
   border-radius: var(--radius-full);
-  color: var(--onColor);
+  color: var(--onPrimary);
 }
 
 .card-wrapper {

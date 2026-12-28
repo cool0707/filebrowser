@@ -83,7 +83,7 @@ function open(id: string) {
 
 .settings-nav__item.active-settings {
   background: var(--primaryColor);
-  color: var(--onColor);
+  color: var(--onPrimary);
 }
 
 @media (hover: hover) {

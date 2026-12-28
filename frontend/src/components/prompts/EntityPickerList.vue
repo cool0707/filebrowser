@@ -33,7 +33,7 @@
       </button>
       <button
         type="button"
-        class="button entity-picker-create-cancel"
+        class="button button--outline entity-picker-create-cancel"
         :aria-label="t('general.cancel')"
         :title="t('general.cancel')"
         @click="cancelCreateGroup"

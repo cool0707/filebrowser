@@ -174,7 +174,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
   border: none;
   border-radius: 50%;
   background: var(--primaryColor);
-  color: var(--onColor);
+  color: var(--onPrimary);
   box-shadow: var(--shadow-md);
   cursor: pointer;
   transition: border-radius var(--fab-transition);

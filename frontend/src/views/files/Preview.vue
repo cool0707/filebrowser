@@ -64,7 +64,7 @@
           <button
             v-if="videoTranscodeOffer.mode === 'offer'"
             type="button"
-            class="button button--flat preview-action--icon-only"
+            class="button button--outline preview-action--icon-only"
             :aria-label="t('general.transcode', { suffix: '' })"
             :title="t('general.transcode', { suffix: '' })"
             @click="startVideoTranscode"
@@ -75,7 +75,7 @@
             v-if="permissions.download"
             target="_blank"
             :href="downloadUrl"
-            class="button button--flat preview-action--icon-only"
+            class="button button--outline preview-action--icon-only"
             :aria-label="t('general.download', { suffix: '' })"
           >
             <i class="material-symbols">file_download</i>
@@ -93,7 +93,7 @@
             <a
               target="_blank"
               :href="downloadUrl"
-              class="button button--flat preview-action--icon-only"
+              class="button button--outline preview-action--icon-only"
               :aria-label="t('general.download', { suffix: '' })"
             >
               <i class="material-symbols">file_download</i>
@@ -118,7 +118,7 @@
           <a
             target="_blank"
             :href="downloadUrl"
-            class="button button--flat preview-action--icon-only"
+            class="button button--outline preview-action--icon-only"
             :aria-label="t('general.download', { suffix: '' })"
           >
             <i class="material-symbols">file_download</i>

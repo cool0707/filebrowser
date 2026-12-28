@@ -1039,7 +1039,7 @@ onBeforeUnmount(() => {
   background: var(--primaryColor);
   transform: translateY(-50%) scale(1.1);
   box-shadow: var(--shadow-md);
-  color: var(--onColor);
+  color: var(--onPrimary);
   opacity: 1;
 }
 

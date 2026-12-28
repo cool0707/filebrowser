@@ -21,7 +21,7 @@
       @changed="onPreferenceChange"
     />
   </div>
-  <DialogActions no-cancel :confirm-label="t('general.close')" @confirm="closeTopPrompt" />
+  <DialogActions no-confirm :cancel-label="t('general.close')" @cancel="closeTopPrompt" />
 </template>
 
 <script setup vapor>

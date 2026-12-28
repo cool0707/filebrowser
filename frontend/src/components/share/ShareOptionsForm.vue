@@ -28,7 +28,7 @@
       >
       <button
         type="button"
-        class="button button--flat customize-sidebar-links-button"
+        class="button button--outline customize-sidebar-links-button"
         :disabled="fieldDisabled('sidebarLinks')"
         @click="emit('customize-sidebar-links')"
       >
@@ -601,7 +601,7 @@
           />
           <button
             type="button"
-            class="button form-button flat-left"
+            class="button button--outline form-button flat-left"
             :title="t('share.browseFiles')"
             :aria-label="t('share.browseFiles')"
             @click="emit('pick-banner')"
@@ -634,7 +634,7 @@
           />
           <button
             type="button"
-            class="button form-button flat-left"
+            class="button button--outline form-button flat-left"
             :title="t('share.browseFiles')"
             :aria-label="t('share.browseFiles')"
             @click="emit('pick-favicon')"

@@ -108,7 +108,7 @@ const activeIndex = computed(() => props.tabs.findIndex((tab) => tab.id === prop
 }
 
 .sliding-tab.active {
-  color: var(--onColor);
+  color: var(--onPrimary);
 }
 
 .sliding-tab:hover:not(.active) {

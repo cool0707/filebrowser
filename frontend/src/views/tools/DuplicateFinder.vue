@@ -600,7 +600,7 @@ function showDeleteConfirm() {
 /* Highlight selected items */
 .group-files .listing-item.activebutton {
   background: var(--primaryColor) !important;
-  color: var(--onColor) !important;
+  color: var(--onPrimary) !important;
 }
 
 @media (width <= 768px) {

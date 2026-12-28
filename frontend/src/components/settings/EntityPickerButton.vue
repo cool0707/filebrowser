@@ -7,7 +7,7 @@
     </div>
     <button
       type="button"
-      class="button button--settings-control entity-picker-button"
+      class="button button--outline button--settings-control entity-picker-button"
       :disabled="disabled"
       :aria-label="resolvedAriaLabel"
       @click="openPicker"
@@ -18,7 +18,7 @@
   <button
     v-else
     type="button"
-    class="button clickable entity-picker-button entity-picker-button--compact"
+    class="button button--outline clickable entity-picker-button entity-picker-button--compact"
     :disabled="disabled"
     :aria-label="resolvedAriaLabel"
     :title="resolvedAriaLabel"

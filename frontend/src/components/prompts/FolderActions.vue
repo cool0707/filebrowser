@@ -3,7 +3,7 @@
     <template v-if="naming">
       <button
         type="button"
-        class="button button--flat button--grey"
+        class="button button--outline"
         :disabled="busy"
         :aria-label="t('general.cancel')"
         :title="t('general.cancel')"
@@ -21,7 +21,7 @@
       />
       <button
         type="button"
-        class="button button--flat"
+        class="button"
         :disabled="busy || !name || !nameIsFree"
         @click="create"
       >
@@ -33,7 +33,7 @@
       <button
         v-if="canCreate"
         type="button"
-        class="button button--flat"
+        class="button button--outline"
         :disabled="busy"
         :aria-label="t('files.newFolder')"
         :title="t('files.newFolder')"

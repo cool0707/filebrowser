@@ -206,6 +206,7 @@ async function deleteLink(_event, item) {
       buttons: [
         {
           label: t("general.delete"),
+          className: "button--red",
           action: async () => {
             try {
               await shareApi.remove(item.hash);

@@ -917,7 +917,7 @@ onBeforeUnmount(() => {
 
 .tree-node.current-item {
   background-color: var(--primaryColor);
-  color: var(--onColor);
+  color: var(--onPrimary);
 }
 
 .tree-node.context-item,
@@ -961,7 +961,7 @@ onBeforeUnmount(() => {
 
 .tree-node.current-item .expand-icon:hover,
 .tree-node.current-item .pinned-indicator {
-  color: var(--onColor);
+  color: var(--onPrimary);
 }
 
 .node-icon {

@@ -33,7 +33,7 @@
     <button
       type="button"
       :disabled="destContainsSrc || needsDestination || isLoading"
-      class="button button--flat"
+      class="button"
       @click="performOperation"
       :aria-label="operation === 'move' ? t('general.move') : t('general.copy')"
       :title="needsDestination ? t('sidebar.chooseSource') : (operation === 'move' ? t('general.move') : t('general.copy'))"

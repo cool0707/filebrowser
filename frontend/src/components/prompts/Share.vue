@@ -6,7 +6,7 @@
       <span>{{ t("messages.pathNotFoundMessage") }}</span>
       <button
         type="button"
-        class="button button--flat button--blue"
+        class="button button--outline"
         @click="startPathReassignment"
       >
         {{ t("messages.reassignPath") }}
@@ -22,7 +22,7 @@
       <div v-if="isFiles" aria-label="share-path" class="path-text"> {{ t('general.path', { suffix: ':' }) }} {{
         displayPath }}</div>
       <div v-else>
-        <a :href="link.sourceURL" class="button button--block">
+        <a :href="link.sourceURL" class="button button--outline button--block">
           {{ t('buttons.goToSource') }}
         </a>
       </div>
@@ -117,7 +117,7 @@
         <div v-if="hasExistingPassword && !isChangingPassword" class="password-change-section">
           <button
             type="button"
-            class="button button--flat button--blue"
+            class="button button--outline"
             @click="isChangingPassword = true; showPassword = false" style="width: 100%;"
           >
             <i class="material-symbols">lock_reset</i>
@@ -133,7 +133,7 @@
           />
           <button
             type="button"
-            class="button form-button flat-left"
+            class="button button--outline form-button flat-left"
             @click="showPassword = !showPassword"
             :aria-label="showPassword ? t('general.hide') : t('general.show')"
             :title="showPassword ? t('general.hide') : t('general.show')"

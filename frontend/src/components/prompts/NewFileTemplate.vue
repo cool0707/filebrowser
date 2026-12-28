@@ -31,7 +31,7 @@
         />
         <button
           type="button"
-          class="button form-button flat-left"
+          class="button button--outline form-button flat-left"
           :title="t('general.delete')"
           :aria-label="t('general.delete')"
           @click="removeItem(index)"
@@ -56,7 +56,7 @@
         />
         <button
           type="button"
-          class="button form-button flat-left"
+          class="button button--outline form-button flat-left"
           :title="t('general.add')"
           :aria-label="t('general.add')"
           @click="addItem"

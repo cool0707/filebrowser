@@ -35,7 +35,7 @@ it("submits only one conflict action while confirmation is pending", async () =>
   app = createApp(ReplaceRename, { promptId: 1 });
   app.mount(root);
   const overwrite = root.querySelector<HTMLButtonElement>(".button--red");
-  const rename = root.querySelector<HTMLButtonElement>(".button--blue");
+  const rename = root.querySelector<HTMLButtonElement>('[aria-label="general.rename"]');
   if (!overwrite || !rename) throw new Error("Missing conflict actions");
 
   overwrite.click();

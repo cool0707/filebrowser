@@ -4,7 +4,7 @@
       role="button"
       tabindex="0"
       :aria-label="resolvedAriaLabel"
-      class="searchContext clickable button unified-share-picker"
+      class="searchContext clickable button button--outline unified-share-picker"
       @click="openPicker"
       @keydown.enter.prevent="openPicker"
       @keydown.space.prevent="openPicker"
@@ -14,7 +14,7 @@
     <button
       v-if="shareHash"
       type="button"
-      class="button button--flat share-clear"
+      class="button button--outline share-clear"
       :aria-label="allSharesLabel"
       :title="allSharesLabel"
       @click="clearSelection"

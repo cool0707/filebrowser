@@ -793,7 +793,7 @@ defineExpose({ items, path, source, fillOptions, jumpTo });
 /* Current file (quick jump) */
 .listing-items :deep(.listing-item.current-item) {
   background: var(--primaryColor) !important;
-  color: var(--onColor) !important;
+  color: var(--onPrimary) !important;
 }
 
 /* Item that opened the context menu */
@@ -804,7 +804,7 @@ defineExpose({ items, path, source, fillOptions, jumpTo });
 /* Highlight selected items with primary color */
 .listing-items :deep(.listing-item.activebutton) {
   background: var(--primaryColor) !important;
-  color: var(--onColor) !important;
+  color: var(--onPrimary) !important;
 }
 
 .sticky-header {

@@ -11,10 +11,10 @@
     </div>
     <p v-if="error" class="yaml-error">{{ error }}</p>
     <div v-if="!fill" class="yaml-actions">
-      <button type="button" class="button button--flat button--grey" @click="emit('cancel')">
+      <button type="button" class="button button--outline" @click="emit('cancel')">
         {{ t("general.cancel") }}
       </button>
-      <button type="button" class="button button--flat button--blue" @click="apply">
+      <button type="button" class="button" @click="apply">
         {{ t("general.save") }}
       </button>
     </div>

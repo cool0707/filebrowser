@@ -4,7 +4,7 @@
       <p>{{ t('tools.materialIconPicker.description') }}</p>
 
       <!-- External Link Banner -->
-      <a class="button" href="https://fonts.google.com/icons" target="_blank" rel="noopener noreferrer">
+      <a class="button button--outline" href="https://fonts.google.com/icons" target="_blank" rel="noopener noreferrer">
         <i class="material-symbols">open_in_new</i>
         <span>{{ t('tools.materialIconPicker.browseFullLibrary') }}</span>
       </a>

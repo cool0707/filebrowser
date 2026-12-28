@@ -172,13 +172,12 @@
     </div>
   </div>
 
-  <DialogActions no-cancel :confirm-label="t('general.ok')" @confirm="closeTopPrompt" />
+  <DialogActions no-confirm :cancel-label="t('general.ok')" @cancel="closeTopPrompt" />
 </template>
 
 <script setup vapor>
-import { computed } from "vue";
 import { useI18n } from "@/i18n/index.ts";
-import { mutations } from "@/store/index.ts"; // Import the mutations
+import { mutations } from "@/store/index.ts";
 import DialogActions from "@/components/DialogActions.vue";
 
 defineProps({
@@ -190,7 +189,9 @@ defineProps({
 
 const { t } = useI18n();
 
-const closeTopPrompt = computed(() => mutations.closeTopPrompt());
+function closeTopPrompt() {
+  mutations.closeTopPrompt();
+}
 </script>
 
 <style scoped>

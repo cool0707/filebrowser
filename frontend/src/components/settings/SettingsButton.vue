@@ -12,7 +12,7 @@
     </div>
     <button
       type="button"
-      class="button button--settings-control"
+      class="button button--outline button--settings-control"
       :disabled="disabled"
       :aria-label="ariaLabel || name"
       @click="emit('activate')"

@@ -4864,7 +4864,7 @@ defineExpose({ destroyPlyr });
 .filetype-badge {
   display: inline-block;
   background: var(--primaryColor);
-  color: var(--onColor);
+  color: var(--onPrimary);
   padding: 2px 8px;
   border-radius: var(--radius-md);
   font-size: 0.8em;
