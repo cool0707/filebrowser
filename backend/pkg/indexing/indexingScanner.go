@@ -145,7 +145,8 @@ func (s *Scanner) directoryFailed(path string, err error) {
 		return
 	case errors.Is(err, fberrors.ErrNotIndexed), errors.Is(err, os.ErrPermission):
 		// Not part of the index: what is indexed below it is stale.
-	case errors.Is(err, errSourceOffline), !s.idx.reachable():
+	case errors.Is(err, errSourceOffline), !s.idx.reachable(),
+		errors.Is(err, os.ErrNotExist) && !s.idx.isPathGone(s.folderRealPath(path), err):
 		// Trying all of the other directories could take very long.
 		s.offline = true
 	case !errors.Is(err, os.ErrNotExist):
@@ -360,7 +361,7 @@ func (s *Scanner) runFullScanChild() bool {
 	s.walk.close()
 	s.walk = nil
 	if err != nil {
-		if s.idx.isPathGone(err) {
+		if s.idx.isPathGone(s.folderRealPath(s.scanPath), err) {
 			s.handlePathGone("full scan")
 			return true
 		}
@@ -612,8 +613,9 @@ func (s *Scanner) handlePathGone(context string) {
 
 // directoryExists checks if the scanner's directory still exists
 func (s *Scanner) directoryExists() bool {
-	_, err := os.Stat(s.folderRealPath(s.scanPath))
-	return err == nil || !s.idx.isPathGone(err)
+	realPath := s.folderRealPath(s.scanPath)
+	_, err := os.Stat(realPath)
+	return err == nil || !s.idx.isPathGone(realPath, err)
 }
 
 // removeSelf removes this scanner from the index's scanner map
@@ -664,7 +666,7 @@ func (s *Scanner) checkFolderModtime(folderPath string) (bool, error) {
 func (s *Scanner) checkFolder(folderPath string, info os.FileInfo, err error) (bool, error) {
 	realPath := s.folderRealPath(folderPath)
 	if err != nil {
-		if s.idx.isPathGone(err) {
+		if s.idx.isPathGone(realPath, err) {
 			if folderPath == s.scanPath {
 				s.handlePathGone("quick scan")
 			}

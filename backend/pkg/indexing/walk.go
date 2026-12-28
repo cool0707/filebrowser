@@ -178,12 +178,12 @@ func (w *walk) take(path string) dirListing {
 		dir = w.addDirLocked(path, nil, nil)
 		w.changed.Broadcast()
 	}
-	for dir.pending > 0 && !w.stopped {
-		if i := slices.IndexFunc(dir.tasks, func(t *walkTask) bool { return !t.claimed }); i >= 0 {
-			w.runLocked(dir.tasks[i])
-		} else {
-			w.changed.Wait()
-		}
+	w.finishLocked(dir)
+	if err := dir.listing.err; err != nil && !errors.Is(err, os.ErrPermission) && !w.stopped {
+		// It may have been read ahead during an outage that is over by now.
+		dir.listing = dirListing{}
+		w.addTaskLocked(dir, func() { w.list(dir) })
+		w.finishLocked(dir)
 	}
 	if w.stopped {
 		return dirListing{err: errScanStopped}
@@ -192,6 +192,18 @@ func (w *walk) take(path string) dirListing {
 	w.held -= len(dir.listing.files)
 	w.changed.Broadcast()
 	return dir.listing
+}
+
+// finishLocked runs the tasks of a directory that no worker has started and waits for the
+// others.
+func (w *walk) finishLocked(dir *walkDir) {
+	for dir.pending > 0 && !w.stopped {
+		if i := slices.IndexFunc(dir.tasks, func(t *walkTask) bool { return !t.claimed }); i >= 0 {
+			w.runLocked(dir.tasks[i])
+		} else {
+			w.changed.Wait()
+		}
+	}
 }
 
 // list reads a directory and queues its subdirectories and the files that must be opened.
@@ -352,8 +364,12 @@ func (idx *Index) reachable() bool {
 	return err == nil
 }
 
-// isPathGone reports whether err means that a path was deleted, and not that the source is
-// offline.
-func (idx *Index) isPathGone(err error) bool {
+// isPathGone reports whether err means that the directory was deleted, and not that the
+// source is or was offline.
+func (idx *Index) isPathGone(realPath string, err error) bool {
+	if !errors.Is(err, os.ErrNotExist) || !idx.reachable() {
+		return false
+	}
+	_, err = os.Stat(realPath)
 	return errors.Is(err, os.ErrNotExist) && idx.reachable()
 }

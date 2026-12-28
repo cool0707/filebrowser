@@ -184,6 +184,9 @@ func TestUnreadableDirectoryKeepsItsItems(t *testing.T) {
 	writeTestFile(t, idx, "top/gone/file.txt", "x")
 	topScanner(idx).executeScan()
 	makeStale(t, idx)
+	if err := os.RemoveAll(filepath.Join(idx.Path, "top/gone")); err != nil {
+		t.Fatal(err)
+	}
 
 	s := topScanner(idx)
 	s.scanStartTime = time.Now().Unix()
@@ -230,5 +233,39 @@ func TestWaitUntilReachable(t *testing.T) {
 	time.AfterFunc(20*time.Millisecond, idx.stopScheduler)
 	if idx.waitUntilReachable() {
 		t.Error("the source is gone")
+	}
+}
+
+// What was read ahead during a short outage must not look deleted once it is over.
+func TestWalkReadsAgainAfterAnOutage(t *testing.T) {
+	idx := newWalkTestIndex(t, "walk_outage")
+	writeTestFile(t, idx, "top/sub/file.zzz", "%PDF-1.4")
+	source, away := filepath.Join(idx.Path, "top"), filepath.Join(idx.Path, "away")
+	if err := os.Rename(source, away); err != nil {
+		t.Fatal(err)
+	}
+	w := newWalk(idx, Options{Recursive: true, IsRoutineScan: true}, idx.schedulerStop)
+	defer w.close()
+	w.mu.Lock()
+	dir := w.addDirLocked("/top/sub/", nil, nil)
+	w.finishLocked(dir)
+	err := dir.listing.err
+	w.mu.Unlock()
+	if !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("got %v during the outage", err)
+	}
+	if err := os.Rename(away, source); err != nil {
+		t.Fatal(err)
+	}
+
+	listing := w.take("/top/sub/")
+	if listing.err != nil || len(listing.files) != 1 || listing.known["file.zzz"] == nil {
+		t.Errorf("got %+v", listing)
+	}
+
+	s := topScanner(idx)
+	s.directoryFailed("/top/sub/", os.ErrNotExist)
+	if !s.offline {
+		t.Error("a directory that is back counts as deleted")
 	}
 }
