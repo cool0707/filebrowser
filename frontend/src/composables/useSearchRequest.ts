@@ -16,9 +16,10 @@ export function useSearchRequest() {
     isRunning.value = false;
   }
 
+  /** `task` can pass partial results to `report`; `apply` gets those with done = false */
   async function run<T>(
-    task: (signal: AbortSignal) => Promise<T>,
-    apply: (value: T) => void,
+    task: (signal: AbortSignal, report: (partial: T) => void) => Promise<T>,
+    apply: (value: T, done: boolean) => void,
     onError?: (error: unknown) => void,
   ) {
     abort();
@@ -26,11 +27,13 @@ export function useSearchRequest() {
     current = controller;
     isRunning.value = true;
     try {
-      const value = await task(controller.signal);
+      const value = await task(controller.signal, (partial) => {
+        if (current === controller) apply(partial, false);
+      });
       if (current !== controller) {
         return false;
       }
-      apply(value);
+      apply(value, true);
       return true;
     } catch (error) {
       if (current === controller) {

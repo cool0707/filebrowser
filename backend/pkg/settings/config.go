@@ -23,7 +23,7 @@ import (
 )
 
 const (
-	defaultMinSearchLength     = 3
+	defaultMinSearchLength     = 1
 	defaultFrontendDescription = "FileBrowser Quantum is a file manager for the web which can be used to manage files on your server"
 )
 
@@ -981,9 +981,7 @@ func SetDefaults(generate bool) Settings {
 			IndexSqlConfig: IndexSqlConfig{
 				WalMode:               false,
 				BatchSize:             1000,
-				CacheSizeMB:           32,
 				DisableReuse:          false,
-				FTS5:                  false,
 				StartupIntegrityCheck: IndexStartupIntegrityQuickCheck,
 			},
 			Filesystem: Filesystem{

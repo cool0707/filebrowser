@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -20,7 +21,12 @@ import (
 // It wraps the underlying sql.DB connection and provides type-safe methods.
 type IndexDB struct {
 	*TempDB
-	ftsReady atomic.Bool
+	// search is nil while there is too little memory for it. Writers hold TempDB.mu.
+	search atomic.Pointer[searchIndex]
+
+	tuneMu          sync.Mutex
+	cacheBytes      int64 // current limit of the page cache, for all connections together
+	fixedCacheBytes int64 // configured limit; 0 to choose one automatically
 }
 
 func createIndexDB(name string, journalMode string, lockingMode string, batchSize int, cacheSizeMB int, disableReuse bool) (*IndexDB, error) {
@@ -40,32 +46,32 @@ func createIndexDB(name string, journalMode string, lockingMode string, batchSiz
 		}
 	}
 
-	// Convert MB to KB for SQLite cache_size
-	cacheSizeKB := cacheSizeMB * 1024 // Positive value = KB
-
 	db, err := NewTempDB("index_"+name, &TempDBConfig{
 		BatchSize:           batchSize,
-		CacheSizeKB:         cacheSizeKB,      // From config, converted to KB
-		SoftHeapLimitBytes:  16 * 1024 * 1024, // 16MB soft heap limit (reduced to minimize memory pressure)
-		CacheSpillThreshold: 2000,             // Spill dirty pages to disk when cache exceeds 2000 pages (~8MB)
-		MmapSize:            0,                // Disable mmap to prevent additional OS page cache usage
-		Synchronous:         "OFF",            // No sync for maximum performance - safe since DB can be rebuilt
-		TempStore:           "FILE",           // FILE instead of MEMORY to reduce memory usage
-		JournalMode:         journalMode,      // Configurable journal mode
-		LockingMode:         lockingMode,      // Configurable locking mode
-		PersistentFile:      persistentFile,   // Use fixed filename or empty for temp file
+		CacheSizeKB:         minAutoCache / 1024, // TuneMemory sets the final size
+		CacheSpillThreshold: 2000,                // Spill dirty pages to disk when cache exceeds 2000 pages (~8MB)
+		MmapSize:            0,                   // Disable mmap to prevent additional OS page cache usage
+		Synchronous:         "OFF",               // No sync for maximum performance - safe since DB can be rebuilt
+		TempStore:           "FILE",              // FILE instead of MEMORY to reduce memory usage
+		JournalMode:         journalMode,         // Configurable journal mode
+		LockingMode:         lockingMode,         // Configurable locking mode
+		PersistentFile:      persistentFile,      // Use fixed filename or empty for temp file
 	})
 	if err != nil {
 		return nil, err
 	}
-	return &IndexDB{TempDB: db}, nil
+	if lockingMode != "EXCLUSIVE" {
+		db.db.SetMaxOpenConns(walConnections)
+		db.db.SetMaxIdleConns(walConnections)
+	}
+	return &IndexDB{TempDB: db, fixedCacheBytes: int64(cacheSizeMB) * megabyte}, nil
 }
 
 // NewIndexDB creates a new index database in the cache directory.
 // Uses a fixed filename for persistence (index_{name}.db) unless disableReuse is true.
 // journalMode: "OFF", "WAL", "DELETE" - controls SQLite journal mode
 // batchSize: number of items per batch transaction
-// cacheSizeMB: cache size in megabytes
+// cacheSizeMB: cache size in megabytes, 0 to adapt it to the database and the available memory
 // disableReuse: true to delete and recreate DB on startup, false to reuse existing (default)
 // Returns the IndexDB and a boolean indicating if the database is new (true) or reused (false)
 func NewIndexDB(name string, journalMode string, batchSize int, cacheSizeMB int, disableReuse bool) (*IndexDB, bool, error) {
@@ -114,16 +120,10 @@ func NewIndexDB(name string, journalMode string, batchSize int, cacheSizeMB int,
 		return nil, false, err
 	}
 
-	// The FTS5 search index is optional (indexSqlConfig.fts5, default off). Enabling it
-	// builds from existing rows; disabling it drops the table and triggers.
-	idxDB.syncSearchIndex(settings.Config.Server.IndexSqlConfig.FTS5)
-	if !disableReuse && !isNewDb && idxDB.FTSReady() {
-		if err := idxDB.checkFTSHealth(); err != nil {
-			logger.Warningf("[DB_INIT] FTS search index is unhealthy (%v); rebuilding", err)
-			idxDB.dropSearchIndex()
-			idxDB.syncSearchIndex(true)
-		}
+	if err := idxDB.dropLegacySearchIndex(); err != nil {
+		logger.Warningf("[DB_INIT] failed to drop the unused FTS search index: %v", err)
 	}
+	idxDB.TuneMemory()
 	go idxDB.startPeriodicCleanup()
 	return idxDB, isNewDb, nil
 }
@@ -247,7 +247,6 @@ func (db *IndexDB) startPeriodicCleanup() {
 		} else if deletedCount > 0 {
 			logger.Infof("[DB_MAINTENANCE] Cleaned up %d stale index entries", deletedCount)
 		}
-		db.optimizeFTS()
 	}
 }
 
@@ -277,39 +276,6 @@ func (db *IndexDB) CreateIndexTable() error {
 		return err
 	}
 	return db.ensureCreatedTimeColumn()
-}
-
-// ensureSpathColumn adds the generated spath column (source:path) used by the FTS
-// search index when it is missing from an existing table. PRAGMA table_xinfo is used
-// because table_info omits generated columns.
-func (db *IndexDB) ensureSpathColumn() error {
-	rows, err := db.Query(`PRAGMA table_xinfo(index_items)`)
-	if err != nil {
-		return err
-	}
-	found := false
-	for rows.Next() {
-		var cid, notNull, pk, hidden int
-		var name, columnType string
-		var defaultValue interface{}
-		if scanErr := rows.Scan(&cid, &name, &columnType, &notNull, &defaultValue, &pk, &hidden); scanErr != nil {
-			rows.Close()
-			return scanErr
-		}
-		if name == "spath" {
-			found = true
-		}
-	}
-	if rowsErr := rows.Err(); rowsErr != nil {
-		rows.Close()
-		return rowsErr
-	}
-	rows.Close()
-	if found {
-		return nil
-	}
-	_, err = db.Exec(`ALTER TABLE index_items ADD COLUMN spath TEXT GENERATED ALWAYS AS (source || ':' || path) VIRTUAL`)
-	return err
 }
 
 // ensureCreatedTimeColumn adds the created_time column to index_items when it is
@@ -371,7 +337,9 @@ func (db *IndexDB) InsertItem(source, path string, info *iteminfo.FileInfo) erro
 		last_updated = excluded.last_updated
 	`
 	parentPath := getParentPath(path)
-	_, err := db.Exec(query,
+	db.mu.Lock()
+	defer db.mu.Unlock()
+	_, err := db.db.Exec(query,
 		source,
 		path,
 		parentPath,
@@ -391,7 +359,22 @@ func (db *IndexDB) InsertItem(source, path string, info *iteminfo.FileInfo) erro
 		}
 		return sqlitebusy.Wrap(err)
 	}
+	db.search.Load().upsert([]SearchItem{newSearchItem(source, path, info)})
 	return nil
+}
+
+func newSearchItem(source, path string, info *iteminfo.FileInfo) SearchItem {
+	return SearchItem{
+		Source:      source,
+		Path:        path,
+		Name:        info.Name,
+		Size:        info.Size,
+		CreatedTime: createdUnix(info.Created),
+		ModTime:     info.ModTime.Unix(),
+		Type:        info.Type,
+		IsDir:       info.Type == "directory",
+		HasPreview:  info.HasPreview,
+	}
 }
 
 // dbTransientOpAttempts is how many times to run a bulk DB op that may hit SQLITE_BUSY before giving up.
@@ -517,6 +500,12 @@ func (db *IndexDB) attemptBulkInsert(source string, items []*iteminfo.FileInfo) 
 		return false, false, err
 	}
 	committed = true
+
+	searchItems := make([]SearchItem, len(items))
+	for i, info := range items {
+		searchItems[i] = newSearchItem(source, info.Path, info)
+	}
+	db.search.Load().upsert(searchItems)
 	return true, false, nil
 }
 
@@ -608,7 +597,7 @@ func (db *IndexDB) GetDirectoryChildren(source, dirPath string) ([]*iteminfo.Fil
 // DeleteItem removes an item and optionally its children (recursive) for a specific source.
 func (db *IndexDB) DeleteItem(source, path string, recursive bool) error {
 	if !recursive {
-		_, err := db.Exec("DELETE FROM index_items WHERE source = ? AND path = ?", source, path)
+		_, err := db.deleteItems("DELETE FROM index_items WHERE source = ? AND path = ?", source, path)
 		return err
 	}
 
@@ -621,19 +610,13 @@ func (db *IndexDB) DeleteItem(source, path string, recursive bool) error {
 	}
 
 	// Delete the item itself
-	if _, err := db.Exec("DELETE FROM index_items WHERE source = ? AND path = ?", source, path); err != nil {
+	if _, err := db.deleteItems("DELETE FROM index_items WHERE source = ? AND path = ?", source, path); err != nil {
 		return err
 	}
 
 	// Delete children - use range query on PRIMARY KEY (source, path) for optimal index utilization
 	nextPrefix := getNextPathPrefix(dirPrefix)
-	_, err := db.Exec("DELETE FROM index_items WHERE source = ? AND path >= ? AND path < ?", source, dirPrefix, nextPrefix)
-	return err
-}
-
-// helps prevent SQLite page cache memory leaks by shrinking memory
-func (db *IndexDB) ShrinkMemory() error {
-	_, err := db.Exec("PRAGMA shrink_memory")
+	_, err := db.deleteItems("DELETE FROM index_items WHERE source = ? AND path >= ? AND path < ?", source, dirPrefix, nextPrefix)
 	return err
 }
 
@@ -666,26 +649,6 @@ func (db *IndexDB) ExplainQueryPlan(query string, args ...interface{}) (string, 
 	return plan.String(), rows.Err()
 }
 
-// UpdateCacheSize updates the SQLite cache size at runtime.
-func (db *IndexDB) UpdateCacheSize(cacheSizeMB int) error {
-	if cacheSizeMB < 1 {
-		return fmt.Errorf("cache size must be at least 1MB, got %dMB", cacheSizeMB)
-	}
-
-	// Calculate pages: MB * 1024 KB/MB / 4 KB/page = MB * 256 pages
-	// Use negative value to specify pages (SQLite convention)
-	cachePages := -(cacheSizeMB * 256)
-
-	// PRAGMA doesn't support parameterized queries, must use string formatting
-	// Format directly in the query string - no placeholders allowed for PRAGMA
-	query := fmt.Sprintf("PRAGMA cache_size = %d", cachePages)
-	_, err := db.Exec(query)
-	if err != nil {
-		return fmt.Errorf("failed to set cache_size to %dMB (%d pages): %w", cacheSizeMB, cachePages, err)
-	}
-	return nil
-}
-
 // DeleteStaleEntriesQuick handles cleanup for quick scans (two-phase approach)
 // Phase 1: Delete folders that weren't updated (they were deleted from filesystem)
 // Phase 2: Delete files only in folders that had modtime changes
@@ -701,7 +664,7 @@ func (db *IndexDB) DeleteStaleFolders(source string, pathPrefix string, scanStar
 	// Delete stale folders (weren't touched during quick scan)
 	for {
 		var query string
-		var result sql.Result
+		var deleted int
 		var err error
 
 		if root {
@@ -717,7 +680,7 @@ func (db *IndexDB) DeleteStaleFolders(source string, pathPrefix string, scanStar
 				LIMIT ?
 			)
 			`
-			result, err = db.Exec(query, source, scanStartTime, batchSize)
+			deleted, err = db.deleteItems(query, source, scanStartTime, batchSize)
 		} else {
 			// Child scanner: check all folders under pathPrefix
 			nextPrefix := getNextPathPrefix(pathPrefix)
@@ -732,7 +695,7 @@ func (db *IndexDB) DeleteStaleFolders(source string, pathPrefix string, scanStar
 				LIMIT ?
 			)
 			`
-			result, err = db.Exec(query, source, pathPrefix, nextPrefix, scanStartTime, batchSize)
+			deleted, err = db.deleteItems(query, source, pathPrefix, nextPrefix, scanStartTime, batchSize)
 		}
 
 		if err != nil {
@@ -743,10 +706,9 @@ func (db *IndexDB) DeleteStaleFolders(source string, pathPrefix string, scanStar
 			return totalDeleted, err
 		}
 
-		rowsAffected, _ := result.RowsAffected()
-		totalDeleted += int(rowsAffected)
+		totalDeleted += deleted
 
-		if rowsAffected < batchSize {
+		if deleted < batchSize {
 			break
 		}
 	}
@@ -801,7 +763,7 @@ func (db *IndexDB) DeleteStaleFilesInDirs(source string, updatedDirs []string, s
 			// Append limit to args
 			queryArgs := append(args, deleteLimit)
 
-			result, err := db.Exec(query, queryArgs...)
+			deleted, err := db.deleteItems(query, queryArgs...)
 			if err != nil {
 				if sqlitebusy.IsBusyOrLocked(err) {
 					logger.Debugf("[DB_MAINTENANCE] DeleteStaleFilesInDirs: DB busy: %v", err)
@@ -810,10 +772,9 @@ func (db *IndexDB) DeleteStaleFilesInDirs(source string, updatedDirs []string, s
 				return totalDeleted, err
 			}
 
-			rowsAffected, _ := result.RowsAffected()
-			totalDeleted += int(rowsAffected)
+			totalDeleted += deleted
 
-			if rowsAffected < deleteLimit {
+			if deleted < deleteLimit {
 				break // No more files to delete in this batch
 			}
 		}
@@ -832,7 +793,7 @@ func (db *IndexDB) DeleteStaleEntries(source string, pathPrefix string, scanStar
 
 	for {
 		var query string
-		var result sql.Result
+		var deleted int
 		var err error
 
 		if root {
@@ -848,7 +809,7 @@ func (db *IndexDB) DeleteStaleEntries(source string, pathPrefix string, scanStar
 				LIMIT ?
 			)
 			`
-			result, err = db.Exec(query, source, scanStartTime, batchSize)
+			deleted, err = db.deleteItems(query, source, scanStartTime, batchSize)
 		} else {
 			// Child scanner: delete everything under this path prefix recursively
 			// Use range query on PRIMARY KEY (source, path) for optimal index utilization
@@ -863,7 +824,7 @@ func (db *IndexDB) DeleteStaleEntries(source string, pathPrefix string, scanStar
 				LIMIT ?
 			)
 			`
-			result, err = db.Exec(query, source, pathPrefix, nextPrefix, scanStartTime, batchSize)
+			deleted, err = db.deleteItems(query, source, pathPrefix, nextPrefix, scanStartTime, batchSize)
 		}
 
 		if err != nil {
@@ -874,11 +835,10 @@ func (db *IndexDB) DeleteStaleEntries(source string, pathPrefix string, scanStar
 			return totalDeleted, err
 		}
 
-		rowsAffected, _ := result.RowsAffected()
-		totalDeleted += int(rowsAffected)
+		totalDeleted += deleted
 
 		// If we deleted fewer than batchSize rows, we're done
-		if rowsAffected < batchSize {
+		if deleted < batchSize {
 			break
 		}
 	}
@@ -895,7 +855,7 @@ func (db *IndexDB) DeleteStaleItemsOlderThan(olderThan time.Duration) (int, erro
 	WHERE last_updated < ?
 	`
 
-	result, err := db.Exec(query, cutoffTime)
+	deleted, err := db.deleteItems(query, cutoffTime)
 	if err != nil {
 		if sqlitebusy.IsBusyOrLocked(err) {
 			logger.Debugf("[DB_MAINTENANCE] DeleteStaleItemsOlderThan: DB busy: %v", err)
@@ -904,8 +864,7 @@ func (db *IndexDB) DeleteStaleItemsOlderThan(olderThan time.Duration) (int, erro
 		return 0, err
 	}
 
-	rowsAffected, _ := result.RowsAffected()
-	return int(rowsAffected), nil
+	return deleted, nil
 }
 
 // GetRecursiveCount counts directories and files recursively for a child scanner
@@ -1087,6 +1046,17 @@ func (db *IndexDB) GetAllDirectories(source string) ([]string, error) {
 	return directories, rows.Err()
 }
 
+// execFolderSizes runs the folder size update and mirrors it in the search index.
+func (db *IndexDB) execFolderSizes(source string, pathSizes map[string]uint64, query string, args []any) (sql.Result, error) {
+	db.mu.Lock()
+	defer db.mu.Unlock()
+	result, err := db.db.Exec(query, args...)
+	if err == nil {
+		db.search.Load().setFolderSizes(source, pathSizes)
+	}
+	return result, err
+}
+
 // UpdateFolderSizesIfChanged updates ONLY the size field for folders where the size actually changed
 // This is a single SQL operation that filters unchanged rows in the WHERE clause
 // Minimizes transaction footprint by only touching rows that need updating
@@ -1132,7 +1102,7 @@ func (db *IndexDB) UpdateFolderSizesIfChanged(source string, pathSizes map[strin
 
 	startTime := time.Now()
 	for attempt := 1; attempt <= dbTransientOpAttempts; attempt++ {
-		result, err := db.Exec(query, args...)
+		result, err := db.execFolderSizes(source, pathSizes, query, args)
 		if err != nil {
 			if sqlitebusy.IsBusyOrLocked(err) {
 				if attempt < dbTransientOpAttempts {

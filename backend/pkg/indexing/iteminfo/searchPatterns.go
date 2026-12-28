@@ -1,170 +1,259 @@
 package iteminfo
 
-import "strings"
+import (
+	"path/filepath"
+	"strings"
+	"unicode/utf8"
 
-type namePatternMode int
-
-const (
-	patternLazyDefault namePatternMode = iota
-	patternQuotedLiteral
-	patternUserGlob
+	"golang.org/x/text/unicode/norm"
 )
 
-// EscapeGlobLiteral escapes SQLite GLOB metacharacters so text is matched literally.
-// SQLite GLOB has no backslash escape; literals are written with bracket classes
-// instead (e.g. * -> [*], ? -> [?], [ -> [[]).
-func EscapeGlobLiteral(s string) string {
-	var b strings.Builder
-	for _, r := range s {
-		switch r {
-		case '*', '?':
-			b.WriteByte('[')
-			b.WriteRune(r)
-			b.WriteByte(']')
-		case '[':
-			b.WriteString("[[]")
+// How well a name matches a search; lower is better.
+const (
+	matchWhole = iota
+	matchPrefix
+	matchInside
+	matchNone
+)
+
+// FoldName returns the form of a file name or search term that searches compare unless
+// case:exact is used. Besides upper and lower case it unifies the ways the same text can
+// be encoded: full and half width characters, and the decomposed names macOS writes
+// ("か" followed by a separate voiced sound mark instead of "が").
+func FoldName(s string) string {
+	for i := 0; i < len(s); i++ {
+		if s[i] >= utf8.RuneSelf {
+			return strings.ToLower(norm.NFKC.String(s))
+		}
+	}
+	return strings.ToLower(s)
+}
+
+// NameMatcher matches file names against the terms of a search.
+type NameMatcher struct {
+	terms     []nameTerm
+	exactCase bool
+	matchAll  bool
+}
+
+type nameTerm struct {
+	glob  string   // pattern for the whole name; used instead of parts when set
+	parts []string // substrings that must appear in this order
+}
+
+// NewNameMatcher builds the matcher for a search, or nil when the search has no terms.
+// By default the words of a term must appear in order with anything between them. A
+// quoted term is one literal substring. With useWildcard a term is a GLOB pattern for
+// the whole name.
+func NewNameMatcher(opts SearchOptions, useWildcard bool) *NameMatcher {
+	m := &NameMatcher{exactCase: opts.Conditions["exact"], matchAll: opts.MatchAllTerms}
+	for _, text := range opts.Terms {
+		if !m.exactCase {
+			text = FoldName(text)
+		}
+		var term nameTerm
+		switch {
+		case useWildcard:
+			term.glob = text
+		case opts.Quoted && text != "":
+			term.parts = []string{text}
 		default:
-			b.WriteRune(r)
+			term.parts = strings.Fields(text)
+		}
+		if term.glob != "" || len(term.parts) > 0 {
+			m.terms = append(m.terms, term)
 		}
 	}
-	return b.String()
-}
-
-func wrapGlobPattern(s string) string {
-	return "*" + s + "*"
-}
-
-// BuildNameGlobPattern converts a search term into a SQLite GLOB pattern for indexed file names.
-func BuildNameGlobPattern(term string, quoted, useWildcard, exactCase bool) string {
-	if term == "" {
-		return ""
+	if len(m.terms) == 0 {
+		return nil
 	}
+	return m
+}
 
-	var mode namePatternMode
-	switch {
-	case useWildcard:
-		mode = patternUserGlob
-	case quoted:
-		mode = patternQuotedLiteral
+// Match reports whether a name matches and how well: 0 when a term is the whole name,
+// 1 when the name starts with a term and 2 otherwise. folded must be FoldName(name).
+func (m *NameMatcher) Match(name, folded string) (rank int, ok bool) {
+	if !m.exactCase {
+		name = folded
+	}
+	best := matchNone
+	for i := range m.terms {
+		rank := m.terms[i].match(name)
+		if rank == matchNone {
+			if m.matchAll {
+				return 0, false
+			}
+			continue
+		}
+		best = min(best, rank)
+	}
+	return best, best != matchNone
+}
+
+// MatchesAny is a fast check whether any of the given names could match. It takes the
+// folded names joined with line breaks, and may report true when none of them matches.
+func (m *NameMatcher) MatchesAny(folded string) bool {
+	if m.exactCase {
+		return true
+	}
+	for i := range m.terms {
+		if m.terms[i].mayMatch(folded) != m.matchAll {
+			return !m.matchAll
+		}
+	}
+	return m.matchAll
+}
+
+func (t *nameTerm) mayMatch(names string) bool {
+	for _, part := range t.parts {
+		if !strings.Contains(names, part) {
+			return false
+		}
+	}
+	return true
+}
+
+func (t *nameTerm) match(name string) int {
+	if t.glob != "" {
+		if matchGlob(t.glob, name) {
+			return matchInside
+		}
+		return matchNone
+	}
+	rank := matchInside
+	rest := name
+	for i, part := range t.parts {
+		at := strings.Index(rest, part)
+		if at < 0 {
+			return matchNone
+		}
+		if i == 0 && at == 0 {
+			rank = matchPrefix
+		}
+		rest = rest[at+len(part):]
+	}
+	if len(t.parts) == 1 && name == t.parts[0] {
+		return matchWhole
+	}
+	return rank
+}
+
+// matchGlob reports whether name matches an SQLite GLOB pattern: "*" is any text, "?" any
+// single character, and "[abc]", "[a-z]" and "[^a]" character classes.
+func matchGlob(pattern, name string) bool {
+	// Where to resume when the text after the last "*" does not match.
+	retryPattern, retryName := "", ""
+	canRetry := false
+	for {
+		if pattern != "" && pattern[0] == '*' {
+			pattern = pattern[1:]
+			retryPattern, retryName, canRetry = pattern, name, true
+			continue
+		}
+		if pattern == "" && name == "" {
+			return true
+		}
+		if pattern != "" && name != "" {
+			if rest, size, ok := matchGlobChar(pattern, name); ok {
+				pattern, name = rest, name[size:]
+				continue
+			}
+		}
+		if !canRetry || retryName == "" {
+			return false
+		}
+		_, size := utf8.DecodeRuneInString(retryName)
+		retryName = retryName[size:]
+		pattern, name = retryPattern, retryName
+	}
+}
+
+// matchGlobChar matches the first character of name against the first element of pattern.
+// It returns the rest of the pattern and the size of the matched character.
+func matchGlobChar(pattern, name string) (rest string, size int, ok bool) {
+	char, size := utf8.DecodeRuneInString(name)
+	want, wantSize := utf8.DecodeRuneInString(pattern)
+	rest = pattern[wantSize:]
+	switch want {
+	case '?':
+		return rest, size, true
+	case '[':
+		inClass, rest, valid := matchGlobClass(rest, char)
+		return rest, size, valid && inClass
 	default:
-		mode = patternLazyDefault
+		return rest, size, char == want
 	}
+}
 
-	var pattern string
-	switch mode {
-	case patternUserGlob:
-		pattern = term
-	case patternQuotedLiteral:
-		pattern = wrapGlobPattern(EscapeGlobLiteral(term))
-	case patternLazyDefault:
-		parts := strings.Fields(term)
-		if len(parts) == 0 {
-			return ""
+// matchGlobClass matches char against a class whose opening "[" was already consumed.
+// valid is false when the class is never closed, which matches nothing in SQLite.
+func matchGlobClass(class string, char rune) (match bool, rest string, valid bool) {
+	negate := strings.HasPrefix(class, "^")
+	if negate {
+		class = class[1:]
+	}
+	var previous rune = -1
+	for first := true; class != ""; first = false {
+		c, size := utf8.DecodeRuneInString(class)
+		class = class[size:]
+		if c == ']' && !first {
+			return match != negate, class, true
 		}
-		escaped := make([]string, len(parts))
-		for i, p := range parts {
-			escaped[i] = EscapeGlobLiteral(p)
+		if c == '-' && previous >= 0 && class != "" && class[0] != ']' {
+			end, endSize := utf8.DecodeRuneInString(class)
+			class = class[endSize:]
+			match = match || (previous <= char && char <= end)
+			previous = -1
+			continue
 		}
-		pattern = wrapGlobPattern(strings.Join(escaped, "*"))
+		match = match || c == char
+		previous = c
 	}
-
-	if !exactCase {
-		pattern = strings.ToLower(pattern)
-	}
-	return pattern
+	return false, "", false
 }
 
-// BuildNameLikePrefilter builds an unescaped LIKE pattern used only to narrow rows via
-// the FTS trigram index. It is a superset of the exact match: characters like % and _
-// in the term only widen the candidate set, and the exact GLOB predicate removes the
-// false positives. Never use it without an accompanying exact predicate.
-func BuildNameLikePrefilter(term string, quoted bool) string {
-	if term == "" {
-		return ""
+// HasFilters reports whether the search is limited by type, size or date.
+func (o *SearchOptions) HasFilters() bool {
+	for condition := range o.Conditions {
+		if condition != "exact" {
+			return true
+		}
 	}
-	if quoted {
-		return "%" + term + "%"
-	}
-	parts := strings.Fields(term)
-	if len(parts) == 0 {
-		return ""
-	}
-	return "%" + strings.Join(parts, "%") + "%"
+	return o.ModifiedOlderThan > 0 || o.ModifiedNewerThan > 0
 }
 
-// NameFilter describes how a search narrows results by file name. It carries both the
-// FTS trigram prefilter (a superset) and the exact predicate applied to the base table.
-type NameFilter struct {
-	// UseFTS is true when the FTS prefilter is usable (patterns present and a
-	// trigram-usable literal run exists). The query layer also requires FTSReady().
-	UseFTS bool
-	// PrefilterLike is true when FTS holds LIKE patterns (default mode) and false when
-	// they are GLOB patterns (case:exact mode).
-	PrefilterLike bool
-	// FTS is the prefilter applied to index_items_fts.name.
-	FTS []string
-	// Exact is the exact predicate applied to the base table's name column.
-	Exact []string
-	// ExactLower is true when the exact predicate uses lower(name) (case-insensitive).
-	ExactLower bool
-	// JoinAnd combines patterns with AND instead of OR.
-	JoinAnd bool
+// MatchesModified reports whether a modification time (Unix seconds) is within the
+// searched dates.
+func (o *SearchOptions) MatchesModified(modified int64) bool {
+	return (o.ModifiedNewerThan <= 0 || modified >= o.ModifiedNewerThan) &&
+		(o.ModifiedOlderThan <= 0 || modified < o.ModifiedOlderThan)
 }
 
-// hasTrigramLiteral reports whether any pattern contains a run of at least 3
-// non-wildcard characters, which is required for the FTS trigram index to help.
-func hasTrigramLiteral(patterns []string) bool {
-	for _, p := range patterns {
-		run := 0
-		for _, r := range p {
-			switch r {
-			case '%', '_', '*', '?', '[', ']':
-				run = 0
-			default:
-				run++
-				if run >= 3 {
-					return true
-				}
+// MatchesFilters applies the type, size and date filters.
+func (o *SearchOptions) MatchesFilters(name, mimeType string, size, modified int64) bool {
+	if !o.MatchesModified(modified) {
+		return false
+	}
+	for condition, want := range o.Conditions {
+		switch condition {
+		case "exact":
+		case "larger":
+			if o.LargerThan > 0 && size <= int64(o.LargerThan)*1024*1024 {
+				return false
+			}
+		case "smaller":
+			if o.SmallerThan > 0 && size >= int64(o.SmallerThan)*1024*1024 {
+				return false
+			}
+		case "dir":
+			if (mimeType == "directory") != want {
+				return false
+			}
+		default:
+			if IsMatchingDetectedType(mimeType, strings.ToLower(filepath.Ext(name)), condition) != want {
+				return false
 			}
 		}
 	}
-	return false
-}
-
-// NameFilterForSearch builds the name filter for a search, or nil when no name
-// filtering applies (largest mode or no terms).
-func NameFilterForSearch(opts SearchOptions, useWildcard, largest bool) *NameFilter {
-	if largest || len(opts.Terms) == 0 {
-		return nil
-	}
-	exactCase := opts.Conditions["exact"]
-	filter := &NameFilter{
-		JoinAnd:    opts.MatchAllTerms,
-		ExactLower: !exactCase,
-	}
-	for _, t := range opts.Terms {
-		if t == "" {
-			continue
-		}
-		if p := BuildNameGlobPattern(t, opts.Quoted, useWildcard, exactCase); p != "" {
-			filter.Exact = append(filter.Exact, p)
-		}
-		// Wildcard searches stay on the legacy path (case-insensitive lower(name) GLOB).
-		if useWildcard {
-			continue
-		}
-		if exactCase {
-			if p := BuildNameGlobPattern(t, opts.Quoted, false, true); p != "" {
-				filter.FTS = append(filter.FTS, p)
-			}
-		} else if p := BuildNameLikePrefilter(t, opts.Quoted); p != "" {
-			filter.FTS = append(filter.FTS, p)
-		}
-	}
-	if len(filter.Exact) == 0 {
-		return nil
-	}
-	filter.PrefilterLike = !exactCase
-	filter.UseFTS = len(filter.FTS) > 0 && hasTrigramLiteral(filter.FTS)
-	return filter
+	return true
 }

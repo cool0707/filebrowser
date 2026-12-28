@@ -955,8 +955,9 @@ async function runSearch(options: { silent?: boolean } = {}) {
   // scope inputs, which may change while the request is in flight.
   const scopeBySource = new Map(perSourceScopes.map(({ source, path }) => [source, path]));
   const searchRequestKey = searchKey();
+  let isPartial = false; // whether the list shows matches of this search already
   await runSearchRequest(
-    async (signal) => {
+    async (signal, report: (rows: SearchResultRow[]) => void) => {
       const rows: SearchResultRow[] = await toolsApi.search(
         null,
         activeSources.value,
@@ -969,6 +970,7 @@ async function runSearch(options: { silent?: boolean } = {}) {
           termJoin: termsJoinAnd.value ? "and" : undefined,
           perSourceScopes,
           signal,
+          onProgress: options.silent ? undefined : report,
         }
       );
       if (!Array.isArray(rows)) {
@@ -976,7 +978,8 @@ async function runSearch(options: { silent?: boolean } = {}) {
       }
       return rows;
     },
-    (rows) => {
+    (rows, done) => {
+      if (!done && rows.length === 0) return;
       const listingItems = rows.map((searchResult): FileListItem => {
         const resultSource = String(searchResult.source || "");
         const isDir = String(searchResult.type) === "directory";
@@ -999,9 +1002,12 @@ async function runSearch(options: { silent?: boolean } = {}) {
         };
       });
       state.searchResults = { kind: "advanced", key: searchRequestKey, items: listingItems };
-      const selectedKeys = options.silent ? selectedItemKeys() : [];
+      const keepSelection = options.silent || isPartial;
+      const selectedKeys = keepSelection ? selectedItemKeys() : [];
       showResults(listingItems);
-      if (options.silent) restoreSelection(selectedKeys);
+      if (keepSelection) restoreSelection(selectedKeys);
+      isPartial = true;
+      loading.value = false;
     },
     (err) => {
       const message = (err as { message?: unknown } | null)?.message;

@@ -37,3 +37,29 @@ describe("search result limit", () => {
     expect(JSON.parse(fetchURL.mock.calls[0][0])).not.toHaveProperty("limit");
   });
 });
+
+describe("search progress", () => {
+  const respond = (...chunks) => fetchURL.mockResolvedValue(new Response(new ReadableStream({
+    start(controller) {
+      for (const chunk of chunks) controller.enqueue(chunk);
+      controller.close();
+    },
+  })));
+  const run = (onProgress) => search("/", "one", "a", false, { onProgress, suppressNotify: true });
+
+  it("reports each line and returns the last one", async () => {
+    // Chunks may end anywhere, even within a character.
+    const bytes = new TextEncoder().encode('[{"path":"/書"}]\n[{"path":"/書"},{"path":"/a"}]\n');
+    respond(bytes.slice(0, 12), bytes.slice(12, 25), bytes.slice(25));
+    const reported = [];
+    const result = await run((found) => { reported.push(found.map(({ path }) => path)); });
+    expect(JSON.parse(fetchURL.mock.lastCall[0]).stream).toBe("true");
+    expect(reported).toEqual([["/書"], ["/書", "/a"]]);
+    expect(result.map(({ path }) => path)).toEqual(["/書", "/a"]);
+  });
+
+  it("fails when the response has no result", async () => {
+    respond();
+    await expect(run(() => {})).rejects.toThrow("Invalid search response");
+  });
+});

@@ -4042,7 +4042,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "boolean",
-                        "description": "When true, match indexed file names with SQLite GLOB (wildcard patterns)",
+                        "description": "When true, match indexed file names with GLOB (wildcard patterns)",
                         "name": "useWildcard",
                         "in": "query"
                     },
@@ -4050,6 +4050,12 @@ const docTemplate = `{
                         "type": "integer",
                         "description": "Requested advanced search limit, capped by server.searchResultsLimit (default 1000) and a hard max of 5000; omitted for quick search (100)",
                         "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "When true, respond with one JSON array per line (application/x-ndjson): the matches found so far while the search runs, and the complete result as the last line",
+                        "name": "stream",
                         "in": "query"
                     },
                     {
@@ -6851,7 +6857,7 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "cacheSizeMB": {
-                    "description": "size of the SQLite cache in MB",
+                    "description": "size of the SQLite cache in MB. 0 adapts it to the size of the index and the memory that is available (default: 0)",
                     "type": "integer"
                 },
                 "disableReuse": {
@@ -6859,7 +6865,7 @@ const docTemplate = `{
                     "type": "boolean"
                 },
                 "fts5": {
-                    "description": "Enable FTS5 to provide faster search queries, but 40% slower indexing and 15% larger database size",
+                    "description": "no longer used: file names are searched in memory",
                     "type": "boolean"
                 },
                 "startupIntegrityCheck": {
@@ -7417,7 +7423,7 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "minSearchLength": {
-                    "description": "minimum length of search query to begin searching (default: 3)",
+                    "description": "minimum length of search query to begin searching (default: 1)",
                     "type": "integer"
                 },
                 "numImageProcessors": {

@@ -11,7 +11,7 @@
       <i v-else class="material-symbols">search</i>
       <!-- Input field for search -->
       <input id="search-input" type="text"
-        @keyup.exact="keyup" @input="onInput" ref="input" :autofocus="active" v-model.trim="value"
+        @keyup.exact="keyup" :value="value" @input="onInput" ref="input" :autofocus="active"
         aria-label="search input" :placeholder="t('general.search', { suffix: '...' })" />
       <div v-if="eventTheme === 'halloween'" class="halloween-eyes" aria-hidden="true">
         <div class="eye"><div class="pupil"></div></div>
@@ -56,9 +56,9 @@
           </div>
         </div>
         <!-- Loading icon when search is ongoing -->
-          <LoadingSpinner v-if="isRunning" size="medium" />
+          <LoadingSpinner v-if="isEmpty && showSpinner" size="medium" />
         <!-- Message when no results are found -->
-        <div class="searchPrompt" v-show="isEmpty && !isRunning">
+        <div class="searchPrompt" v-show="isEmpty && !showSpinner">
           <p>{{ noneMessage }}</p>
           <HelpTooltipIcon :text="searchHelpText" />
         </div>
@@ -159,10 +159,20 @@ const selectedSource = ref("");
 const highlightedIndex = ref(-1);
 let restoring = false;
 
-// Coalesce keystrokes into one request 250ms after the last input.
-const debouncedSubmit = debounce(() => submit(), 250);
+// Coalesce fast typing; short, so that results appear to follow each character.
+const debouncedSubmit = debounce(() => submit(), 100);
 const { filters, buildRequest, toRouteQuery } = useSearchFilters({ onChange: () => void submitNow() });
 const { isRunning, run: runSearchRequest, abort: abortSearch } = useSearchRequest();
+// Most searches finish in an instant: showing the spinner for those would only flicker.
+const showSpinner = ref(false);
+watch(isRunning, (running, _, onCleanup) => {
+  if (!running) {
+    showSpinner.value = false;
+    return;
+  }
+  const timer = setTimeout(() => { showSpinner.value = true; }, 200);
+  onCleanup(() => clearTimeout(timer));
+});
 
 const formRefs: Record<string, Ref<unknown>> = {
   value, results, noneMessage, selectedSource, ...toRefs(filters), showPreviewImages, advancedOptionsExpanded,
@@ -236,11 +246,6 @@ watch(
     selectedSource.value = source;
   },
 );
-watch(value, () => {
-  if (results.value.length) {
-    results.value = [];
-  }
-});
 watch(active, (isNowActive) => {
   if (isNowActive) {
     if (state.searchResults?.focus) {
@@ -287,6 +292,7 @@ onBeforeUnmount(() => {
 
 function updateSource(newSource: string) {
   selectedSource.value = newSource;
+  results.value = []; // their paths are relative to the previous source
   void submitNow();
 }
 
@@ -339,8 +345,13 @@ function keyup(event: KeyboardEvent) {
   }
 }
 
-/** Debounced entry point for the search input (fires 250ms after the last keystroke). */
-function onInput() {
+/**
+ * Debounced entry point for the search input. Reads the input directly because v-model
+ * ignores text that an input method (Japanese, but also most phone keyboards) is still
+ * composing, which would hold back the search until the text is confirmed.
+ */
+function onInput(event: Event) {
+  value.value = (event.target as HTMLInputElement).value;
   abortSearch();
   debouncedSubmit();
 }
@@ -353,17 +364,22 @@ function submitNow(event?: Event) {
 
 async function submit(event?: Event) {
   if (restoring) return;
-  results.value = [];
-  highlightedIndex.value = -1;
   if (event !== undefined) {
     event.preventDefault();
   }
-  if (value.value === "" || value.value.length < globalVars.minSearchLength) {
-    noneMessage.value = t("search.notEnoughCharacters", { minSearchLength: globalVars.minSearchLength });
+  const term = value.value.trim();
+  if (term === "" || term.length < globalVars.minSearchLength) {
+    abortSearch();
+    showResults([]);
+    const { minSearchLength } = globalVars;
+    noneMessage.value =
+      term === "" ?
+        t("search.typeToSearch", { minSearchLength }) :
+        t("search.notEnoughCharacters", { minSearchLength });
     return;
   }
   const { queryPrefix, dateParams } = buildRequest();
-  const searchQuery = queryPrefix + value.value;
+  const searchQuery = queryPrefix + term;
 
   // Determine which sources to search
   let sourcesToSearch: string[];
@@ -378,17 +394,24 @@ async function submit(event?: Event) {
   // Only pass scope if searching a single source
   const scope = sourcesToSearch.length === 1 ? getContext.value : null;
 
-  const succeeded = await runSearchRequest(
-    (signal) =>
-      toolsApi.search(scope, sourcesToSearch, searchQuery, false, { ...dateParams, signal }) as Promise<SearchResult[]>,
-    (found) => {
-      results.value = sortResults(found);
+  await runSearchRequest(
+    (signal, report: (found: SearchResult[]) => void) =>
+      toolsApi.search(scope, sourcesToSearch, searchQuery, false, {
+        ...dateParams, signal, onProgress: report,
+      }) as Promise<SearchResult[]>,
+    (found, done) => {
+      if (!done && found.length === 0) return;
+      if (done) noneMessage.value = t("search.noResults");
+      showResults(sortResults(found));
       setSearchResults();
     },
+    () => showResults([]),
   );
-  if (succeeded && results.value.length === 0 && !isRunning.value) {
-    noneMessage.value = t("search.noResults");
-  }
+}
+
+function showResults(found: SearchResult[]) {
+  results.value = found;
+  highlightedIndex.value = -1;
 }
 
 function resultToItem(s: SearchResult): FileListItem {
@@ -406,10 +429,11 @@ function resultToItem(s: SearchResult): FileListItem {
 }
 
 function sortResults(found: SearchResult[]) {
-  const term = value.value.trim().toLowerCase();
+  const fold = (text: string) => text.normalize("NFKC").toLowerCase();
+  const term = fold(value.value.trim());
   const rank = ({ name }: { name: string }) => {
-    const lower = name.toLowerCase();
-    return lower === term ? 0 : lower.startsWith(term) ? 1 : 2;
+    const folded = fold(name);
+    return folded === term ? 0 : folded.startsWith(term) ? 1 : 2;
   };
   const entries = found.map((s) => ({ s, name: baseName(s.path) }));
   return sortedItems(entries, "name").sort((a, b) => rank(a) - rank(b)).map((e) => e.s);

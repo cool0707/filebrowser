@@ -634,14 +634,14 @@ definitions:
           higher = faster but could use more memory.
         type: integer
       cacheSizeMB:
-        description: size of the SQLite cache in MB
+        description: 'size of the SQLite cache in MB. 0 adapts it to the size of the
+          index and the memory that is available (default: 0)'
         type: integer
       disableReuse:
         description: enable to always create a new indexing database on startup.
         type: boolean
       fts5:
-        description: Enable FTS5 to provide faster search queries, but 40% slower
-          indexing and 15% larger database size
+        description: 'no longer used: file names are searched in memory'
         type: boolean
       startupIntegrityCheck:
         description: 'the method used to check the integrity of the index database
@@ -1083,7 +1083,7 @@ definitions:
         type: integer
       minSearchLength:
         description: 'minimum length of search query to begin searching (default:
-          3)'
+          1)'
         type: integer
       numImageProcessors:
         description: number of concurrent image processing jobs used to create previews,
@@ -5423,8 +5423,7 @@ paths:
         in: query
         name: newerThan
         type: integer
-      - description: When true, match indexed file names with SQLite GLOB (wildcard
-          patterns)
+      - description: When true, match indexed file names with GLOB (wildcard patterns)
         in: query
         name: useWildcard
         type: boolean
@@ -5433,6 +5432,12 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: 'When true, respond with one JSON array per line (application/x-ndjson):
+          the matches found so far while the search runs, and the complete result
+          as the last line'
+        in: query
+        name: stream
+        type: boolean
       - description: 'Optional: ''and'' to require all repeated ''terms'' match; default
           is OR'
         in: query

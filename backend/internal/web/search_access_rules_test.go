@@ -131,6 +131,31 @@ func TestSearchHandlerHonorsDenyRuleForSubfolderSearch(t *testing.T) {
 	}
 }
 
+func TestSearchHandlerStreamHonorsAccessRules(t *testing.T) {
+	sourceName, sourcePath := setupSearchAccessTest(t)
+	user := searchAccessTestUser("userA", sourcePath, "/userA")
+	if err := state.DenyUser(sourcePath, utils.IndexPathFromNormalized("/userA/secretA.txt", false), user.Username); err != nil {
+		t.Fatal(err)
+	}
+	search := func(extra string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest("GET", fmt.Sprintf("/api/tools/search?query=txt&sources=%s%s", sourceName, extra), nil)
+		recorder := httptest.NewRecorder()
+		if status, err := searchHandler(recorder, req, &Context{User: user}); err != nil {
+			t.Fatalf("status %d: %v", status, err)
+		}
+		return recorder
+	}
+	lines := strings.Split(strings.TrimSpace(search("&stream=true").Body.String()), "\n")
+	for _, line := range lines {
+		if strings.Contains(line, "secretA.txt") {
+			t.Fatalf("denied file in streamed results: %s", line)
+		}
+	}
+	if want := search("").Body.String(); lines[len(lines)-1] != want {
+		t.Fatalf("last line %s differs from the normal response %s", lines[len(lines)-1], want)
+	}
+}
+
 // When the source filesystem path ends with a segment that also appears at the
 // start of an index-relative path, access checks must use the index path as stored
 // (not MakeIndexPath, which strips the source root prefix).

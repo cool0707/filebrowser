@@ -3,7 +3,6 @@ package iteminfo
 import (
 	"net/http"
 	"os"
-	"path/filepath"
 	"strings"
 )
 
@@ -35,81 +34,6 @@ func DetectTypeByHeader(realPath string) string {
 		return "blob"
 	}
 	return http.DetectContentType(buffer[:n])
-}
-
-// returns true if the file name contains the search term
-// returns file type if the file name contains the search term
-// returns size of file/dir if the file name contains the search term
-func (fi ItemInfo) ContainsSearchTerm(searchTerm string, options SearchOptions) bool {
-	conditions := options.Conditions
-	lowerFileName := strings.ToLower(fi.Name)
-
-	st := searchTerm
-	if !conditions["exact"] {
-		st = strings.ToLower(st)
-	}
-
-	if !strings.Contains(lowerFileName, st) {
-		return false
-	}
-
-	return fi.MatchesSearchAuxiliaryFilters(options)
-}
-
-// MatchesSearchAuxiliaryFilters applies type/size/date constraints from SearchOptions without checking the file name.
-// Used when SQLite has already filtered names (e.g. name GLOB patterns).
-func (fi ItemInfo) MatchesSearchAuxiliaryFilters(options SearchOptions) bool {
-	fileTypes := map[string]bool{}
-	largerThan := int64(options.LargerThan) * 1024 * 1024
-	smallerThan := int64(options.SmallerThan) * 1024 * 1024
-	conditions := options.Conditions
-	lowerFileName := strings.ToLower(fi.Name)
-
-	var fileSize int64
-	extension := filepath.Ext(lowerFileName)
-
-	for _, k := range AllFiletypeOptions {
-		if IsMatchingDetectedType(fi.Type, extension, k) {
-			fileTypes[k] = true
-		}
-	}
-	isDir := fi.Type == "directory"
-	fileTypes["dir"] = isDir
-	fileSize = fi.Size
-
-	for t, v := range conditions {
-		if t == "exact" {
-			continue
-		}
-		switch t {
-		case "larger":
-			if largerThan > 0 {
-				if fileSize <= largerThan {
-					return false
-				}
-			}
-		case "smaller":
-			if smallerThan > 0 {
-				if fileSize >= smallerThan {
-					return false
-				}
-			}
-		default:
-			notMatchType := v != fileTypes[t]
-			if notMatchType {
-				return false
-			}
-		}
-	}
-
-	if options.ModifiedNewerThan > 0 && fi.ModTime.Unix() < options.ModifiedNewerThan {
-		return false
-	}
-	if options.ModifiedOlderThan > 0 && fi.ModTime.Unix() >= options.ModifiedOlderThan {
-		return false
-	}
-
-	return true
 }
 
 // IsDirectory determines if a path should be treated as a directory.

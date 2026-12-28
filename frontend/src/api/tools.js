@@ -2,8 +2,32 @@ import { notify } from "@/notify/index.ts";
 import { getApiPath } from "@/utils/url.js";
 import { fetchURL, fetchJSON } from "./utils.ts";
 
+// Reads a response with one JSON value per line. Returns the last value and passes the ones
+// before it to onProgress as they arrive.
+async function readLastLine(res, onProgress) {
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let latest;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop();
+    if (lines.length === 0) continue;
+    latest = JSON.parse(lines.at(-1));
+    onProgress(latest);
+  }
+  if (latest === undefined) {
+    throw new Error("Invalid search response");
+  }
+  return latest;
+}
+
 // GET /api/tools/search
-// extraParams: optional { limit, olderThan, newerThan, useWildcard, terms, termJoin, perSourceScopes }
+// extraParams: optional { limit, olderThan, newerThan, useWildcard, terms, termJoin, perSourceScopes, onProgress }
+// onProgress: receives the best matches so far while the search is still running.
 // perSourceScopes: non-empty array of { source, path } sends repeated scope=source:path.
 export async function search(base, sources, query, largest = false, extraParams = {}) {
   try {
@@ -78,14 +102,16 @@ export async function search(base, sources, query, largest = false, extraParams 
       params.useWildcard = "true";
     }
 
+    if (extraParams.onProgress) {
+      params.stream = "true";
+    }
+
     const apiPath = getApiPath("tools/search", params);
     const res = await fetchURL(
       apiPath,
       extraParams.signal ? { signal: extraParams.signal } : undefined
     );
-    const data = await res.json();
-
-    return data;
+    return await (extraParams.onProgress ? readLastLine(res, extraParams.onProgress) : res.json());
   } catch (err) {
     // Aborted/superseded searches are expected; don't surface them as errors.
     // Callers may also pass suppressNotify to report errors themselves.
