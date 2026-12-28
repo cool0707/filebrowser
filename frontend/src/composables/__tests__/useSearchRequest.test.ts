@@ -41,7 +41,7 @@ describe("useSearchRequest", () => {
     expect(api.isRunning.value).toBe(true);
     pending.resolve("found");
     await expect(done).resolves.toBe(true);
-    expect(apply).toHaveBeenCalledWith("found");
+    expect(apply).toHaveBeenCalledWith("found", true);
     expect(api.isRunning.value).toBe(false);
   });
 
@@ -68,7 +68,7 @@ describe("useSearchRequest", () => {
     second.resolve("new");
     await expect(secondDone).resolves.toBe(true);
     expect(applyFirst).not.toHaveBeenCalled();
-    expect(applySecond).toHaveBeenCalledWith("new");
+    expect(applySecond).toHaveBeenCalledWith("new", true);
     expect(api.isRunning.value).toBe(false);
   });
 

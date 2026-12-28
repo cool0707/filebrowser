@@ -5432,6 +5432,12 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: 'When true, respond with one JSON array per line (application/x-ndjson):
+          the matches found so far while the search runs, and the complete result
+          as the last line'
+        in: query
+        name: stream
+        type: boolean
       - description: 'Optional: ''and'' to require all repeated ''terms'' match; default
           is OR'
         in: query

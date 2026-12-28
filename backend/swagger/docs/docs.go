@@ -4053,6 +4053,12 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "type": "boolean",
+                        "description": "When true, respond with one JSON array per line (application/x-ndjson): the matches found so far while the search runs, and the complete result as the last line",
+                        "name": "stream",
+                        "in": "query"
+                    },
+                    {
                         "type": "string",
                         "description": "Optional: 'and' to require all repeated 'terms' match; default is OR",
                         "name": "termJoin",

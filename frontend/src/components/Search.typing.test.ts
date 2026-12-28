@@ -76,6 +76,39 @@ describe("typing in the search field", () => {
     expect(names()).toEqual(["請求書.pdf"]);
   });
 
+  it("shows what is found so far", async () => {
+    let report: (found: unknown[]) => void = () => {};
+    let respond: (found: unknown[]) => void = () => {};
+    search.mockImplementationOnce((_scope, _sources, _query, _largest, { onProgress }) => {
+      report = onProgress;
+      return new Promise((resolve) => { respond = resolve; });
+    });
+    await type("a");
+    report([]);
+    await nextTick();
+    expect(host.querySelector(".searchPrompt")?.textContent).not.toContain("search.noResults");
+    report([file("ba.txt")]);
+    await nextTick();
+    expect(names()).toEqual(["ba.txt"]);
+    respond([file("a.txt"), file("ba.txt")]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(names()).toEqual(["a.txt", "ba.txt"]);
+  });
+
+  it("ignores what a superseded search still finds", async () => {
+    let report: (found: unknown[]) => void = () => {};
+    search.mockImplementationOnce((_scope, _sources, _query, _largest, { onProgress }) => {
+      report = onProgress;
+      return new Promise(() => {});
+    });
+    await type("a");
+    search.mockResolvedValueOnce([file("ab.txt")]);
+    await type("ab");
+    report([file("a.txt")]);
+    await nextTick();
+    expect(names()).toEqual(["ab.txt"]);
+  });
+
   it("keeps the results until the next ones arrive", async () => {
     search.mockResolvedValueOnce([file("ab.txt")]);
     await type("a");

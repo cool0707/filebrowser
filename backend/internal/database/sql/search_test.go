@@ -274,3 +274,46 @@ func TestNewIndexDBDropsLegacyFTSIndex(t *testing.T) {
 	insertTestFiles(t, db, "s1", "/ab.txt")
 	expectPaths(t, "search", searchTerm(t, db, map[string]string{"s1": "/"}, "a"), "s1:/a.txt", "s1:/ab.txt")
 }
+
+func TestSearchReportsProgress(t *testing.T) {
+	defer func(delay, interval time.Duration) { firstProgress, progressInterval = delay, interval }(firstProgress, progressInterval)
+	firstProgress, progressInterval = 0, 0
+	db := newSearchTestDB(t, "search_progress")
+	var paths []string
+	for i := range 6000 {
+		paths = append(paths, fmt.Sprintf("/d%04d/a%d.txt", i, i%7))
+	}
+	insertTestFiles(t, db, "s1", paths...)
+
+	check := func(desc, term string) {
+		t.Helper()
+		var reports [][]SearchItem
+		final, err := db.Search(context.Background(), SearchQuery{
+			Options: iteminfo.ParseSearch(term), Scopes: map[string]string{"s1": "/"}, Limit: 10,
+			OnProgress: func(items []SearchItem) { reports = append(reports, items) },
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(reports) == 0 || len(final) != 10 {
+			t.Fatalf("%s: got %d reports and %d results", desc, len(reports), len(final))
+		}
+		for _, item := range reports[0] {
+			if item.Type != "text/plain" || item.ModTime != 1 {
+				t.Fatalf("%s: incomplete item reported: %+v", desc, item)
+			}
+		}
+		// Reporting must not change what is found in the end.
+		silent, err := db.Search(context.Background(), SearchQuery{
+			Options: iteminfo.ParseSearch(term), Scopes: map[string]string{"s1": "/"}, Limit: 10,
+		})
+		if err != nil || !slices.Equal(silent, final) {
+			t.Fatalf("%s: got %v with progress and %v without (%v)", desc, final, silent, err)
+		}
+	}
+	check("memory", "a")
+	inMemory := db.search.Swap(nil)
+	defer db.search.Store(inMemory)
+	check("table", "a")
+	check("table with a filter", "a type:file")
+}

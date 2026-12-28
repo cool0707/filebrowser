@@ -384,6 +384,13 @@ func (t *TempDB) QueryRow(query string, args ...interface{}) *sql.Row {
 	return t.db.QueryRow(query, args...)
 }
 
+// queryRowContext is QueryRow, honoring context cancellation.
+func (t *TempDB) queryRowContext(ctx context.Context, query string, args ...interface{}) *sql.Row {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.db.QueryRowContext(ctx, query, args...)
+}
+
 // Close closes the database connection and removes the temporary file if it is not persistent.
 func (t *TempDB) Close() error {
 	t.mu.Lock()

@@ -1,13 +1,17 @@
 package web
 
 import (
+	"compress/gzip"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"math"
 	"net/http"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 
 	libErrors "github.com/gtsteffaniak/filebrowser/backend/internal/errors"
 	"github.com/gtsteffaniak/filebrowser/backend/internal/state"
@@ -15,6 +19,7 @@ import (
 	"github.com/gtsteffaniak/filebrowser/backend/pkg/indexing"
 	"github.com/gtsteffaniak/filebrowser/backend/pkg/indexing/iteminfo"
 	"github.com/gtsteffaniak/filebrowser/backend/pkg/settings"
+	"github.com/gtsteffaniak/go-logger/logger"
 )
 
 type prepSearchStatusError struct {
@@ -78,6 +83,7 @@ type scopedSourcePath struct {
 // @Param newerThan query int false "Unix seconds; only results modified on or after this time"
 // @Param useWildcard query bool false "When true, match indexed file names with GLOB (wildcard patterns)"
 // @Param limit query int false "Requested advanced search limit, capped by server.searchResultsLimit (default 1000) and a hard max of 5000; omitted for quick search (100)"
+// @Param stream query bool false "When true, respond with one JSON array per line (application/x-ndjson): the matches found so far while the search runs, and the complete result as the last line"
 // @Param termJoin query string false "Optional: 'and' to require all repeated 'terms' match; default is OR"
 // @Success 200 {array} indexing.SearchResult "List of search results with source field populated"
 // @Failure 400 {object} map[string]string "Bad Request"
@@ -103,23 +109,84 @@ func searchHandler(w http.ResponseWriter, r *http.Request, d *Context) (int, err
 		searchSize = min(requested, settings.Config.Server.SearchResultsLimit, indexing.MaxSearchResultsLimit)
 	}
 
-	var response []*indexing.SearchResult
-	if len(searchOptions.sources) == 1 {
-		index := indexing.GetIndex(searchOptions.sources[0])
-		if index == nil {
-			return http.StatusBadRequest, fmt.Errorf("index not found for source %s", searchOptions.sources[0])
-		}
-		combinedPath := searchOptions.combinedPath[searchOptions.sources[0]]
-		response = index.SearchParsed(r.Context(), searchOptions.parsed, combinedPath, searchOptions.largest, searchSize, searchOptions.olderThanUnix, searchOptions.newerThanUnix, searchOptions.useWildcard)
-	} else {
-		response = indexing.SearchMultiSourcesParsed(r.Context(), searchOptions.parsed, searchOptions.sources, searchOptions.combinedPath, searchOptions.largest, searchSize, searchOptions.olderThanUnix, searchOptions.newerThanUnix, searchOptions.useWildcard)
+	search := func(onProgress func([]*indexing.SearchResult)) []*indexing.SearchResult {
+		return indexing.SearchMultiSourcesParsed(r.Context(), searchOptions.parsed, searchOptions.sources, searchOptions.combinedPath, searchOptions.largest, searchSize, searchOptions.olderThanUnix, searchOptions.newerThanUnix, searchOptions.useWildcard, onProgress)
 	}
+	if r.URL.Query().Get("stream") == "true" {
+		return streamSearch(w, r, search, func(results []*indexing.SearchResult) []*indexing.SearchResult {
+			return visibleSearchResults(d, searchOptions, results)
+		})
+	}
+	return RenderJSON(w, r, visibleSearchResults(d, searchOptions, search(nil)))
+}
 
-	// Filter out items that are not permitted according to access rules and trim user scope from paths
-	filteredResponse := make([]*indexing.SearchResult, 0, len(response))
-	for _, result := range response {
+// streamSearch writes one JSON array per line. Each line replaces the one before; the last
+// line is the complete result.
+func streamSearch(w http.ResponseWriter, r *http.Request, search func(onProgress func([]*indexing.SearchResult)) []*indexing.SearchResult, visible func([]*indexing.SearchResult) []*indexing.SearchResult) (int, error) {
+	w.Header().Set("Content-Type", "application/x-ndjson; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Accel-Buffering", "no") // reverse proxies must pass lines on at once
+	var out io.Writer = w
+	var compressed *gzip.Writer
+	if acceptsGzip(r) {
+		w.Header().Set("Content-Encoding", "gzip")
+		compressed = gzip.NewWriter(w)
+		out = compressed
+	}
+	flusher, canFlush := w.(http.Flusher)
+
+	// Written by another goroutine, so that a slow client never holds up the search.
+	lines := make(chan []*indexing.SearchResult, 1)
+	written := make(chan error, 1)
+	go func() {
+		encoder := json.NewEncoder(out)
+		var err error
+		for results := range lines {
+			if err != nil {
+				continue
+			}
+			if err = encoder.Encode(visible(results)); err != nil {
+				continue
+			}
+			if compressed != nil {
+				err = compressed.Flush()
+			}
+			if canFlush {
+				flusher.Flush()
+			}
+		}
+		if err == nil && compressed != nil {
+			err = compressed.Close()
+		}
+		written <- err
+	}()
+	finish := sync.OnceValue(func() error {
+		close(lines)
+		return <-written
+	})
+	defer func() { _ = finish() }() // the writer must be done before the handler returns
+
+	lines <- search(func(results []*indexing.SearchResult) {
+		select {
+		case lines <- results:
+		default: // still busy with the previous one
+		}
+	})
+	if err := finish(); err != nil {
+		logger.Debugf("search response was not completed: %v", err)
+	}
+	return 0, nil
+}
+
+// visibleSearchResults drops the results the user must not see and makes the paths
+// relative to the searched folder.
+func visibleSearchResults(d *Context, options *searchOptions, results []*indexing.SearchResult) []*indexing.SearchResult {
+	visible := make([]*indexing.SearchResult, 0, len(results))
+	for _, result := range results {
 		index := indexing.GetIndex(result.Source)
-		combinedPath := searchOptions.combinedPath[result.Source]
+		if index == nil {
+			continue
+		}
 		isDir := result.Type == "directory"
 		if !state.AccessPermitted(index.Path, utils.IndexPathFromNormalized(result.Path, isDir), d.User.Username) {
 			continue // Silently skip this file/folder
@@ -127,14 +194,14 @@ func searchHandler(w http.ResponseWriter, r *http.Request, d *Context) (int, err
 		if !isDir && d.User.HideFileExt != "" && utils.HideFileByExt(filepath.Base(result.Path), d.User.HideFileExt) {
 			continue
 		}
-		// Remove the user scope from the path (modifying in place is safe - these are fresh allocations)
-		result.Path = strings.TrimPrefix(result.Path, combinedPath)
+		// Modifying in place is safe, these are fresh allocations.
+		result.Path = strings.TrimPrefix(result.Path, options.combinedPath[result.Source])
 		if result.Path == "" {
 			result.Path = "/"
 		}
-		filteredResponse = append(filteredResponse, result)
+		visible = append(visible, result)
 	}
-	return RenderJSON(w, r, filteredResponse)
+	return visible
 }
 
 // parseRepeatedScopeParams interprets repeated "scope" query values as "sourceName:relativePath".

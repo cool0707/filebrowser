@@ -33,20 +33,20 @@ func (idx *Index) Search(ctx context.Context, search string, scope string, large
 
 // SearchParsed searches one source using pre-built options (e.g. repeated HTTP term parameters plus filter prefix).
 func (idx *Index) SearchParsed(ctx context.Context, opts iteminfo.SearchOptions, scope string, largest bool, limit int, olderThanUnix, newerThanUnix int64, useWildcard bool) []*SearchResult {
-	return searchIndexDB(ctx, idx.db, opts, map[string]string{idx.Name: scope}, largest, limit, olderThanUnix, newerThanUnix, useWildcard)
+	return searchIndexDB(ctx, idx.db, opts, map[string]string{idx.Name: scope}, largest, limit, olderThanUnix, newerThanUnix, useWildcard, nil)
 }
 
 // SearchMultiSourcesParsed searches multiple sources using pre-built options. The limit
-// applies to all sources together.
-func SearchMultiSourcesParsed(ctx context.Context, opts iteminfo.SearchOptions, sources []string, sourceScopes map[string]string, largest bool, limit int, olderThanUnix, newerThanUnix int64, useWildcard bool) []*SearchResult {
+// applies to all sources together. onProgress may be nil, see SearchQuery.OnProgress.
+func SearchMultiSourcesParsed(ctx context.Context, opts iteminfo.SearchOptions, sources []string, sourceScopes map[string]string, largest bool, limit int, olderThanUnix, newerThanUnix int64, useWildcard bool, onProgress func([]*SearchResult)) []*SearchResult {
 	scopes := make(map[string]string, len(sources))
 	for _, source := range sources {
 		scopes[source] = sourceScopes[source]
 	}
-	return searchIndexDB(ctx, GetIndexDB(), opts, scopes, largest, limit, olderThanUnix, newerThanUnix, useWildcard)
+	return searchIndexDB(ctx, GetIndexDB(), opts, scopes, largest, limit, olderThanUnix, newerThanUnix, useWildcard, onProgress)
 }
 
-func searchIndexDB(ctx context.Context, db *dbsql.IndexDB, opts iteminfo.SearchOptions, scopes map[string]string, largest bool, limit int, olderThanUnix, newerThanUnix int64, useWildcard bool) []*SearchResult {
+func searchIndexDB(ctx context.Context, db *dbsql.IndexDB, opts iteminfo.SearchOptions, scopes map[string]string, largest bool, limit int, olderThanUnix, newerThanUnix int64, useWildcard bool, onProgress func([]*SearchResult)) []*SearchResult {
 	if db == nil {
 		return []*SearchResult{}
 	}
@@ -60,19 +60,27 @@ func searchIndexDB(ctx context.Context, db *dbsql.IndexDB, opts iteminfo.SearchO
 		opts.ModifiedNewerThan = newerThanUnix
 	}
 
-	items, err := db.Search(ctx, dbsql.SearchQuery{
+	query := dbsql.SearchQuery{
 		Options:     opts,
 		Scopes:      scopes,
 		UseWildcard: useWildcard,
 		Largest:     largest,
 		Limit:       limit,
-	})
+	}
+	if onProgress != nil {
+		query.OnProgress = func(items []dbsql.SearchItem) { onProgress(newSearchResults(items)) }
+	}
+	items, err := db.Search(ctx, query)
 	if err != nil {
 		if ctx.Err() == nil {
 			logger.Errorf("search failed: %v", err)
 		}
 		return []*SearchResult{}
 	}
+	return newSearchResults(items)
+}
+
+func newSearchResults(items []dbsql.SearchItem) []*SearchResult {
 	results := make([]*SearchResult, len(items))
 	for i, item := range items {
 		result := &SearchResult{

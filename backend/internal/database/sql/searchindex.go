@@ -4,9 +4,12 @@ import (
 	"cmp"
 	"context"
 	"database/sql"
+	"errors"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
+	"time"
 	"unique"
 
 	"github.com/gtsteffaniak/filebrowser/backend/pkg/indexing/iteminfo"
@@ -227,7 +230,16 @@ type SearchQuery struct {
 	Largest bool
 	// Limit caps the number of results; 0 means no limit.
 	Limit int
+	// OnProgress, when set, receives the best matches so far while a search takes longer
+	// than an instant. It must not block, because the search may hold locks.
+	OnProgress func([]SearchItem)
 }
+
+// When a search reports its first results, and how often it updates them.
+var (
+	firstProgress    = 30 * time.Millisecond
+	progressInterval = 250 * time.Millisecond
+)
 
 type searchCandidate struct {
 	rank   int
@@ -286,11 +298,18 @@ type searchRun struct {
 	query   SearchQuery
 	matcher *iteminfo.NameMatcher // nil to accept every name
 	top     topCandidates
+	// complete reads what the candidates lack before they are used; may be nil
+	complete     func() error
+	nextProgress time.Time
 }
 
 // newSearchRun returns nil for a query that asks for nothing.
 func newSearchRun(q SearchQuery) *searchRun {
-	run := &searchRun{query: q, top: topCandidates{limit: q.Limit, compare: compareRelevance}}
+	run := &searchRun{
+		query:        q,
+		top:          topCandidates{limit: q.Limit, compare: compareRelevance},
+		nextProgress: time.Now().Add(firstProgress),
+	}
 	if q.Largest {
 		run.top.compare = compareSizeDesc
 		return run
@@ -315,9 +334,29 @@ func (r *searchRun) consider(source, parent string, depth int, e *searchEntry) {
 	}
 }
 
+// reportProgress is called regularly during a search.
+func (r *searchRun) reportProgress() error {
+	if r.query.OnProgress == nil || len(r.top.items) == 0 || time.Now().Before(r.nextProgress) {
+		return nil
+	}
+	items, err := r.results()
+	if err != nil {
+		return err
+	}
+	r.query.OnProgress(items)
+	r.nextProgress = time.Now().Add(progressInterval)
+	return nil
+}
+
 // results returns the best matches in order.
-func (r *searchRun) results() []SearchItem {
-	found := r.top.sort()
+func (r *searchRun) results() ([]SearchItem, error) {
+	r.top.sort()
+	if r.complete != nil {
+		if err := r.complete(); err != nil {
+			return nil, err
+		}
+	}
+	found := r.top.items
 	items := make([]SearchItem, len(found))
 	for i, c := range found {
 		items[i] = SearchItem{
@@ -332,16 +371,19 @@ func (r *searchRun) results() []SearchItem {
 			HasPreview:  c.entry.hasPreview,
 		}
 	}
-	return items
+	return items, nil
 }
 
 func (s *searchIndex) search(ctx context.Context, run *searchRun) error {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
+	folders := 0
 	for source, scope := range run.query.Scopes {
 		for parent, dir := range s.sources[source] {
-			if err := ctx.Err(); err != nil {
-				return err
+			if folders++; folders%256 == 0 {
+				if err := cmp.Or(ctx.Err(), run.reportProgress()); err != nil {
+					return err
+				}
 			}
 			inScope := strings.HasPrefix(parent, scope)
 			if !inScope && !strings.HasPrefix(scope, parent) {
@@ -421,7 +463,10 @@ func (db *IndexDB) Search(ctx context.Context, q SearchQuery) ([]SearchItem, err
 	if run == nil {
 		return nil, nil
 	}
-	var err error
+	err := ctx.Err()
+	if err != nil {
+		return nil, err
+	}
 	if index := db.search.Load(); index != nil {
 		err = index.search(ctx, run)
 	} else {
@@ -430,20 +475,123 @@ func (db *IndexDB) Search(ctx context.Context, q SearchQuery) ([]SearchItem, err
 	if err != nil {
 		return nil, err
 	}
-	return run.results(), nil
+	return run.results()
 }
 
-// searchTable reads the items from the database instead of the in-memory index. It is
-// much slower but needs next to no memory.
+// searchTable reads the items from the database instead of the in-memory index, which
+// needs next to no memory.
 func (db *IndexDB) searchTable(ctx context.Context, run *searchRun) error {
+	search := db.searchTableSource
+	if run.matcher != nil && !run.query.Options.HasFilters() {
+		search = db.searchTablePaths
+		run.complete = func() error { return db.completeCandidates(run) }
+	}
 	for source, scope := range run.query.Scopes {
-		if err := db.searchTableSource(ctx, run, source, scope); err != nil {
+		if err := search(ctx, run, source, scope); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
+// searchTablePaths matches the names at the end of the paths. That reads only the primary
+// key index and passes paths to Go in blocks, because most of the time a search spends on
+// the table goes into handing over rows that do not match. The candidates only have names.
+func (db *IndexDB) searchTablePaths(ctx context.Context, run *searchRun, source, scope string) error {
+	const blockSize = 2000
+	const separator = "\x00" // cannot be part of a path
+	from, end := scope, getNextPathPrefix(scope)
+	if scope == "/" {
+		// The source root is named after the source folder, which its path does not tell.
+		root, err := db.GetItem(source, "/")
+		if err == nil {
+			item := newSearchItem(source, "/", root)
+			e := newSearchEntry("", &item)
+			run.consider(source, "", 0, &e)
+		} else if !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		from += separator
+	}
+	var names strings.Builder
+	for {
+		if err := run.reportProgress(); err != nil {
+			return err
+		}
+		var block, last sql.NullString
+		if err := db.queryRowContext(ctx, `
+			SELECT group_concat(path, char(0)), max(path) FROM (
+				SELECT path FROM index_items WHERE source = ? AND path >= ? AND path < ? ORDER BY path LIMIT ?
+			)`, source, from, end, blockSize).Scan(&block, &last); err != nil {
+			return err
+		}
+		if !last.Valid {
+			return nil
+		}
+		from = last.String + separator
+		paths := strings.Split(block.String, separator)
+		names.Reset()
+		for _, path := range paths {
+			names.WriteString(baseName(path))
+			names.WriteString(separator)
+		}
+		// Folded together because one large string takes much less time than many small ones.
+		folded := iteminfo.FoldName(names.String())
+		if !run.matcher.MatchesAny(folded) {
+			continue
+		}
+		for _, path := range paths {
+			var foldedName string
+			foldedName, folded, _ = strings.Cut(folded, separator)
+			rank, ok := run.matcher.Match(baseName(path), foldedName)
+			if !ok {
+				continue
+			}
+			path = strings.Clone(path) // so that a match does not keep its block alive
+			parent := getParentPath(path)
+			e := &searchEntry{leaf: path[len(parent):], name: baseName(path), folded: strings.Clone(foldedName)}
+			run.top.add(searchCandidate{rank, strings.Count(parent, "/"), source, parent, e})
+		}
+	}
+}
+
+func baseName(path string) string {
+	return strings.TrimSuffix(path[len(getParentPath(path)):], "/")
+}
+
+// completeCandidates reads the remaining columns of the best candidates. Items deleted
+// since they were found are dropped.
+func (db *IndexDB) completeCandidates(run *searchRun) error {
+	paths := make(map[string][]string)
+	for _, c := range run.top.items {
+		paths[c.source] = append(paths[c.source], c.parent+c.entry.leaf)
+	}
+	found := make(map[string]map[string]*iteminfo.FileInfo)
+	for source, sourcePaths := range paths {
+		found[source] = make(map[string]*iteminfo.FileInfo)
+		for chunk := range slices.Chunk(sourcePaths, 1000) {
+			infos, err := db.GetItemsByPaths(source, chunk)
+			if err != nil {
+				return err
+			}
+			maps.Copy(found[source], infos)
+		}
+	}
+	run.top.items = slices.DeleteFunc(run.top.items, func(c searchCandidate) bool {
+		path := c.parent + c.entry.leaf
+		info := found[c.source][path]
+		if info == nil {
+			return true
+		}
+		item := newSearchItem(c.source, path, info)
+		c.entry.update(&item)
+		return false
+	})
+	run.top.full = false // there may be room again
+	return nil
+}
+
+// searchTableSource reads all columns, for searches that filter by more than the name.
 func (db *IndexDB) searchTableSource(ctx context.Context, run *searchRun, source, scope string) error {
 	rows, err := db.QueryContext(ctx, selectSearchItems+` WHERE source = ? AND path >= ? AND path < ?`,
 		source, scope, getNextPathPrefix(scope))
@@ -451,7 +599,12 @@ func (db *IndexDB) searchTableSource(ctx context.Context, run *searchRun, source
 		return err
 	}
 	defer rows.Close()
-	for rows.Next() {
+	for count := 1; rows.Next(); count++ {
+		if count%256 == 0 {
+			if err := run.reportProgress(); err != nil {
+				return err
+			}
+		}
 		item, err := scanSearchItem(rows)
 		if err != nil {
 			return err

@@ -395,10 +395,13 @@ async function submit(event?: Event) {
   const scope = sourcesToSearch.length === 1 ? getContext.value : null;
 
   await runSearchRequest(
-    (signal) =>
-      toolsApi.search(scope, sourcesToSearch, searchQuery, false, { ...dateParams, signal }) as Promise<SearchResult[]>,
-    (found) => {
-      noneMessage.value = t("search.noResults");
+    (signal, report: (found: SearchResult[]) => void) =>
+      toolsApi.search(scope, sourcesToSearch, searchQuery, false, {
+        ...dateParams, signal, onProgress: report,
+      }) as Promise<SearchResult[]>,
+    (found, done) => {
+      if (!done && found.length === 0) return;
+      if (done) noneMessage.value = t("search.noResults");
       showResults(sortResults(found));
       setSearchResults();
     },
