@@ -320,8 +320,8 @@ header {
 :deep(.action.menu-button),
 :deep(.action.search-button),
 :deep(.action.overflow-menu-button) {
-  stroke: #546e7a;
-  color: #546e7a;
+  stroke: var(--textPrimary);
+  color: var(--textPrimary);
 }
 
 

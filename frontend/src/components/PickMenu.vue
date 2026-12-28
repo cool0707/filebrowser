@@ -139,6 +139,7 @@ onBeforeUnmount(() => {
   padding: 0.5em 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  border: 1px solid var(--divider);
   border-radius: 0.5em;
   background: var(--background);
   color: var(--textPrimary);
