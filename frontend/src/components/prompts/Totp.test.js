@@ -1,7 +1,6 @@
 /** biome-ignore-all lint/correctness/noUnresolvedImports: false positives */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp } from 'vue';
 
 const { store, router, notify } = vi.hoisted(() => {
   const state = { route: { query: {} }, user: null, sessionId: 'test-session' };
@@ -28,6 +27,8 @@ const { store, router, notify } = vi.hoisted(() => {
 });
 
 vi.mock('@/store', () => store);
+vi.mock('vue-router', () => ({ useRoute: () => ({ query: {} }), useRouter: () => router }));
+vi.mock('@/i18n/index.ts', () => ({ default: { global: { t: (key) => key } }, useI18n: () => ({ t: (key) => key }) }));
 vi.mock('@/store/state.ts', () => ({ state: store.state }));
 vi.mock('@/store/mutations.ts', () => ({ mutations: store.mutations }));
 vi.mock('@/router', () => ({ default: router, router }));
@@ -40,6 +41,7 @@ vi.mock('@/components/Tooltip.vue', () => ({ default: {} }));
 vi.mock('@/components/LoadingSpinner.vue', () => ({ default: {} }));
 vi.mock('qrcode.vue', () => ({ default: { render: () => null } }));
 
+import { mountSetup } from '../../../tests/mocks/setupState.ts';
 import Login from '@/views/Login.vue';
 import { stopSessionKeepAlive } from '@/utils/auth.js';
 import Totp from './Totp.vue';
@@ -54,17 +56,18 @@ function response(status, body = {}) {
 }
 
 async function submitLogin() {
-  const form = { ...Login.data(), username: user.username, password, $t: (key) => key };
-  await Login.methods.submit.call(form, { preventDefault() {}, stopPropagation() {} });
+  const { app: loginApp, state: form } = mountSetup(Login, {}, { render: false });
+  form.username = user.username;
+  form.password = password;
+  await form.submit({ preventDefault() {}, stopPropagation() {} });
+  loginApp.unmount();
   return form;
 }
 
 function mountPrompt(props) {
-  app = createApp(Totp, { username: user.username, password, ...props });
-  app.config.globalProperties.$t = (key) => key;
-  app.config.globalProperties.$router = router;
-  app.directive('focus', {});
-  return app.mount(document.createElement('div'));
+  const mounted = mountSetup(Totp, { username: user.username, password, ...props });
+  app = mounted.app;
+  return mounted.state;
 }
 
 function paths() {

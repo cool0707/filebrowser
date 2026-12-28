@@ -36,6 +36,12 @@ const test = {
     "tests/playwright/performance/**/*.test.ts",
   ],
   exclude: ["src/**/*.vue"],
+  // The builds of Vue that Node picks have no Vapor
+  alias: [
+    { find: /^vue$/, replacement: path.resolve(import.meta.dirname, "tests/mocks/vue.ts") },
+    { find: /^@vue\/(reactivity|shared|runtime-\w+)$/, replacement: "@vue/$1/dist/$1.esm-bundler.js" },
+  ],
+  server: { deps: { inline: [/vue/, /@intlify/] } },
   environment: "jsdom",
   setupFiles: "tests/mocks/setup.js",
   // The app's [transcode] diagnostics log via console.info/warn/error, which floods

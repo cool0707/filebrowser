@@ -150,7 +150,7 @@
   </div>
 
 </template>
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { computed, ref, watch } from "vue";
 import { useI18n } from "@/i18n/index.ts";
 import { getHumanReadableFilesize } from "@/utils/filesizes.js";

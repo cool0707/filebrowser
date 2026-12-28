@@ -652,7 +652,6 @@
     "scopes": "定義可用來源，以及其中對應的使用者範圍",
     "scopePath": "範圍路徑",
     "userNotAdmin": "使用者不是管理員",
-    "avoidChanges": "也勾選「變更密碼」以套用此密碼",
     "lockPassword": "禁止使用者變更密碼",
     "requirePasswordChange": "要求在下一次登入時變更密碼",
     "permissions": {

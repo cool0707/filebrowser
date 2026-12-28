@@ -3,15 +3,10 @@
   <SettingsNav v-if="!isMobile" />
 </template>
 
-<script>
+<script setup vapor>
+import { computed } from "vue";
 import { getters } from "@/store/index.ts";
 import SettingsNav from "@/components/settings/SettingsNav.vue";
 
-export default {
-  name: "SidebarSettings",
-  components: { SettingsNav },
-  computed: {
-    isMobile: () => getters.isMobile(),
-  },
-};
+const isMobile = computed(() => getters.isMobile());
 </script>

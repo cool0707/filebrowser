@@ -31,296 +31,306 @@
   </div>
 </template>
 
-<script>
+<script setup vapor>
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
 import { state, mutations, getters } from "@/store/index.ts";
 import { eventBus } from "@/store/eventBus.ts";
 import { isHtmlMimeType } from "@/utils/mimetype.js";
 
+const props = defineProps({
+  // to bypass the currentView for the editor split-view where currentView is editor
+  forceEnabled: {
+    type: Boolean,
+    default: false,
+  },
+});
+
 const offsetFromBottomListing = 110;
+
 const offsetFromBottomFull = 75;
+
 const offsetFromBottomEmbedded = 12;
 
-export default {
-  name: "Scrollbar",
-  props: {
-    // to bypass the currentView for the editor split-view where currentView is editor
-    forceEnabled: {
-      type: Boolean,
-      default: false,
-    },
-  },
-  data() {
-    return {
-      isDragging: false,
-      isHovering: false,
-      startY: 0,
-      startScrollTop: 0,
-      scrollTimeout: null,
-      isReady: false,
-      isVisible: false,
-      scrollFrame: null,
-      overflowFrame: null,
-      canScroll: false,
-      resizeObserver: null,
-      mutationObserver: null,
-      wrapperObserver: null,
-      wrapperRect: null,
-      readyTimeout: null,
-    };
-  },
-  computed: {
-    isScrollable() {
-      return getters.isScrollable();
-    },
-    isNotListing() {
-      return getters.currentView() !== "listingView";
-    },
-    isFolder() {
-      return this.category() === "folders";
-    },
-    eventTheme() {
-      return getters.eventTheme();
-    },
-    thumbIcon() {
-      const category = this.category();
-      if (category === 'pinned') return 'push_pin';
-      return this.isFolder ? 'folder' : 'description';
-    },
-    showScrollbar() {
-      if (this.forceEnabled) return true;
-      const view = getters.currentView();
-      if (view === 'markdownViewer' && isHtmlMimeType(state.req?.type)) return false;
-      return view === 'listingView' || view === 'settings' || view === 'tools' || view === 'markdownViewer' || view === 'archiveViewer';
-    },
-  },
-  methods: {
-    getBottomOffset() {
-      if (this.forceEnabled) return offsetFromBottomEmbedded;
-      return getters.showStatusBar() ? offsetFromBottomListing : offsetFromBottomFull;
-    },
-    handleResize() {
-      if (!this.isReady) return;
-      // Force scroll event to re-compute thumb position
-      const content = this.$refs.wrapper;
-      this.updateThumbPosition(content.scrollTop);
-      this.updateScrollableContent();
-    },
-    category() {
-      return state.listing.category;
-    },
-    letter() {
-      return state.listing.letter;
-    },
-    handleMouseEnter() {
-      if (!this.showScrollbar || !this.canScroll) return;
-      this.isHovering = true;
-      this.isVisible = true;
-      this.clearHideTimeout();
-    },
-    handleMouseLeave() {
-      this.isHovering = false;
-      this.scheduleHide();
-    },
-    clearHideTimeout() {
-      if (this.scrollTimeout) {
-        clearTimeout(this.scrollTimeout);
-        this.scrollTimeout = null;
+const wrapperRef = useTemplateRef("wrapper");
+const scrollbarRef = useTemplateRef("scrollbar");
+const thumbRef = useTemplateRef("thumb");
+const sectionIdRef = useTemplateRef("sectionId");
+
+const isDragging = ref(false);
+const isHovering = ref(false);
+const startY = ref(0);
+const startScrollTop = ref(0);
+const scrollTimeout = ref(null);
+const isReady = ref(false);
+const isVisible = ref(false);
+const scrollFrame = ref(null);
+const overflowFrame = ref(null);
+const canScroll = ref(false);
+const resizeObserver = ref(null);
+const mutationObserver = ref(null);
+const wrapperObserver = ref(null);
+const wrapperRect = ref(null);
+const readyTimeout = ref(null);
+const isNotListing = computed(() => getters.currentView() !== "listingView");
+const isFolder = computed(() => category() === "folders");
+const eventTheme = computed(() => getters.eventTheme());
+
+const thumbIcon = computed(() => {
+  const localCategory = category();
+  if (localCategory === 'pinned') return 'push_pin';
+  return isFolder.value ? 'folder' : 'description';
+});
+
+const showScrollbar = computed(() => {
+  if (props.forceEnabled) return true;
+  const view = getters.currentView();
+  if (view === 'markdownViewer' && isHtmlMimeType(state.req?.type)) return false;
+  return view === 'listingView' || view === 'settings' || view === 'tools' || view === 'markdownViewer' || view === 'archiveViewer';
+});
+
+function getBottomOffset() {
+  if (props.forceEnabled) return offsetFromBottomEmbedded;
+  return getters.showStatusBar() ? offsetFromBottomListing : offsetFromBottomFull;
+}
+
+function handleResize() {
+  if (!isReady.value) return;
+  // Force scroll event to re-compute thumb position
+  const content = wrapperRef.value;
+  updateThumbPosition(content.scrollTop);
+  updateScrollableContent();
+}
+
+function category() {
+  return state.listing.category;
+}
+
+function letter() {
+  return state.listing.letter;
+}
+
+function handleMouseEnter() {
+  if (!showScrollbar.value || !canScroll.value) return;
+  isHovering.value = true;
+  isVisible.value = true;
+  clearHideTimeout();
+}
+
+function handleMouseLeave() {
+  isHovering.value = false;
+  scheduleHide();
+}
+
+function clearHideTimeout() {
+  if (scrollTimeout.value) {
+    clearTimeout(scrollTimeout.value);
+    scrollTimeout.value = null;
+  }
+}
+
+function scheduleHide() {
+  clearHideTimeout();
+  scrollTimeout.value = setTimeout(() => {
+    if (!isDragging.value && !isHovering.value) {
+      isVisible.value = false;
+      if (!props.forceEnabled) {
+        mutations.updateListing({ ...state.listing, scrolling: false });
       }
-    },
-    scheduleHide() {
-      this.clearHideTimeout();
-      this.scrollTimeout = setTimeout(() => {
-        if (!this.isDragging && !this.isHovering) {
-          this.isVisible = false;
-          if (!this.forceEnabled) {
-            mutations.updateListing({ ...state.listing, scrolling: false });
-          }
-        }
-      }, 800);
-    },
-    handleMouseMove(e) {
-      if (!this.showScrollbar || !this.canScroll) return;
-      const bounds = this.wrapperRect ?? this.$refs.wrapper.getBoundingClientRect();
-      const relativeX = e.clientX - bounds.left;
-      if (relativeX >= bounds.width - 64) {
-        this.isVisible = true;
-        this.scheduleHide();
-      }
-    },
-    updateThumbPosition(scrollTop) {
-      if (!this.showScrollbar || !this.canScroll) return;
-      const content = this.$refs.wrapper;
-      const scrollbar = this.$refs.scrollbar;
-      const thumb = this.$refs.thumb;
-      const sectionId = this.$refs.sectionId;
-      const scrollableHeight = content.scrollHeight - content.clientHeight;
-      if (scrollableHeight <= 0) return;
-      const scrollRatio = scrollTop / scrollableHeight;
-      const thumbHeight = thumb.clientHeight;
-      const maxThumbTop = scrollbar.clientHeight - thumbHeight - this.getBottomOffset();
-      const thumbPosition = scrollRatio * maxThumbTop;
+    }
+  }, 800);
+}
 
-      thumb.style.transform = `translateY(${thumbPosition}px)`;
-      sectionId.style.transform = `translateY(${thumbPosition}px)`;
-    },
-    handleScroll() {
-      if (!this.isReady) return;
-      if (!this.showScrollbar || !this.canScroll || this.scrollFrame) return;
-      // Use requestAnimationFrame to throttle updates
-      this.scrollFrame = requestAnimationFrame(() => {
-        const content = this.$refs.wrapper;
-        this.isVisible = true;
-        this.scheduleHide();
-        this.updateThumbPosition(content.scrollTop);
-        if (this.forceEnabled) {
-          this.scrollFrame = null;
-          return;
-        }
-        mutations.setPreviewSource("");
-        const scrollRatio = Math.trunc(
-          (content.scrollTop / (content.scrollHeight - content.clientHeight)) * 100
-        );
-        // replace state.listing only when something changed
-        const scrollTop = content.scrollTop;
-        if (
-          !state.listing.scrolling ||
-          state.listing.scrollRatio !== scrollRatio ||
-          state.listing.listingScrollTop !== scrollTop
-        ) {
-          mutations.updateListing({
-            ...state.listing,
-            scrolling: true,
-            scrollRatio,
-            listingScrollTop: scrollTop,
-          });
-        }
-        this.scrollFrame = null;
+function handleMouseMove(e) {
+  if (!showScrollbar.value || !canScroll.value) return;
+  const bounds = wrapperRect.value ?? wrapperRef.value.getBoundingClientRect();
+  const relativeX = e.clientX - bounds.left;
+  if (relativeX >= bounds.width - 64) {
+    isVisible.value = true;
+    scheduleHide();
+  }
+}
+
+function updateThumbPosition(scrollTop) {
+  if (!showScrollbar.value || !canScroll.value) return;
+  const content = wrapperRef.value;
+  const scrollbar = scrollbarRef.value;
+  const thumb = thumbRef.value;
+  const sectionId = sectionIdRef.value;
+  const scrollableHeight = content.scrollHeight - content.clientHeight;
+  if (scrollableHeight <= 0) return;
+  const scrollRatio = scrollTop / scrollableHeight;
+  const thumbHeight = thumb.clientHeight;
+  const maxThumbTop = scrollbar.clientHeight - thumbHeight - getBottomOffset();
+  const thumbPosition = scrollRatio * maxThumbTop;
+
+  thumb.style.transform = `translateY(${thumbPosition}px)`;
+  sectionId.style.transform = `translateY(${thumbPosition}px)`;
+}
+
+function handleScroll() {
+  if (!isReady.value) return;
+  if (!showScrollbar.value || !canScroll.value || scrollFrame.value) return;
+  // Use requestAnimationFrame to throttle updates
+  scrollFrame.value = requestAnimationFrame(() => {
+    const content = wrapperRef.value;
+    isVisible.value = true;
+    scheduleHide();
+    updateThumbPosition(content.scrollTop);
+    if (props.forceEnabled) {
+      scrollFrame.value = null;
+      return;
+    }
+    mutations.setPreviewSource("");
+    const scrollRatio = Math.trunc(
+      (content.scrollTop / (content.scrollHeight - content.clientHeight)) * 100
+    );
+    // replace state.listing only when something changed
+    const scrollTop = content.scrollTop;
+    if (
+      !state.listing.scrolling ||
+      state.listing.scrollRatio !== scrollRatio ||
+      state.listing.listingScrollTop !== scrollTop
+    ) {
+      mutations.updateListing({
+        ...state.listing,
+        scrolling: true,
+        scrollRatio,
+        listingScrollTop: scrollTop,
       });
-    },
-    startDrag(e) {
-      if (!this.showScrollbar || !this.canScroll) return;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-      this.isDragging = true;
-      this.startY = clientY;
-      this.startScrollTop = this.$refs.wrapper.scrollTop;
-      this.clearHideTimeout();
-      document.addEventListener("mousemove", this.onDrag, { passive: true });
-      document.addEventListener("mouseup", this.stopDrag);
-      document.addEventListener("touchmove", this.onDrag, { passive: true });
-      document.addEventListener("touchend", this.stopDrag);
-    },
-    onDrag(e) {
-      if (!this.isDragging) return;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-      const content = this.$refs.wrapper;
-      const scrollbar = this.$refs.scrollbar;
-      const thumb = this.$refs.thumb;
+    }
+    scrollFrame.value = null;
+  });
+}
 
-      const deltaY = clientY - this.startY;
-      const scrollableHeight = content.scrollHeight - content.clientHeight;
-      const offsetFromBottom = this.getBottomOffset();
-      const scrollbarHeight = scrollbar.clientHeight - thumb.clientHeight - offsetFromBottom;
-      const scrollRatio = scrollableHeight / scrollbarHeight;
+function startDrag(e) {
+  if (!showScrollbar.value || !canScroll.value) return;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  isDragging.value = true;
+  startY.value = clientY;
+  startScrollTop.value = wrapperRef.value.scrollTop;
+  clearHideTimeout();
+  document.addEventListener("mousemove", onDrag, { passive: true });
+  document.addEventListener("mouseup", stopDrag);
+  document.addEventListener("touchmove", onDrag, { passive: true });
+  document.addEventListener("touchend", stopDrag);
+}
 
-      let newScrollTop = this.startScrollTop + deltaY * scrollRatio;
+function onDrag(e) {
+  if (!isDragging.value) return;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  const content = wrapperRef.value;
+  const scrollbar = scrollbarRef.value;
+  const thumb = thumbRef.value;
 
-      // Clamp scrollTop within bounds
-      newScrollTop = Math.max(0, Math.min(newScrollTop, scrollableHeight));
-      content.scrollTop = newScrollTop;
+  const deltaY = clientY - startY.value;
+  const scrollableHeight = content.scrollHeight - content.clientHeight;
+  const offsetFromBottom = getBottomOffset();
+  const scrollbarHeight = scrollbar.clientHeight - thumb.clientHeight - offsetFromBottom;
+  const scrollRatio = scrollableHeight / scrollbarHeight;
 
-      this.updateThumbPosition(newScrollTop);
-    },
-    stopDrag() {
-      this.isDragging = false;
-      this.scheduleHide();
-      document.removeEventListener("mousemove", this.onDrag);
-      document.removeEventListener("mouseup", this.stopDrag);
-      document.removeEventListener("touchmove", this.onDrag);
-      document.removeEventListener("touchend", this.stopDrag);
-    },
-    observeMutations() {
-      if (!this.mutationObserver) return;
-      const options = { childList: true, subtree: true, characterData: true };
-      if (this.isNotListing) {
-        options.attributes = true;
-        options.attributeFilter = ['style', 'class'];
-      }
-      this.mutationObserver.observe(this.$refs.wrapper, options);
-    },
-    updateScrollableContent() {
-      if (this.overflowFrame) return;
-      this.overflowFrame = requestAnimationFrame(() => {
-        this.overflowFrame = null;
-        const wrapper = this.$refs.wrapper;
-        if (!wrapper) return;
-        const isOverflowing = wrapper.scrollHeight > wrapper.clientHeight;
-        if (this.canScroll !== isOverflowing) {
-          this.canScroll = isOverflowing;
-          if (!isOverflowing) this.isVisible = false;
-        }
-        this.wrapperRect = wrapper.getBoundingClientRect();
-      });
-    },
-  },
-  mounted() {
-    this.readyTimeout = setTimeout(() => {
-      this.isReady = true;
-    }, 100);
-    this.$refs.wrapper.addEventListener("mousemove", this.handleMouseMove, { passive: true });
-    this.$refs.wrapper.addEventListener("scroll", this.handleScroll, { passive: true });
-    window.addEventListener("resize", this.handleResize);
-    this.resizeObserver = new ResizeObserver(() => this.updateScrollableContent());
-    this.resizeObserver.observe(this.$refs.wrapper);
+  let newScrollTop = startScrollTop.value + deltaY * scrollRatio;
 
-    this.mutationObserver = new MutationObserver((records) => {
-      const scrollbarEl = this.$refs.scrollbar;
-      const relevant = records.some((r) => {
-        if (scrollbarEl?.contains(r.target)) return false;
-        return r.type !== "attributes" || !r.target.classList?.contains("listing-item");
-      });
-      if (relevant) this.updateScrollableContent();
+  // Clamp scrollTop within bounds
+  newScrollTop = Math.max(0, Math.min(newScrollTop, scrollableHeight));
+  content.scrollTop = newScrollTop;
+
+  updateThumbPosition(newScrollTop);
+}
+
+function stopDrag() {
+  isDragging.value = false;
+  scheduleHide();
+  document.removeEventListener("mousemove", onDrag);
+  document.removeEventListener("mouseup", stopDrag);
+  document.removeEventListener("touchmove", onDrag);
+  document.removeEventListener("touchend", stopDrag);
+}
+
+function observeMutations() {
+  if (!mutationObserver.value) return;
+  const options = { childList: true, subtree: true, characterData: true };
+  if (isNotListing.value) {
+    options.attributes = true;
+    options.attributeFilter = ['style', 'class'];
+  }
+  mutationObserver.value.observe(wrapperRef.value, options);
+}
+
+function updateScrollableContent() {
+  if (overflowFrame.value) return;
+  overflowFrame.value = requestAnimationFrame(() => {
+    overflowFrame.value = null;
+    const wrapper = wrapperRef.value;
+    if (!wrapper) return;
+    const isOverflowing = wrapper.scrollHeight > wrapper.clientHeight;
+    if (canScroll.value !== isOverflowing) {
+      canScroll.value = isOverflowing;
+      if (!isOverflowing) isVisible.value = false;
+    }
+    wrapperRect.value = wrapper.getBoundingClientRect();
+  });
+}
+
+watch(isNotListing, () => {
+  observeMutations();
+  updateScrollableContent();
+});
+
+onMounted(() => {
+  readyTimeout.value = setTimeout(() => {
+    isReady.value = true;
+  }, 100);
+  wrapperRef.value.addEventListener("mousemove", handleMouseMove, { passive: true });
+  wrapperRef.value.addEventListener("scroll", handleScroll, { passive: true });
+  window.addEventListener("resize", handleResize);
+  resizeObserver.value = new ResizeObserver(() => updateScrollableContent());
+  resizeObserver.value.observe(wrapperRef.value);
+
+  mutationObserver.value = new MutationObserver((records) => {
+    const scrollbarEl = scrollbarRef.value;
+    const relevant = records.some((r) => {
+      if (scrollbarEl?.contains(r.target)) return false;
+      return r.type !== "attributes" || !r.target.classList?.contains("listing-item");
     });
-    this.observeMutations();
-    // Attribute changes on the wrapper itself are always watched.
-    this.wrapperObserver = new MutationObserver(() => this.updateScrollableContent());
-    this.wrapperObserver.observe(this.$refs.wrapper, { attributes: true, attributeFilter: ['style', 'class'] });
-    // the listinh reports its own size changes, so item class/style isn't observed there
-    eventBus.on("scrollContentResized", this.updateScrollableContent);
-    this.updateScrollableContent();
-  },
-  watch: {
-    isNotListing() {
-      this.observeMutations();
-      this.updateScrollableContent();
-    },
-  },
-  beforeUnmount() {
-    eventBus.off("scrollContentResized", this.updateScrollableContent);
-    this.wrapperObserver?.disconnect();
-    clearTimeout(this.readyTimeout);
-    this.clearHideTimeout();
-    document.removeEventListener("mousemove", this.onDrag);
-    document.removeEventListener("mouseup", this.stopDrag);
-    document.removeEventListener("touchmove", this.onDrag);
-    document.removeEventListener("touchend", this.stopDrag);
-    // Cancel any pending animation frame
-    if (this.scrollFrame) {
-      cancelAnimationFrame(this.scrollFrame);
-    }
-    if (this.overflowFrame) {
-      cancelAnimationFrame(this.overflowFrame);
-    }
-    window.removeEventListener("resize", this.handleResize);
-    this.$refs.wrapper.removeEventListener("mousemove", this.handleMouseMove);
-    this.$refs.wrapper.removeEventListener("scroll", this.handleScroll);
-    if (this.resizeObserver) {
-      this.resizeObserver.disconnect();
-    }
-    if (this.mutationObserver) {
-      this.mutationObserver.disconnect();
-    }
-  },
-};
+    if (relevant) updateScrollableContent();
+  });
+  observeMutations();
+  // Attribute changes on the wrapper itself are always watched.
+  wrapperObserver.value = new MutationObserver(() => updateScrollableContent());
+  wrapperObserver.value.observe(wrapperRef.value, { attributes: true, attributeFilter: ['style', 'class'] });
+  // the listinh reports its own size changes, so item class/style isn't observed there
+  eventBus.on("scrollContentResized", updateScrollableContent);
+  updateScrollableContent();
+});
+
+onBeforeUnmount(() => {
+  eventBus.off("scrollContentResized", updateScrollableContent);
+  wrapperObserver.value?.disconnect();
+  clearTimeout(readyTimeout.value);
+  clearHideTimeout();
+  document.removeEventListener("mousemove", onDrag);
+  document.removeEventListener("mouseup", stopDrag);
+  document.removeEventListener("touchmove", onDrag);
+  document.removeEventListener("touchend", stopDrag);
+  // Cancel any pending animation frame
+  if (scrollFrame.value) {
+    cancelAnimationFrame(scrollFrame.value);
+  }
+  if (overflowFrame.value) {
+    cancelAnimationFrame(overflowFrame.value);
+  }
+  window.removeEventListener("resize", handleResize);
+  wrapperRef.value.removeEventListener("mousemove", handleMouseMove);
+  wrapperRef.value.removeEventListener("scroll", handleScroll);
+  if (resizeObserver.value) {
+    resizeObserver.value.disconnect();
+  }
+  if (mutationObserver.value) {
+    mutationObserver.value.disconnect();
+  }
+});
+
+defineExpose({ el: wrapperRef });
 </script>
 
 <style scoped>

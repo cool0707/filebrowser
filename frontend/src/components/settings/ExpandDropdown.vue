@@ -103,492 +103,502 @@
 </template>
 
 <script>
+let expandDropdownIdCounter = 0;
+
+const EXPAND_OPEN_MS = 200;
+
+const EXPAND_CLOSE_MS = 120;
+
+const PANEL_FROM_SCALE_X = 1;
+</script>
+
+<script setup vapor>
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import MenuOptionList from "@/components/MenuOptionList.vue";
 import { popEnter, popLeave } from "@/utils/transitions.ts";
 
-let expandDropdownIdCounter = 0;
-const EXPAND_OPEN_MS = 200;
-const EXPAND_CLOSE_MS = 120;
-const PANEL_FROM_SCALE_X = 1;
-
-export default {
-  name: "ExpandDropdown",
-
-  components: {
-    MenuOptionList,
+const props = defineProps({
+  modelValue: {
+    type: [String, Number, Array],
+    default: "",
   },
-
-  props: {
-    modelValue: {
-      type: [String, Number, Array],
-      default: "",
-    },
-    options: {
-      type: Array,
-      default: () => [],
-    },
-    allowMultiple: {
-      type: Boolean,
-      default: false,
-    },
-    allowSearch: {
-      type: Boolean,
-      default: false,
-    },
-    defaultPlaceholderIfEmpty: {
-      type: String,
-      default: "",
-    },
-    defaultValue: {
-      type: [String, Number, Array],
-      default: undefined,
-    },
-    ariaLabel: {
-      type: String,
-      default: "",
-    },
-    searchPlaceholder: {
-      type: String,
-      default: "",
-    },
-    emptyLabel: {
-      type: String,
-      default: "",
-    },
-    inputId: {
-      type: String,
-      default: "",
-    },
-    allSelectedLabel: {
-      type: String,
-      default: "",
-    },
-    /** When allowMultiple: "labels" joins names; "count" uses general.source / general.sources with a numeric prefix. */
-    multiSummaryMode: {
-      type: String,
-      default: "labels",
-      validator: (value) => value === "labels" || value === "count",
-    },
-    allValue: {
-      type: [String, Number],
-      default: undefined,
-    },
-    emptyMeansAll: {
-      type: Boolean,
-      default: false,
-    },
-    disabled: {
-      type: Boolean,
-      default: false,
-    },
-    transparent: {
-      type: Boolean,
-      default: false,
-    },
+  options: {
+    type: Array,
+    default: () => [],
   },
+  allowMultiple: {
+    type: Boolean,
+    default: false,
+  },
+  allowSearch: {
+    type: Boolean,
+    default: false,
+  },
+  defaultPlaceholderIfEmpty: {
+    type: String,
+    default: "",
+  },
+  defaultValue: {
+    type: [String, Number, Array],
+    default: undefined,
+  },
+  ariaLabel: {
+    type: String,
+    default: "",
+  },
+  searchPlaceholder: {
+    type: String,
+    default: "",
+  },
+  emptyLabel: {
+    type: String,
+    default: "",
+  },
+  inputId: {
+    type: String,
+    default: "",
+  },
+  allSelectedLabel: {
+    type: String,
+    default: "",
+  },
+  /** When allowMultiple: "labels" joins names; "count" uses general.source / general.sources with a numeric prefix. */
+  multiSummaryMode: {
+    type: String,
+    default: "labels",
+    validator: (value) => value === "labels" || value === "count",
+  },
+  allValue: {
+    type: [String, Number],
+    default: undefined,
+  },
+  emptyMeansAll: {
+    type: Boolean,
+    default: false,
+  },
+  disabled: {
+    type: Boolean,
+    default: false,
+  },
+  transparent: {
+    type: Boolean,
+    default: false,
+  },
+});
 
-  emits: { "update:modelValue": (_value) => true },
+const emit = defineEmits({ "update:modelValue": (_value) => true });
 
-  data() {
-    expandDropdownIdCounter += 1;
-    return {
-      open: false,
-      panelOpen: false,
-      isExpanded: false,
-      searchQuery: "",
-      overlayStyle: {},
-      overlayAnchorStyle: {},
-      localInputId: `expand-dropdown-${expandDropdownIdCounter}`,
-      panelResizeObserver: null,
-      expandUpward: false,
-      dropdownMaxHeight: null,
-      overlayContextClassSnapshot: [],
+const { t } = useI18n();
+const rootRef = useTemplateRef("root");
+const anchorRef = useTemplateRef("anchor");
+const overlayTriggerRef = useTemplateRef("overlayTrigger");
+const triggerRef = useTemplateRef("trigger");
+const menuOptionsRef = useTemplateRef("menuOptions");
+const panelRef = useTemplateRef("panel");
+const overlayRef = useTemplateRef("overlay");
+
+expandDropdownIdCounter += 1;
+const open = ref(false);
+const panelOpen = ref(false);
+const isExpanded = ref(false);
+const searchQuery = ref("");
+const overlayStyle = ref({});
+const overlayAnchorStyle = ref({});
+const localInputId = ref(`expand-dropdown-${expandDropdownIdCounter}`);
+const panelResizeObserver = ref(null);
+const expandUpward = ref(false);
+const dropdownMaxHeight = ref(null);
+const overlayContextClassSnapshot = ref([]);
+
+const resolvedInputId = computed(() => props.inputId || localInputId.value);
+const resolvedAriaLabel = computed(() => props.ariaLabel || displayLabel.value);
+const overlayContextClassNames = computed(() => overlayContextClassSnapshot.value);
+
+const overlayRootClasses = computed(() => [
+  {
+    "expand-dropdown--transparent": props.transparent,
+    "expand-dropdown-overlay--anchored": props.transparent,
+    "expand-upward": expandUpward.value,
+  },
+  ...overlayContextClassNames.value,
+]);
+
+const normalizedOptions = computed(() => (props.options || []).map((option) => ({
+  value: option.value,
+  label: option.label,
+  disabled: !!option.disabled,
+})));
+
+const normalizedModelArray = computed(() => {
+  if (!props.allowMultiple) {
+    return [];
+  }
+  if (Array.isArray(props.modelValue)) {
+    return props.modelValue.map((value) => optionKey(value));
+  }
+  if (props.modelValue === undefined || props.modelValue === null || props.modelValue === "") {
+    return [];
+  }
+  return [optionKey(props.modelValue)];
+});
+
+const selectedKeys = computed(() => {
+  if (props.allowMultiple) {
+    if (
+      props.emptyMeansAll
+      && normalizedModelArray.value.length === 0
+      && normalizedOptions.value.length > 0
+    ) {
+      return normalizedOptions.value.map((option) => optionKey(option.value));
+    }
+    return normalizedModelArray.value;
+  }
+  return [optionKey(effectiveSingleValue.value)];
+});
+
+const effectiveSingleValue = computed(() => {
+  if (props.allowMultiple) {
+    return "";
+  }
+  if (props.modelValue !== undefined && props.modelValue !== null) {
+    return props.modelValue;
+  }
+  if (props.defaultValue !== undefined && props.defaultValue !== null) {
+    return props.defaultValue;
+  }
+  return "";
+});
+
+const resolvedAllSelectedLabel = computed(() => props.allSelectedLabel || t("general.all"));
+
+const isAllSelected = computed(() => {
+  if (props.allowMultiple) {
+    if (normalizedOptions.value.length === 0) {
+      return false;
+    }
+    const selected = normalizedModelArray.value;
+    if (props.emptyMeansAll && selected.length === 0) {
+      return true;
+    }
+    return selected.length === normalizedOptions.value.length;
+  }
+  if (props.allValue === undefined) {
+    return false;
+  }
+  return optionKey(effectiveSingleValue.value) === optionKey(props.allValue);
+});
+
+const displayLabel = computed(() => {
+  if (isAllSelected.value) {
+    return resolvedAllSelectedLabel.value;
+  }
+  if (props.allowMultiple) {
+    const selected = normalizedModelArray.value;
+    if (selected.length === 0) {
+      return props.defaultPlaceholderIfEmpty || labelForValue(props.defaultValue) || "";
+    }
+    if (props.multiSummaryMode === "count") {
+      if (selected.length === 1) {
+        return t("general.source", { prefix: "1 " });
+      }
+      return t("general.sources", { prefix: `${selected.length} ` });
+    }
+    const labels = selected
+      .map((key) => labelForKey(key))
+      .filter(Boolean);
+    if (labels.length === 0) {
+      return props.defaultPlaceholderIfEmpty || "";
+    }
+    if (labels.length <= 2) {
+      return labels.join(", ");
+    }
+    return t("general.selected", { prefix: `${labels.length} ` });
+  }
+  return labelForValue(effectiveSingleValue.value)
+    || props.defaultPlaceholderIfEmpty
+    || "";
+});
+
+function optionKey(value) {
+  return String(value);
+}
+
+function labelForValue(value) {
+  const match = normalizedOptions.value.find(
+    (option) => optionKey(option.value) === optionKey(value),
+  );
+  return match ? match.label : "";
+}
+
+function labelForKey(key) {
+  const match = normalizedOptions.value.find(
+    (option) => optionKey(option.value) === key,
+  );
+  return match ? match.label : key;
+}
+
+function syncOverlayContextClasses() {
+  const el = rootRef.value;
+  if (!el) {
+    overlayContextClassSnapshot.value = [];
+    return;
+  }
+  const skip = new Set([
+    "expand-dropdown",
+    "expand-dropdown--open",
+    "expand-dropdown--transparent",
+  ]);
+  overlayContextClassSnapshot.value = [...el.classList].filter((name) => !skip.has(name));
+}
+
+function resolveDropdownPlacement(anchorRect) {
+  const viewportHeight = window.innerHeight;
+  const padding = 15;
+  const cap = viewportHeight * 0.5;
+  const spaceBelow = viewportHeight - anchorRect.bottom;
+  const spaceAbove = anchorRect.top;
+  const searchHeight = props.allowSearch ? 48 : 0;
+  const estimatedHeight = Math.min(
+    Math.max(100, normalizedOptions.value.length * 40 + searchHeight + 16),
+    cap,
+  );
+  const minPreferredSpace = estimatedHeight + padding;
+  const expandUpward = spaceBelow >= minPreferredSpace
+    ? false
+    : spaceAbove >= minPreferredSpace
+      ? true
+      : spaceAbove > spaceBelow;
+  const availableSpace = expandUpward ? spaceAbove : spaceBelow;
+  const dropdownMaxHeight = Math.max(
+    0,
+    Math.min(availableSpace - padding, cap),
+  );
+  return { expandUpward, dropdownMaxHeight };
+}
+
+function openPanel() {
+  if (props.disabled || open.value) {
+    return;
+  }
+  const anchor = anchorRef.value;
+  if (anchor) {
+    const placement = resolveDropdownPlacement(anchor.getBoundingClientRect());
+    expandUpward.value = placement.expandUpward;
+    dropdownMaxHeight.value = placement.dropdownMaxHeight;
+  } else {
+    expandUpward.value = false;
+    dropdownMaxHeight.value = null;
+  }
+  panelOpen.value = false;
+  isExpanded.value = true;
+  syncOverlayContextClasses();
+  updateOverlayPosition();
+  open.value = true;
+  void nextTick().then(() => {
+    panelOpen.value = true;
+    if (props.transparent) {
+      overlayTriggerRef.value?.focus();
+    }
+  });
+}
+
+function togglePanel() {
+  if (props.disabled) {
+    return;
+  }
+  if (open.value && !isExpanded.value) {
+    // Clicked while it closes: open it again
+    isExpanded.value = true;
+    panelOpen.value = true;
+    return;
+  }
+  if (open.value) {
+    close();
+    return;
+  }
+  openPanel();
+}
+
+function close() {
+  if (!open.value) {
+    return;
+  }
+  isExpanded.value = false;
+  if (!panelOpen.value) {
+    finishClose();
+    return;
+  }
+  panelOpen.value = false;
+}
+
+function finishClose() {
+  open.value = false;
+  panelOpen.value = false;
+  isExpanded.value = false;
+  searchQuery.value = "";
+  overlayStyle.value = {};
+  overlayAnchorStyle.value = {};
+  expandUpward.value = false;
+  dropdownMaxHeight.value = null;
+  unobservePanelResize();
+  if (props.transparent) {
+    void nextTick().then(() => triggerRef.value?.focus());
+  }
+}
+
+function onPanelAfterLeave() {
+  if (!panelOpen.value) {
+    finishClose();
+  }
+}
+
+function enter(el, done) {
+  if (props.allowSearch) {
+    menuOptionsRef.value?.focusSearch();
+  }
+  popEnter(el, () => {
+    updateOverlayPosition();
+    done();
+  }, EXPAND_OPEN_MS, PANEL_FROM_SCALE_X);
+}
+
+function leave(el, done) {
+  popLeave(el, done, EXPAND_CLOSE_MS, PANEL_FROM_SCALE_X);
+}
+
+function observePanelResize() {
+  const panel = panelRef.value;
+  if (panel && panelResizeObserver.value) {
+    panelResizeObserver.value.observe(panel);
+  }
+}
+
+function unobservePanelResize() {
+  panelResizeObserver.value?.disconnect();
+}
+
+function updateOverlayPosition() {
+  const anchor = anchorRef.value;
+  if (!anchor) {
+    return;
+  }
+  const anchorRect = anchor.getBoundingClientRect();
+  const viewportHeight = window.innerHeight;
+  if (open.value) {
+    const placement = resolveDropdownPlacement(anchorRect);
+    expandUpward.value = placement.expandUpward;
+    dropdownMaxHeight.value = placement.dropdownMaxHeight;
+  }
+  const style = {
+    position: "fixed",
+    left: `${anchorRect.left}px`,
+    width: `${anchorRect.width}px`,
+    zIndex: 1000,
+  };
+  if (props.transparent) {
+    if (expandUpward.value) {
+      style.bottom = `${viewportHeight - anchorRect.bottom}px`;
+    } else {
+      style.top = `${anchorRect.top}px`;
+    }
+    overlayAnchorStyle.value = {
+      minHeight: `${anchorRect.height}px`,
     };
-  },
+  } else if (expandUpward.value) {
+    style.bottom = `${viewportHeight - anchorRect.top + 1}px`;
+  } else {
+    style.top = `${anchorRect.bottom - 1}px`;
+  }
+  overlayStyle.value = style;
+}
 
-  computed: {
-    resolvedInputId() {
-      return this.inputId || this.localInputId;
-    },
-    resolvedAriaLabel() {
-      return this.ariaLabel || this.displayLabel;
-    },
-    overlayContextClassNames() {
-      return this.overlayContextClassSnapshot;
-    },
-    overlayRootClasses() {
-      return [
-        {
-          "expand-dropdown--transparent": this.transparent,
-          "expand-dropdown-overlay--anchored": this.transparent,
-          "expand-upward": this.expandUpward,
-        },
-        ...this.overlayContextClassNames,
-      ];
-    },
-    normalizedOptions() {
-      return (this.options || []).map((option) => ({
-        value: option.value,
-        label: option.label,
-        disabled: !!option.disabled,
-      }));
-    },
-    normalizedModelArray() {
-      if (!this.allowMultiple) {
-        return [];
-      }
-      if (Array.isArray(this.modelValue)) {
-        return this.modelValue.map((value) => this.optionKey(value));
-      }
-      if (this.modelValue === undefined || this.modelValue === null || this.modelValue === "") {
-        return [];
-      }
-      return [this.optionKey(this.modelValue)];
-    },
-    selectedKeys() {
-      if (this.allowMultiple) {
-        if (
-          this.emptyMeansAll
-          && this.normalizedModelArray.length === 0
-          && this.normalizedOptions.length > 0
-        ) {
-          return this.normalizedOptions.map((option) => this.optionKey(option.value));
-        }
-        return this.normalizedModelArray;
-      }
-      return [this.optionKey(this.effectiveSingleValue)];
-    },
-    effectiveSingleValue() {
-      if (this.allowMultiple) {
-        return "";
-      }
-      if (this.modelValue !== undefined && this.modelValue !== null) {
-        return this.modelValue;
-      }
-      if (this.defaultValue !== undefined && this.defaultValue !== null) {
-        return this.defaultValue;
-      }
-      return "";
-    },
-    resolvedAllSelectedLabel() {
-      return this.allSelectedLabel || this.$t("general.all");
-    },
-    isAllSelected() {
-      if (this.allowMultiple) {
-        if (this.normalizedOptions.length === 0) {
-          return false;
-        }
-        const selected = this.normalizedModelArray;
-        if (this.emptyMeansAll && selected.length === 0) {
-          return true;
-        }
-        return selected.length === this.normalizedOptions.length;
-      }
-      if (this.allValue === undefined) {
-        return false;
-      }
-      return this.optionKey(this.effectiveSingleValue) === this.optionKey(this.allValue);
-    },
-    displayLabel() {
-      if (this.isAllSelected) {
-        return this.resolvedAllSelectedLabel;
-      }
-      if (this.allowMultiple) {
-        const selected = this.normalizedModelArray;
-        if (selected.length === 0) {
-          return this.defaultPlaceholderIfEmpty || this.labelForValue(this.defaultValue) || "";
-        }
-        if (this.multiSummaryMode === "count") {
-          if (selected.length === 1) {
-            return this.$t("general.source", { prefix: "1 " });
-          }
-          return this.$t("general.sources", { prefix: `${selected.length} ` });
-        }
-        const labels = selected
-          .map((key) => this.labelForKey(key))
-          .filter(Boolean);
-        if (labels.length === 0) {
-          return this.defaultPlaceholderIfEmpty || "";
-        }
-        if (labels.length <= 2) {
-          return labels.join(", ");
-        }
-        return this.$t("general.selected", { prefix: `${labels.length} ` });
-      }
-      return this.labelForValue(this.effectiveSingleValue)
-        || this.defaultPlaceholderIfEmpty
-        || "";
-    },
-  },
+function onViewportChange() {
+  if (open.value) {
+    updateOverlayPosition();
+  }
+}
 
-  watch: {
-    async open(isOpen) {
-      if (isOpen) {
-        await this.$nextTick();
-        this.updateOverlayPosition();
-      }
-    },
-    async panelOpen(isOpen) {
-      if (isOpen) {
-        await this.$nextTick();
-        this.observePanelResize();
-        this.updateOverlayPosition();
-      } else {
-        this.unobservePanelResize();
-      }
-    },
-    options: {
-      deep: true,
-      async handler() {
-        if (this.open) {
-          await this.$nextTick();
-          this.updateOverlayPosition();
-        }
-      },
-    },
-  },
+function onDocumentMouseDown(event) {
+  if (!open.value) {
+    return;
+  }
+  const overlay = overlayRef.value;
+  const anchor = anchorRef.value;
+  if (overlay?.contains(event.target) || anchor?.contains(event.target)) {
+    return;
+  }
+  close();
+}
 
-  mounted() {
-    document.addEventListener("mousedown", this.onDocumentMouseDown);
-    window.addEventListener("resize", this.onViewportChange);
-    window.addEventListener("scroll", this.onViewportChange, true);
-    this.panelResizeObserver = new ResizeObserver(() => {
-      if (this.open) {
-        this.updateOverlayPosition();
-      }
+function selectOption(option) {
+  if (option.disabled) {
+    return;
+  }
+  if (props.allowMultiple) {
+    const key = optionKey(option.value);
+    const next = [...normalizedModelArray.value];
+    const index = next.indexOf(key);
+    if (index >= 0) {
+      next.splice(index, 1);
+    } else {
+      next.push(key);
+    }
+    const values = next.map((entryKey) => {
+      const match = normalizedOptions.value.find(
+        (item) => optionKey(item.value) === entryKey,
+      );
+      return match ? match.value : entryKey;
     });
-  },
+    emit("update:modelValue", values);
+    return;
+  }
+  emit("update:modelValue", option.value);
+  close();
+}
 
-  beforeUnmount() {
-    document.removeEventListener("mousedown", this.onDocumentMouseDown);
-    window.removeEventListener("resize", this.onViewportChange);
-    window.removeEventListener("scroll", this.onViewportChange, true);
-    this.unobservePanelResize();
-    this.panelResizeObserver = null;
-  },
+watch(open, async (isOpen) => {
+  if (isOpen) {
+    await nextTick();
+    updateOverlayPosition();
+  }
+});
 
-  methods: {
-    optionKey(value) {
-      return String(value);
-    },
-    labelForValue(value) {
-      const match = this.normalizedOptions.find(
-        (option) => this.optionKey(option.value) === this.optionKey(value),
-      );
-      return match ? match.label : "";
-    },
-    labelForKey(key) {
-      const match = this.normalizedOptions.find(
-        (option) => this.optionKey(option.value) === key,
-      );
-      return match ? match.label : key;
-    },
-    syncOverlayContextClasses() {
-      const el = this.$refs.root;
-      if (!el) {
-        this.overlayContextClassSnapshot = [];
-        return;
-      }
-      const skip = new Set([
-        "expand-dropdown",
-        "expand-dropdown--open",
-        "expand-dropdown--transparent",
-      ]);
-      this.overlayContextClassSnapshot = [...el.classList].filter((name) => !skip.has(name));
-    },
-    resolveDropdownPlacement(anchorRect) {
-      const viewportHeight = window.innerHeight;
-      const padding = 15;
-      const cap = viewportHeight * 0.5;
-      const spaceBelow = viewportHeight - anchorRect.bottom;
-      const spaceAbove = anchorRect.top;
-      const searchHeight = this.allowSearch ? 48 : 0;
-      const estimatedHeight = Math.min(
-        Math.max(100, this.normalizedOptions.length * 40 + searchHeight + 16),
-        cap,
-      );
-      const minPreferredSpace = estimatedHeight + padding;
-      const expandUpward = spaceBelow >= minPreferredSpace
-        ? false
-        : spaceAbove >= minPreferredSpace
-          ? true
-          : spaceAbove > spaceBelow;
-      const availableSpace = expandUpward ? spaceAbove : spaceBelow;
-      const dropdownMaxHeight = Math.max(
-        0,
-        Math.min(availableSpace - padding, cap),
-      );
-      return { expandUpward, dropdownMaxHeight };
-    },
-    openPanel() {
-      if (this.disabled || this.open) {
-        return;
-      }
-      const anchor = this.$refs.anchor;
-      if (anchor) {
-        const placement = this.resolveDropdownPlacement(anchor.getBoundingClientRect());
-        this.expandUpward = placement.expandUpward;
-        this.dropdownMaxHeight = placement.dropdownMaxHeight;
-      } else {
-        this.expandUpward = false;
-        this.dropdownMaxHeight = null;
-      }
-      this.panelOpen = false;
-      this.isExpanded = true;
-      this.syncOverlayContextClasses();
-      this.updateOverlayPosition();
-      this.open = true;
-      void this.$nextTick().then(() => {
-        this.panelOpen = true;
-        if (this.transparent) {
-          this.$refs.overlayTrigger?.focus();
-        }
-      });
-    },
-    togglePanel() {
-      if (this.disabled) {
-        return;
-      }
-      if (this.open && !this.isExpanded) {
-        // Clicked while it closes: open it again
-        this.isExpanded = true;
-        this.panelOpen = true;
-        return;
-      }
-      if (this.open) {
-        this.close();
-        return;
-      }
-      this.openPanel();
-    },
-    close() {
-      if (!this.open) {
-        return;
-      }
-      this.isExpanded = false;
-      if (!this.panelOpen) {
-        this.finishClose();
-        return;
-      }
-      this.panelOpen = false;
-    },
-    finishClose() {
-      this.open = false;
-      this.panelOpen = false;
-      this.isExpanded = false;
-      this.searchQuery = "";
-      this.overlayStyle = {};
-      this.overlayAnchorStyle = {};
-      this.expandUpward = false;
-      this.dropdownMaxHeight = null;
-      this.unobservePanelResize();
-      if (this.transparent) {
-        void this.$nextTick().then(() => this.$refs.trigger?.focus());
-      }
-    },
-    onPanelAfterLeave() {
-      if (!this.panelOpen) {
-        this.finishClose();
-      }
-    },
-    enter(el, done) {
-      if (this.allowSearch) {
-        this.$refs.menuOptions?.focusSearch();
-      }
-      popEnter(el, () => {
-        this.updateOverlayPosition();
-        done();
-      }, EXPAND_OPEN_MS, PANEL_FROM_SCALE_X);
-    },
-    leave(el, done) {
-      popLeave(el, done, EXPAND_CLOSE_MS, PANEL_FROM_SCALE_X);
-    },
-    observePanelResize() {
-      const panel = this.$refs.panel;
-      if (panel && this.panelResizeObserver) {
-        this.panelResizeObserver.observe(panel);
-      }
-    },
-    unobservePanelResize() {
-      this.panelResizeObserver?.disconnect();
-    },
-    updateOverlayPosition() {
-      const anchor = this.$refs.anchor;
-      if (!anchor) {
-        return;
-      }
-      const anchorRect = anchor.getBoundingClientRect();
-      const viewportHeight = window.innerHeight;
-      if (this.open) {
-        const placement = this.resolveDropdownPlacement(anchorRect);
-        this.expandUpward = placement.expandUpward;
-        this.dropdownMaxHeight = placement.dropdownMaxHeight;
-      }
-      const style = {
-        position: "fixed",
-        left: `${anchorRect.left}px`,
-        width: `${anchorRect.width}px`,
-        zIndex: 1000,
-      };
-      if (this.transparent) {
-        if (this.expandUpward) {
-          style.bottom = `${viewportHeight - anchorRect.bottom}px`;
-        } else {
-          style.top = `${anchorRect.top}px`;
-        }
-        this.overlayAnchorStyle = {
-          minHeight: `${anchorRect.height}px`,
-        };
-      } else if (this.expandUpward) {
-        style.bottom = `${viewportHeight - anchorRect.top + 1}px`;
-      } else {
-        style.top = `${anchorRect.bottom - 1}px`;
-      }
-      this.overlayStyle = style;
-    },
-    onViewportChange() {
-      if (this.open) {
-        this.updateOverlayPosition();
-      }
-    },
-    onDocumentMouseDown(event) {
-      if (!this.open) {
-        return;
-      }
-      const overlay = this.$refs.overlay;
-      const anchor = this.$refs.anchor;
-      if (overlay?.contains(event.target) || anchor?.contains(event.target)) {
-        return;
-      }
-      this.close();
-    },
-    selectOption(option) {
-      if (option.disabled) {
-        return;
-      }
-      if (this.allowMultiple) {
-        const key = this.optionKey(option.value);
-        const next = [...this.normalizedModelArray];
-        const index = next.indexOf(key);
-        if (index >= 0) {
-          next.splice(index, 1);
-        } else {
-          next.push(key);
-        }
-        const values = next.map((entryKey) => {
-          const match = this.normalizedOptions.find(
-            (item) => this.optionKey(item.value) === entryKey,
-          );
-          return match ? match.value : entryKey;
-        });
-        this.$emit("update:modelValue", values);
-        return;
-      }
-      this.$emit("update:modelValue", option.value);
-      this.close();
-    },
-  },
-};
+watch(panelOpen, async (isOpen) => {
+  if (isOpen) {
+    await nextTick();
+    observePanelResize();
+    updateOverlayPosition();
+  } else {
+    unobservePanelResize();
+  }
+});
+
+watch(() => props.options, async () => {
+  if (open.value) {
+    await nextTick();
+    updateOverlayPosition();
+  }
+}, { deep: true });
+
+onMounted(() => {
+  document.addEventListener("mousedown", onDocumentMouseDown);
+  window.addEventListener("resize", onViewportChange);
+  window.addEventListener("scroll", onViewportChange, true);
+  panelResizeObserver.value = new ResizeObserver(() => {
+    if (open.value) {
+      updateOverlayPosition();
+    }
+  });
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener("mousedown", onDocumentMouseDown);
+  window.removeEventListener("resize", onViewportChange);
+  window.removeEventListener("scroll", onViewportChange, true);
+  unobservePanelResize();
+  panelResizeObserver.value = null;
+});
 </script>
 
 <style scoped>

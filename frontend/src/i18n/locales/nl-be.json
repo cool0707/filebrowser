@@ -652,7 +652,6 @@
     "scopes": "Toegestane bronnen en het gebruikersbereik daarbinnen definiëren",
     "scopePath": "Bereikpad",
     "userNotAdmin": "Gebruiker is geen beheerder",
-    "avoidChanges": "(laat leeg om wijzigingen te voorkomen)",
     "lockPassword": "Voorkom dat de gebruiker het wachtwoord wijzigt",
     "requirePasswordChange": "Vereis dat het wachtwoord bij de volgende aanmelding wordt gewijzigd",
     "permissions": {

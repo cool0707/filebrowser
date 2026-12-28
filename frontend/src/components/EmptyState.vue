@@ -7,7 +7,7 @@
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 /** A panel or list without entries, with what to do or why. */
 withDefaults(defineProps<{ icon?: string; text?: string }>(), { icon: "", text: "" });
 defineSlots<{ default?(): unknown }>();

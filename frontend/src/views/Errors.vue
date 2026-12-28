@@ -5,8 +5,6 @@
 </template>
 
 <script>
-import StatusMessage from "@/components/StatusMessage.vue";
-
 const errors = {
   0: { icon: "cloud_off" },
   401: { icon: "error" },
@@ -15,33 +13,35 @@ const errors = {
   share404: { icon: "gps_off" },
   500: { icon: "error_outline" },
 };
+</script>
 
-export default {
-  name: "errors",
-  components: { StatusMessage },
-  props: {
-    errorCode: [Number, String],
-    showHeader: Boolean,
-  },
-  computed: {
-    info() {
-      return errors[this.errorCode] || errors[500];
-    },
-    errorMessage() {
-      switch (this.errorCode) {
-        case 0:
-          return this.$t('errors.connection');
-        case 401:
-        case 403:
-          return this.$t('errors.forbidden');
-        case 404:
-          return this.$t('errors.notFound');
-        case 'share404':
-          return this.$t('errors.shareNotFound');
-        default:
-          return this.$t('errors.internal');
-      }
-    },
-  },
-};
+<script setup vapor>
+import { computed } from "vue";
+import { useI18n } from "@/i18n/index.ts";
+import StatusMessage from "@/components/StatusMessage.vue";
+
+const props = defineProps({
+  errorCode: [Number, String],
+  showHeader: Boolean,
+});
+
+const { t } = useI18n();
+
+const info = computed(() => errors[props.errorCode] || errors[500]);
+
+const errorMessage = computed(() => {
+  switch (props.errorCode) {
+    case 0:
+      return t('errors.connection');
+    case 401:
+    case 403:
+      return t('errors.forbidden');
+    case 404:
+      return t('errors.notFound');
+    case 'share404':
+      return t('errors.shareNotFound');
+    default:
+      return t('errors.internal');
+  }
+});
 </script>

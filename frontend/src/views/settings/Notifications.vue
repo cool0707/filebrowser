@@ -2,7 +2,7 @@
   <div class="notifications-view">
     <div class="card-content app-notifications-settings">
       <p v-if="!notificationsSupported" class="settings-hint">
-        {{ $t("notifications.appUnsupported") }}
+        {{ t("notifications.appUnsupported") }}
       </p>
       <div class="settings-items">
         <ToggleSwitch
@@ -10,21 +10,21 @@
           class="item"
           v-model="appNotificationsEnabled"
           @change="onAppNotificationsChange"
-          :name="$t('notifications.appEnabled')"
-          :description="$t('notifications.appEnabledDescription')"
+          :name="t('notifications.appEnabled')"
+          :description="t('notifications.appEnabledDescription')"
         />
         <ToggleSwitch
           v-if="isAdmin"
           class="item"
           :model-value="!!user.disableUpdateNotifications"
           @update:model-value="setUpdateNoticeDisabled"
-          :name="$t('profileSettings.disableUpdateNotifications')"
+          :name="t('profileSettings.disableUpdateNotifications')"
         />
       </div>
     </div>
 
     <div class="notifications-history">
-      <p class="notifications-description">{{ $t("notifications.description") }}</p>
+      <p class="notifications-description">{{ t("notifications.description") }}</p>
       <div v-if="sortedNotifications.length > 0" class="header-actions">
         <button
           type="button"
@@ -32,14 +32,14 @@
           class="button button--flat button--red clear-button"
         >
           <i class="material-symbols">delete_sweep</i>
-          {{ $t("notifications.clearAll") }}
+          {{ t("notifications.clearAll") }}
         </button>
         <span class="notification-count">
           {{ formatNotificationCount(sortedNotifications.length) }}
         </span>
       </div>
 
-      <EmptyState v-if="sortedNotifications.length === 0" icon="notifications_none" :text="$t('notifications.empty')" />
+      <EmptyState v-if="sortedNotifications.length === 0" icon="notifications_none" :text="t('notifications.empty')" />
 
       <div v-else class="notifications-scroll-container">
         <div class="notifications-list">
@@ -59,7 +59,9 @@
   </div>
 </template>
 
-<script>
+<script setup vapor>
+import { computed, onMounted, ref } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { getters, mutations, state } from "@/store/index.ts";
 import { fromNow } from "@/utils/moment.ts";
 import { notify } from "@/notify/index.ts";
@@ -76,88 +78,81 @@ import { restoreNotificationButtonAction } from "@/utils/notificationActions.js"
 import EmptyState from "@/components/EmptyState.vue";
 import NotificationContent from "@/components/NotificationContent.vue";
 
-export default {
-  name: "Notifications",
-  components: {
-    EmptyState,
-    NotificationContent,
-    ToggleSwitch,
-  },
-  data() {
-    return {
-      appNotificationsEnabled: isAppNotificationsEnabled(),
-      notificationPermission: getNotificationPermission(),
-    };
-  },
-  computed: {
-    user: () => state.user,
-    isAdmin: () => getters.isAdmin(),
-    sortedNotifications() {
-      const activeNotifications = notify.getNotifications();
-      return [...state.notificationHistory]
-        .map((entry) => ({
-          ...entry,
-          buttons: notify.resolveHistoryNotificationButtons(
-            entry.buttons,
-            activeNotifications.find((n) => n.id === entry.id)?.buttons
-          ),
-        }))
-        .sort((a, b) => b.timestamp - a.timestamp);
-    },
-    notificationsSupported() {
-      return isNotificationSupported();
-    },
-  },
-  mounted() {
-    this.appNotificationsEnabled = isAppNotificationsEnabled();
-    this.notificationPermission = getNotificationPermission();
-  },
-  methods: {
-    formatNotificationCount,
-    async setUpdateNoticeDisabled(disabled) {
-      try {
-        await mutations.updateCurrentUser({ disableUpdateNotifications: disabled });
-        notify.showSuccessToast(this.$t("settings.settingsUpdated"));
-      } catch (e) {
-        notify.showError(e?.message || e);
-      }
-    },
-    formatTimestamp(timestamp) {
-      return fromNow(timestamp, state.user.locale);
-    },
-    handleButtonClick(button) {
-      const action = button._action || restoreNotificationButtonAction(button);
-      if (typeof action === "function") {
-        action();
-      }
-    },
-    clearHistory() {
-      state.notificationHistory = [];
-      try {
-        sessionStorage.removeItem("notificationHistory");
-      } catch (error) {
-        console.error("Failed to clear notification history:", error);
-      }
-    },
-    async requestPermission() {
-      this.notificationPermission = await requestNotificationPermission();
-      if (this.notificationPermission === "granted") {
-        notify.showSuccessToast(this.$t("notifications.permissionGranted"));
-      } else if (this.notificationPermission === "denied") {
-        notify.showError(this.$t("notifications.permissionDeniedHelp"));
-      }
-    },
-    async onAppNotificationsChange() {
-      if (this.appNotificationsEnabled && this.notificationPermission !== "granted") {
-        await this.requestPermission();
-        if (this.notificationPermission !== "granted") {
-          this.appNotificationsEnabled = false;
-        }
-      }
-      setAppNotificationsEnabled(this.appNotificationsEnabled);
-    },
-  },
-};
+const { t } = useI18n();
+
+const appNotificationsEnabled = ref(isAppNotificationsEnabled());
+const notificationPermission = ref(getNotificationPermission());
+
+const user = computed(() => state.user);
+const isAdmin = computed(() => getters.isAdmin());
+
+const sortedNotifications = computed(() => {
+  const activeNotifications = notify.getNotifications();
+  return [...state.notificationHistory]
+    .map((entry) => ({
+      ...entry,
+      buttons: notify.resolveHistoryNotificationButtons(
+        entry.buttons,
+        activeNotifications.find((n) => n.id === entry.id)?.buttons
+      ),
+    }))
+    .sort((a, b) => b.timestamp - a.timestamp);
+});
+
+const notificationsSupported = computed(() => isNotificationSupported());
+
+async function setUpdateNoticeDisabled(disabled) {
+  try {
+    await mutations.updateCurrentUser({ disableUpdateNotifications: disabled });
+    notify.showSuccessToast(t("settings.settingsUpdated"));
+  } catch (e) {
+    notify.showError(e?.message || e);
+  }
+}
+
+function formatTimestamp(timestamp) {
+  return fromNow(timestamp, state.user.locale);
+}
+
+function handleButtonClick(button) {
+  const action = button._action || restoreNotificationButtonAction(button);
+  if (typeof action === "function") {
+    action();
+  }
+}
+
+function clearHistory() {
+  state.notificationHistory = [];
+  try {
+    sessionStorage.removeItem("notificationHistory");
+  } catch (error) {
+    console.error("Failed to clear notification history:", error);
+  }
+}
+
+async function requestPermission() {
+  notificationPermission.value = await requestNotificationPermission();
+  if (notificationPermission.value === "granted") {
+    notify.showSuccessToast(t("notifications.permissionGranted"));
+  } else if (notificationPermission.value === "denied") {
+    notify.showError(t("notifications.permissionDeniedHelp"));
+  }
+}
+
+async function onAppNotificationsChange() {
+  if (appNotificationsEnabled.value && notificationPermission.value !== "granted") {
+    await requestPermission();
+    if (notificationPermission.value !== "granted") {
+      appNotificationsEnabled.value = false;
+    }
+  }
+  setAppNotificationsEnabled(appNotificationsEnabled.value);
+}
+
+onMounted(() => {
+  appNotificationsEnabled.value = isAppNotificationsEnabled();
+  notificationPermission.value = getNotificationPermission();
+});
 </script>
 
 <style scoped>

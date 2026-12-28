@@ -5,7 +5,7 @@
   </CreateItemDialog>
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { useI18n } from "@/i18n/index.ts";
 import CreateItemDialog from "@/components/prompts/CreateItemDialog.vue";
 import { useCreateItem, type CreateBase } from "@/composables/useCreateItem.ts";

@@ -8,6 +8,7 @@ const { store } = vi.hoisted(() => ({
     permissions: { data: { modify: false }, inbox: { modify: true } },
   },
 }));
+vi.mock("@/i18n/index.ts", () => ({ default: { global: { t: (key) => key } }, useI18n: () => ({ t: (key) => key }) }));
 vi.mock("@/store", () => ({
   state: { shareInfo: null },
   getters: {
@@ -24,7 +25,6 @@ function mount(props) {
   root = document.createElement("div");
   document.body.append(root);
   app = createApp(ReplaceRename);
-  app.config.globalProperties.$t = (key) => key;
   app.mount(root);
   return root.querySelector('button[aria-label="general.replace"]');
 }

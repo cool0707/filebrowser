@@ -652,7 +652,6 @@
     "scopes": "Definujte povolené zdroje a rozsah uživatele v nich",
     "scopePath": "Cesta v rámci zdroje",
     "userNotAdmin": "Uživatel není administrátor",
-    "avoidChanges": "Zaškrtněte také „změnit heslo“, aby se toto heslo použilo",
     "lockPassword": "Zabránit uživateli ve změně hesla",
     "requirePasswordChange": "Vyžadovat změnu hesla při příštím přihlášení",
     "permissions": {

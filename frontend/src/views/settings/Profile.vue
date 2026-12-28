@@ -16,7 +16,9 @@
   </div>
 </template>
 
-<script>
+<script setup vapor>
+import { computed, onMounted, ref, watch } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { notify } from "@/notify/index.ts";
 import { mutations, state } from "@/store/index.ts";
 import UserProfilePreferences from "@/components/settings/UserProfilePreferences.vue";
@@ -31,95 +33,80 @@ function cloneUser(user) {
   );
 }
 
-export default {
-  name: "profileSettings",
-  components: {
-    UserProfilePreferences,
+const { t } = useI18n();
+
+const localuser = ref({
+  preview: {},
+  permissions: {},
+  showToolsInSidebar: true,
+  themeColor: "",
+  customTheme: "",
+});
+
+const user = computed(() => state.user);
+const sectionKey = computed(() => state.activeSettingsView.replace("profile-", ""));
+
+const profileSections = computed({
+  get: () => {
+    return sectionsFromFlatUser(localuser.value);
   },
-  data() {
-    return {
-      localuser: {
-        preview: {},
-        permissions: {},
-        showToolsInSidebar: true,
-        themeColor: "",
-        customTheme: "",
-      },
-    };
+  set: (sections) => {
+    applySectionsToFlatUser(localuser.value, sections);
   },
-  computed: {
-    user() {
-      return state.user;
-    },
-    sectionKey() {
-      return state.activeSettingsView.replace("profile-", "");
-    },
-    profileSections: {
-      get() {
-        return sectionsFromFlatUser(this.localuser);
-      },
-      set(sections) {
-        applySectionsToFlatUser(this.localuser, sections);
-      },
-    },
-    enforcedPreferences() {
-      return state.enforcedUserDefaults || {};
-    },
-  },
-  watch: {
-    user: {
-      deep: true,
-      handler(newUser) {
-        this.localuser = cloneUser(newUser);
-      },
-    },
-  },
-  mounted() {
-    this.localuser = cloneUser(state.user);
-    void mutations.syncEnforcedUserDefaults();
-    if (typeof this.localuser.showToolsInSidebar !== "boolean") {
-      this.localuser.showToolsInSidebar = true;
+});
+
+const enforcedPreferences = computed(() => state.enforcedUserDefaults || {});
+
+function onThemeColor(color) {
+  if (color !== "") {
+    document.documentElement.style.setProperty("--primaryColor", color);
+  }
+}
+
+function onPreferenceChange() {
+  void updateSettings();
+}
+
+async function updateSettings(event) {
+  if (typeof event?.preventDefault === "function") {
+    event.preventDefault();
+  }
+  if (localuser.value.themeColor !== "") {
+    document.documentElement.style.setProperty(
+      "--primaryColor",
+      localuser.value.themeColor
+    );
+  }
+  try {
+    const themeChanged = state.user.customTheme !== localuser.value.customTheme;
+    await mutations.updateCurrentUser(localuser.value);
+    localuser.value = cloneUser(state.user);
+    notify.showSuccessToast(t("settings.settingsUpdated"));
+    if (themeChanged) {
+      setTimeout(() => {
+        window.location.reload();
+      }, 1000);
     }
-  },
-  methods: {
-    onThemeColor(color) {
-      if (color !== "") {
-        document.documentElement.style.setProperty("--primaryColor", color);
-      }
-    },
-    onPreferenceChange() {
-      void this.updateSettings();
-    },
-    async updateSettings(event) {
-      if (typeof event?.preventDefault === "function") {
-        event.preventDefault();
-      }
-      if (this.localuser.themeColor !== "") {
-        document.documentElement.style.setProperty(
-          "--primaryColor",
-          this.localuser.themeColor
-        );
-      }
-      try {
-        const themeChanged = state.user.customTheme !== this.localuser.customTheme;
-        await mutations.updateCurrentUser(this.localuser);
-        this.localuser = cloneUser(state.user);
-        notify.showSuccessToast(this.$t("settings.settingsUpdated"));
-        if (themeChanged) {
-          setTimeout(() => {
-            window.location.reload();
-          }, 1000);
-        }
-      } catch (e) {
-        this.localuser = cloneUser(state.user);
-        if (state.user.preview) {
-          this.localuser.preview = { ...state.user.preview };
-        }
-        notify.showError(e?.message || e);
-      }
-    },
-  },
-};
+  } catch (e) {
+    localuser.value = cloneUser(state.user);
+    if (state.user.preview) {
+      localuser.value.preview = { ...state.user.preview };
+    }
+    notify.showError(e?.message || e);
+  }
+}
+
+watch(user, (newUser) => {
+  localuser.value = cloneUser(newUser);
+}, { deep: true });
+
+onMounted(() => {
+  localuser.value = cloneUser(state.user);
+  void mutations.syncEnforcedUserDefaults();
+  if (typeof localuser.value.showToolsInSidebar !== "boolean") {
+    localuser.value.showToolsInSidebar = true;
+  }
+});
 </script>
 
 <style scoped>

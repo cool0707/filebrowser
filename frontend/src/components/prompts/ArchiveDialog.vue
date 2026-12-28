@@ -72,7 +72,7 @@
   />
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { useI18n } from "@/i18n/index.ts";
 import { ref, useTemplateRef } from "vue";
 import { getters, mutations, state } from "@/store/index.ts";
@@ -108,7 +108,7 @@ defineSlots<{ default?(): unknown }>();
 const { t } = useI18n();
 
 const picking = ref(false);
-const fileList = useTemplateRef<InstanceType<typeof FileList>>("fileList");
+const fileList = useTemplateRef("fileList");
 
 function setDestination({ path, source }: SelectionPayload) {
   if (!path) return;

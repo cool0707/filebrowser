@@ -1,4 +1,4 @@
-import { createApp, nextTick } from "vue";
+import { nextTick } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const { shareApiCreate, eventBusEmit, closeTopPrompt, showSuccessToast, showError, syncSidebarLinkDefaultsPolicy } =
@@ -11,6 +11,7 @@ const { shareApiCreate, eventBusEmit, closeTopPrompt, showSuccessToast, showErro
     syncSidebarLinkDefaultsPolicy: vi.fn(),
   }));
 
+vi.mock("@/i18n/index.ts", () => ({ default: { global: { t: (key) => key } }, useI18n: () => ({ t: (key) => key }) }));
 vi.mock("@/api", () => ({
   shareApi: {
     create: shareApiCreate,
@@ -47,25 +48,23 @@ vi.mock("@/components/sidebar/SidebarLinksEditor.vue", () => ({
   },
 }));
 
+import { mountSetup } from "../../../tests/mocks/setupState.ts";
 import SidebarLinks from "./SidebarLinks.vue";
 
 let app;
 let root;
-let vm;
 
 function mountSidebarLinks(props) {
   root = document.createElement("div");
   document.body.append(root);
-  app = createApp(SidebarLinks, props);
-  app.config.globalProperties.$t = (key) => key;
-  vm = app.mount(root);
-  return vm;
+  const mounted = mountSetup(SidebarLinks, props, { root });
+  app = mounted.app;
+  return mounted.state;
 }
 
 afterEach(() => {
   app?.unmount();
   app = undefined;
-  vm = undefined;
   root?.remove();
   root = undefined;
   vi.clearAllMocks();

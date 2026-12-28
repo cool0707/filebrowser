@@ -35,7 +35,8 @@
   </div>
 </template>
 
-<script>
+<script setup vapor>
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
 import LoadingSpinner from "@/components/LoadingSpinner.vue";
 import { notify } from "@/notify/index.ts";
 import { getters, mutations, state } from "@/store/index.ts";
@@ -45,886 +46,906 @@ import { resourcesApi } from "@/api/index.js";
 import { refreshViewToken, requestViewIdentity } from "@/api/viewToken.js";
 import throttle from "@/utils/throttle.js";
 
-export default {
-  components: {
-    LoadingSpinner,
+const props = defineProps({
+  src: {
+    type: String,
+    default: null,
   },
-  props: {
-    src: {
-      type: String,
-      default: null,
-    },
-  },
-  emits: {
-    "navigate-previous": () => true,
-    "navigate-next": () => true,
-    "close-preview": () => true,
-  },
-  data() {
-    return {
-      thumbBlobKey: null, // only read in lifecycle/sync code, never during render
-      moveDisabledTime: 200,
-      classList: [],
-      zoomStep: 0.25,
-      scale: 1,
-      lastX: null,
-      lastY: null,
-      inDrag: false,
-      touches: 0,
-      lastTouchDistance: 0,
-      moveDisabled: false,
-      disabledTimer: null,
-      imageLoaded: false,
-      fullImageLoaded: false,
-      loadTimeout: null,
-      position: {
-        center: { x: 0, y: 0 },
-        relative: { x: 0, y: 0 },
+});
+
+const emit = defineEmits({
+  "navigate-previous": () => true,
+  "navigate-next": () => true,
+  "close-preview": () => true,
+});
+
+const containerRef = useTemplateRef("container");
+const imgexRef = useTemplateRef("imgex");
+
+const thumbBlobKey = ref(null); // only read in lifecycle/sync code, never during render
+const moveDisabledTime = ref(200);
+const classList = ref([]);
+const zoomStep = ref(0.25);
+const scale = ref(1);
+const lastX = ref(null);
+const lastY = ref(null);
+const inDrag = ref(false);
+const touches = ref(0);
+const lastTouchDistance = ref(0);
+const moveDisabled = ref(false);
+const disabledTimer = ref(null);
+const imageLoaded = ref(false);
+const fullImageLoaded = ref(false);
+const loadTimeout = ref(null);
+const position = ref({
+  center: { x: 0, y: 0 },
+  relative: { x: 0, y: 0 },
+});
+const maxScale = ref(4);
+const minScale = ref(1);
+const isTiff = ref(false);
+// Full-frame edge gestures (touch + mouse), zoom scale === 1 only
+const edgeKind = ref(null); // null | 'horizontal' | 'vertical-dismiss'
+const edgeGestureActive = ref(false); // true only when this touch started at scale 1
+const edgeStartX = ref(0);
+const edgeStartY = ref(0);
+const edgeStartClientX = ref(0);
+const edgeDx = ref(0);
+const edgeDy = ref(0);
+const dragOffsetX = ref(0);
+const dragOffsetY = ref(0);
+const gestureDecided = ref(false);
+const gestureSnapBack = ref(false);
+const edgeMouseActive = ref(false);
+const showNavHint = ref(false);
+const navHintDir = ref('next'); // 'prev' | 'next' — chevrons match nextPrevious.vue
+const showDismissHint = ref(false);
+const dismissFlashActive = ref(false);
+const edgeHintPx = ref(44);
+const edgeCommitX = ref(130);
+const edgeCommitY = ref(110);
+const edgeRubberMax = ref(100);
+const pinchActive = ref(false);
+const viewTokenRetried = ref(false);
+const thumbBlobUrl = ref(null); // blob of the cached thumbnail
+const zoomTapStartX = ref(0);
+const zoomTapStartY = ref(0);
+const zoomTapMoved = ref(false);
+const zoomTapToggleTimer = ref(null);
+const zoomMouseMoved = ref(false);
+const zoomMouseStartX = ref(0);
+const zoomMouseStartY = ref(0);
+
+const source = computed(() => state.req?.source);
+const path = computed(() => state.req?.path);
+
+const isHeicOrHeif = computed(() => {
+  const type = state.req?.type;
+  return type === "image/heic" || type === "image/heif";
+});
+
+/** Full-resolution source for the viewer (Safari HEIC/HEIF uses the native file, not size=original). */
+const fullImageSrc = computed(() => {
+  if (!isHeicOrHeif.value || !state.isSafari || !state.req) {
+    return props.src;
+  }
+  const viewToken = state.req.viewToken;
+  const typeHint = state.req.type || state.req.name;
+  if (getters.isShare()) {
+    return resourcesApi.getViewURL(
+      state.req.source,
+      state.req.path,
+      viewToken,
+      {
+        path: state.shareInfo.subPath,
+        hash: state.shareInfo.hash,
       },
-      maxScale: 4,
-      minScale: 1,
-      isTiff: false,
-      // Full-frame edge gestures (touch + mouse), zoom scale === 1 only
-      edgeKind: null, // null | 'horizontal' | 'vertical-dismiss'
-      edgeGestureActive: false, // true only when this touch started at scale 1
-      edgeStartX: 0,
-      edgeStartY: 0,
-      edgeStartClientX: 0,
-      edgeDx: 0,
-      edgeDy: 0,
-      dragOffsetX: 0,
-      dragOffsetY: 0,
-      gestureDecided: false,
-      gestureSnapBack: false,
-      edgeMouseActive: false,
-      showNavHint: false,
-      navHintDir: 'next', // 'prev' | 'next' — chevrons match nextPrevious.vue
-      showDismissHint: false,
-      dismissFlashActive: false,
-      edgeHintPx: 44,
-      edgeCommitX: 130,
-      edgeCommitY: 110,
-      edgeRubberMax: 100,
-      pinchActive: false,
-      viewTokenRetried: false,
-      thumbBlobUrl: null, // blob of the cached thumbnail
-      zoomTapStartX: 0,
-      zoomTapStartY: 0,
-      zoomTapMoved: false,
-      zoomTapToggleTimer: null,
-      zoomMouseMoved: false,
-      zoomMouseStartX: 0,
-      zoomMouseStartY: 0,
-    };
-  },
-  computed: {
-    source() {
-      return state.req?.source;
-    },
-    path() {
-      return state.req?.path;
-    },
-    isLoaded() {
-      return !("preview-img" in (state?.loading || {}));
-    },
-    isHeicOrHeif() {
-      const type = state.req?.type;
-      return type === "image/heic" || type === "image/heif";
-    },
-    /** Full-resolution source for the viewer (Safari HEIC/HEIF uses the native file, not size=original). */
-    fullImageSrc() {
-      if (!this.isHeicOrHeif || !state.isSafari || !state.req) {
-        return this.src;
-      }
-      const viewToken = state.req.viewToken;
-      const typeHint = state.req.type || state.req.name;
-      if (getters.isShare()) {
-        return resourcesApi.getViewURL(
-          state.req.source,
-          state.req.path,
-          viewToken,
-          {
-            path: state.shareInfo.subPath,
-            hash: state.shareInfo.hash,
-          },
-          false,
-          typeHint,
-        );
-      }
-      return resourcesApi.getViewURL(
-        state.req.source,
-        state.req.path,
-        viewToken,
-        null,
-        false,
-        typeHint,
-      );
-    },
-    // Cached preview thumbs (from listing's preview API) shown while the full image loads.
-    thumbnailLookup() {
-      if (!state?.req) {
-        return null;
-      }
-      if (!this.path || !state.req.hasPreview) {
-        return null;
-      }
-      const skipHeicThumbnail = this.isHeicOrHeif && !state.isSafari && state.req.hasPreview;
-      const skipRawThumbnail = isRawImageMimeType(state.req?.type);
-      if (skipHeicThumbnail || skipRawThumbnail) {
-        return null;
-      }
-      // For shares, use shareInfo.hash as the source; otherwise use this.source
-      const source = getters.isShare() ? state.shareInfo?.hash : this.source;
-      return { source, path: this.path, modified: state.req?.modified };
-    },
-    cachedThumbnailUrl() {
-      const lookup = this.thumbnailLookup;
-      return lookup ? getBestCachedImage(lookup.source, lookup.path, lookup.modified) : null;
-    },
-    // Prefer the blob over the URL
-    thumbnailSrc() {
-      return this.thumbBlobUrl || this.cachedThumbnailUrl;
-    },
-    navigationGestureAllowed() {
-      return state.navigation.enabled && getters.currentPrompt() === null;
-    },
-    hasImagePrevious() {
-      return this.navigationGestureAllowed && state.navigation.previousLink !== '';
-    },
-    hasImageNext() {
-      return this.navigationGestureAllowed && state.navigation.nextLink !== '';
-    },
-    navPrevCommitReady() {
-      const ax = Math.abs(this.edgeDx);
-      const ay = Math.abs(this.edgeDy);
-      return (
-        this.hasImagePrevious &&
-        this.edgeDx >= this.edgeCommitX &&
-        ax >= ay
-      );
-    },
-    navNextCommitReady() {
-      const ax = Math.abs(this.edgeDx);
-      const ay = Math.abs(this.edgeDy);
-      return (
-        this.hasImageNext &&
-        this.edgeDx <= -this.edgeCommitX &&
-        ax >= ay
-      );
-    },
-    dismissCommitReady() {
-      const ax = Math.abs(this.edgeDx);
-      const ay = Math.abs(this.edgeDy);
-      return this.edgeDy >= this.edgeCommitY && ay >= ax;
-    },
-  },
-  created() {
-    this.syncThumbnailBlob();
-  },
-  async mounted() {
-    this.isTiff = this.checkIfTiff(this.src);
+      false,
+      typeHint,
+    );
+  }
+  return resourcesApi.getViewURL(
+    state.req.source,
+    state.req.path,
+    viewToken,
+    null,
+    false,
+    typeHint,
+  );
+});
 
-    // Step 1: Cache check happens automatically via thumbnailUrl computed property
+// Cached preview thumbs (from listing's preview API) shown while the full image loads.
+const thumbnailLookup = computed(() => {
+  if (!state?.req) {
+    return null;
+  }
+  if (!path.value || !state.req.hasPreview) {
+    return null;
+  }
+  const skipHeicThumbnail = isHeicOrHeif.value && !state.isSafari && state.req.hasPreview;
+  const skipRawThumbnail = isRawImageMimeType(state.req?.type);
+  if (skipHeicThumbnail || skipRawThumbnail) {
+    return null;
+  }
+  // For shares, use shareInfo.hash as the source; otherwise use this.source
+  const localSource = getters.isShare() ? state.shareInfo?.hash : source.value;
+  return { source: localSource, path: path.value, modified: state.req?.modified };
+});
 
-    // Step 2: Always start loading the real image
-    if (this.isTiff) {
-      this.decodeTiff(this.src);
-    }
+const cachedThumbnailUrl = computed(() => {
+  const lookup = thumbnailLookup.value;
+  return lookup ? getBestCachedImage(lookup.source, lookup.path, lookup.modified) : null;
+});
 
-    const container = this.$refs.container;
-    for (const className of this.classList) {
-      container.classList.add(className);
-    }
-    if (getComputedStyle(container).width === "0px") {
-      container.style.width = "100%";
-    }
-    if (getComputedStyle(container).height === "0px") {
-      container.style.height = "100%";
-    }
+// Prefer the blob over the URL
+const thumbnailSrc = computed(() => thumbBlobUrl.value || cachedThumbnailUrl.value);
 
-    window.addEventListener("resize", this.onResize);
+const navigationGestureAllowed = computed(() => state.navigation.enabled && getters.currentPrompt() === null);
+const hasImagePrevious = computed(() => navigationGestureAllowed.value && state.navigation.previousLink !== '');
+const hasImageNext = computed(() => navigationGestureAllowed.value && state.navigation.nextLink !== '');
 
-    if (!this.isTiff) {
-      // Use nextTick to ensure element exists
-      await this.$nextTick();
-      this.loadFullImage();
+const navPrevCommitReady = computed(() => {
+  const ax = Math.abs(edgeDx.value);
+  const ay = Math.abs(edgeDy.value);
+  return (
+    hasImagePrevious.value &&
+    edgeDx.value >= edgeCommitX.value &&
+    ax >= ay
+  );
+});
+
+const navNextCommitReady = computed(() => {
+  const ax = Math.abs(edgeDx.value);
+  const ay = Math.abs(edgeDy.value);
+  return (
+    hasImageNext.value &&
+    edgeDx.value <= -edgeCommitX.value &&
+    ax >= ay
+  );
+});
+
+const dismissCommitReady = computed(() => {
+  const ax = Math.abs(edgeDx.value);
+  const ay = Math.abs(edgeDy.value);
+  return edgeDy.value >= edgeCommitY.value && ay >= ax;
+});
+
+const onResize = throttle(() => {
+  if (imageLoaded.value) {
+    setCenter();
+  }
+}, 100);
+
+function dropThumbnailBlob() {
+  if (thumbBlobKey.value) {
+    releaseThumbnailBlob(thumbBlobKey.value);
+    thumbBlobKey.value = null;
+  }
+  thumbBlobUrl.value = null;
+}
+
+/** Takes the cached thumbnail blob for the current image, if one is still held. */
+function syncThumbnailBlob() {
+  dropThumbnailBlob();
+  const lookup = thumbnailLookup.value;
+  if (!lookup) {
+    return;
+  }
+  const hit = acquireBestCachedThumbnailBlob(lookup.source, lookup.path, lookup.modified);
+  if (hit) {
+    thumbBlobKey.value = hit.key;
+    thumbBlobUrl.value = hit.blobUrl;
+  }
+}
+
+function syncNavigationGestureHintToStore() {
+  let kind = null;
+  let commitReady = false;
+  let flashClose = false;
+  if (dismissFlashActive.value) {
+    kind = 'close';
+    commitReady = dismissCommitReady.value;
+    flashClose = true;
+  } else if (showDismissHint.value) {
+    kind = 'close';
+    commitReady = dismissCommitReady.value;
+  } else if (showNavHint.value && navHintDir.value === 'prev' && hasImagePrevious.value) {
+    kind = 'previous';
+    commitReady = navPrevCommitReady.value;
+  } else if (showNavHint.value && navHintDir.value === 'next' && hasImageNext.value) {
+    kind = 'next';
+    commitReady = navNextCommitReady.value;
+  }
+  mutations.setNavigationGestureHint({ kind, commitReady, flashClose });
+}
+
+function cancelZoomTapNavToggle() {
+  if (zoomTapToggleTimer.value) {
+    clearTimeout(zoomTapToggleTimer.value);
+    zoomTapToggleTimer.value = null;
+  }
+}
+
+function scheduleZoomTapNavToggle() {
+  cancelZoomTapNavToggle();
+  zoomTapToggleTimer.value = setTimeout(() => {
+    zoomTapToggleTimer.value = null;
+    if (navigationGestureAllowed.value) {
+      mutations.toggleNavigationChrome();
     }
-  },
-  beforeUnmount() {
-    this.dropThumbnailBlob();
-    mutations.setLoading("preview-img", false);
-    // Clear any pending timeout
-    if (this.loadTimeout) {
-      clearTimeout(this.loadTimeout);
-      this.loadTimeout = null;
+  }, 300);
+}
+
+function tryToggleNavOnZoomedTap(startX, startY, endX, endY) {
+  const ax = Math.abs(endX - startX);
+  const ay = Math.abs(endY - startY);
+  if (ax < edgeHintPx.value && ay < edgeHintPx.value) {
+    scheduleZoomTapNavToggle();
+  }
+}
+
+async function loadFullImage() {
+  const fullSrc = fullImageSrc.value;
+  if (!fullSrc) return;
+  mutations.setLoading("preview-img", true);
+
+  // Set src directly via JavaScript to avoid Vue's HTML entity encoding in template bindings
+  // Vue HTML-encodes & to &amp; when using :src="src" in templates
+  await nextTick();
+  if (imgexRef.value && 'src' in imgexRef.value) {
+    // Decode any HTML entities (Vue shouldn't encode props, but decode just in case)
+    const cleanSrc = String(fullSrc).replace(/&amp;/g, '&');
+    imgexRef.value.src = cleanSrc;
+  }
+}
+
+function onLoad() {
+  // Step 3: Real image loaded - hide thumbnail and show image
+  imageLoaded.value = true;
+  fullImageLoaded.value = true;
+  dropThumbnailBlob();
+  // Clear the timeout if image loaded successfully
+  if (loadTimeout.value) {
+    clearTimeout(loadTimeout.value);
+    loadTimeout.value = null;
+  }
+  mutations.setLoading("preview-img", false);
+  // fullImageLoaded flips display from none → block via :style. Vue hasn't
+  // updated the DOM yet, so setCenter() in the same tick sees clientWidth/Height 0.
+  // Defer until after layout so centering / transform apply correctly.
+  scheduleSetCenter();
+}
+
+function onImageError(event) {
+  const img = event.target;
+  const actualSrc = img?.src || '';
+
+  // If the error is due to &amp; in URL, try to fix it
+  if (actualSrc?.includes('&amp;')) {
+    const fixedSrc = actualSrc.replace(/&amp;/g, '&');
+    if (img) {
+      img.src = fixedSrc;
+      return; // Let it retry with fixed URL
     }
-    if (this.disabledTimer) {
-      clearTimeout(this.disabledTimer);
-      this.disabledTimer = null;
-    }
-    this.cancelZoomTapNavToggle();
-    this.teardownEdgeMouseListeners();
-    mutations.setNavigationGestureHint({});
-    window.removeEventListener("resize", this.onResize);
-    document.removeEventListener("mouseup", this.onMouseUp);
-  },
-  methods: {
-    dropThumbnailBlob() {
-      if (this.thumbBlobKey) {
-        releaseThumbnailBlob(this.thumbBlobKey);
-        this.thumbBlobKey = null;
-      }
-      this.thumbBlobUrl = null;
-    },
-    /** Takes the cached thumbnail blob for the current image, if one is still held. */
-    syncThumbnailBlob() {
-      this.dropThumbnailBlob();
-      const lookup = this.thumbnailLookup;
-      if (!lookup) {
-        return;
-      }
-      const hit = acquireBestCachedThumbnailBlob(lookup.source, lookup.path, lookup.modified);
-      if (hit) {
-        this.thumbBlobKey = hit.key;
-        this.thumbBlobUrl = hit.blobUrl;
-      }
-    },
-    syncNavigationGestureHintToStore() {
-      let kind = null;
-      let commitReady = false;
-      let flashClose = false;
-      if (this.dismissFlashActive) {
-        kind = 'close';
-        commitReady = this.dismissCommitReady;
-        flashClose = true;
-      } else if (this.showDismissHint) {
-        kind = 'close';
-        commitReady = this.dismissCommitReady;
-      } else if (this.showNavHint && this.navHintDir === 'prev' && this.hasImagePrevious) {
-        kind = 'previous';
-        commitReady = this.navPrevCommitReady;
-      } else if (this.showNavHint && this.navHintDir === 'next' && this.hasImageNext) {
-        kind = 'next';
-        commitReady = this.navNextCommitReady;
-      }
-      mutations.setNavigationGestureHint({ kind, commitReady, flashClose });
-    },
-    cancelZoomTapNavToggle() {
-      if (this.zoomTapToggleTimer) {
-        clearTimeout(this.zoomTapToggleTimer);
-        this.zoomTapToggleTimer = null;
-      }
-    },
-    scheduleZoomTapNavToggle() {
-      this.cancelZoomTapNavToggle();
-      this.zoomTapToggleTimer = setTimeout(() => {
-        this.zoomTapToggleTimer = null;
-        if (this.navigationGestureAllowed) {
-          mutations.toggleNavigationChrome();
+  }
+
+  if (!viewTokenRetried.value && state.req?.source) {
+    viewTokenRetried.value = true;
+    const viewIdentity = requestViewIdentity(state.req);
+    void refreshViewToken(state.req.source, state.req.viewToken)
+      .then((data) => {
+        if (requestViewIdentity(state.req) === viewIdentity) {
+          mutations.setRequestViewToken(data.viewToken);
         }
-      }, 300);
-    },
-    tryToggleNavOnZoomedTap(startX, startY, endX, endY) {
-      const ax = Math.abs(endX - startX);
-      const ay = Math.abs(endY - startY);
-      if (ax < this.edgeHintPx && ay < this.edgeHintPx) {
-        this.scheduleZoomTapNavToggle();
-      }
-    },
-    async loadFullImage() {
-      const fullSrc = this.fullImageSrc;
-      if (!fullSrc) return;
-      mutations.setLoading("preview-img", true);
-
-      // Set src directly via JavaScript to avoid Vue's HTML entity encoding in template bindings
-      // Vue HTML-encodes & to &amp; when using :src="src" in templates
-      await this.$nextTick();
-      if (this.$refs.imgex && 'src' in this.$refs.imgex) {
-        // Decode any HTML entities (Vue shouldn't encode props, but decode just in case)
-        const cleanSrc = String(fullSrc).replace(/&amp;/g, '&');
-        this.$refs.imgex.src = cleanSrc;
-      }
-    },
-    onLoad() {
-      // Step 3: Real image loaded - hide thumbnail and show image
-      this.imageLoaded = true;
-      this.fullImageLoaded = true;
-      this.dropThumbnailBlob();
-      // Clear the timeout if image loaded successfully
-      if (this.loadTimeout) {
-        clearTimeout(this.loadTimeout);
-        this.loadTimeout = null;
-      }
-      mutations.setLoading("preview-img", false);
-      // fullImageLoaded flips display from none → block via :style. Vue hasn't
-      // updated the DOM yet, so setCenter() in the same tick sees clientWidth/Height 0.
-      // Defer until after layout so centering / transform apply correctly.
-      this.scheduleSetCenter();
-    },
-    onImageError(event) {
-      const img = event.target;
-      const actualSrc = img?.src || '';
-
-      // If the error is due to &amp; in URL, try to fix it
-      if (actualSrc?.includes('&amp;')) {
-        const fixedSrc = actualSrc.replace(/&amp;/g, '&');
-        if (img) {
-          img.src = fixedSrc;
-          return; // Let it retry with fixed URL
-        }
-      }
-
-      if (!this.viewTokenRetried && state.req?.source) {
-        this.viewTokenRetried = true;
-        const viewIdentity = requestViewIdentity(state.req);
-        void refreshViewToken(state.req.source, state.req.viewToken)
-          .then((data) => {
-            if (requestViewIdentity(state.req) === viewIdentity) {
-              mutations.setRequestViewToken(data.viewToken);
-            }
-          })
-          .catch(() => {
-            this.finishImageError(img);
-          });
-        return;
-      }
-
-      this.finishImageError(img);
-    },
-    finishImageError(img) {
-      this.imageLoaded = true;
-      this.fullImageLoaded = true;
-      mutations.setLoading("preview-img", false);
-      if (img) {
-        img.style.display = 'block';
-      }
-      this.scheduleSetCenter();
-    },
-    checkIfTiff(src) {
-      const sufs = ["tif", "tiff", "dng", "cr2", "nef"];
-      const suff = src.split(".").pop().toLowerCase();
-      return sufs.includes(suff);
-    },
-    async decodeTiff(src) {
-      try {
-        const response = await fetch(src);
-        if (!response.ok) {
-          throw new Error("Network response was not ok");
-        }
-        const blob = await response.blob();
-        const imgex = this.$refs.imgex;
-        if (imgex) {
-          imgex.src = URL.createObjectURL(blob);
-          imgex.onload = () => URL.revokeObjectURL(imgex.src);
-        }
-      } catch (_e) {
-        notify.showError("Error decoding TIFF");
-      }
-    },
-    onMouseUp() {
-      this.inDrag = false;
-    },
-    async scheduleSetCenter() {
-      await this.$nextTick();
-      requestAnimationFrame(() => {
-        this.setCenter();
-        const img = this.$refs.imgex;
-        const container = this.$refs.container;
-        if (
-          img &&
-          this.fullImageLoaded &&
-          (!img.clientWidth || !img.clientHeight)
-        ) {
-          requestAnimationFrame(() => this.setCenter());
-        }
-        // Force layout + compositor to pick up the decoded bitmap. Without this,
-        // WebKit/Blink sometimes leave the promoted layer black until display/position
-        // is toggled in DevTools or the window is resized.
-        requestAnimationFrame(() => {
-          if (!img || !this.fullImageLoaded) {
-            return;
-          }
-          void container?.offsetHeight;
-          void img.offsetHeight;
-          const prevOp = img.style.opacity;
-          img.style.opacity = '0.9999';
-          requestAnimationFrame(() => {
-            img.style.opacity = prevOp;
-          });
-        });
+      })
+      .catch(() => {
+        finishImageError(img);
       });
-    },
-    onResize: throttle(function () {
-      if (this.imageLoaded) {
-        this.setCenter();
-      }
-    }, 100),
-    rubberband(value, max) {
-      const sign = value < 0 ? -1 : 1;
-      const a = Math.abs(value);
-      if (a <= max) {
-        return value;
-      }
-      return sign * (max + (a - max) * 0.32);
-    },
-    applyImgTransform() {
-      const img = this.$refs.imgex;
-      if (!img) {
+    return;
+  }
+
+  finishImageError(img);
+}
+
+function finishImageError(img) {
+  imageLoaded.value = true;
+  fullImageLoaded.value = true;
+  mutations.setLoading("preview-img", false);
+  if (img) {
+    img.style.display = 'block';
+  }
+  scheduleSetCenter();
+}
+
+function checkIfTiff(src) {
+  const sufs = ["tif", "tiff", "dng", "cr2", "nef"];
+  const suff = src.split(".").pop().toLowerCase();
+  return sufs.includes(suff);
+}
+
+async function decodeTiff(src) {
+  try {
+    const response = await fetch(src);
+    if (!response.ok) {
+      throw new Error("Network response was not ok");
+    }
+    const blob = await response.blob();
+    const imgex = imgexRef.value;
+    if (imgex) {
+      imgex.src = URL.createObjectURL(blob);
+      imgex.onload = () => URL.revokeObjectURL(imgex.src);
+    }
+  } catch (_e) {
+    notify.showError("Error decoding TIFF");
+  }
+}
+
+function onMouseUp() {
+  inDrag.value = false;
+}
+
+async function scheduleSetCenter() {
+  await nextTick();
+  requestAnimationFrame(() => {
+    setCenter();
+    const img = imgexRef.value;
+    const container = containerRef.value;
+    if (
+      img &&
+      fullImageLoaded.value &&
+      (!img.clientWidth || !img.clientHeight)
+    ) {
+      requestAnimationFrame(() => setCenter());
+    }
+    // Force layout + compositor to pick up the decoded bitmap. Without this,
+    // WebKit/Blink sometimes leave the promoted layer black until display/position
+    // is toggled in DevTools or the window is resized.
+    requestAnimationFrame(() => {
+      if (!img || !fullImageLoaded.value) {
         return;
       }
-      const transition = this.gestureSnapBack
-        ? 'transform 0.22s cubic-bezier(0.32, 0.72, 0, 1)'
-        : 'none';
-      img.style.transition = transition;
-      if (this.scale === 1) {
-        img.style.transform = `translate3d(calc(-50% + ${this.dragOffsetX}px), calc(-50% + ${this.dragOffsetY}px), 0) scale(1)`;
-      } else {
-        const { x: rx, y: ry } = this.position.relative;
-        img.style.transform = `translate3d(calc(-50% + ${rx}px), calc(-50% + ${ry}px), 0) scale(${this.scale})`;
+      void container?.offsetHeight;
+      void img.offsetHeight;
+      const prevOp = img.style.opacity;
+      img.style.opacity = '0.9999';
+      requestAnimationFrame(() => {
+        img.style.opacity = prevOp;
+      });
+    });
+  });
+}
+
+function rubberband(value, max) {
+  const sign = value < 0 ? -1 : 1;
+  const a = Math.abs(value);
+  if (a <= max) {
+    return value;
+  }
+  return sign * (max + (a - max) * 0.32);
+}
+
+function applyImgTransform() {
+  const img = imgexRef.value;
+  if (!img) {
+    return;
+  }
+  const transition = gestureSnapBack.value
+    ? 'transform 0.22s cubic-bezier(0.32, 0.72, 0, 1)'
+    : 'none';
+  img.style.transition = transition;
+  if (scale.value === 1) {
+    img.style.transform = `translate3d(calc(-50% + ${dragOffsetX.value}px), calc(-50% + ${dragOffsetY.value}px), 0) scale(1)`;
+  } else {
+    const { x: rx, y: ry } = position.value.relative;
+    img.style.transform = `translate3d(calc(-50% + ${rx}px), calc(-50% + ${ry}px), 0) scale(${scale.value})`;
+  }
+}
+
+function decideEdgeKind() {
+  if (edgeKind.value) {
+    return;
+  }
+  const ax = Math.abs(edgeDx.value);
+  const ay = Math.abs(edgeDy.value);
+  if (ax < 12 && ay < 12) {
+    return;
+  }
+  if (edgeDy.value > ax * 1.12 && edgeDy.value > 14) {
+    edgeKind.value = 'vertical-dismiss';
+    gestureDecided.value = true;
+  } else if (ax > ay * 1.12 && ax > 14) {
+    edgeKind.value = 'horizontal';
+    gestureDecided.value = true;
+  }
+}
+
+function applyEdgeVisuals() {
+  const ax = Math.abs(edgeDx.value);
+  const ay = Math.abs(edgeDy.value);
+  dragOffsetX.value = 0;
+  dragOffsetY.value = 0;
+  showNavHint.value = false;
+  showDismissHint.value = false;
+  // Until the direction is decided, follow the one the pointer went furthest in
+  const horizontal = edgeKind.value ? edgeKind.value === 'horizontal' : ax > ay;
+  const moved = edgeKind.value || ax > 8 || ay > 8;
+  if (moved && horizontal) {
+    dragOffsetX.value = rubberband(edgeDx.value, edgeRubberMax.value);
+    navHintDir.value = edgeDx.value > 0 ? 'prev' : 'next';
+    const canGo = navHintDir.value === 'prev' ? hasImagePrevious.value : hasImageNext.value;
+    showNavHint.value = canGo && ax >= edgeHintPx.value;
+  } else if (moved) {
+    dragOffsetY.value = rubberband(Math.max(edgeDy.value, 0), edgeRubberMax.value);
+    showDismissHint.value = edgeDy.value >= edgeHintPx.value;
+  }
+  applyImgTransform();
+  syncNavigationGestureHintToStore();
+}
+
+function snapBackEdgeGesture() {
+  gestureSnapBack.value = true;
+  dragOffsetX.value = 0;
+  dragOffsetY.value = 0;
+  showNavHint.value = false;
+  showDismissHint.value = false;
+  edgeKind.value = null;
+  gestureDecided.value = false;
+  edgeDx.value = 0;
+  edgeDy.value = 0;
+  applyImgTransform();
+  mutations.setNavigationGestureHint({});
+  setTimeout(() => {
+    gestureSnapBack.value = false;
+    applyImgTransform();
+  }, 240);
+}
+
+function resetEdgeGestureImmediate() {
+  edgeKind.value = null;
+  edgeGestureActive.value = false;
+  gestureDecided.value = false;
+  edgeDx.value = 0;
+  edgeDy.value = 0;
+  dragOffsetX.value = 0;
+  dragOffsetY.value = 0;
+  showNavHint.value = false;
+  showDismissHint.value = false;
+  gestureSnapBack.value = false;
+  dismissFlashActive.value = false;
+  mutations.setNavigationGestureHint({});
+}
+
+function finishEdgeGesture() {
+  if (scale.value !== 1) {
+    resetEdgeGestureImmediate();
+    applyImgTransform();
+    return;
+  }
+  let kind = edgeKind.value;
+  if (!kind) {
+    const ax = Math.abs(edgeDx.value);
+    const ay = Math.abs(edgeDy.value);
+    if (ax < edgeHintPx.value && ay < edgeHintPx.value) {
+      if (navigationGestureAllowed.value) {
+        mutations.toggleNavigationChrome();
       }
-    },
-    decideEdgeKind() {
-      if (this.edgeKind) {
-        return;
-      }
-      const ax = Math.abs(this.edgeDx);
-      const ay = Math.abs(this.edgeDy);
-      if (ax < 12 && ay < 12) {
-        return;
-      }
-      if (this.edgeDy > ax * 1.12 && this.edgeDy > 14) {
-        this.edgeKind = 'vertical-dismiss';
-        this.gestureDecided = true;
-      } else if (ax > ay * 1.12 && ax > 14) {
-        this.edgeKind = 'horizontal';
-        this.gestureDecided = true;
-      }
-    },
-    applyEdgeVisuals() {
-      const ax = Math.abs(this.edgeDx);
-      const ay = Math.abs(this.edgeDy);
-      this.dragOffsetX = 0;
-      this.dragOffsetY = 0;
-      this.showNavHint = false;
-      this.showDismissHint = false;
-      // Until the direction is decided, follow the one the pointer went furthest in
-      const horizontal = this.edgeKind ? this.edgeKind === 'horizontal' : ax > ay;
-      const moved = this.edgeKind || ax > 8 || ay > 8;
-      if (moved && horizontal) {
-        this.dragOffsetX = this.rubberband(this.edgeDx, this.edgeRubberMax);
-        this.navHintDir = this.edgeDx > 0 ? 'prev' : 'next';
-        const canGo = this.navHintDir === 'prev' ? this.hasImagePrevious : this.hasImageNext;
-        this.showNavHint = canGo && ax >= this.edgeHintPx;
-      } else if (moved) {
-        this.dragOffsetY = this.rubberband(Math.max(this.edgeDy, 0), this.edgeRubberMax);
-        this.showDismissHint = this.edgeDy >= this.edgeHintPx;
-      }
-      this.applyImgTransform();
-      this.syncNavigationGestureHintToStore();
-    },
-    snapBackEdgeGesture() {
-      this.gestureSnapBack = true;
-      this.dragOffsetX = 0;
-      this.dragOffsetY = 0;
-      this.showNavHint = false;
-      this.showDismissHint = false;
-      this.edgeKind = null;
-      this.gestureDecided = false;
-      this.edgeDx = 0;
-      this.edgeDy = 0;
-      this.applyImgTransform();
-      mutations.setNavigationGestureHint({});
+      snapBackEdgeGesture();
+      return;
+    }
+    kind = ax >= ay ? 'horizontal' : 'vertical-dismiss';
+  }
+  if (kind === 'horizontal') {
+    if (edgeDx.value >= edgeCommitX.value && hasImagePrevious.value) {
+      emit('navigate-previous');
+      resetEdgeGestureImmediate();
+      applyImgTransform();
+      return;
+    }
+    if (edgeDx.value <= -edgeCommitX.value && hasImageNext.value) {
+      emit('navigate-next');
+      resetEdgeGestureImmediate();
+      applyImgTransform();
+      return;
+    }
+  } else if (kind === 'vertical-dismiss') {
+    if (edgeDy.value >= edgeCommitY.value) {
+      dismissFlashActive.value = true;
+      showDismissHint.value = true;
+      dragOffsetX.value = 0;
+      dragOffsetY.value = 0;
+      edgeKind.value = null;
+      gestureDecided.value = false;
+      applyImgTransform();
+      syncNavigationGestureHintToStore();
       setTimeout(() => {
-        this.gestureSnapBack = false;
-        this.applyImgTransform();
-      }, 240);
-    },
-    resetEdgeGestureImmediate() {
-      this.edgeKind = null;
-      this.edgeGestureActive = false;
-      this.gestureDecided = false;
-      this.edgeDx = 0;
-      this.edgeDy = 0;
-      this.dragOffsetX = 0;
-      this.dragOffsetY = 0;
-      this.showNavHint = false;
-      this.showDismissHint = false;
-      this.gestureSnapBack = false;
-      this.dismissFlashActive = false;
-      mutations.setNavigationGestureHint({});
-    },
-    finishEdgeGesture() {
-      if (this.scale !== 1) {
-        this.resetEdgeGestureImmediate();
-        this.applyImgTransform();
-        return;
-      }
-      let kind = this.edgeKind;
-      if (!kind) {
-        const ax = Math.abs(this.edgeDx);
-        const ay = Math.abs(this.edgeDy);
-        if (ax < this.edgeHintPx && ay < this.edgeHintPx) {
-          if (this.navigationGestureAllowed) {
-            mutations.toggleNavigationChrome();
-          }
-          this.snapBackEdgeGesture();
-          return;
-        }
-        kind = ax >= ay ? 'horizontal' : 'vertical-dismiss';
-      }
-      if (kind === 'horizontal') {
-        if (this.edgeDx >= this.edgeCommitX && this.hasImagePrevious) {
-          this.$emit('navigate-previous');
-          this.resetEdgeGestureImmediate();
-          this.applyImgTransform();
-          return;
-        }
-        if (this.edgeDx <= -this.edgeCommitX && this.hasImageNext) {
-          this.$emit('navigate-next');
-          this.resetEdgeGestureImmediate();
-          this.applyImgTransform();
-          return;
-        }
-      } else if (kind === 'vertical-dismiss') {
-        if (this.edgeDy >= this.edgeCommitY) {
-          this.dismissFlashActive = true;
-          this.showDismissHint = true;
-          this.dragOffsetX = 0;
-          this.dragOffsetY = 0;
-          this.edgeKind = null;
-          this.gestureDecided = false;
-          this.applyImgTransform();
-          this.syncNavigationGestureHintToStore();
-          setTimeout(() => {
-            this.$emit('close-preview');
-          }, 120);
-          setTimeout(() => {
-            this.dismissFlashActive = false;
-            this.showDismissHint = false;
-            mutations.setNavigationGestureHint({});
-          }, 420);
-          return;
-        }
-      }
-      this.snapBackEdgeGesture();
-    },
-    teardownEdgeMouseListeners() {
-      document.removeEventListener('mousemove', this.onEdgeMouseMove, true);
-      document.removeEventListener('mouseup', this.onEdgeMouseUp, true);
-      this.edgeMouseActive = false;
-    },
-    onEdgeMouseMove(event) {
-      if (!this.edgeMouseActive || this.scale !== 1) {
-        return;
-      }
-      this.edgeDx = event.clientX - this.edgeStartX;
-      this.edgeDy = event.clientY - this.edgeStartY;
-      this.decideEdgeKind();
-      this.applyEdgeVisuals();
-      event.preventDefault();
-    },
-    onEdgeMouseUp(event) {
-      if (!this.edgeMouseActive) {
-        return;
-      }
-      this.teardownEdgeMouseListeners();
-      this.edgeDx = event.clientX - this.edgeStartX;
-      this.edgeDy = event.clientY - this.edgeStartY;
-      this.finishEdgeGesture();
-      event.preventDefault();
-    },
-    setCenter() {
-      const container = this.$refs.container;
-      const img = this.$refs.imgex;
-      if (!container || !img?.clientWidth || !img?.clientHeight) {
-        return;
-      }
-      this.position.relative = { x: 0, y: 0 };
-      this.position.center.x = Math.floor((container.clientWidth - img.clientWidth) / 2);
-      this.position.center.y = Math.floor((container.clientHeight - img.clientHeight) / 2);
-      this.resetEdgeGestureImmediate();
-      this.applyImgTransform();
-    },
-    mousedownStart(event) {
-      if (event.button !== 0) return;
-      if (this.scale === 1) {
-        this.teardownEdgeMouseListeners();
-        this.edgeMouseActive = true;
-        this.edgeStartX = event.clientX;
-        this.edgeStartY = event.clientY;
-        this.edgeStartClientX = event.clientX;
-        this.edgeDx = 0;
-        this.edgeDy = 0;
-        this.edgeKind = null;
-        this.gestureDecided = false;
-        document.addEventListener('mousemove', this.onEdgeMouseMove, true);
-        document.addEventListener('mouseup', this.onEdgeMouseUp, true);
-        event.preventDefault();
-        return;
-      }
-      this.lastX = null;
-      this.lastY = null;
-      this.inDrag = true;
-      this.zoomMouseMoved = false;
-      this.cancelZoomTapNavToggle();
-      this.zoomMouseStartX = event.clientX;
-      this.zoomMouseStartY = event.clientY;
-      event.preventDefault();
-    },
-    mouseMove(event) {
-      if (event.button !== 0) return;
-      if (this.scale > 1 && this.inDrag) {
-        if (event.movementX !== 0 || event.movementY !== 0) {
-          this.zoomMouseMoved = true;
-        }
-        this.doMove(event.movementX, event.movementY);
-        event.preventDefault();
-      }
-    },
-    mouseUp(event) {
-      if (event.button !== 0) return;
-      if (this.scale > 1) {
-        if (!this.zoomMouseMoved) {
-          this.tryToggleNavOnZoomedTap(
-            this.zoomMouseStartX,
-            this.zoomMouseStartY,
-            event.clientX,
-            event.clientY,
-          );
-        }
-        this.inDrag = false;
-        event.preventDefault();
-      }
-    },
-    touchStart(event) {
-      this.lastX = null;
-      this.lastY = null;
-      this.lastTouchDistance = null;
-      if (event.targetTouches.length >= 2) {
-        this.pinchActive = true;
-        this.resetEdgeGestureImmediate();
-        this.applyImgTransform();
-        event.preventDefault();
-        return;
-      }
-      if (event.targetTouches.length === 1 && this.scale === 1) {
-        const touch = event.targetTouches[0];
-        this.edgeGestureActive = true;
-        this.edgeStartX = touch.pageX;
-        this.edgeStartY = touch.pageY;
-        this.edgeStartClientX = touch.clientX;
-        this.edgeDx = 0;
-        this.edgeDy = 0;
-        this.edgeKind = null;
-        this.gestureDecided = false;
-      } else if (event.targetTouches.length === 1 && this.scale > 1) {
-        this.cancelZoomTapNavToggle();
-        const touch = event.targetTouches[0];
-        this.zoomTapStartX = touch.pageX;
-        this.zoomTapStartY = touch.pageY;
-        this.zoomTapMoved = false;
-      } else {
-        this.resetEdgeGestureImmediate();
-        this.applyImgTransform();
-      }
-      // Sequential single-finger taps within 300ms → double-tap zoom
-      // (@dblclick is unreliable on mobile because touchend preventDefault blocks click synthesis)
-      if (event.targetTouches.length === 1) {
-        setTimeout(() => {
-          this.touches = 0;
-        }, 300);
-        this.touches++;
-        if (this.touches > 1) {
-          this.cancelZoomTapNavToggle();
-          // zoomAuto may set scale back to 1 before touchend; do not treat that
-          // touchend as an edge swipe (stale edgeStart would navigate).
-          this.edgeGestureActive = false;
-          this.zoomAuto(event);
-          event.preventDefault();
-        }
-      }
-      if (this.scale > 1 || event.targetTouches.length >= 2) {
-        event.preventDefault();
-      }
-    },
-    zoomAuto(event) {
-      switch (this.scale) {
-        case 1:
-          this.scale = 2;
-          break;
-        case 2:
-          this.scale = 4;
-          break;
-        default:
-          this.scale = 1;
-          this.setCenter();
-          break;
-      }
-      this.setZoom();
-      event.preventDefault();
-    },
-    touchMove(event) {
-      // Default is prevented via @touchmove.prevent so the browser cannot steal
-      // vertical drags (pull-to-refresh) before our edge-gesture thresholds.
-      if (event.targetTouches.length === 2) {
-        if (!this.pinchActive) {
-          this.pinchActive = true;
-          this.resetEdgeGestureImmediate();
-          this.applyImgTransform();
-        }
-        this.moveDisabled = true;
-        clearTimeout(this.disabledTimer);
-        this.disabledTimer = setTimeout(() => (this.moveDisabled = false), this.moveDisabledTime);
+        emit('close-preview');
+      }, 120);
+      setTimeout(() => {
+        dismissFlashActive.value = false;
+        showDismissHint.value = false;
+        mutations.setNavigationGestureHint({});
+      }, 420);
+      return;
+    }
+  }
+  snapBackEdgeGesture();
+}
 
-        const p1 = event.targetTouches[0];
-        const p2 = event.targetTouches[1];
-        const touchDistance = Math.hypot(p2.pageX - p1.pageX, p2.pageY - p1.pageY);
+function teardownEdgeMouseListeners() {
+  document.removeEventListener('mousemove', onEdgeMouseMove, true);
+  document.removeEventListener('mouseup', onEdgeMouseUp, true);
+  edgeMouseActive.value = false;
+}
 
-        if (!this.lastTouchDistance) {
-          this.lastTouchDistance = touchDistance;
-          return;
-        }
-        let newScale = this.scale + (touchDistance - this.lastTouchDistance) / (this.$refs.imgex.width / 5);
-        newScale = Math.max(this.minScale, Math.min(this.maxScale, newScale));
-        if (newScale !== this.scale) {
-          this.scale = newScale;
-        }
-        this.lastTouchDistance = touchDistance;
-        this.setZoom();
-        return;
-      }
-      if (event.targetTouches.length === 1 && this.scale === 1 && !this.pinchActive) {
-        const touch = event.targetTouches[0];
-        this.edgeDx = touch.pageX - this.edgeStartX;
-        this.edgeDy = touch.pageY - this.edgeStartY;
-        this.decideEdgeKind();
-        this.applyEdgeVisuals();
-        return;
-      }
-      if (event.targetTouches.length === 1 && this.scale > 1) {
-        if (this.moveDisabled) return;
-        const touch = event.targetTouches[0];
-        const ax = Math.abs(touch.pageX - this.zoomTapStartX);
-        const ay = Math.abs(touch.pageY - this.zoomTapStartY);
-        if (ax > 10 || ay > 10) {
-          this.zoomTapMoved = true;
-        }
-        if (this.lastX === null) {
-          this.lastX = touch.pageX;
-          this.lastY = touch.pageY;
-          return;
-        }
-        const x = touch.pageX - this.lastX;
-        const y = touch.pageY - this.lastY;
-        this.lastX = touch.pageX;
-        this.lastY = touch.pageY;
-        this.doMove(x, y);
-      }
-    },
-    doMove(x, y) {
-      this.position.relative.x += x;
-      this.position.relative.y += y;
-      this.applyImgTransform();
-    },
-    wheelMove(event) {
-      event.preventDefault()
-      this.scale += -Math.sign(event.deltaY) * this.zoomStep;
-      this.setZoom();
-    },
-    setZoom() {
-      this.scale = Math.max(this.minScale, Math.min(this.maxScale, this.scale));
-      if (this.scale === 1) {
-        this.position.relative = { x: 0, y: 0 };
-        this.resetEdgeGestureImmediate();
-      }
-      this.applyImgTransform();
-    },
-    pxStringToNumber(style) {
-      return +style.replace("px", "");
-    },
-    touchEnd(event) {
-      if (this.pinchActive) {
-        if (event.touches.length === 0) {
-          this.pinchActive = false;
-          this.resetEdgeGestureImmediate();
-          this.applyImgTransform();
-        }
-        event.preventDefault();
-        return;
-      }
-      // Only finish edge gestures that started at scale 1. Double-tap zoom-out
-      // sets scale to 1 on touchstart; without this guard touchend would treat
-      // stale edgeStart coords as a swipe and navigate.
-      if (this.scale === 1 && this.edgeGestureActive && event.changedTouches.length > 0) {
-        const t = event.changedTouches[0];
-        this.edgeDx = t.pageX - this.edgeStartX;
-        this.edgeDy = t.pageY - this.edgeStartY;
-        this.finishEdgeGesture();
-        event.preventDefault();
-      } else if (this.scale > 1 && event.changedTouches.length > 0) {
-        if (!this.zoomTapMoved) {
-          const t = event.changedTouches[0];
-          this.tryToggleNavOnZoomedTap(
-            this.zoomTapStartX,
-            this.zoomTapStartY,
-            t.pageX,
-            t.pageY,
-          );
-        }
-        event.preventDefault();
-      }
-      this.edgeGestureActive = false;
-    },
-  },
-  watch: {
-    src: async function (newSrc) {
-      if (!newSrc) {
+function onEdgeMouseMove(event) {
+  if (!edgeMouseActive.value || scale.value !== 1) {
+    return;
+  }
+  edgeDx.value = event.clientX - edgeStartX.value;
+  edgeDy.value = event.clientY - edgeStartY.value;
+  decideEdgeKind();
+  applyEdgeVisuals();
+  event.preventDefault();
+}
+
+function onEdgeMouseUp(event) {
+  if (!edgeMouseActive.value) {
+    return;
+  }
+  teardownEdgeMouseListeners();
+  edgeDx.value = event.clientX - edgeStartX.value;
+  edgeDy.value = event.clientY - edgeStartY.value;
+  finishEdgeGesture();
+  event.preventDefault();
+}
+
+function setCenter() {
+  const container = containerRef.value;
+  const img = imgexRef.value;
+  if (!container || !img?.clientWidth || !img?.clientHeight) {
+    return;
+  }
+  position.value.relative = { x: 0, y: 0 };
+  position.value.center.x = Math.floor((container.clientWidth - img.clientWidth) / 2);
+  position.value.center.y = Math.floor((container.clientHeight - img.clientHeight) / 2);
+  resetEdgeGestureImmediate();
+  applyImgTransform();
+}
+
+function mousedownStart(event) {
+  if (event.button !== 0) return;
+  if (scale.value === 1) {
+    teardownEdgeMouseListeners();
+    edgeMouseActive.value = true;
+    edgeStartX.value = event.clientX;
+    edgeStartY.value = event.clientY;
+    edgeStartClientX.value = event.clientX;
+    edgeDx.value = 0;
+    edgeDy.value = 0;
+    edgeKind.value = null;
+    gestureDecided.value = false;
+    document.addEventListener('mousemove', onEdgeMouseMove, true);
+    document.addEventListener('mouseup', onEdgeMouseUp, true);
+    event.preventDefault();
+    return;
+  }
+  lastX.value = null;
+  lastY.value = null;
+  inDrag.value = true;
+  zoomMouseMoved.value = false;
+  cancelZoomTapNavToggle();
+  zoomMouseStartX.value = event.clientX;
+  zoomMouseStartY.value = event.clientY;
+  event.preventDefault();
+}
+
+function mouseMove(event) {
+  if (event.button !== 0) return;
+  if (scale.value > 1 && inDrag.value) {
+    if (event.movementX !== 0 || event.movementY !== 0) {
+      zoomMouseMoved.value = true;
+    }
+    doMove(event.movementX, event.movementY);
+    event.preventDefault();
+  }
+}
+
+function mouseUp(event) {
+  if (event.button !== 0) return;
+  if (scale.value > 1) {
+    if (!zoomMouseMoved.value) {
+      tryToggleNavOnZoomedTap(
+        zoomMouseStartX.value,
+        zoomMouseStartY.value,
+        event.clientX,
+        event.clientY,
+      );
+    }
+    inDrag.value = false;
+    event.preventDefault();
+  }
+}
+
+function touchStart(event) {
+  lastX.value = null;
+  lastY.value = null;
+  lastTouchDistance.value = null;
+  if (event.targetTouches.length >= 2) {
+    pinchActive.value = true;
+    resetEdgeGestureImmediate();
+    applyImgTransform();
+    event.preventDefault();
+    return;
+  }
+  if (event.targetTouches.length === 1 && scale.value === 1) {
+    const touch = event.targetTouches[0];
+    edgeGestureActive.value = true;
+    edgeStartX.value = touch.pageX;
+    edgeStartY.value = touch.pageY;
+    edgeStartClientX.value = touch.clientX;
+    edgeDx.value = 0;
+    edgeDy.value = 0;
+    edgeKind.value = null;
+    gestureDecided.value = false;
+  } else if (event.targetTouches.length === 1 && scale.value > 1) {
+    cancelZoomTapNavToggle();
+    const touch = event.targetTouches[0];
+    zoomTapStartX.value = touch.pageX;
+    zoomTapStartY.value = touch.pageY;
+    zoomTapMoved.value = false;
+  } else {
+    resetEdgeGestureImmediate();
+    applyImgTransform();
+  }
+  // Sequential single-finger taps within 300ms → double-tap zoom
+  // (@dblclick is unreliable on mobile because touchend preventDefault blocks click synthesis)
+  if (event.targetTouches.length === 1) {
+    setTimeout(() => {
+      touches.value = 0;
+    }, 300);
+    touches.value++;
+    if (touches.value > 1) {
+      cancelZoomTapNavToggle();
+      // zoomAuto may set scale back to 1 before touchend; do not treat that
+      // touchend as an edge swipe (stale edgeStart would navigate).
+      edgeGestureActive.value = false;
+      zoomAuto(event);
+      event.preventDefault();
+    }
+  }
+  if (scale.value > 1 || event.targetTouches.length >= 2) {
+    event.preventDefault();
+  }
+}
+
+function zoomAuto(event) {
+  switch (scale.value) {
+    case 1:
+      scale.value = 2;
+      break;
+    case 2:
+      scale.value = 4;
+      break;
+    default:
+      scale.value = 1;
+      setCenter();
+      break;
+  }
+  setZoom();
+  event.preventDefault();
+}
+
+function touchMove(event) {
+  // Default is prevented via @touchmove.prevent so the browser cannot steal
+  // vertical drags (pull-to-refresh) before our edge-gesture thresholds.
+  if (event.targetTouches.length === 2) {
+    if (!pinchActive.value) {
+      pinchActive.value = true;
+      resetEdgeGestureImmediate();
+      applyImgTransform();
+    }
+    moveDisabled.value = true;
+    clearTimeout(disabledTimer.value);
+    disabledTimer.value = setTimeout(() => (moveDisabled.value = false), moveDisabledTime.value);
+
+    const p1 = event.targetTouches[0];
+    const p2 = event.targetTouches[1];
+    const touchDistance = Math.hypot(p2.pageX - p1.pageX, p2.pageY - p1.pageY);
+
+    if (!lastTouchDistance.value) {
+      lastTouchDistance.value = touchDistance;
+      return;
+    }
+    let newScale = scale.value + (touchDistance - lastTouchDistance.value) / (imgexRef.value.width / 5);
+    newScale = Math.max(minScale.value, Math.min(maxScale.value, newScale));
+    if (newScale !== scale.value) {
+      scale.value = newScale;
+    }
+    lastTouchDistance.value = touchDistance;
+    setZoom();
+    return;
+  }
+  if (event.targetTouches.length === 1 && scale.value === 1 && !pinchActive.value) {
+    const touch = event.targetTouches[0];
+    edgeDx.value = touch.pageX - edgeStartX.value;
+    edgeDy.value = touch.pageY - edgeStartY.value;
+    decideEdgeKind();
+    applyEdgeVisuals();
+    return;
+  }
+  if (event.targetTouches.length === 1 && scale.value > 1) {
+    if (moveDisabled.value) return;
+    const touch = event.targetTouches[0];
+    const ax = Math.abs(touch.pageX - zoomTapStartX.value);
+    const ay = Math.abs(touch.pageY - zoomTapStartY.value);
+    if (ax > 10 || ay > 10) {
+      zoomTapMoved.value = true;
+    }
+    if (lastX.value === null) {
+      lastX.value = touch.pageX;
+      lastY.value = touch.pageY;
+      return;
+    }
+    const x = touch.pageX - lastX.value;
+    const y = touch.pageY - lastY.value;
+    lastX.value = touch.pageX;
+    lastY.value = touch.pageY;
+    doMove(x, y);
+  }
+}
+
+function doMove(x, y) {
+  position.value.relative.x += x;
+  position.value.relative.y += y;
+  applyImgTransform();
+}
+
+function wheelMove(event) {
+  event.preventDefault()
+  scale.value += -Math.sign(event.deltaY) * zoomStep.value;
+  setZoom();
+}
+
+function setZoom() {
+  scale.value = Math.max(minScale.value, Math.min(maxScale.value, scale.value));
+  if (scale.value === 1) {
+    position.value.relative = { x: 0, y: 0 };
+    resetEdgeGestureImmediate();
+  }
+  applyImgTransform();
+}
+
+function touchEnd(event) {
+  if (pinchActive.value) {
+    if (event.touches.length === 0) {
+      pinchActive.value = false;
+      resetEdgeGestureImmediate();
+      applyImgTransform();
+    }
+    event.preventDefault();
+    return;
+  }
+  // Only finish edge gestures that started at scale 1. Double-tap zoom-out
+  // sets scale to 1 on touchstart; without this guard touchend would treat
+  // stale edgeStart coords as a swipe and navigate.
+  if (scale.value === 1 && edgeGestureActive.value && event.changedTouches.length > 0) {
+    const t = event.changedTouches[0];
+    edgeDx.value = t.pageX - edgeStartX.value;
+    edgeDy.value = t.pageY - edgeStartY.value;
+    finishEdgeGesture();
+    event.preventDefault();
+  } else if (scale.value > 1 && event.changedTouches.length > 0) {
+    if (!zoomTapMoved.value) {
+      const t = event.changedTouches[0];
+      tryToggleNavOnZoomedTap(
+        zoomTapStartX.value,
+        zoomTapStartY.value,
+        t.pageX,
+        t.pageY,
+      );
+    }
+    event.preventDefault();
+  }
+  edgeGestureActive.value = false;
+}
+
+watch(() => props.src, async (newSrc) => {
+  if (!newSrc) {
+    mutations.setLoading("preview-img", false);
+    return;
+  }
+
+  // Clear any existing timeout
+  if (loadTimeout.value) {
+    clearTimeout(loadTimeout.value);
+    loadTimeout.value = null;
+  }
+
+  // Reset and reload when src changes
+  viewTokenRetried.value = false;
+  fullImageLoaded.value = false;
+  imageLoaded.value = false;
+  isTiff.value = checkIfTiff(newSrc);
+  syncThumbnailBlob();
+
+  // Cache check happens automatically via thumbnailUrl computed property
+
+  // Always load the real image
+  if (isTiff.value) {
+    decodeTiff(newSrc);
+  }
+
+  scale.value = 1;
+  position.value.relative = { x: 0, y: 0 };
+  resetEdgeGestureImmediate();
+  applyImgTransform();
+
+  if (!isTiff.value) {
+    await nextTick();
+    loadFullImage();
+    // Set a timeout to handle cases where image never loads
+    loadTimeout.value = setTimeout(() => {
+      if (!fullImageLoaded.value && !imageLoaded.value) {
+        // Show the image even if load event didn't fire (might be partially loaded)
+        fullImageLoaded.value = true;
+        imageLoaded.value = true;
         mutations.setLoading("preview-img", false);
-        return;
+        scheduleSetCenter();
       }
+    }, 30000); // 30 second timeout
+  }
+});
 
-      // Clear any existing timeout
-      if (this.loadTimeout) {
-        clearTimeout(this.loadTimeout);
-        this.loadTimeout = null;
-      }
+syncThumbnailBlob();
 
-      // Reset and reload when src changes
-      this.viewTokenRetried = false;
-      this.fullImageLoaded = false;
-      this.imageLoaded = false;
-      this.isTiff = this.checkIfTiff(newSrc);
-      this.syncThumbnailBlob();
+onMounted(async () => {
+  isTiff.value = checkIfTiff(props.src);
 
-      // Cache check happens automatically via thumbnailUrl computed property
+  // Step 1: Cache check happens automatically via thumbnailUrl computed property
 
-      // Always load the real image
-      if (this.isTiff) {
-        this.decodeTiff(newSrc);
-      }
+  // Step 2: Always start loading the real image
+  if (isTiff.value) {
+    decodeTiff(props.src);
+  }
 
-      this.scale = 1;
-      this.position.relative = { x: 0, y: 0 };
-      this.resetEdgeGestureImmediate();
-      this.applyImgTransform();
+  const container = containerRef.value;
+  for (const className of classList.value) {
+    container.classList.add(className);
+  }
+  if (getComputedStyle(container).width === "0px") {
+    container.style.width = "100%";
+  }
+  if (getComputedStyle(container).height === "0px") {
+    container.style.height = "100%";
+  }
 
-      if (!this.isTiff) {
-        await this.$nextTick();
-        this.loadFullImage();
-        // Set a timeout to handle cases where image never loads
-        this.loadTimeout = setTimeout(() => {
-          if (!this.fullImageLoaded && !this.imageLoaded) {
-            // Show the image even if load event didn't fire (might be partially loaded)
-            this.fullImageLoaded = true;
-            this.imageLoaded = true;
-            mutations.setLoading("preview-img", false);
-            this.scheduleSetCenter();
-          }
-        }, 30000); // 30 second timeout
-      }
-    },
-  },
-};
+  window.addEventListener("resize", onResize);
+
+  if (!isTiff.value) {
+    // Use nextTick to ensure element exists
+    await nextTick();
+    loadFullImage();
+  }
+});
+
+onBeforeUnmount(() => {
+  dropThumbnailBlob();
+  mutations.setLoading("preview-img", false);
+  // Clear any pending timeout
+  if (loadTimeout.value) {
+    clearTimeout(loadTimeout.value);
+    loadTimeout.value = null;
+  }
+  if (disabledTimer.value) {
+    clearTimeout(disabledTimer.value);
+    disabledTimer.value = null;
+  }
+  cancelZoomTapNavToggle();
+  teardownEdgeMouseListeners();
+  mutations.setNavigationGestureHint({});
+  window.removeEventListener("resize", onResize);
+  document.removeEventListener("mouseup", onMouseUp);
+});
 </script>
 
 <style>

@@ -94,7 +94,7 @@
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { computed, nextTick, onMounted, useTemplateRef, watch } from "vue";
 import { useI18n } from "@/i18n/index.ts";
 import { state, mutations, getters } from "@/store/index.ts";
@@ -226,6 +226,10 @@ onMounted(async () => {
   await scrollToCurrentItem();
 });
 
+function togglePlayPause() {
+  mutations.togglePlayPause();
+}
+
 function queueArtist(item: QueueItem) {
   return formatArtist(item.metadata?.artist ?? "");
 }
@@ -308,10 +312,6 @@ function navigateToItem(index: number) {
     mutations.setNavigationTransitioning(true);
     navigateToIndex(index);
   }
-}
-
-function togglePlayPause() {
-  mutations.togglePlayPause();
 }
 
 function navigateToIndex(index: number) {

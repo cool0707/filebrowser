@@ -3,40 +3,42 @@
     <button type="button" @click="handleDelete" class="button delete-button" :disabled="deleting">
       <i v-if="deleting" class="material-symbols spin">autorenew</i>
       <i v-else class="material-symbols">delete</i>
-      <span>{{ $t('general.delete') }} {{ selectedCount }}</span>
+      <span>{{ t('general.delete') }} {{ selectedCount }}</span>
     </button>
     <button type="button" @click="handleClear" class="button">
-      <span>{{ $t('general.clearSelection') }}</span>
+      <span>{{ t('general.clearSelection') }}</span>
     </button>
   </div>
 </template>
 
-<script>
-export default {
-  name: "DuplicateFinderActions",
-  props: {
-    selectedCount: {
-      type: Number,
-      default: 0,
-    },
-    deleting: {
-      type: Boolean,
-      default: false,
-    },
+<script setup vapor>
+import { useI18n } from "@/i18n/index.ts";
+
+defineProps({
+  selectedCount: {
+    type: Number,
+    default: 0,
   },
-  emits: {
-    delete: () => true,
-    clear: () => true,
+  deleting: {
+    type: Boolean,
+    default: false,
   },
-  methods: {
-    handleDelete() {
-      this.$emit('delete');
-    },
-    handleClear() {
-      this.$emit('clear');
-    },
-  },
-};
+});
+
+const emit = defineEmits({
+  delete: () => true,
+  clear: () => true,
+});
+
+const { t } = useI18n();
+
+function handleDelete() {
+  emit('delete');
+}
+
+function handleClear() {
+  emit('clear');
+}
 </script>
 
 <style scoped>

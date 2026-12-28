@@ -652,7 +652,6 @@
     "scopes": "הגדר מקורות מותרים והיקף המשתמשים בתוכם",
     "scopePath": "נתיב ההיקף",
     "userNotAdmin": "המשתמש אינו מנהל",
-    "avoidChanges": "(השאר ריק כדי למנוע שינויים)",
     "lockPassword": "מנע ממשתמש להחליף סיסמא",
     "requirePasswordChange": "דרוש שינוי סיסמה בכניסה הבאה",
     "permissions": {

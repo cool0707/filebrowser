@@ -652,7 +652,6 @@
     "scopes": "Az engedélyezett források és az azokon belüli felhasználói hatókörök meghatározása",
     "scopePath": "A hatókör útvonala",
     "userNotAdmin": "A felhasználó nem rendszergazda",
-    "avoidChanges": "(üresen hagyva nincs változás)",
     "lockPassword": "Felhasználói jelszó megváltoztatásának megakadályozása",
     "requirePasswordChange": "A következő bejelentkezéskor jelszóváltás szükséges",
     "permissions": {

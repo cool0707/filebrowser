@@ -100,7 +100,7 @@
   <DialogActions :cancel-disabled="saving" :confirm-disabled="saving || loading" @confirm="save" />
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { computed, ref } from "vue";
 import { useI18n } from "@/i18n/index.ts";
 import DialogActions from "@/components/DialogActions.vue";

@@ -652,7 +652,6 @@
     "scopes": "Define allowed sources and the user scope within them",
     "scopePath": "Scope path",
     "userNotAdmin": "User is not an administrator",
-    "avoidChanges": "also tick 'change password' to apply this password",
     "lockPassword": "Prevent the user from changing the password",
     "requirePasswordChange": "Require password change at next login",
     "permissions": {

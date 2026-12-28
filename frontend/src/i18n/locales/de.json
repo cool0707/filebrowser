@@ -652,7 +652,6 @@
     "scopes": "Definition der zulässigen Quellen und des Benutzerbereichs innerhalb dieser Quellen",
     "scopePath": "Gültigkeitsbereichspfad",
     "userNotAdmin": "Benutzer ist kein Administrator",
-    "avoidChanges": "(leer lassen, um Änderungen zu vermeiden)",
     "lockPassword": "Verhindere, dass der Benutzer sein Passwort ändert",
     "requirePasswordChange": "Passwortwechsel bei der nächsten Anmeldung erzwingen",
     "permissions": {

@@ -1,81 +1,80 @@
 <template>
   <div class="card-content no-buttons">
     <div v-if="!isMobile" class="shortcut-section">
-      <h3 class="section-title">⌨️ {{ $t("threejs.keyboard") }}</h3>
+      <h3 class="section-title">⌨️ {{ t("threejs.keyboard") }}</h3>
       <div class="shortcut-item">
-        <kbd>{{ $t("general.space") }}</kbd>
+        <kbd>{{ t("general.space") }}</kbd>
         <span>{{ spaceText }}</span>
       </div>
       <div class="shortcut-item">
         <kbd>R</kbd>
-        <span>{{ $t("general.reset") }}</span>
+        <span>{{ t("general.reset") }}</span>
       </div>
       <div class="shortcut-item">
         <kbd>Q / E</kbd>
-        <span>{{ $t("threejs.rotateY") }}</span>
+        <span>{{ t("threejs.rotateY") }}</span>
       </div>
       <div class="shortcut-item">
         <kbd>W / S</kbd>
-        <span>{{ $t("threejs.rotateX") }}</span>
+        <span>{{ t("threejs.rotateX") }}</span>
       </div>
       <div class="shortcut-item">
         <kbd>+ / -</kbd>
-        <span>{{ $t("general.zoom") }}</span>
+        <span>{{ t("general.zoom") }}</span>
       </div>
     </div>
     <div class="shortcut-section">
-      <h3 class="section-title">🎨 {{ $t("general.background") }}</h3>
+      <h3 class="section-title">🎨 {{ t("general.background") }}</h3>
       <div class="color-control">
         <input
           type="color"
           :value="backgroundColor"
           @input="handleBackgroundChange"
           class="color-picker-input"
-          :title="$t('threejs.changeBackground')"
+          :title="t('threejs.changeBackground')"
         />
-        <span class="color-label">{{ $t("threejs.changeBackground") }}</span>
+        <span class="color-label">{{ t("threejs.changeBackground") }}</span>
       </div>
     </div>
   </div>
 </template>
 
-<script>
-export default {
-  name: "threeJSControls",
-  props: {
-    promptId: {
-      type: [String, Number],
-      default: null,
-    },
-    backgroundColor: {
-      type: String,
-      required: true,
-    },
-    isMobile: {
-      type: Boolean,
-      default: false,
-    },
-    hasAnimations: {
-      type: Boolean,
-      default: false,
-    },
+<script setup vapor>
+import { computed } from "vue";
+import { useI18n } from "@/i18n/index.ts";
+
+const props = defineProps({
+  promptId: {
+    type: [String, Number],
+    default: null,
   },
-  emits: {
-    "update:backgroundColor": (color) => typeof color === "string",
+  backgroundColor: {
+    type: String,
+    required: true,
   },
-  computed: {
-    spaceText() {
-      return this.hasAnimations
-        ? this.$t("general.playPause")
-        : this.$t("threejs.autoRotate");
-    },
+  isMobile: {
+    type: Boolean,
+    default: false,
   },
-  methods: {
-    handleBackgroundChange(event) {
-      this.$emit('update:backgroundColor', event.target.value);
-    },
+  hasAnimations: {
+    type: Boolean,
+    default: false,
   },
-};
+});
+
+const emit = defineEmits({
+  "update:backgroundColor": (color) => typeof color === "string",
+});
+
+const { t } = useI18n();
+
+const spaceText = computed(() => props.hasAnimations
+  ? t("general.playPause")
+  : t("threejs.autoRotate"));
+
+function handleBackgroundChange(event) {
+  emit('update:backgroundColor', event.target.value);
+}
 </script>
 
 <style scoped>

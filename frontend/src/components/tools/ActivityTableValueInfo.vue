@@ -9,35 +9,26 @@
   />
 </template>
 
-<script>
+<script setup vapor>
+import { computed } from "vue";
 import SettingsTable from "@/components/settings/Table.vue";
 
-export default {
-  name: "ActivityTableValueInfo",
-  components: {
-    SettingsTable,
+const props = defineProps({
+  label: {
+    type: String,
+    required: true,
   },
-  props: {
-    label: {
-      type: String,
-      required: true,
-    },
-    value: {
-      type: String,
-      required: true,
-    },
+  value: {
+    type: String,
+    required: true,
   },
-  computed: {
-    columns() {
-      return [
-        { key: "value", label: "", sortable: false, align: "left" },
-      ];
-    },
-    rows() {
-      return [{ id: "value", value: this.value }];
-    },
-  },
-};
+});
+
+const columns = computed(() => [
+  { key: "value", label: "", sortable: false, align: "left" },
+]);
+
+const rows = computed(() => [{ id: "value", value: props.value }]);
 </script>
 
 <style scoped>

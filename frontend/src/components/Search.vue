@@ -110,7 +110,7 @@
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRefs, useTemplateRef, watch, type Ref } from "vue";
 import { useI18n } from "@/i18n/index.ts";
 import { useListingContextMenu } from "@/composables/useListingContextMenu.ts";

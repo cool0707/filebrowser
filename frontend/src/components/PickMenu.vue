@@ -50,7 +50,7 @@ export interface PickItem {
 }
 </script>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
 import { state } from "@/store/index.ts";
 

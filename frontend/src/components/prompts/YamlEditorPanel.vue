@@ -11,60 +11,61 @@
     </div>
     <p v-if="error" class="yaml-error">{{ error }}</p>
     <div v-if="!fill" class="yaml-actions">
-      <button type="button" class="button button--flat button--grey" @click="$emit('cancel')">
-        {{ $t("general.cancel") }}
+      <button type="button" class="button button--flat button--grey" @click="emit('cancel')">
+        {{ t("general.cancel") }}
       </button>
       <button type="button" class="button button--flat button--blue" @click="apply">
-        {{ $t("general.save") }}
+        {{ t("general.save") }}
       </button>
     </div>
   </div>
 </template>
 
-<script>
+<script setup vapor>
+import { ref, useTemplateRef } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { createAsyncComponent } from "@/utils/asyncComponent.js";
 
-export default {
-  name: "YamlEditorPanel",
-  components: {
-    Editor: createAsyncComponent(() => import('@/views/files/Editor.vue')),
+const props = defineProps({
+  promptId: {
+    type: [String, Number],
+    default: null,
   },
-  props: {
-    promptId: {
-      type: [String, Number],
-      default: null,
-    },
-    modelValue: {
-      type: String,
-      required: true,
-    },
-    fill: {
-      type: Boolean,
-      default: false,
-    },
+  modelValue: {
+    type: String,
+    required: true,
   },
-  emits: {
-    "update:modelValue": (text) => typeof text === "string",
-    apply: (text) => typeof text === "string",
-    cancel: () => true,
+  fill: {
+    type: Boolean,
+    default: false,
   },
-  data() {
-    return {
-      error: "",
-    };
-  },
-  methods: {
-    getValue() {
-      return this.$refs.editor?.getValue() ?? this.modelValue ?? "";
-    },
-    apply() {
-      this.error = "";
-      const text = this.getValue();
-      this.$emit("update:modelValue", text);
-      this.$emit("apply", text);
-    },
-  },
-};
+});
+
+const emit = defineEmits({
+  "update:modelValue": (text) => typeof text === "string",
+  apply: (text) => typeof text === "string",
+  cancel: () => true,
+});
+
+const Editor = createAsyncComponent(() => import('@/views/files/Editor.vue'));
+
+const { t } = useI18n();
+const editorRef = useTemplateRef("editor");
+
+const error = ref("");
+
+function getValue() {
+  return editorRef.value?.getValue() ?? props.modelValue ?? "";
+}
+
+function apply() {
+  error.value = "";
+  const text = getValue();
+  emit("update:modelValue", text);
+  emit("apply", text);
+}
+
+defineExpose({ apply, getValue });
 </script>
 
 <style scoped>

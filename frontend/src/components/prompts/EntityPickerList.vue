@@ -6,8 +6,8 @@
       v-model="filter"
       type="text"
       class="input entity-picker-filter"
-      :placeholder="$t('general.search')"
-      :aria-label="$t('general.search')"
+      :placeholder="t('general.search')"
+      :aria-label="t('general.search')"
       @keydown.enter.prevent="onEnter"
     />
     <div v-if="creatingGroup" class="entity-picker-create-row">
@@ -17,16 +17,16 @@
         type="text"
         class="input entity-picker-create-input"
         :class="{ 'form-invalid': createError }"
-        :placeholder="$t('access.groupName')"
-        :aria-label="$t('access.groupName')"
+        :placeholder="t('access.groupName')"
+        :aria-label="t('access.groupName')"
         @keydown.enter.prevent="confirmCreateGroup"
         @keydown.esc.prevent="cancelCreateGroup"
       />
       <button
         type="button"
         class="button entity-picker-create-confirm"
-        :aria-label="$t('general.save')"
-        :title="$t('general.save')"
+        :aria-label="t('general.save')"
+        :title="t('general.save')"
         @click="confirmCreateGroup"
       >
         <i class="material-symbols">check</i>
@@ -34,8 +34,8 @@
       <button
         type="button"
         class="button entity-picker-create-cancel"
-        :aria-label="$t('general.cancel')"
-        :title="$t('general.cancel')"
+        :aria-label="t('general.cancel')"
+        :title="t('general.cancel')"
         @click="cancelCreateGroup"
       >
         <i class="material-symbols">close</i>
@@ -47,7 +47,7 @@
         <LoadingSpinner size="medium" />
       </div>
       <div v-else-if="visibleNames.length === 0" class="entity-picker-empty">
-        {{ filter ? $t("search.noResults") : $t("files.lonely") }}
+        {{ filter ? t("search.noResults") : t("files.lonely") }}
       </div>
       <ul v-else class="entity-picker-list" role="listbox" :aria-multiselectable="multiple">
       <li
@@ -66,238 +66,244 @@
         <i v-else class="material-symbols entity-picker-check">check_box_outline_blank</i>
         <span class="entity-picker-name">{{ name }}</span>
         <span v-if="metaCount(name) !== null" class="entity-picker-meta">
-          {{ kind === "group" ? $t("access.membersCount", { count: metaCount(name) }) : $t("access.userGroupsCount", { count: metaCount(name) }) }}
+          {{ kind === "group" ? t("access.membersCount", { count: metaCount(name) }) : t("access.userGroupsCount", { count: metaCount(name) }) }}
         </span>
       </li>
       </ul>
       <p v-if="truncated" class="entity-picker-hint">
-        {{ $t("access.refineSearch", { count: maxVisible }) }}
+        {{ t("access.refineSearch", { count: maxVisible }) }}
       </p>
     </template>
   </div>
 </template>
 
-<script>
+<script setup vapor>
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { accessApi, usersApi } from "@/api/index.js";
 import { eventBus } from "@/store/eventBus.ts";
 import { notify } from "@/notify/index.ts";
 import LoadingSpinner from "@/components/LoadingSpinner.vue";
 import { groupNameErrorText } from "@/utils/groups.js";
 
+const props = defineProps({
+  /** What to list: "user" or "group". */
+  kind: {
+    type: String,
+    default: "user",
+    validator: (v) => v === "user" || v === "group",
+  },
+  /** Selected names (v-model). */
+  modelValue: {
+    type: Array,
+    default: () => [],
+  },
+  /** Names hidden from the list entirely (e.g. already applied elsewhere). */
+  exclude: {
+    type: Array,
+    default: () => [],
+  },
+  /** Names always listed even when not returned by the API (e.g. external-auth members). */
+  extraOptions: {
+    type: Array,
+    default: () => [],
+  },
+  multiple: {
+    type: Boolean,
+    default: false,
+  },
+  /** Show the inline new-group row for kind="group". */
+  allowCreate: {
+    type: Boolean,
+    default: true,
+  },
+});
+
+const emit = defineEmits({
+  "update:modelValue": (names) => Array.isArray(names),
+  enter: () => true,
+});
+
 /** Cap rendered rows so huge user/group directories stay responsive. */
 const MAX_VISIBLE = 200;
 
-export default {
-  name: "entity-picker-list",
-  components: { LoadingSpinner },
-  expose: ["startCreate"],
-  props: {
-    /** What to list: "user" or "group". */
-    kind: {
-      type: String,
-      default: "user",
-      validator: (v) => v === "user" || v === "group",
-    },
-    /** Selected names (v-model). */
-    modelValue: {
-      type: Array,
-      default: () => [],
-    },
-    /** Names hidden from the list entirely (e.g. already applied elsewhere). */
-    exclude: {
-      type: Array,
-      default: () => [],
-    },
-    /** Names always listed even when not returned by the API (e.g. external-auth members). */
-    extraOptions: {
-      type: Array,
-      default: () => [],
-    },
-    multiple: {
-      type: Boolean,
-      default: false,
-    },
-    /** Show the inline new-group row for kind="group". */
-    allowCreate: {
-      type: Boolean,
-      default: true,
-    },
-  },
-  emits: {
-    "update:modelValue": (names) => Array.isArray(names),
-    enter: () => true,
-  },
-  data() {
-    return {
-      loading: true,
-      names: [],
-      members: new Map(),
-      /** username -> number of groups they belong to (kind="user"). */
-      userGroupCounts: new Map(),
-      filter: "",
-      maxVisible: MAX_VISIBLE,
-      creatingGroup: false,
-      newGroupName: "",
-      createError: null,
-      creating: false,
-    };
-  },
-  computed: {
-    /** Fetched names plus any extras, de-duplicated. */
-    allNames() {
-      return [...new Set([...this.names, ...this.extraOptions])];
-    },
-    filtered() {
-      const query = this.filter.trim().toLowerCase();
-      const available = this.allNames.filter((n) => !this.exclude.includes(n));
-      if (!query) {
-        return available;
-      }
-      // Case-insensitive matching; prefix matches ranked before substring matches.
-      const starts = [];
-      const contains = [];
-      for (const name of available) {
-        const lower = name.toLowerCase();
-        if (lower.startsWith(query)) {
-          starts.push(name);
-        } else if (lower.includes(query)) {
-          contains.push(name);
-        }
-      }
-      return [...starts, ...contains];
-    },
-    visibleNames() {
-      return this.filtered.slice(0, this.maxVisible);
-    },
-    truncated() {
-      return this.filtered.length > this.maxVisible;
-    },
-  },
-  async created() {
-    await this.loadEntities();
-  },
-  mounted() {
-    this.$refs.filterInput?.focus();
-    eventBus.on("groupsChanged", this.onGroupsChanged);
-  },
-  beforeUnmount() {
-    eventBus.off("groupsChanged", this.onGroupsChanged);
-  },
-  methods: {
-    async loadEntities() {
-      this.loading = true;
+const { t } = useI18n();
+const filterInputRef = useTemplateRef("filterInput");
+const createInputRef = useTemplateRef("createInput");
+
+const loading = ref(true);
+const names = ref([]);
+const members = ref(new Map());
+/** username -> number of groups they belong to (kind="user"). */
+const userGroupCounts = ref(new Map());
+const filter = ref("");
+const maxVisible = ref(MAX_VISIBLE);
+const creatingGroup = ref(false);
+const newGroupName = ref("");
+const createError = ref(null);
+const creating = ref(false);
+
+/** Fetched names plus any extras, de-duplicated. */
+const allNames = computed(() => [...new Set([...names.value, ...props.extraOptions])]);
+
+const filtered = computed(() => {
+  const query = filter.value.trim().toLowerCase();
+  const available = allNames.value.filter((n) => !props.exclude.includes(n));
+  if (!query) {
+    return available;
+  }
+  // Case-insensitive matching; prefix matches ranked before substring matches.
+  const starts = [];
+  const contains = [];
+  for (const name of available) {
+    const lower = name.toLowerCase();
+    if (lower.startsWith(query)) {
+      starts.push(name);
+    } else if (lower.includes(query)) {
+      contains.push(name);
+    }
+  }
+  return [...starts, ...contains];
+});
+
+const visibleNames = computed(() => filtered.value.slice(0, maxVisible.value));
+const truncated = computed(() => filtered.value.length > maxVisible.value);
+
+async function loadEntities() {
+  loading.value = true;
+  try {
+    if (props.kind === "group") {
+      const res = await accessApi.getGroupsWithMembers();
+      names.value = res.groups || [];
+      members.value = new Map(Object.entries(res.members || {}));
+    } else {
+      const users = await usersApi.getAllUsers();
+      names.value = (users || []).map((u) => u.username).sort((a, b) => a.localeCompare(b));
+      // Per-user group counts, mirroring the members meta on groups.
       try {
-        if (this.kind === "group") {
-          const res = await accessApi.getGroupsWithMembers();
-          this.names = res.groups || [];
-          this.members = new Map(Object.entries(res.members || {}));
-        } else {
-          const users = await usersApi.getAllUsers();
-          this.names = (users || []).map((u) => u.username).sort((a, b) => a.localeCompare(b));
-          // Per-user group counts, mirroring the members meta on groups.
-          try {
-            const res = await accessApi.getGroupsWithMembers();
-            const counts = new Map();
-            for (const members of Object.values(res.members || {})) {
-              for (const username of members) {
-                counts.set(username, (counts.get(username) || 0) + 1);
-              }
-            }
-            this.userGroupCounts = counts;
-          } catch {
-            this.userGroupCounts = new Map();
+        const res = await accessApi.getGroupsWithMembers();
+        const counts = new Map();
+        for (const members of Object.values(res.members || {})) {
+          for (const username of members) {
+            counts.set(username, (counts.get(username) || 0) + 1);
           }
         }
-      } catch (e) {
-        notify.showError(e);
-      } finally {
-        this.loading = false;
+        userGroupCounts.value = counts;
+      } catch {
+        userGroupCounts.value = new Map();
       }
-    },
-    async onGroupsChanged() {
-      if (this.kind === "group") {
-        await this.loadEntities();
-      }
-    },
-    isPicked(name) {
-      return this.modelValue.includes(name);
-    },
-    metaCount(name) {
-      if (this.kind === "group") {
-        return (this.members.get(name) || []).length;
-      }
-      if (!this.names.includes(name)) {
-        // Extra option (e.g. external-auth member) has no local user record.
-        return null;
-      }
-      return this.userGroupCounts.get(name) || 0;
-    },
-    toggle(name) {
-      if (this.multiple) {
-        this.$emit(
-          "update:modelValue",
-          this.isPicked(name)
-            ? this.modelValue.filter((n) => n !== name)
-            : [...this.modelValue, name]
-        );
-        return;
-      }
-      this.$emit("update:modelValue", [name]);
-    },
-    onEnter() {
-      // Enter picks the first match when nothing is selected yet, then
-      // bubbles up so a wrapping prompt can confirm.
-      if (this.modelValue.length === 0 && this.filtered.length > 0) {
-        this.$emit("update:modelValue", [this.filtered[0]]);
-      }
-      this.$emit("enter");
-    },
-    async startCreate() {
-      if (!this.allowCreate || this.kind !== "group") {
-        return;
-      }
-      this.creatingGroup = true;
-      this.createError = null;
-      await this.$nextTick();
-      this.$refs.createInput?.focus();
-    },
-    cancelCreateGroup() {
-      this.creatingGroup = false;
-      this.newGroupName = "";
-      this.createError = null;
-    },
-    async confirmCreateGroup() {
-      const name = this.newGroupName.trim();
-      this.createError = groupNameErrorText(name);
-      if (this.createError) {
-        return;
-      }
-      if (this.names.includes(name)) {
-        this.createError = this.$t("access.groupExists");
-        return;
-      }
-      if (this.creating) {
-        return;
-      }
-      this.creating = true;
-      try {
-        await accessApi.saveGroup(name, [], true);
-        eventBus.emit("groupsChanged");
-        if (!this.exclude.includes(name) && !this.isPicked(name)) {
-          this.$emit(
-            "update:modelValue",
-            this.multiple ? [...this.modelValue, name] : [name]
-          );
-        }
-        this.cancelCreateGroup();
-      } catch (e) {
-        notify.showError(e);
-      } finally {
-        this.creating = false;
-      }
-    },
-  },
-};
+    }
+  } catch (e) {
+    notify.showError(e);
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function onGroupsChanged() {
+  if (props.kind === "group") {
+    await loadEntities();
+  }
+}
+
+function isPicked(name) {
+  return props.modelValue.includes(name);
+}
+
+function metaCount(name) {
+  if (props.kind === "group") {
+    return (members.value.get(name) || []).length;
+  }
+  if (!names.value.includes(name)) {
+    // Extra option (e.g. external-auth member) has no local user record.
+    return null;
+  }
+  return userGroupCounts.value.get(name) || 0;
+}
+
+function toggle(name) {
+  if (props.multiple) {
+    emit(
+      "update:modelValue",
+      isPicked(name)
+        ? props.modelValue.filter((n) => n !== name)
+        : [...props.modelValue, name]
+    );
+    return;
+  }
+  emit("update:modelValue", [name]);
+}
+
+function onEnter() {
+  // Enter picks the first match when nothing is selected yet, then
+  // bubbles up so a wrapping prompt can confirm.
+  if (props.modelValue.length === 0 && filtered.value.length > 0) {
+    emit("update:modelValue", [filtered.value[0]]);
+  }
+  emit("enter");
+}
+
+async function startCreate() {
+  if (!props.allowCreate || props.kind !== "group") {
+    return;
+  }
+  creatingGroup.value = true;
+  createError.value = null;
+  await nextTick();
+  createInputRef.value?.focus();
+}
+
+function cancelCreateGroup() {
+  creatingGroup.value = false;
+  newGroupName.value = "";
+  createError.value = null;
+}
+
+async function confirmCreateGroup() {
+  const name = newGroupName.value.trim();
+  createError.value = groupNameErrorText(name);
+  if (createError.value) {
+    return;
+  }
+  if (names.value.includes(name)) {
+    createError.value = t("access.groupExists");
+    return;
+  }
+  if (creating.value) {
+    return;
+  }
+  creating.value = true;
+  try {
+    await accessApi.saveGroup(name, [], true);
+    eventBus.emit("groupsChanged");
+    if (!props.exclude.includes(name) && !isPicked(name)) {
+      emit(
+        "update:modelValue",
+        props.multiple ? [...props.modelValue, name] : [name]
+      );
+    }
+    cancelCreateGroup();
+  } catch (e) {
+    notify.showError(e);
+  } finally {
+    creating.value = false;
+  }
+}
+
+void (async () => {
+  await loadEntities();
+})();
+
+onMounted(() => {
+  filterInputRef.value?.focus();
+  eventBus.on("groupsChanged", onGroupsChanged);
+});
+
+onBeforeUnmount(() => {
+  eventBus.off("groupsChanged", onGroupsChanged);
+});
+
+defineExpose({ startCreate });
 </script>
 
 <style scoped>

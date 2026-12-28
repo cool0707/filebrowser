@@ -652,7 +652,6 @@
     "scopes": "Definisci le sorgenti consentite e l'ambito di accesso (scope) dell'utente al loro interno",
     "scopePath": "Percorso dell'ambito (scope)",
     "userNotAdmin": "L'utente non è un amministratore",
-    "avoidChanges": "seleziona anche 'Cambia Password' per applicarla",
     "lockPassword": "Impedisci all'utente di cambiare la password",
     "requirePasswordChange": "Richiedi la modifica della password al prossimo accesso",
     "permissions": {

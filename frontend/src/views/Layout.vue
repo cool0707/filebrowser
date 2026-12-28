@@ -9,17 +9,17 @@
     <div v-if="progress" class="progress">
       <div :style="{ width: `${progress}%` }"></div>
     </div>
-    <defaultBar></defaultBar>
-    <sidebar v-if="!invalidShare"></sidebar>
+    <DefaultBar></DefaultBar>
+    <Sidebar v-if="!invalidShare"></Sidebar>
     <Scrollbar id="main" :class="{
       moveWithSidebar: moveWithSidebar.shouldMove,
       'remove-padding-top': isOnlyOffice,
       scrollable: scrollable,
     }" :style="[moveWithSidebar.style, spaceForEditorStatusBar]">
-      <shelf />
+      <Shelf />
       <router-view />
     </Scrollbar>
-    <prompts></prompts>
+    <Prompts></Prompts>
   </div>
   <Search v-if="showSearch" />
   <Notifications />
@@ -32,8 +32,11 @@
   <PopupPreview v-if="popupEnabled" />
 </template>
 
-<script>
-import defaultBar from "./bars/Default.vue";
+<script setup vapor>
+import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { useRouter } from "vue-router";
+import { useI18n } from "@/i18n/index.ts";
+import DefaultBar from "./bars/Default.vue";
 import Prompts from "@/components/prompts/Prompts.vue";
 import Sidebar from "@/components/sidebar/Sidebar.vue";
 import ContextMenu from "@/components/ContextMenu.vue";
@@ -55,231 +58,171 @@ import { syncDocumentTheme, syncEventTheme } from "@/utils/theme.js";
 import Search from "@/components/Search.vue";
 import { showHalloweenNotice } from "@/utils/halloweenNotice.ts";
 
-export default {
-  name: "layout",
-  components: {
-    ContextMenu,
-    CreateMenu,
-    Notifications,
-    Toast,
-    StatusBar,
-    defaultBar,
-    Sidebar,
-    Prompts,
-    Scrollbar,
-    Tooltip,
-    NextPrevious,
-    PopupPreview,
-    Shelf,
-    Search,
-  },
-  data() {
-    return {
-      showContexts: true,
-      dragCounter: 0,
-      width: window.innerWidth,
-      itemWeight: 0,
-      toasts: [],
-    };
-  },
-  mounted() {
-    if (getters.eventTheme() === "halloween") {
-      document.documentElement.style.setProperty("--primaryColor", "var(--icon-orange)");
-    } else if (state.user.themeColor) {
-      document.documentElement.style.setProperty("--primaryColor", state.user.themeColor);
+const { t } = useI18n();
+const router = useRouter();
+const toasts = ref([]);
+
+const showSearch = computed(() => getters.isLoggedIn() && getters.currentView() === "listingView" && !getters.isShare());
+const isOnlyOffice = computed(() => ["onlyOfficeEditor", "wopiEditor"].includes(getters.currentView()));
+const invalidShare = computed(() => getters.isShare() && getters.isInvalidShare());
+const scrollable = computed(() => getters.isScrollable());
+
+const moveWithSidebar = computed(() => {
+  const shouldMove = getters.isSidebarVisible() && getters.isStickySidebar();
+  return {
+    shouldMove,
+    style: shouldMove ? { paddingLeft: "var(--sidebar-width)" } : {}
+  };
+});
+
+const spaceForEditorStatusBar = computed(() => {
+  if (getters.currentView() === 'editor') {
+    const height = getters.isMobile() ? '3em' : '2.5em';
+    return { paddingBottom: height };
+  }
+  return {};
+});
+
+const progress = computed(() => getters.progress());
+const showOverlay = computed(() => getters.showOverlay());
+const sidebarWidth = computed(() => getters.sidebarWidth());
+const floatingSidebar = computed(() => getters.isSidebarVisible() && !getters.isStickySidebar() && !state.prompts.length && !state.isSearchActive);
+
+// True while the only thing open is a context/overflow menu (no dialog underneath).
+const menuOnlyOpen = computed(() => state.prompts.length > 0 &&
+state.prompts.every((prompt) => prompt.name === "ContextMenu" || prompt.name === "OverflowMenu"));
+
+const overlayOverPrompt = computed(() => {
+  if (getters.currentPromptName() !== "ContextMenu") return false;
+  return state.prompts.length > 1 || state.isSearchActive;
+});
+
+const isDarkMode = computed(() => getters.isDarkMode());
+
+const contextMenuProps = computed(() => {
+  const prompt = getters.currentPrompt();
+  if (prompt?.name === "ContextMenu") {
+    return prompt.props || {};
+  }
+  return {};
+});
+
+const popupEnabled = computed(() => {
+  if (!state.user || state.user?.username === "") {
+    return false;
+  }
+  return getters.previewPerms().popup;
+});
+
+function reEval() {
+  mutations.setPreviewSource("");
+  if (!getters.isLoggedIn()) {
+    return;
+  }
+  const currentView = getters.currentView()
+  const currentPrompt = getters.currentPromptName();
+  if (currentPrompt !== "success" && currentPrompt !== "generic") {
+    mutations.closeTopPrompt();
+  }
+  if (window.location.hash === "" && currentView === "listingView" || currentView === "share") {
+    const element = document.querySelector("#main");
+    if (element) {
+      element.scrollTop = 0;
     }
-    if (!state.sessionId) {
-      mutations.setSession(generateRandomCode(8));
-    }
-    // Set up toast callback (sync any toasts that were queued before Layout mounted, e.g. OTP on login)
-    notify.setToastUpdateCallback((toasts) => {
-      this.toasts = toasts;
-    });
-    this.toasts = notify.getToasts();
-    notify.showPendingToast();
-    this.reEval()
-    this.initialize();
-  },
-  computed: {
-    showSearch() {
-      return getters.isLoggedIn() && getters.currentView() === "listingView" && !getters.isShare();
-    },
-    isOnlyOffice() {
-      return ["onlyOfficeEditor", "wopiEditor"].includes(getters.currentView());
-    },
-    invalidShare() {
-      return getters.isShare() && getters.isInvalidShare();
-    },
-    scrollable() {
-      return getters.isScrollable();
-    },
-    isLoggedIn() {
-      return getters.isLoggedIn();
-    },
-    moveWithSidebar() {
-      const shouldMove = getters.isSidebarVisible() && getters.isStickySidebar();
-      return {
-        shouldMove,
-        style: shouldMove ? { paddingLeft: "var(--sidebar-width)" } : {}
-      };
-    },
-    spaceForEditorStatusBar() {
-      if (getters.currentView() === 'editor') {
-        const height = getters.isMobile() ? '3em' : '2.5em';
-        return { paddingBottom: height };
-      }
-      return {};
-    },
-    progress() {
-      return getters.progress(); // Access getter directly from the store
-    },
-    currentPrompt() {
-      return getters.currentPrompt(); // Access getter directly from the store
-    },
-    currentPromptName() {
-      return getters.currentPromptName(); // Access getter directly from the store
-    },
-    req() {
-      return state.req; // Access state directly from the store
-    },
-    user() {
-      return state.user; // Access state directly from the store
-    },
-    showOverlay() {
-      return getters.showOverlay();
-    },
-    sidebarWidth() {
-      return getters.sidebarWidth();
-    },
-    floatingSidebar() {
-      return getters.isSidebarVisible() && !getters.isStickySidebar() && !state.prompts.length && !state.isSearchActive;
-    },
-    // True while the only thing open is a context/overflow menu (no dialog underneath).
-    menuOnlyOpen() {
-      return (
-        state.prompts.length > 0 &&
-        state.prompts.every((prompt) => prompt.name === "ContextMenu" || prompt.name === "OverflowMenu")
-      );
-    },
-    overlayOverPrompt() {
-      if (getters.currentPromptName() !== "ContextMenu") return false;
-      return state.prompts.length > 1 || state.isSearchActive;
-    },
-    isDarkMode() {
-      return getters.isDarkMode();
-    },
-    currentView() {
-      return getters.currentView();
-    },
-    contextMenuProps() {
-      const prompt = getters.currentPrompt();
-      if (prompt?.name === "ContextMenu") {
-        return prompt.props || {};
-      }
-      return {};
-    },
-    popupEnabled() {
-      if (!state.user || state.user?.username === "") {
-        return false;
-      }
-      return getters.previewPerms().popup;
-    },
-  },
-  watch: {
-    $route() {
-      this.reEval()
-    },
-    isDarkMode: {
-      immediate: true,
-      handler(dark) {
-        syncDocumentTheme(dark);
-      },
-    },
-    sidebarWidth: {
-      immediate: true,
-      handler(width) {
-        document.documentElement.style.setProperty("--sidebar-width", `${width}em`);
-      },
-    },
-  },
-  methods: {
-    reEval() {
-      mutations.setPreviewSource("");
-      if (!getters.isLoggedIn()) {
-        return;
-      }
-      const currentView = getters.currentView()
-      const currentPrompt = getters.currentPromptName();
-      if (currentPrompt !== "success" && currentPrompt !== "generic") {
-        mutations.closeTopPrompt();
-      }
-      if (window.location.hash === "" && currentView === "listingView" || currentView === "share") {
-        const element = document.querySelector("#main");
-        if (element) {
-          element.scrollTop = 0;
-        }
-      }
-    },
-    async initialize() {
-      if (!getters.isLoggedIn()) {
-        return;
-      }
-      const maxUploads = state.user.fileLoading?.maxConcurrentUpload || 0;
-      if (maxUploads > 10 || maxUploads < 1) {
-        mutations.setMaxConcurrentUpload(1);
-      }
-      // Public share routes are served without nginx basic auth; skip protected-only APIs.
-      if (getters.isShare()) {
-        return;
-      }
-      const sourceinfo = await settingsApi.sources();
-      mutations.updateSourceInfo(sourceinfo);
-      syncEventTheme(getters.eventTheme() === "halloween");
-      if (state.user.permissions.realtime) {
-        events.startSSE();
-      }
-      if (state.user.showFirstLogin && !globalVars.noAuth) {
-          mutations.showPrompt({
-            name: "generic",
-            pinned: true,
-            props: {
-              title: this.$t("prompts.firstLoadTitle"),
-              body: this.$t("prompts.firstLoadBody"),
-              buttons: [
-                {
-                  label: this.$t("general.acknowledge"),
-                  action: () => {
-                    void mutations.updateCurrentUser({
-                      showFirstLogin: false,
-                    });
-                    mutations.closeTopPrompt();
-                  },
-                },
-              ],
+  }
+}
+
+async function initialize() {
+  if (!getters.isLoggedIn()) {
+    return;
+  }
+  const maxUploads = state.user.fileLoading?.maxConcurrentUpload || 0;
+  if (maxUploads > 10 || maxUploads < 1) {
+    mutations.setMaxConcurrentUpload(1);
+  }
+  // Public share routes are served without nginx basic auth; skip protected-only APIs.
+  if (getters.isShare()) {
+    return;
+  }
+  const sourceinfo = await settingsApi.sources();
+  mutations.updateSourceInfo(sourceinfo);
+  syncEventTheme(getters.eventTheme() === "halloween");
+  if (state.user.permissions.realtime) {
+    events.startSSE();
+  }
+  if (state.user.showFirstLogin && !globalVars.noAuth) {
+      mutations.showPrompt({
+        name: "generic",
+        pinned: true,
+        props: {
+          title: t("prompts.firstLoadTitle"),
+          body: t("prompts.firstLoadBody"),
+          buttons: [
+            {
+              label: t("general.acknowledge"),
+              action: () => {
+                void mutations.updateCurrentUser({
+                  showFirstLogin: false,
+                });
+                mutations.closeTopPrompt();
+              },
             },
-          });
-        }
-      await this.$nextTick();
-      showHalloweenNotice();
-    },
-    resetItems() {
-      // On phones a row is only selected while its menu is open
-      if (getters.isMobile() && !state.multiple && getters.currentPromptName() === "ContextMenu" &&
-        getters.currentView() === "listingView") {
-        mutations.resetSelected();
-      }
-      mutations.closeSidebar();
-      mutations.closeHovers();
-      mutations.setSearch(false);
-    },
-    closeContextMenu() {
-      const prompt = getters.currentPrompt();
-      if (prompt?.name === "ContextMenu") {
-        mutations.closeTopPrompt(prompt.id);
-      }
-    },
-  },
-};
+          ],
+        },
+      });
+    }
+  await nextTick();
+  showHalloweenNotice();
+}
+
+function resetItems() {
+  // On phones a row is only selected while its menu is open
+  if (getters.isMobile() && !state.multiple && getters.currentPromptName() === "ContextMenu" &&
+    getters.currentView() === "listingView") {
+    mutations.resetSelected();
+  }
+  mutations.closeSidebar();
+  mutations.closeHovers();
+  mutations.setSearch(false);
+}
+
+function closeContextMenu() {
+  const prompt = getters.currentPrompt();
+  if (prompt?.name === "ContextMenu") {
+    mutations.closeTopPrompt(prompt.id);
+  }
+}
+
+watch(router.currentRoute, () => {
+  reEval()
+});
+
+watch(isDarkMode, (dark) => {
+  syncDocumentTheme(dark);
+}, { immediate: true });
+
+watch(sidebarWidth, (width) => {
+  document.documentElement.style.setProperty("--sidebar-width", `${width}em`);
+}, { immediate: true });
+
+onMounted(() => {
+  if (getters.eventTheme() === "halloween") {
+    document.documentElement.style.setProperty("--primaryColor", "var(--icon-orange)");
+  } else if (state.user.themeColor) {
+    document.documentElement.style.setProperty("--primaryColor", state.user.themeColor);
+  }
+  if (!state.sessionId) {
+    mutations.setSession(generateRandomCode(8));
+  }
+  // Set up toast callback (sync any toasts that were queued before Layout mounted, e.g. OTP on login)
+  notify.setToastUpdateCallback((localToasts) => {
+    toasts.value = localToasts;
+  });
+  toasts.value = notify.getToasts();
+  notify.showPendingToast();
+  reEval()
+  initialize();
+});
 </script>
 
 <style>

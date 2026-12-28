@@ -13,7 +13,8 @@
   <DialogActions @confirm="save" />
 </template>
 
-<script>
+<script setup vapor>
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { mutations, state } from "@/store/index.ts";
 import { getToolAccessDefaults } from "@/api/settings.js";
 import ToolsAccessEditor from "@/components/tools/ToolsAccessEditor.vue";
@@ -25,71 +26,60 @@ import {
 import { normalizeUserToolAccess } from "@/utils/toolAccess.js";
 import DialogActions from "@/components/DialogActions.vue";
 
-export default {
-  name: "user-edit-tools",
-  components: {
-    DialogActions,
-    ToolsAccessEditor,
-  },
-  data() {
-    return {
-      defaultItems: [],
-      session: null,
-      sessionUnsubscribe: null,
-    };
-  },
-  computed: {
-    toolAccess() {
-      const raw = this.session?.user?.toolAccess || {};
-      return normalizeUserToolAccess(raw, this.policyItems);
+const defaultItems = ref([]);
+const session = ref(null);
+const sessionUnsubscribe = ref(null);
+
+const toolAccess = computed(() => {
+  const raw = session.value?.user?.toolAccess || {};
+  return normalizeUserToolAccess(raw, policyItems.value);
+});
+
+const policyItems = computed(() => {
+  if (defaultItems.value.length > 0) {
+    return defaultItems.value;
+  }
+  return state.toolAccessDefaultsPolicy?.items || [];
+});
+
+async function loadDefaults() {
+  try {
+    await mutations.syncToolAccessDefaultsPolicy();
+    const data = await getToolAccessDefaults();
+    defaultItems.value = Array.isArray(data?.items) ? data.items : [];
+  } catch {
+    defaultItems.value = [];
+  }
+}
+
+function onToolAccessChange(toolAccess) {
+  if (!session.value?.user) {
+    return;
+  }
+  updateUserEditSession({
+    user: {
+      ...session.value.user,
+      toolAccess: normalizeUserToolAccess(toolAccess, policyItems.value),
     },
-    policyItems() {
-      if (this.defaultItems.length > 0) {
-        return this.defaultItems;
-      }
-      return state.toolAccessDefaultsPolicy?.items || [];
-    },
-  },
-  mounted() {
-    this.session = getUserEditSession();
-    this.sessionUnsubscribe = subscribeUserEditSession((session) => {
-      this.session = session;
-    });
-    this.loadDefaults();
-  },
-  beforeUnmount() {
-    if (this.sessionUnsubscribe) {
-      this.sessionUnsubscribe();
-      this.sessionUnsubscribe = null;
-    }
-  },
-  methods: {
-    async loadDefaults() {
-      try {
-        await mutations.syncToolAccessDefaultsPolicy();
-        const data = await getToolAccessDefaults();
-        this.defaultItems = Array.isArray(data?.items) ? data.items : [];
-      } catch {
-        this.defaultItems = [];
-      }
-    },
-    onToolAccessChange(toolAccess) {
-      if (!this.session?.user) {
-        return;
-      }
-      updateUserEditSession({
-        user: {
-          ...this.session.user,
-          toolAccess: normalizeUserToolAccess(toolAccess, this.policyItems),
-        },
-      });
-    },
-    closeTopPrompt() {
-      mutations.closeTopPrompt();
-    },
-    save() {
-      this.closeTopPrompt();
-    },
-  },
-};
+  });
+}
+
+function save() {
+  mutations.closeTopPrompt();
+}
+
+onMounted(() => {
+  session.value = getUserEditSession();
+  sessionUnsubscribe.value = subscribeUserEditSession((localSession) => {
+    session.value = localSession;
+  });
+  loadDefaults();
+});
+
+onBeforeUnmount(() => {
+  if (sessionUnsubscribe.value) {
+    sessionUnsubscribe.value();
+    sessionUnsubscribe.value = null;
+  }
+});
 </script>

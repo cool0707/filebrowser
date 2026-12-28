@@ -38,7 +38,7 @@
           />
           <video
             v-else
-            :key="layer.key"
+            :key="`video-${layer.key}`"
             :ref="(el) => setVideoRef(el, i)"
             :src="layer.url"
             muted
@@ -89,7 +89,7 @@
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import {
   computed,
   nextTick,

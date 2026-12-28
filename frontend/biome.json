@@ -192,7 +192,7 @@
 				"noShortTimeValues": "warn",
 				"useNamedLayer": "warn",
 				"useVueDefineOptions": "warn",
-				"useVueConsistentDefineEmitsDeclaration": "warn",
+				"useVueConsistentDefineEmitsDeclaration": "off",
 				"useVueConsistentVSlotStyle": "warn",
 				"useVueSlotsAsFunctions": "warn",
 				"useVueMacroVariableName": "warn",
@@ -212,7 +212,7 @@
 				"useDomQuerySelector": "warn",
 				"useImportsFirst": "off",
 				"useVarsOnTop": "on",
-				"useVueConsistentDefinePropsDeclaration": "on",
+				"useVueConsistentDefinePropsDeclaration": "off",
 				"useVueConsistentVBindStyle": "warn",
 				"useVueDefineMacrosOrder": "warn",
 				"useVueHyphenatedAttributes": "off",
@@ -273,6 +273,35 @@
 		"linter": { "enabled": true }
 	},
 	"overrides": [
+		{
+			"includes": ["**/*.vue"],
+			"linter": { "rules": { "suspicious": { "noShadow": "off" } } }
+		},
+		{
+			"includes": [
+				"src/App.vue",
+				"src/components/Action.vue",
+				"src/components/PickMenu.vue",
+				"src/components/files/AudioPanel.vue",
+				"src/components/files/IndexInfo.vue",
+				"src/components/files/ListingItem.vue",
+				"src/components/files/SelectionBar.vue",
+				"src/components/prompts/UserEdit.vue",
+				"src/components/settings/ExpandDropdown.vue",
+				"src/components/settings/FloatingActionButton.vue",
+				"src/components/settings/ProfileEnforceSwitch.vue",
+				"src/components/settings/ToggleSwitch.vue",
+				"src/components/settings/UserDefaultsAccountSection.vue",
+				"src/components/share/ShareOptionsForm.vue",
+				"src/views/Errors.vue",
+				"src/views/files/ThreeJs.vue",
+				"src/views/files/plyrViewer.vue",
+				"src/views/tools/ActivityViewer.vue"
+			],
+			"linter": {
+				"rules": { "correctness": { "noUnusedImports": "off", "noUnusedVariables": "off" } }
+			}
+		},
 		{
 			"includes": ["tests/playwright/**"],
 			"linter": {

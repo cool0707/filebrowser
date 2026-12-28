@@ -652,7 +652,6 @@
     "scopes": "허용할 소스와 소스마다 사용자가 접근할 경로를 지정합니다.",
     "scopePath": "접근 범위 경로",
     "userNotAdmin": "이 사용자에게는 관리자 권한이 없습니다.",
-    "avoidChanges": "적용하려면 '비밀번호 변경'도 선택",
     "lockPassword": "사용자의 비밀번호 변경 차단",
     "requirePasswordChange": "다음 로그인 시 비밀번호 변경 요구",
     "permissions": {

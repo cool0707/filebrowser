@@ -193,7 +193,7 @@
     style="display: none" />
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from "vue";
 import { toStandardLocale, useI18n } from "@/i18n/index.ts";
 import {

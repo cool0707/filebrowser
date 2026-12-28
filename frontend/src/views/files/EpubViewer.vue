@@ -13,7 +13,7 @@
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
 import type { Book, Rendition } from "@likecoin/epub-ts";
 import { state, mutations, getters } from "@/store/index.ts";

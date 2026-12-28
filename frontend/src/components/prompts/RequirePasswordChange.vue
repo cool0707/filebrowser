@@ -1,8 +1,8 @@
 <template>
   <div class="card-content">
     <div v-if="error !== ''" class="wrong-login card">{{ error }}</div>
-    <p>{{ $t("login.requirePasswordChangeInstructions") }}</p>
-    <label for="new-password">{{ $t("general.password") }}</label>
+    <p>{{ t("login.requirePasswordChangeInstructions") }}</p>
+    <label for="new-password">{{ t("general.password") }}</label>
     <input
       id="new-password"
       v-focus
@@ -11,7 +11,7 @@
       type="password"
       autocomplete="new-password"
       v-model="newPassword"
-      :placeholder="$t('settings.enterPassword')"
+      :placeholder="t('settings.enterPassword')"
     />
     <input
       class="input"
@@ -19,12 +19,12 @@
       type="password"
       autocomplete="new-password"
       v-model="passwordConfirm"
-      :placeholder="$t('settings.enterPasswordAgain')"
+      :placeholder="t('settings.enterPasswordAgain')"
       @keydown.enter.prevent="submit"
     />
     <PasswordRequirementsHint :password="newPassword" :confirm-password="passwordConfirm" />
     <template v-if="needsOtpInput">
-      <label for="require-change-otp">{{ $t("otp.codeInputPlaceholder") }}</label>
+      <label for="require-change-otp">{{ t("otp.codeInputPlaceholder") }}</label>
       <input
         id="require-change-otp"
         class="input"
@@ -39,13 +39,15 @@
 
   <DialogActions
     no-cancel
-    :confirm-label="$t('general.update')"
+    :confirm-label="t('general.update')"
     :confirm-disabled="submitInFlight || !canSubmit"
     @confirm="submit"
   />
 </template>
 
-<script>
+<script setup vapor>
+import { computed, ref, watch } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { mutations } from "@/store/index.ts";
 import { notify } from "@/notify/index.ts";
 import { authApi } from "@/api/index.js";
@@ -56,120 +58,109 @@ import { evaluatePasswordPolicy } from "@/utils/passwordPolicy.js";
 import PasswordRequirementsHint from "@/components/PasswordRequirementsHint.vue";
 import DialogActions from "@/components/DialogActions.vue";
 
-export default {
-  name: "requirePasswordChange",
-  components: {
-    DialogActions,
-    PasswordRequirementsHint,
+const props = defineProps({
+  redirect: {
+    type: String,
+    default: "",
   },
-  props: {
-    redirect: {
-      type: String,
-      default: "",
-    },
-    username: {
-      type: String,
-      default: "",
-    },
-    password: {
-      type: String,
-      default: "",
-    },
-    /** When true, show the TOTP field immediately (user already uses 2FA). */
-    otpRequired: {
-      type: Boolean,
-      default: false,
-    },
+  username: {
+    type: String,
+    default: "",
   },
-  data() {
-    return {
-      error: "",
-      newPassword: "",
-      passwordConfirm: "",
-      otp: "",
-      submitInFlight: false,
-      showOtpField: false,
-    };
+  password: {
+    type: String,
+    default: "",
   },
-  computed: {
-    needsOtpInput() {
-      return this.otpRequired || this.showOtpField;
-    },
-    passwordPolicy() {
-      return evaluatePasswordPolicy(this.newPassword, this.passwordConfirm);
-    },
-    showFieldInvalid() {
-      if (this.error !== "") {
-        return true;
-      }
-      const p = this.passwordPolicy;
-      return p.showMismatch || (p.showLengthHint && !p.minLengthMet);
-    },
-    canSubmit() {
-      if (
-        String(this.password ?? "").trim() === "" ||
-        !this.passwordPolicy.valid ||
-        this.newPassword === this.password
-      ) {
-        return false;
-      }
-      if (this.needsOtpInput && String(this.otp ?? "").trim() === "") {
-        return false;
-      }
-      return true;
-    },
+  /** When true, show the TOTP field immediately (user already uses 2FA). */
+  otpRequired: {
+    type: Boolean,
+    default: false,
   },
-  watch: {
-    newPassword() {
-      this.error = "";
-    },
-    passwordConfirm() {
-      this.error = "";
-    },
-  },
-  methods: {
-    otpRequiredForMessage(message) {
-      const text = String(message ?? "");
-      return text.includes("OTP code is required for user");
-    },
-    async submit(event) {
-      event?.preventDefault?.();
-      if (this.submitInFlight || !this.canSubmit) {
-        return;
-      }
-      if (!this.passwordPolicy.valid) {
-        this.error = this.$t("settings.passwordRequirementsMinLength", {
-          min: this.passwordPolicy.minLength,
-        });
-        notify.showError(this.error);
-        return;
-      }
-      if (this.newPassword === this.password) {
-        this.error = this.$t("login.requirePasswordChangeMustDiffer");
-        notify.showError(this.error);
-        return;
-      }
-      this.submitInFlight = true;
-      try {
-        await authApi.changeRequiredPassword(this.username, this.password, this.newPassword, this.otp);
-        await initAuth();
-        const path = this.redirect !== "" ? this.redirect : "/files/";
-        notify.queueToastForNextPage("success", this.$t("login.requirePasswordChangeSuccess"));
-        window.location.replace(postLoginRedirectForServer(sanitizePostLoginRedirect(path), globalVars.baseURL));
-        mutations.closeTopPrompt();
-      } catch (err) {
-        const message = err.message || this.$t("login.failedLogin");
-        if (this.otpRequiredForMessage(message)) {
-          this.showOtpField = true;
-        }
-        this.error = message;
-        notify.showError(this.error);
-      } finally {
-        this.submitInFlight = false;
-      }
-    },
-  },
-};
+});
+
+const { t } = useI18n();
+
+const error = ref("");
+const newPassword = ref("");
+const passwordConfirm = ref("");
+const otp = ref("");
+const submitInFlight = ref(false);
+const showOtpField = ref(false);
+
+const needsOtpInput = computed(() => props.otpRequired || showOtpField.value);
+const passwordPolicy = computed(() => evaluatePasswordPolicy(newPassword.value, passwordConfirm.value));
+
+const showFieldInvalid = computed(() => {
+  if (error.value !== "") {
+    return true;
+  }
+  const p = passwordPolicy.value;
+  return p.showMismatch || (p.showLengthHint && !p.minLengthMet);
+});
+
+const canSubmit = computed(() => {
+  if (
+    String(props.password ?? "").trim() === "" ||
+    !passwordPolicy.value.valid ||
+    newPassword.value === props.password
+  ) {
+    return false;
+  }
+  if (needsOtpInput.value && String(otp.value ?? "").trim() === "") {
+    return false;
+  }
+  return true;
+});
+
+function otpRequiredForMessage(message) {
+  const text = String(message ?? "");
+  return text.includes("OTP code is required for user");
+}
+
+async function submit(event) {
+  event?.preventDefault?.();
+  if (submitInFlight.value || !canSubmit.value) {
+    return;
+  }
+  if (!passwordPolicy.value.valid) {
+    error.value = t("settings.passwordRequirementsMinLength", {
+      min: passwordPolicy.value.minLength,
+    });
+    notify.showError(error.value);
+    return;
+  }
+  if (newPassword.value === props.password) {
+    error.value = t("login.requirePasswordChangeMustDiffer");
+    notify.showError(error.value);
+    return;
+  }
+  submitInFlight.value = true;
+  try {
+    await authApi.changeRequiredPassword(props.username, props.password, newPassword.value, otp.value);
+    await initAuth();
+    const path = props.redirect !== "" ? props.redirect : "/files/";
+    notify.queueToastForNextPage("success", t("login.requirePasswordChangeSuccess"));
+    window.location.replace(postLoginRedirectForServer(sanitizePostLoginRedirect(path), globalVars.baseURL));
+    mutations.closeTopPrompt();
+  } catch (err) {
+    const message = err.message || t("login.failedLogin");
+    if (otpRequiredForMessage(message)) {
+      showOtpField.value = true;
+    }
+    error.value = message;
+    notify.showError(error.value);
+  } finally {
+    submitInFlight.value = false;
+  }
+}
+
+watch(newPassword, () => {
+  error.value = "";
+});
+
+watch(passwordConfirm, () => {
+  error.value = "";
+});
 </script>
 
 <style scoped>

@@ -1,5 +1,6 @@
 <template>
   <component
+    ref="root"
     :is="isClickable ? 'a' : 'div'"
     :href="isClickable ? getUrl() : undefined"
     class="listing-item clickable no-select"
@@ -104,7 +105,7 @@
       v-else-if="isMobileItem"
       type="button"
       class="item-menu"
-      :aria-label="$t('general.actions')"
+      :aria-label="t('general.actions')"
       @click.stop.prevent="openItemMenu"
       @touchstart.stop.passive
       @contextmenu.stop.prevent
@@ -115,25 +116,10 @@
 </template>
 
 <script>
-import { computed, provide, shallowRef } from "vue";
 import { globalVars } from "@/utils/constants.ts";
-import downloadFiles from "@/utils/download.js";
-import { getHumanReadableFilesize } from "@/utils/filesizes.js";
-import { getKindKey } from "@/utils/mimetype.js";
-import { isTextPreviewableType } from "@/utils/textPreview.ts";
 import { hasCachedThumbnailBlob } from "@/utils/cache/imageCache.ts";
-import { formatDuration } from "@/utils/files.js";
-import { getObjectProperty } from '@/utils/object.js';
-import { resourcesApi } from "@/api/index.js";
-import { checkConflict } from "@/utils/upload.ts";
 import { state, getters, mutations } from "@/store/index.ts"; // Import your custom store
-import { url } from "@/utils/index.ts";
 import { isTouchPrimary } from "@/utils/viewport.js";
-import { formatTimestamp, fromNow } from "@/utils/moment.ts";
-import { notify } from "@/notify/index.ts";
-import { goToItemNotificationButton } from "@/utils/notificationActions.js";
-import { notifyMoveCopyFailure } from "@/utils/appNotifications.js";
-import Icon from "@/components/files/Icon.vue";
 
 const selectedIndexSet = computed(() => {
   const set = new Set();
@@ -151,14 +137,19 @@ const selectedIndexSet = computed(() => {
 const touchPrimary = isTouchPrimary();
 
 const viewModeValue = computed(() => getters.viewMode());
+
 const isListModeValue = computed(() => viewModeValue.value === "list" || viewModeValue.value === "compact");
+
 const quickDownloadValue = computed(() =>
   getters.isShare() ? state.shareInfo?.quickDownload : state.user?.quickDownload
 );
+
 const showTypeColumnValue = computed(() => isListModeValue.value && state.user?.showTypeColumn);
+
 const showCreationDateColumnValue = computed(() => isListModeValue.value && state.user?.showCreationDateColumn);
 
 const mobileListingValue = computed(() => getters.isMobile() && getters.currentView() === "listingView");
+
 const selectionModeValue = computed(() => getters.isSelectionMode());
 
 /**
@@ -180,8 +171,11 @@ function hasCachedThumbnail(item) {
 // rootMargin only grows a real root, with root: null it does not reach past an inner scroller (#main),
 // so the 500px lookahead needs the scrolling ancestor as root.
 const viewportCallbacks = new WeakMap();
+
 const viewportObservers = new WeakMap(); // root element (or WINDOW_ROOT) -> observer
+
 const WINDOW_ROOT = {};
+
 const scrollRootByParent = new WeakMap(); // items of one group share the same parent, look it up once
 
 function findScrollRoot(el) {
@@ -220,874 +214,870 @@ function getViewportObserver(root) {
   }
   return observer;
 }
+</script>
 
-export default {
-  name: "item",
-  components: {
-    Icon,
+<script setup vapor>
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, useTemplateRef, watch } from "vue";
+import { useI18n } from "@/i18n/index.ts";
+import downloadFiles from "@/utils/download.js";
+import { getHumanReadableFilesize } from "@/utils/filesizes.js";
+import { getKindKey } from "@/utils/mimetype.js";
+import { isTextPreviewableType } from "@/utils/textPreview.ts";
+import { formatDuration } from "@/utils/files.js";
+import { getObjectProperty } from '@/utils/object.js';
+import { resourcesApi } from "@/api/index.js";
+import { checkConflict } from "@/utils/upload.ts";
+import { url } from "@/utils/index.ts";
+import { formatTimestamp, fromNow } from "@/utils/moment.ts";
+import { notify } from "@/notify/index.ts";
+import { goToItemNotificationButton } from "@/utils/notificationActions.js";
+import { notifyMoveCopyFailure } from "@/utils/appNotifications.js";
+import Icon from "@/components/files/Icon.vue";
+
+const props = defineProps({
+  name: String,
+  isDir: Boolean,
+  source: String,
+  type: String,
+  size: Number,
+  modified: String,
+  created: String,
+  index: [Number, String],
+  readOnly: Boolean,
+  path: String,
+  reducedOpacity: Boolean,
+  hash: String,
+  hasPreview: Boolean,
+  metadata: Object,
+  hasDuration: Boolean,
+  isShared: {
+    type: Boolean,
+    default: false,
   },
-  data() {
-    return {
-      isThumbnailInView: hasCachedThumbnail(this),
-      isDraggedOver: false,
-      localSelected: false,
-      desktopDownloadDrag: false,
-    };
+  displayFullPath: Boolean,
+  updateGlobalState: {
+    type: Boolean,
+    default: true,
   },
-  emits: {
-    "item-select": (payload) => payload != null && "index" in payload,
-    "select-range": (payload) => payload != null && "startIndex" in payload && "endIndex" in payload,
+  isSelectedProp: {
+    type: Boolean,
+    default: null, // null means use internal state
   },
-  setup() {
-    // The Icons inside this item inject it with Icon.vue
-    // we're using setup for now temporarily as is more easy than convert the whole component to script setup.
-    const viewportRef = shallowRef(false);
-    provide("inView", viewportRef);
-    return {
-      setInView(visible) {
-        viewportRef.value = visible;
-      },
-      touches: 0,
-      touchStartX: 0,
-      touchStartY: 0,
-      isLongPress: false,
-      isSwipe: false,
-      contextTimeout: null,
-      suppressClick: false,
-      observedEl: null,
-      observer: null,
-      isUnmounted: false,
-    };
+  clickable: {
+    type: Boolean,
+    default: true,
   },
-  props: {
-    name: String,
-    isDir: Boolean,
-    source: String,
+  forceFilesApi: {
+    type: Boolean,
+    default: false,
+  },
+  showLimitedOptions: {
+    type: Boolean,
+    default: false,
+  },
+  disableContextMenu: {
+    type: Boolean,
+    default: false,
+  },
+  inlinePin: {
+    type: Boolean,
+    default: false,
+  },
+  pinned: {
+    type: Boolean,
+    default: false,
+  },
+  viewToken: {
     type: String,
-    size: Number,
-    modified: String,
-    created: String,
-    index: [Number, String],
-    readOnly: Boolean,
-    path: String,
-    reducedOpacity: Boolean,
-    hash: String,
-    hasPreview: Boolean,
-    metadata: Object,
-    hasDuration: Boolean,
-    isShared: {
-      type: Boolean,
-      default: false,
-    },
-    displayFullPath: Boolean,
-    updateGlobalState: {
-      type: Boolean,
-      default: true,
-    },
-    isSelectedProp: {
-      type: Boolean,
-      default: null, // null means use internal state
-    },
-    clickable: {
-      type: Boolean,
-      default: true,
-    },
-    forceFilesApi: {
-      type: Boolean,
-      default: false,
-    },
-    showLimitedOptions: {
-      type: Boolean,
-      default: false,
-    },
-    disableContextMenu: {
-      type: Boolean,
-      default: false,
-    },
-    inlinePin: {
-      type: Boolean,
-      default: false,
-    },
-    pinned: {
-      type: Boolean,
-      default: false,
-    },
-    viewToken: {
-      type: String,
-      default: "",
-    },
+    default: "",
   },
-  computed: {
-    displayName() {
-      // If displayFullPath is true, show the full path, otherwise just the name
-      return this.displayFullPath ? this.path : this.name;
-    },
-    nameTitle() {
-      return this.displayName;
-    },
-    modifiedTitle() {
-      return state.user?.dateFormat
-        ? fromNow(this.modified, state.user?.locale)
-        : formatTimestamp(this.modified, state.user?.locale, { seconds: false });
-    },
-    createdTitle() {
-      if (!this.created) return "";
-      return state.user?.dateFormat
-        ? fromNow(this.created, state.user?.locale)
-        : formatTimestamp(this.created, state.user?.locale, { seconds: false });
-    },
-    galleryView() {
-      return viewModeValue.value === "gallery";
-    },
-    quickDownloadEnabled() {
-      return quickDownloadValue.value;
-    },
-    isHiddenNotSelected() {
-      return !this.isSelected && this.reducedOpacity;
-    },
-    getID() {
-      return url.base64Encode(encodeURIComponent(`${this.source}::${this.path}`));
-    },
-    quickNav() {
-      return (state.user.singleClick || this.isMobileItem) && !state.multiple;
-    },
-    /** A row of the main listing on a phone: tap opens, long press selects, the menu has its own button */
-    isMobileItem() {
-      return this.clickable && this.updateGlobalState && mobileListingValue.value;
-    },
-    selectionMode() {
-      return selectionModeValue.value;
-    },
-    showDetailsLine() {
-      return this.isMobileItem && this.isListMode;
-    },
-    selected() {
-      return state.selected;
-    },
-    isSelected() {
-      if (!this.updateGlobalState) {
-        // If parent provides isSelectedProp, use it; otherwise use local state
-        return this.isSelectedProp !== null ? this.isSelectedProp : this.localSelected;
-      }
-      return selectedIndexSet.value.has(Number(this.index));
-    },
-    canMoveByDrag() {
-      return (
-        (!this.readOnly && getters.sourcePermissions(this.source).modify)
-        || state.shareInfo.allowCreate
-      );
-    },
-    canDragToDesktop() {
-      // Chromium (Chrome/Edge) supports dragging an item out of the page to
-      // download it via the non-standard "DownloadURL" data type. Folders are
-      // downloaded as a zip archive streamed by the server.
-      if (getters.isShare()) return false;
-      return !!getters.sourcePermissions(this.source || state.req?.source).download;
-    },
-    isDraggable() {
-      return !touchPrimary && (this.canMoveByDrag || this.canDragToDesktop);
-    },
-    canDrop() {
-      if (!this.isDir) return false;
-      if (this.readOnly === true) return false;
+});
 
-      for (const i of this.selected) {
-        const item = getObjectProperty(state.req.items, i);
-        if (!item) continue;
-        // Also check if we're trying to drop an item onto itself
-        if (item.path === this.path && state.req.source === this.source) {
-          return false;
-        }
-        if (item.index === this.index) {
-          return false;
-        }
-      }
-      return true;
-    },
-    thumbnailUrl() {
-      if (!globalVars.enableThumbs) {
-        return "";
-      }
+const emit = defineEmits({
+  "item-select": (payload) => payload != null && "index" in payload,
+  "select-range": (payload) => payload != null && "startIndex" in payload && "endIndex" in payload,
+});
 
-      // Use the path prop if available (e.g., in duplicate finder),
-      // otherwise construct from state.req.path + name (normal file listing)
-      let previewPath;
-      if (this.path) {
-        previewPath = this.path;
-      } else if (state.req?.path && this.name) {
-        previewPath = url.joinPath(state.req.path, this.name);
-      } else {
-        return "";
-      }
+const { t } = useI18n();
+const rootRef = useTemplateRef("root");
 
-      // If forceFilesApi is true, always use authenticated files API
-      if (this.forceFilesApi) {
-        return resourcesApi.getPreviewURL(this.source || state.req?.source, previewPath, this.modified);
-      }
+const isThumbnailInView = ref(hasCachedThumbnail(props));
+const isDraggedOver = ref(false);
+const localSelected = ref(false);
+const desktopDownloadDrag = ref(false);
+let observedEl = null;
+let observer = null;
+let isUnmounted = false;
+let touches = 0;
+let touchStartX = 0;
+let touchStartY = 0;
+let isLongPress = false;
+let isSwipe = false;
+let contextTimeout = null;
+let suppressClick = false;
 
-      if (getters.isShare()) {
-        return resourcesApi.getPreviewURLPublic(previewPath);
-      }
-      return resourcesApi.getPreviewURL(this.source || state.req?.source, previewPath, this.modified);
-    },
-    textPreviewUrl() {
-      // The text preview endpoint is JSON, not an image, so it needs its own URL.
-      // Reuse the same path resolution as thumbnailUrl so duplicates/FileTree work.
-      if (!globalVars.enableThumbs) {
-        return "";
-      }
-      // Only text-previewable names have a preview; other items must never build a URL
-      // (a DuplicateFinder row can pass a text-like name with no source).
-      if (!isTextPreviewableType(this.type)) {
-        return "";
-      }
-      let previewPath;
-      if (this.path) {
-        previewPath = this.path;
-      } else if (state.req?.path && this.name) {
-        previewPath = url.joinPath(state.req.path, this.name);
-      } else {
-        return "";
-      }
-      // getTextPreviewURL throws without a source; return "" so the icon falls back.
-      const source = this.source || state.req?.source;
-      if (this.forceFilesApi) {
-        return source ? resourcesApi.getTextPreviewURL(source, previewPath) : "";
-      }
-      if (getters.isShare()) {
-        return resourcesApi.getTextPreviewURLPublic(previewPath);
-      }
-      return source ? resourcesApi.getTextPreviewURL(source, previewPath) : "";
-    },
-    isClickable() {
-      return this.clickable;
-    },
-    isPinned() {
-      return this.pinned;
-    },
-    // Computed properties for display values - Vue caches these automatically!
-    humanSize() {
-      return this.type === "invalid_link"
-        ? "invalid link"
-        : getHumanReadableFilesize(this.size);
-    },
-    formattedTime() {
-      return getters.getTime(this.modified);
-    },
-    formattedCreatedTime() {
-      if (!this.created) return "";
-      return getters.getTime(this.created);
-    },
-    kindLabel() {
-      switch (getKindKey(this.type)) {
-        case "directory":
-          return this.$t("general.folder");
-        case "archive":
-          return this.$t("fileTypes.archive");
-        case "audio":
-          return this.$t("fileTypes.audio");
-        case "document":
-          return this.$t("fileTypes.document");
-        case "ebook":
-          return this.$t("fileTypes.ebook");
-        case "font":
-          return this.$t("fileTypes.font");
-        case "image":
-          return this.$t("fileTypes.image");
-        case "text":
-          return this.$t("fileTypes.text");
-        case "video":
-          return this.$t("fileTypes.video");
-        case "3d-model":
-          return this.$t("fileTypes.model3d");
-        case "invalid_link":
-          return this.$t("fileTypes.brokenLink");
-        default:
-          return this.$t("fileTypes.other");
-      }
-    },
-    formattedDuration() {
-      return formatDuration(this.metadata?.duration);
-    },
-    showKindColumn() {
-      return !this.showLimitedOptions && showTypeColumnValue.value;
-    },
-    showCreatedColumn() {
-      return !this.showLimitedOptions && showCreationDateColumnValue.value;
-    },
-    isListMode() {
-      return isListModeValue.value;
-    },
-  },
-  async mounted() {
-    await this.observeViewport();
-  },
-  watch: {
-    hasPreview(value) {
-      if (value && !this.observedEl) {
-        void this.observeViewport();
-      }
-    },
-  },
-  beforeUnmount() {
-    this.isUnmounted = true;
-    if (this.observedEl) {
-      this.observer?.unobserve(this.observedEl);
-      this.observer = null;
-      viewportCallbacks.delete(this.observedEl);
-      this.observedEl = null;
+// The Icons inside this item inject it with Icon.vue
+const inView = shallowRef(false);
+provide("inView", inView);
+
+const displayName = computed(() => {
+  // If displayFullPath is true, show the full path, otherwise just the name
+  return props.displayFullPath ? props.path : props.name;
+});
+
+const nameTitle = computed(() => displayName.value);
+
+const modifiedTitle = computed(() => state.user?.dateFormat
+  ? fromNow(props.modified, state.user?.locale)
+  : formatTimestamp(props.modified, state.user?.locale, { seconds: false }));
+
+const createdTitle = computed(() => {
+  if (!props.created) return "";
+  return state.user?.dateFormat
+    ? fromNow(props.created, state.user?.locale)
+    : formatTimestamp(props.created, state.user?.locale, { seconds: false });
+});
+
+const galleryView = computed(() => viewModeValue.value === "gallery");
+const quickDownloadEnabled = computed(() => quickDownloadValue.value);
+const isHiddenNotSelected = computed(() => !isSelected.value && props.reducedOpacity);
+const getID = computed(() => url.base64Encode(encodeURIComponent(`${props.source}::${props.path}`)));
+const quickNav = computed(() => (state.user.singleClick || isMobileItem.value) && !state.multiple);
+
+/** A row of the main listing on a phone: tap opens, long press selects, the menu has its own button */
+const isMobileItem = computed(() => props.clickable && props.updateGlobalState && mobileListingValue.value);
+
+const selectionMode = computed(() => selectionModeValue.value);
+const showDetailsLine = computed(() => isMobileItem.value && isListMode.value);
+const selected = computed(() => state.selected);
+
+const isSelected = computed(() => {
+  if (!props.updateGlobalState) {
+    // If parent provides isSelectedProp, use it; otherwise use local state
+    return props.isSelectedProp !== null ? props.isSelectedProp : localSelected.value;
+  }
+  return selectedIndexSet.value.has(Number(props.index));
+});
+
+const canMoveByDrag = computed(() => (!props.readOnly && getters.sourcePermissions(props.source).modify)
+|| state.shareInfo.allowCreate);
+
+const canDragToDesktop = computed(() => {
+  // Chromium (Chrome/Edge) supports dragging an item out of the page to
+  // download it via the non-standard "DownloadURL" data type. Folders are
+  // downloaded as a zip archive streamed by the server.
+  if (getters.isShare()) return false;
+  return !!getters.sourcePermissions(props.source || state.req?.source).download;
+});
+
+const isDraggable = computed(() => !touchPrimary && (canMoveByDrag.value || canDragToDesktop.value));
+
+const canDrop = computed(() => {
+  if (!props.isDir) return false;
+  if (props.readOnly === true) return false;
+
+  for (const i of selected.value) {
+    const item = getObjectProperty(state.req.items, i);
+    if (!item) continue;
+    // Also check if we're trying to drop an item onto itself
+    if (item.path === props.path && state.req.source === props.source) {
+      return false;
     }
-  },
-  methods: {
-    async observeViewport() {
-      if (!this.hasPreview && getKindKey(this.type) !== "3d-model") return;
-      await this.$nextTick();
-      if (this.isUnmounted || this.observedEl) return;
-      if (this.$el && this.$el instanceof Element) {
-        this.observedEl = this.$el;
-        viewportCallbacks.set(this.$el, (visible) => {
-          this.setInView(visible);
-          if (visible) {
-            this.isThumbnailInView = true;
-          }
-        });
-        this.observer = getViewportObserver(findScrollRoot(this.$el));
-        this.observer.observe(this.$el);
+    if (item.index === props.index) {
+      return false;
+    }
+  }
+  return true;
+});
+
+const thumbnailUrl = computed(() => {
+  if (!globalVars.enableThumbs) {
+    return "";
+  }
+
+  // Use the path prop if available (e.g., in duplicate finder),
+  // otherwise construct from state.req.path + name (normal file listing)
+  let previewPath;
+  if (props.path) {
+    previewPath = props.path;
+  } else if (state.req?.path && props.name) {
+    previewPath = url.joinPath(state.req.path, props.name);
+  } else {
+    return "";
+  }
+
+  // If forceFilesApi is true, always use authenticated files API
+  if (props.forceFilesApi) {
+    return resourcesApi.getPreviewURL(props.source || state.req?.source, previewPath, props.modified);
+  }
+
+  if (getters.isShare()) {
+    return resourcesApi.getPreviewURLPublic(previewPath);
+  }
+  return resourcesApi.getPreviewURL(props.source || state.req?.source, previewPath, props.modified);
+});
+
+const textPreviewUrl = computed(() => {
+  // The text preview endpoint is JSON, not an image, so it needs its own URL.
+  // Reuse the same path resolution as thumbnailUrl so duplicates/FileTree work.
+  if (!globalVars.enableThumbs) {
+    return "";
+  }
+  // Only text-previewable names have a preview; other items must never build a URL
+  // (a DuplicateFinder row can pass a text-like name with no source).
+  if (!isTextPreviewableType(props.type)) {
+    return "";
+  }
+  let previewPath;
+  if (props.path) {
+    previewPath = props.path;
+  } else if (state.req?.path && props.name) {
+    previewPath = url.joinPath(state.req.path, props.name);
+  } else {
+    return "";
+  }
+  // getTextPreviewURL throws without a source; return "" so the icon falls back.
+  const source = props.source || state.req?.source;
+  if (props.forceFilesApi) {
+    return source ? resourcesApi.getTextPreviewURL(source, previewPath) : "";
+  }
+  if (getters.isShare()) {
+    return resourcesApi.getTextPreviewURLPublic(previewPath);
+  }
+  return source ? resourcesApi.getTextPreviewURL(source, previewPath) : "";
+});
+
+const isClickable = computed(() => props.clickable);
+const isPinned = computed(() => props.pinned);
+
+// Computed properties for display values - Vue caches these automatically!
+const humanSize = computed(() => props.type === "invalid_link"
+  ? "invalid link"
+  : getHumanReadableFilesize(props.size));
+
+const formattedTime = computed(() => getters.getTime(props.modified));
+
+const formattedCreatedTime = computed(() => {
+  if (!props.created) return "";
+  return getters.getTime(props.created);
+});
+
+const kindLabel = computed(() => {
+  switch (getKindKey(props.type)) {
+    case "directory":
+      return t("general.folder");
+    case "archive":
+      return t("fileTypes.archive");
+    case "audio":
+      return t("fileTypes.audio");
+    case "document":
+      return t("fileTypes.document");
+    case "ebook":
+      return t("fileTypes.ebook");
+    case "font":
+      return t("fileTypes.font");
+    case "image":
+      return t("fileTypes.image");
+    case "text":
+      return t("fileTypes.text");
+    case "video":
+      return t("fileTypes.video");
+    case "3d-model":
+      return t("fileTypes.model3d");
+    case "invalid_link":
+      return t("fileTypes.brokenLink");
+    default:
+      return t("fileTypes.other");
+  }
+});
+
+const formattedDuration = computed(() => formatDuration(props.metadata?.duration));
+const showKindColumn = computed(() => !props.showLimitedOptions && showTypeColumnValue.value);
+const showCreatedColumn = computed(() => !props.showLimitedOptions && showCreationDateColumnValue.value);
+const isListMode = computed(() => isListModeValue.value);
+
+async function observeViewport() {
+  if (!props.hasPreview && getKindKey(props.type) !== "3d-model") return;
+  await nextTick();
+  if (isUnmounted || observedEl) return;
+  if (rootRef.value && rootRef.value instanceof Element) {
+    observedEl = rootRef.value;
+    viewportCallbacks.set(rootRef.value, (visible) => {
+      inView.value = visible;
+      if (visible) {
+        isThumbnailInView.value = true;
       }
-    },
-    setModifiedTitle(event) {
-      event.currentTarget.title = this.modifiedTitle;
-    },
-    setCreatedTitle(event) {
-      event.currentTarget.title = this.createdTitle;
-    },
-    /** @param {MouseEvent} event */
-    downloadFile(event) {
-      event.preventDefault();
-      event.stopPropagation();
-      if (this.updateGlobalState) {
-        mutations.resetSelected();
-        mutations.addSelected(this.index);
-        downloadFiles(state.selected);
-      } else {
-        // Emit selection event for local handling
-        this.$emit('item-select', { index: this.index, selected: true });
-      }
-    },
-    /** @param {TouchEvent} event */
-    handleTouchMove(event) {
-      if (!state.isSafari) return;
-      const touch = event.touches[0];
-      const deltaX = Math.abs(touch.clientX - this.touchStartX);
-      const deltaY = Math.abs(touch.clientY - this.touchStartY);
-      // Set a threshold for movement to detect a swipe
-      const movementThreshold = 10; // Adjust as needed
-      if (deltaX > movementThreshold || deltaY > movementThreshold) {
-        this.isSwipe = true;
-        this.cancelContext(); // Cancel long press if swipe is detected
-      }
-    },
-    handleTouchEnd() {
-      if (!state.isSafari) return;
-      this.cancelContext(); // Clear timeout
-      this.isSwipe = false; // Reset swipe state
-    },
-    cancelContext() {
-      if (this.contextTimeout) {
-        clearTimeout(this.contextTimeout);
-        this.contextTimeout = null;
-      }
-      this.isLongPress = false;
-    },
-    getUrl() {
-      if (this.hash) {
-        return `${globalVars.baseURL}public/share/${this.hash}/${url.encodedPath(this.path)}`;
-      }
-      return `${globalVars.baseURL}files/${encodeURIComponent(this.source)}${url.encodedPath(this.path)}`;
-    },
-    /** @param {MouseEvent} event */
-    onRightClick(event) {
-      event.preventDefault(); // Prevent default context menu
-      // A long press; a mouse in a narrow window still gets the menu
-      if (this.isMobileItem && event.pointerType !== "mouse") {
-        this.toggleSelection();
-        return;
-      }
-      if (this.updateGlobalState) {
-        // If one or fewer items are selected, reset the selection
-        if (!state.multiple && getters.selectedCount() < 2) {
-          mutations.resetSelected();
-          mutations.addSelected(this.index);
-        }
-      } else {
-        // Build full item object similar to Search.vue
-        const selectedItem = {
-          name: this.name,
-          isDir: this.isDir,
-          source: this.source,
-          type: this.type,
-          size: this.size,
-          modified: this.modified,
-          created: this.created,
-          hasPreview: this.hasPreview,
-          metadata: this.metadata,
-          hasDuration: this.hasDuration,
-          hash: this.hash,
-          pinned: this.pinned,
-          path: this.path,
-          url: this.path,
-          index: this.index,
-          heldSelected: state.selected.filter((entry) => typeof entry === "number"), // keeps the main listing highlighted while this item owns state.selected
-        };
-        mutations.resetSelected();
-        mutations.addSelected(selectedItem);
-      }
-      if (this.disableContextMenu) {
-        return;
-      }
-      mutations.showPrompt({
-        name: "ContextMenu",
-        props: {
-          posX: event.clientX,
-          posY: event.clientY,
-          showLimitedOptions: this.showLimitedOptions,
-        },
-      });
-    },
-    /** Starts selecting several items, or adds/removes this one when already doing so */
-    toggleSelection() {
-      if (!state.multiple) {
-        mutations.resetSelected();
-        mutations.setMultiple(true);
-        mutations.addSelected(this.index);
-      } else if (this.isSelected) {
-        mutations.removeSelected(this.index);
-        if (state.selected.length === 0) {
-          mutations.resetSelected();
-          return;
-        }
-      } else {
-        mutations.addSelected(this.index);
-      }
-      mutations.setLastSelectedIndex(this.index);
-    },
-    openItemMenu() {
+    });
+    observer = getViewportObserver(findScrollRoot(rootRef.value));
+    observer.observe(rootRef.value);
+  }
+}
+
+function setModifiedTitle(event) {
+  event.currentTarget.title = modifiedTitle.value;
+}
+
+function setCreatedTitle(event) {
+  event.currentTarget.title = createdTitle.value;
+}
+
+/** @param {MouseEvent} event */
+function downloadFile(event) {
+  event.preventDefault();
+  event.stopPropagation();
+  if (props.updateGlobalState) {
+    mutations.resetSelected();
+    mutations.addSelected(props.index);
+    downloadFiles(state.selected);
+  } else {
+    // Emit selection event for local handling
+    emit('item-select', { index: props.index, selected: true });
+  }
+}
+
+/** @param {TouchEvent} event */
+function handleTouchMove(event) {
+  if (!state.isSafari) return;
+  const touch = event.touches[0];
+  const deltaX = Math.abs(touch.clientX - touchStartX);
+  const deltaY = Math.abs(touch.clientY - touchStartY);
+  // Set a threshold for movement to detect a swipe
+  const movementThreshold = 10; // Adjust as needed
+  if (deltaX > movementThreshold || deltaY > movementThreshold) {
+    isSwipe = true;
+    cancelContext(); // Cancel long press if swipe is detected
+  }
+}
+
+function cancelContext() {
+  if (contextTimeout) {
+    clearTimeout(contextTimeout);
+    contextTimeout = null;
+  }
+  isLongPress = false;
+}
+
+function getUrl() {
+  if (props.hash) {
+    return `${globalVars.baseURL}public/share/${props.hash}/${url.encodedPath(props.path)}`;
+  }
+  return `${globalVars.baseURL}files/${encodeURIComponent(props.source)}${url.encodedPath(props.path)}`;
+}
+
+/** @param {MouseEvent} event */
+function onRightClick(event) {
+  event.preventDefault(); // Prevent default context menu
+  // A long press; a mouse in a narrow window still gets the menu
+  if (isMobileItem.value && event.pointerType !== "mouse") {
+    toggleSelection();
+    return;
+  }
+  if (props.updateGlobalState) {
+    // If one or fewer items are selected, reset the selection
+    if (!state.multiple && getters.selectedCount() < 2) {
       mutations.resetSelected();
-      mutations.addSelected(this.index);
-      mutations.showPrompt({ name: "ContextMenu", props: { showCentered: true } });
+      mutations.addSelected(props.index);
+    }
+  } else {
+    // Build full item object similar to Search.vue
+    const selectedItem = {
+      name: props.name,
+      isDir: props.isDir,
+      source: props.source,
+      type: props.type,
+      size: props.size,
+      modified: props.modified,
+      created: props.created,
+      hasPreview: props.hasPreview,
+      metadata: props.metadata,
+      hasDuration: props.hasDuration,
+      hash: props.hash,
+      pinned: props.pinned,
+      path: props.path,
+      url: props.path,
+      index: props.index,
+      heldSelected: state.selected.filter((entry) => typeof entry === "number"), // keeps the main listing highlighted while this item owns state.selected
+    };
+    mutations.resetSelected();
+    mutations.addSelected(selectedItem);
+  }
+  if (props.disableContextMenu) {
+    return;
+  }
+  mutations.showPrompt({
+    name: "ContextMenu",
+    props: {
+      posX: event.clientX,
+      posY: event.clientY,
+      showLimitedOptions: props.showLimitedOptions,
     },
-    /** @param {DragEvent} event */
-    dragLeave(event) {
-      // Only reset visual state for internal drags
-      const isInternal = Array.from(event.dataTransfer.types).includes(
-        "application/x-filebrowser-internal-drag"
+  });
+}
+
+/** Starts selecting several items, or adds/removes this one when already doing so */
+function toggleSelection() {
+  if (!state.multiple) {
+    mutations.resetSelected();
+    mutations.setMultiple(true);
+    mutations.addSelected(props.index);
+  } else if (isSelected.value) {
+    mutations.removeSelected(props.index);
+    if (state.selected.length === 0) {
+      mutations.resetSelected();
+      return;
+    }
+  } else {
+    mutations.addSelected(props.index);
+  }
+  mutations.setLastSelectedIndex(props.index);
+}
+
+function openItemMenu() {
+  mutations.resetSelected();
+  mutations.addSelected(props.index);
+  mutations.showPrompt({ name: "ContextMenu", props: { showCentered: true } });
+}
+
+/** @param {DragEvent} event */
+function dragLeave(event) {
+  // Only reset visual state for internal drags
+  const isInternal = Array.from(event.dataTransfer.types).includes(
+    "application/x-filebrowser-internal-drag"
+  );
+  if (isInternal) {
+    isDraggedOver.value = false;
+  }
+}
+
+/** @param {DragEvent} event */
+function dragStart(event) {
+  if (props.updateGlobalState) {
+    if (state.selected.indexOf(props.index) === -1) {
+      mutations.resetSelected();
+      mutations.addSelected(props.index);
+    }
+  } else {
+    // Emit selection event for local handling
+    if (!localSelected.value) {
+      emit('item-select', { index: props.index, selected: true });
+    }
+  }
+  if (event.dataTransfer) {
+    // Only mark as an internal (move) drag when moving is allowed, so
+    // read-only users cannot trigger move attempts on drop.
+    if (canMoveByDrag.value) {
+      event.dataTransfer.setData(
+        "application/x-filebrowser-internal-drag",
+        "true"
       );
-      if (isInternal) {
-        this.isDraggedOver = false;
-      }
-    },
-    /** @param {DragEvent} event */
-    dragStart(event) {
-      if (this.updateGlobalState) {
-        if (state.selected.indexOf(this.index) === -1) {
-          mutations.resetSelected();
-          mutations.addSelected(this.index);
-        }
+    }
+    desktopDownloadDrag.value = canDragToDesktop.value && setDesktopDownloadData(event.dataTransfer);
+  }
+}
+
+/** @param {DataTransfer} dataTransfer */
+function setDesktopDownloadData(dataTransfer) {
+  try {
+    const source = props.source || state.req?.source;
+    let filePath = props.path;
+    if (!filePath && state.req?.path && props.name) {
+      filePath = url.joinPath(state.req.path, props.name);
+    }
+    if (!source || !filePath) return false;
+    // Folders: the download endpoint returns a zip (default algo) for directories.
+    const downloadUrl = resourcesApi.getDownloadURL(source, filePath, false, false);
+    const mime = props.isDir
+      ? "application/zip"
+      : props.type?.includes("/") ? props.type : "application/octet-stream";
+    // Format: "<mime>:<filename>:<absolute url>" (Chromium only), so the name itself cannot hold a colon.
+    const fileName = downloadDragName().replaceAll(":", "_");
+    dataTransfer.setData("DownloadURL", `${mime}:${fileName}:${downloadUrl}`);
+    // Marker so the listing's upload drop zone ignores this drag.
+    dataTransfer.setData("application/x-filebrowser-download-drag", "true");
+    dataTransfer.effectAllowed = canMoveByDrag.value ? "copyMove" : "copy";
+    return true;
+  } catch (_err) {
+    // Dragging to the desktop is a convenience; never break the drag itself.
+    return false;
+  }
+}
+
+function downloadDragName() {
+  return props.isDir ? `${props.name}.zip` : props.name;
+}
+
+/** @param {DragEvent} event */
+function onDragEnd(event) {
+  if (!desktopDownloadDrag.value) return;
+  desktopDownloadDrag.value = false;
+  const dt = event.dataTransfer;
+  if (!dt || dt.dropEffect === "none") return;
+  // Only report drops that landed outside the browser window (desktop / Explorer).
+  const outside =
+    event.clientX <= 0 || event.clientY <= 0 ||
+    event.clientX >= window.innerWidth || event.clientY >= window.innerHeight;
+  if (!outside) return;
+  notify.showInfoToast(t("general.dragDownloadStarted", { name: downloadDragName() }), {
+    icon: "download",
+    duration: 4000,
+  });
+}
+
+/** @param {DragEvent} event */
+function dragOver(event) {
+  if (!canDrop.value) return;
+
+  // Only allow internal drags (from filebrowser items), not external files from desktop
+  const isInternal = Array.from(event.dataTransfer.types).includes(
+    "application/x-filebrowser-internal-drag"
+  );
+
+  if (!isInternal) return;
+
+  event.preventDefault();
+  isDraggedOver.value = true;
+}
+
+function dragEnd() {
+  isDraggedOver.value = false;
+}
+
+/** @param {DragEvent} event */
+async function drop(event) {
+  isDraggedOver.value = false;
+  if (!canDrop.value) return;
+
+  // Only allow internal drags (from filebrowser items), not external files from desktop
+  const isInternal = Array.from(event.dataTransfer.types).includes(
+    "application/x-filebrowser-internal-drag"
+  );
+
+  if (!isInternal) {
+    // Don't handle external drags - let the parent ListingView handle them
+    return;
+  }
+
+  // Only stop propagation if we're actually going to handle this drop (moving files into a folder)
+  event.preventDefault();
+  event.stopPropagation();
+
+  let items = [];
+  for (const i of state.selected) {
+    const item = getObjectProperty(state.req.items, i);
+    if (!item) continue;
+    items.push({
+      from: item.path,
+      fromSource: item.source,
+      to: url.joinPath(props.path, item.name),
+      toSource: props.source,
+      name: item.name,
+      isDir: item.type === 'directory',
+    });
+  }
+
+  // Filter out items being dropped onto themselves or into their own subdirectories
+  items = items.filter(item => {
+    // Skip if source and destination are the same
+    if (item.from === item.to) {
+      return false;
+    }
+
+    // Skip if trying to move a directory into itself
+    // Check if the destination path would be within the source path
+    const fromPath = item.from;
+    const destinationDir = props.path;
+
+    // If destination dir is the same as or contains the source path, skip
+    return !(fromPath === destinationDir || fromPath.startsWith(`${destinationDir}/`));
+  });
+
+  // If all items were filtered out, silently skip the operation
+  if (items.length === 0) {
+    return;
+  }
+
+  const checkAction = async () => {
+    if (getters.isShare()) {
+      return await resourcesApi.fetchFilesPublic(props.path, state.shareInfo.hash);
+    } else {
+      return await resourcesApi.fetchFiles(props.source, props.path);
+    }
+  }
+  const response = await checkAction();
+  const conflict = checkConflict(items, response?.items || [] );
+
+  /**
+   * @param {boolean} overwrite
+   * @param {boolean} rename
+   */
+  const action = async (overwrite, rename) => {
+    // Show move prompt with operation in progress
+    mutations.showPrompt({
+      name: "move",
+      props: {
+        operationInProgress: true,
+      },
+    });
+
+    try {
+      if (getters.isShare()) {
+        await resourcesApi.moveCopyPublic(state.shareInfo.hash, items, "move", overwrite, rename);
       } else {
-        // Emit selection event for local handling
-        if (!this.localSelected) {
-          this.$emit('item-select', { index: this.index, selected: true });
-        }
+        await resourcesApi.moveCopy(items, "move", overwrite, rename);
       }
-      if (event.dataTransfer) {
-        // Only mark as an internal (move) drag when moving is allowed, so
-        // read-only users cannot trigger move attempts on drop.
-        if (this.canMoveByDrag) {
-          event.dataTransfer.setData(
-            "application/x-filebrowser-internal-drag",
-            "true"
-          );
-        }
-        this.desktopDownloadDrag = this.canDragToDesktop && this.setDesktopDownloadData(event.dataTransfer);
-      }
-    },
-    /** @param {DataTransfer} dataTransfer */
-    setDesktopDownloadData(dataTransfer) {
-      try {
-        const source = this.source || state.req?.source;
-        let filePath = this.path;
-        if (!filePath && state.req?.path && this.name) {
-          filePath = url.joinPath(state.req.path, this.name);
-        }
-        if (!source || !filePath) return false;
-        // Folders: the download endpoint returns a zip (default algo) for directories.
-        const downloadUrl = resourcesApi.getDownloadURL(source, filePath, false, false);
-        const mime = this.isDir
-          ? "application/zip"
-          : this.type?.includes("/") ? this.type : "application/octet-stream";
-        // Format: "<mime>:<filename>:<absolute url>" (Chromium only), so the name itself cannot hold a colon.
-        const fileName = this.downloadDragName().replaceAll(":", "_");
-        dataTransfer.setData("DownloadURL", `${mime}:${fileName}:${downloadUrl}`);
-        // Marker so the listing's upload drop zone ignores this drag.
-        dataTransfer.setData("application/x-filebrowser-download-drag", "true");
-        dataTransfer.effectAllowed = this.canMoveByDrag ? "copyMove" : "copy";
-        return true;
-      } catch (_err) {
-        // Dragging to the desktop is a convenience; never break the drag itself.
-        return false;
-      }
-    },
-    downloadDragName() {
-      return this.isDir ? `${this.name}.zip` : this.name;
-    },
-    /** @param {DragEvent} event */
-    onDragEnd(event) {
-      if (!this.desktopDownloadDrag) return;
-      this.desktopDownloadDrag = false;
-      const dt = event.dataTransfer;
-      if (!dt || dt.dropEffect === "none") return;
-      // Only report drops that landed outside the browser window (desktop / Explorer).
-      const outside =
-        event.clientX <= 0 || event.clientY <= 0 ||
-        event.clientX >= window.innerWidth || event.clientY >= window.innerHeight;
-      if (!outside) return;
-      notify.showInfoToast(this.$t("general.dragDownloadStarted", { name: this.downloadDragName() }), {
-        icon: "download",
-        duration: 4000,
-      });
-    },
-    /** @param {DragEvent} event */
-    dragOver(event) {
-      if (!this.canDrop) return;
+      // Notification to move into the folder
+      const buttonProps = {
+        icon: "folder",
+        buttons: [
+          goToItemNotificationButton(
+            t("buttons.goToItem"),
+            props.source,
+            props.path,
+            getters.isShare()
+          ),
+        ],
+      };
+      notify.showSuccess(t("prompts.moveSuccess"), buttonProps);
+      // Close the prompt after successful operation and reload items for reflect the changes
+      mutations.closeTopPrompt();
+      mutations.setReload(true);
+    } catch (error) {
+      mutations.closeTopPrompt();
+      notifyMoveCopyFailure(error);
+    }
+  };
 
-      // Only allow internal drags (from filebrowser items), not external files from desktop
-      const isInternal = Array.from(event.dataTransfer.types).includes(
-        "application/x-filebrowser-internal-drag"
-      );
-
-      if (!isInternal) return;
-
-      event.preventDefault();
-      this.isDraggedOver = true;
-    },
-    dragEnd() {
-      this.isDraggedOver = false;
-    },
-    /** @param {DragEvent} event */
-    async drop(event) {
-      this.isDraggedOver = false;
-      if (!this.canDrop) return;
-
-      // Only allow internal drags (from filebrowser items), not external files from desktop
-      const isInternal = Array.from(event.dataTransfer.types).includes(
-        "application/x-filebrowser-internal-drag"
-      );
-
-      if (!isInternal) {
-        // Don't handle external drags - let the parent ListingView handle them
-        return;
-      }
-
-      // Only stop propagation if we're actually going to handle this drop (moving files into a folder)
-      event.preventDefault();
-      event.stopPropagation();
-
-      let items = [];
-      for (const i of state.selected) {
-        const item = getObjectProperty(state.req.items, i);
-        if (!item) continue;
-        items.push({
-          from: item.path,
-          fromSource: item.source,
-          to: url.joinPath(this.path, item.name),
-          toSource: this.source,
-          name: item.name,
-          isDir: item.type === 'directory',
-        });
-      }
-
-      // Filter out items being dropped onto themselves or into their own subdirectories
-      items = items.filter(item => {
-        // Skip if source and destination are the same
-        if (item.from === item.to) {
-          return false;
-        }
-
-        // Skip if trying to move a directory into itself
-        // Check if the destination path would be within the source path
-        const fromPath = item.from;
-        const destinationDir = this.path;
-
-        // If destination dir is the same as or contains the source path, skip
-        return !(fromPath === destinationDir || fromPath.startsWith(`${destinationDir}/`));
-      });
-
-      // If all items were filtered out, silently skip the operation
-      if (items.length === 0) {
-        return;
-      }
-
-      const checkAction = async () => {
-        if (getters.isShare()) {
-          return await resourcesApi.fetchFilesPublic(this.path, state.shareInfo.hash);
-        } else {
-          return await resourcesApi.fetchFiles(this.source, this.path);
-        }
-      }
-      const response = await checkAction();
-      const conflict = checkConflict(items, response?.items || [] );
-
+  if (conflict) {
+    mutations.showPrompt({
+      name: "replace-rename",
+      pinned: true,
       /**
-       * @param {boolean} overwrite
-       * @param {boolean} rename
+       * @param {Event} confirmEvent
+       * @param {string} option
        */
-      const action = async (overwrite, rename) => {
-        // Show move prompt with operation in progress
-        mutations.showPrompt({
-          name: "move",
-          props: {
-            operationInProgress: true,
-          },
-        });
+      confirm: async (confirmEvent, option) => {
+        const overwrite = option === "overwrite";
+        const rename = option === "rename";
 
+        confirmEvent.preventDefault();
+        mutations.closeTopPrompt();
         try {
-          if (getters.isShare()) {
-            await resourcesApi.moveCopyPublic(state.shareInfo.hash, items, "move", overwrite, rename);
-          } else {
-            await resourcesApi.moveCopy(items, "move", overwrite, rename);
-          }
-          // Notification to move into the folder
-          const buttonProps = {
-            icon: "folder",
-            buttons: [
-              goToItemNotificationButton(
-                this.$t("buttons.goToItem"),
-                this.source,
-                this.path,
-                getters.isShare()
-              ),
-            ],
-          };
-          notify.showSuccess(this.$t("prompts.moveSuccess"), buttonProps);
-          // Close the prompt after successful operation and reload items for reflect the changes
-          mutations.closeTopPrompt();
-          mutations.setReload(true);
+          await action(overwrite, rename);
         } catch (error) {
-          mutations.closeTopPrompt();
           notifyMoveCopyFailure(error);
         }
+      },
+    });
+    return;
+  }
+
+  try {
+    await action(false, false);
+  } catch (error) {
+    notifyMoveCopyFailure(error);
+  }
+}
+
+/** @param {TouchEvent} event */
+function addSelected(event) {
+  if (!state.isSafari) {
+    return;
+  }
+  if (event.type !== "touchstart") {
+    return;
+  }
+  const touch = event.touches[0];
+  touchStartX = touch.clientX;
+  touchStartY = touch.clientY;
+  isLongPress = false; // Reset state
+  isSwipe = false; // Reset swipe detection
+  suppressClick = false;
+  if (state.multiple && !isMobileItem.value) {
+    return;
+  }
+  contextTimeout = setTimeout(() => {
+    if (!isSwipe && isMobileItem.value) {
+      suppressClick = true; // Safari still sends a click when the finger is lifted
+      toggleSelection();
+    } else if (!isSwipe) {
+      // Only reset selection if this item is not already selected
+      // This prevents resetting selection when trying to open context menu on selected item
+      if (!isSelected.value) {
+        if (props.updateGlobalState) {
+          mutations.resetSelected();
+          mutations.addSelected(props.index);
+        } else {
+          emit('item-select', { index: props.index, selected: true });
+        }
+      }
+    }
+  }, 500);
+}
+
+/** @param {MouseEvent} event */
+function click(event) {
+  if (suppressClick) {
+    suppressClick = false;
+    event.preventDefault();
+    return;
+  }
+  if (isMobileItem.value && selectionMode.value) {
+    event.preventDefault();
+    toggleSelection();
+    return;
+  }
+  if (event.button === 0) {
+    // Left-click
+    event.preventDefault();
+    if (quickNav.value) {
+      open();
+    }
+  }
+
+  if (
+    !state.user?.singleClick &&
+    getters.selectedCount() !== 0 &&
+    event.button === 0
+  ) {
+    event.preventDefault();
+  }
+  setTimeout(() => {
+    touches = 0;
+  }, 500);
+  touches++;
+  if (touches > 1) {
+    open();
+  }
+
+  if (props.updateGlobalState) {
+    if (event.shiftKey && selected.value.length > 0) {
+      const clicked = Number(props.index);
+      if (!Number.isNaN(clicked)) {
+        let anchor = state.lastSelectedIndex;
+        if (anchor === null) {
+          anchor = state.selected.find((entry) => typeof entry === "number") ?? clicked;
+        }
+        let fi = Math.min(anchor, clicked);
+        const la = Math.max(anchor, clicked);
+        const range = [];
+        for (; fi <= la; fi++) {
+          range.push(fi);
+        }
+        mutations.setSelected(range);
+        return;
+      }
+    }
+
+    if (selected.value.indexOf(props.index) !== -1) {
+      if (event.ctrlKey || event.metaKey) {
+        mutations.removeSelected(props.index);
+        mutations.setLastSelectedIndex(props.index);
+        return;
+      }
+      // In multiple selection mode, clicking an already selected item should deselect it
+      if (state.multiple) {
+        mutations.removeSelected(props.index);
+        mutations.setLastSelectedIndex(props.index);
+        return;
+      }
+
+      if (selected.value.length > 1) {
+        mutations.resetSelected();
+        mutations.addSelected(props.index);
+        mutations.setLastSelectedIndex(props.index);
+        return;
+      }
+      // Single-select: clicking the only selected item again should deselect it.
+      // ListingView's clickClear only runs when the click target is a child element,
+      // but list/compact rows are full-width <a> tags so clicks often hit the anchor directly.
+      mutations.resetSelected();
+      if (event.currentTarget instanceof HTMLElement) {
+        event.currentTarget.blur();
+      }
+      return;
+    }
+
+    if (
+      !state.user?.singleClick &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.shiftKey &&
+      !state.multiple
+    ) {
+      mutations.resetSelected();
+    }
+    mutations.addSelected(props.index);
+    mutations.setLastSelectedIndex(props.index);
+  } else {
+    // Local selection handling - emit events instead of updating global state
+    if (event.shiftKey) {
+      // Shift-click: select range (emit event for parent to handle)
+      emit('select-range', {
+        startIndex: state.lastSelectedIndex !== null ? state.lastSelectedIndex : props.index,
+        endIndex: props.index
+      });
+      return;
+    }
+
+    // Always toggle - parent component will handle the toggle logic
+    // Just emit the index, parent will check current state and toggle
+    emit('item-select', { index: props.index });
+  }
+}
+
+function open() {
+  // Don't navigate if updateGlobalState is false (component is being used as a picker/selector)
+  if (!props.updateGlobalState) {
+    return;
+  }
+
+  // Check if state.req.items exists and has the item at this index
+  // This prevents errors when ListingItem is used outside of the main file listing (e.g., duplicate finder)
+  if ((state.route.path || "").startsWith("/tools/advancedSearch")) {
+    state.pendingHighlight = { path: props.path, source: props.source };
+    if (state.searchResults) {
+      state.searchResults.sorting = { ...getters.sorting() };
+    }
+    mutations.setPreviousHistoryItem({
+      name: props.name,
+      source: props.source,
+      path: props.path,
+      returnTo: state.route.fullPath,
+    });
+  } else {
+    if (state.previousHistoryItem?.returnTo) {
+      mutations.setPreviousHistoryItem(null);
+    }
+    const currentItem = getObjectProperty(state.req.items, props.index);
+    if (currentItem) {
+      state.pendingHighlight = {
+        path: `${state.req.path.replace(/\/+$/, "")}/${currentItem.name}`,
+        source: state.req.source,
       };
+    }
+  }
+  url.goToItem(props.source, props.path, null, false, getters.isShare());
+}
 
-      if (conflict) {
-        mutations.showPrompt({
-          name: "replace-rename",
-          pinned: true,
-          /**
-           * @param {Event} confirmEvent
-           * @param {string} option
-           */
-          confirm: async (confirmEvent, option) => {
-            const overwrite = option === "overwrite";
-            const rename = option === "rename";
+watch(() => props.hasPreview, (value) => {
+  if (value && !observedEl) {
+    void observeViewport();
+  }
+});
 
-            confirmEvent.preventDefault();
-            mutations.closeTopPrompt();
-            try {
-              await action(overwrite, rename);
-            } catch (error) {
-              notifyMoveCopyFailure(error);
-            }
-          },
-        });
-        return;
-      }
+onMounted(async () => {
+  await observeViewport();
+});
 
-      try {
-        await action(false, false);
-      } catch (error) {
-        notifyMoveCopyFailure(error);
-      }
-    },
-    /** @param {TouchEvent} event */
-    addSelected(event) {
-      if (!state.isSafari) {
-        return;
-      }
-      if (event.type !== "touchstart") {
-        return;
-      }
-      const touch = event.touches[0];
-      this.touchStartX = touch.clientX;
-      this.touchStartY = touch.clientY;
-      this.isLongPress = false; // Reset state
-      this.isSwipe = false; // Reset swipe detection
-      this.suppressClick = false;
-      if (state.multiple && !this.isMobileItem) {
-        return;
-      }
-      this.contextTimeout = setTimeout(() => {
-        if (!this.isSwipe && this.isMobileItem) {
-          this.suppressClick = true; // Safari still sends a click when the finger is lifted
-          this.toggleSelection();
-        } else if (!this.isSwipe) {
-          // Only reset selection if this item is not already selected
-          // This prevents resetting selection when trying to open context menu on selected item
-          if (!this.isSelected) {
-            if (this.updateGlobalState) {
-              mutations.resetSelected();
-              mutations.addSelected(this.index);
-            } else {
-              this.$emit('item-select', { index: this.index, selected: true });
-            }
-          }
-        }
-      }, 500);
-    },
-    /** @param {MouseEvent} event */
-    click(event) {
-      if (this.suppressClick) {
-        this.suppressClick = false;
-        event.preventDefault();
-        return;
-      }
-      if (this.isMobileItem && this.selectionMode) {
-        event.preventDefault();
-        this.toggleSelection();
-        return;
-      }
-      if (event.button === 0) {
-        // Left-click
-        event.preventDefault();
-        if (this.quickNav) {
-          this.open();
-        }
-      }
-
-      if (
-        !state.user?.singleClick &&
-        getters.selectedCount() !== 0 &&
-        event.button === 0
-      ) {
-        event.preventDefault();
-      }
-      setTimeout(() => {
-        this.touches = 0;
-      }, 500);
-      this.touches++;
-      if (this.touches > 1) {
-        this.open();
-      }
-
-      if (this.updateGlobalState) {
-        if (event.shiftKey && this.selected.length > 0) {
-          const clicked = Number(this.index);
-          if (!Number.isNaN(clicked)) {
-            let anchor = state.lastSelectedIndex;
-            if (anchor === null) {
-              anchor = state.selected.find((entry) => typeof entry === "number") ?? clicked;
-            }
-            let fi = Math.min(anchor, clicked);
-            const la = Math.max(anchor, clicked);
-            const range = [];
-            for (; fi <= la; fi++) {
-              range.push(fi);
-            }
-            mutations.setSelected(range);
-            return;
-          }
-        }
-
-        if (this.selected.indexOf(this.index) !== -1) {
-          if (event.ctrlKey || event.metaKey) {
-            mutations.removeSelected(this.index);
-            mutations.setLastSelectedIndex(this.index);
-            return;
-          }
-          // In multiple selection mode, clicking an already selected item should deselect it
-          if (state.multiple) {
-            mutations.removeSelected(this.index);
-            mutations.setLastSelectedIndex(this.index);
-            return;
-          }
-
-          if (this.selected.length > 1) {
-            mutations.resetSelected();
-            mutations.addSelected(this.index);
-            mutations.setLastSelectedIndex(this.index);
-            return;
-          }
-          // Single-select: clicking the only selected item again should deselect it.
-          // ListingView's clickClear only runs when the click target is a child element,
-          // but list/compact rows are full-width <a> tags so clicks often hit the anchor directly.
-          mutations.resetSelected();
-          if (event.currentTarget instanceof HTMLElement) {
-            event.currentTarget.blur();
-          }
-          return;
-        }
-
-        if (
-          !state.user?.singleClick &&
-          !event.ctrlKey &&
-          !event.metaKey &&
-          !event.shiftKey &&
-          !state.multiple
-        ) {
-          mutations.resetSelected();
-        }
-        mutations.addSelected(this.index);
-        mutations.setLastSelectedIndex(this.index);
-      } else {
-        // Local selection handling - emit events instead of updating global state
-        if (event.shiftKey) {
-          // Shift-click: select range (emit event for parent to handle)
-          this.$emit('select-range', {
-            startIndex: state.lastSelectedIndex !== null ? state.lastSelectedIndex : this.index,
-            endIndex: this.index
-          });
-          return;
-        }
-
-        // Always toggle - parent component will handle the toggle logic
-        // Just emit the index, parent will check current state and toggle
-        this.$emit('item-select', { index: this.index });
-      }
-    },
-    open() {
-      // Don't navigate if updateGlobalState is false (component is being used as a picker/selector)
-      if (!this.updateGlobalState) {
-        return;
-      }
-
-      // Check if state.req.items exists and has the item at this index
-      // This prevents errors when ListingItem is used outside of the main file listing (e.g., duplicate finder)
-      if ((state.route.path || "").startsWith("/tools/advancedSearch")) {
-        state.pendingHighlight = { path: this.path, source: this.source };
-        if (state.searchResults) {
-          state.searchResults.sorting = { ...getters.sorting() };
-        }
-        mutations.setPreviousHistoryItem({
-          name: this.name,
-          source: this.source,
-          path: this.path,
-          returnTo: state.route.fullPath,
-        });
-      } else {
-        if (state.previousHistoryItem?.returnTo) {
-          mutations.setPreviousHistoryItem(null);
-        }
-        const currentItem = getObjectProperty(state.req.items, this.index);
-        if (currentItem) {
-          state.pendingHighlight = {
-            path: `${state.req.path.replace(/\/+$/, "")}/${currentItem.name}`,
-            source: state.req.source,
-          };
-        }
-      }
-      url.goToItem(this.source, this.path, null, false, getters.isShare());
-    },
-  },
-};
+onBeforeUnmount(() => {
+  isUnmounted = true;
+  if (observedEl) {
+    observer?.unobserve(observedEl);
+    observer = null;
+    viewportCallbacks.delete(observedEl);
+    observedEl = null;
+  }
+});
 </script>
 
 <style>

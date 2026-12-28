@@ -37,7 +37,7 @@
   <input ref="videoInput" type="file" accept="video/*" capture="environment" hidden @change="onPicked" />
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "@/i18n/index.ts";
 import { resourcesApi } from "@/api/index.js";

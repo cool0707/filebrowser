@@ -17,7 +17,7 @@
   <DialogActions no-confirm />
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { useI18n } from "@/i18n/index.ts";
 import DialogActions from "@/components/DialogActions.vue";
 import IconGrid from "@/components/IconGrid.vue";

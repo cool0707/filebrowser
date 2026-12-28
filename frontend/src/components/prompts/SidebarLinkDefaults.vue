@@ -19,7 +19,7 @@
   </template>
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { useI18n } from "@/i18n/index.ts";
 import { ref } from "vue";
 import { getSidebarLinkDefaults, patchSidebarLinkDefaults } from "@/api/settings.js";

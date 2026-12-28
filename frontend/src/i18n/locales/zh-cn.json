@@ -652,7 +652,6 @@
     "scopes": "定义允许的来源及其中的用户范围",
     "scopePath": "作用域路径",
     "userNotAdmin": "用户不是管理员",
-    "avoidChanges": "同时勾选“修改密码”以应用此密码",
     "lockPassword": "禁止用户修改密码",
     "requirePasswordChange": "要求在下一次登录时更改密码",
     "permissions": {

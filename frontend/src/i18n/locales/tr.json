@@ -652,7 +652,6 @@
     "scopes": "İzin verilen kaynakları ve bunlar içindeki kullanıcı kapsamını tanımlayın",
     "scopePath": "Kapsam yolu",
     "userNotAdmin": "Kullanıcı yönetici değil",
-    "avoidChanges": "bu parolayı uygulamak için 'parolayı değiştir' seçeneğini de işaretleyin",
     "lockPassword": "Kullanıcının parolayı değiştirmesini engelle",
     "requirePasswordChange": "Bir sonraki oturum açılışında şifre değişikliği zorunluluğu",
     "permissions": {

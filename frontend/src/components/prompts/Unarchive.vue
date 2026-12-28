@@ -4,10 +4,10 @@
     v-model:dest-path="destPath"
     v-model:dest-source="destSource"
     v-model:delete-after="deleteAfter"
-    :message="$t('prompts.unarchiveMessage')"
-    :destination-label="$t('prompts.unarchiveDestination')"
+    :message="t('prompts.unarchiveMessage')"
+    :destination-label="t('prompts.unarchiveDestination')"
     destination-aria-label="unarchive-destination"
-    :confirm-label="$t('prompts.unarchive')"
+    :confirm-label="t('prompts.unarchive')"
     :confirm-disabled="!encodingReady"
     :source="itemSource"
     :browse-path="parentPath"
@@ -15,12 +15,12 @@
     @confirm="submit"
   >
     <section v-if="isZip" class="encoding-options" aria-live="polite">
-      <label for="zip-filename-encoding" class="prompts-label">{{ $t("prompts.zipFilenameEncoding") }}</label>
-      <p v-if="encodingLoading">{{ $t("prompts.zipEncodingLoading") }}</p>
+      <label for="zip-filename-encoding" class="prompts-label">{{ t("prompts.zipFilenameEncoding") }}</label>
+      <p v-if="encodingLoading">{{ t("prompts.zipEncodingLoading") }}</p>
       <template v-else-if="encodingError">
-        <p role="alert">{{ $t("prompts.zipEncodingError") }}</p>
+        <p role="alert">{{ t("prompts.zipEncodingError") }}</p>
         <button type="button" class="button button--flat" @click="loadEncodingPreview">
-          {{ $t("prompts.zipEncodingRetry") }}
+          {{ t("prompts.zipEncodingRetry") }}
         </button>
       </template>
       <template v-else>
@@ -28,23 +28,25 @@
           v-model="filenameEncoding"
           input-id="zip-filename-encoding"
           :options="encodingOptions"
-          :default-placeholder-if-empty="$t('prompts.zipEncodingChoose')"
-          :aria-label="$t('prompts.zipFilenameEncoding')"
+          :default-placeholder-if-empty="t('prompts.zipEncodingChoose')"
+          :aria-label="t('prompts.zipFilenameEncoding')"
         />
-        <p>{{ $t("prompts.zipEncodingHint") }}</p>
+        <p>{{ t("prompts.zipEncodingHint") }}</p>
         <template v-if="filenamePreview.length">
-          <p class="prompts-label">{{ $t("prompts.zipFilenamePreview") }}</p>
+          <p class="prompts-label">{{ t("prompts.zipFilenamePreview") }}</p>
           <ul class="filename-preview">
             <li v-for="(name, index) in filenamePreview" :key="index">{{ name }}</li>
           </ul>
         </template>
-        <p v-else-if="!encodingCandidates.length" role="alert">{{ $t("prompts.zipEncodingUnavailable") }}</p>
+        <p v-else-if="!encodingCandidates.length" role="alert">{{ t("prompts.zipEncodingUnavailable") }}</p>
       </template>
     </section>
   </ArchiveDialog>
 </template>
 
-<script>
+<script setup vapor>
+import { computed, onMounted, ref } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { state, mutations, getters } from "@/store/index.ts";
 import { url } from "@/utils/index.ts";
 import { notify } from "@/notify/index.ts";
@@ -53,133 +55,120 @@ import { goToItemNotificationButton } from "@/utils/notificationActions.js";
 import ArchiveDialog from "@/components/prompts/ArchiveDialog.vue";
 import ExpandDropdown from "@/components/settings/ExpandDropdown.vue";
 
-export default {
-  name: "unarchive",
-  components: { ArchiveDialog, ExpandDropdown },
-  props: {
-    promptId: {
-      type: [String, Number],
-      default: null,
-    },
-    item: {
-      type: Object,
-      required: true,
-    },
+const props = defineProps({
+  promptId: {
+    type: [String, Number],
+    default: null,
   },
-  data() {
-    return {
-      destPath: "/",
-      destSource: null,
-      deleteAfter: state.user?.deleteAfterArchive === true,
-      isLoading: false,
-      encodingLoading: true,
-      encodingError: false,
-      encodingCandidates: [],
-      filenameEncoding: "",
-      suggestedEncoding: "",
-    };
+  item: {
+    type: Object,
+    required: true,
   },
-  mounted() {
-    this.destPath = this.parentPath || "/";
-    this.destSource = this.itemSource;
-    if (this.isZip) void this.loadEncodingPreview();
-  },
-  computed: {
-    isZip() {
-      return (this.itemPath || "").toLowerCase().endsWith(".zip");
-    },
-    encodingReady() {
-      return !this.isZip || (!this.encodingLoading && !this.encodingError && !!this.filenameEncoding);
-    },
-    encodingOptions() {
-      return this.encodingCandidates.map(({ encoding }) => ({
-        value: encoding,
-        label: encoding === this.suggestedEncoding ? `${encoding} (${this.$t("prompts.zipEncodingSuggested")})` : encoding,
-      }));
-    },
-    filenamePreview() {
-      return this.encodingCandidates.find((candidate) => candidate.encoding === this.filenameEncoding)?.names || [];
-    },
-    itemSource() {
-      return this.item.source || this.item.fromSource;
-    },
-    itemPath() {
-      return this.item.path || this.item.from;
-    },
-    parentPath() {
-      if (!this.itemPath) return "/";
-      return `${url.removeLastDir(this.itemPath)}/`;
-    },
-    defaultNewDirName() {
-      const name = this.item?.name || "";
-      const lower = name.toLowerCase();
-      if (lower.endsWith(".tar.gz")) return name.slice(0, -7);
-      if (lower.endsWith(".tgz")) return name.slice(0, -4);
-      if (lower.endsWith(".zip")) return name.slice(0, -4);
-      return name;
-    },
-  },
-  methods: {
-    async loadEncodingPreview() {
-      this.encodingLoading = true;
-      this.encodingError = false;
-      this.filenameEncoding = "";
-      try {
-        const result = await resourcesApi.unarchive({
-          fromSource: this.itemSource,
-          toSource: this.destSource || this.itemSource,
-          path: this.itemPath,
-          destination: this.destPath,
-          preview: true,
-        });
-        this.encodingCandidates = result.candidates;
-        this.suggestedEncoding = result.suggested;
-        this.filenameEncoding = result.suggested;
-      } catch {
-        this.encodingError = true;
-      } finally {
-        this.encodingLoading = false;
-      }
-    },
-    async submit() {
-      if (!this.destPath || !this.encodingReady || this.isLoading) return;
-      this.isLoading = true;
-      try {
-        const toSource = this.destSource || this.itemSource;
-        await resourcesApi.unarchive({
-          fromSource: this.itemSource,
-          toSource: toSource !== this.itemSource ? toSource : undefined,
-          path: this.itemPath,
-          destination: this.destPath,
-          deleteAfter: this.deleteAfter,
-          ...(this.isZip && { filenameEncoding: this.filenameEncoding }),
-        });
-        mutations.setReload(true);
-        mutations.closeTopPrompt();
+});
 
-        const destPath = this.destPath;
-        const destSource = toSource;
-        notify.showSuccess(this.$t("prompts.unarchiveSuccess"), {
-          icon: "folder",
-          buttons: destPath
-            ? [
-                goToItemNotificationButton(
-                  this.$t("buttons.goToItem"),
-                  destSource || state.shareInfo?.hash,
-                  destPath,
-                  getters.isShare()
-                ),
-              ]
-            : undefined,
-        });
-      } catch (err) {
-        console.error(err);
-      } finally {
-        this.isLoading = false;
-      }
-    },
-  },
-};
+const { t } = useI18n();
+
+const destPath = ref("/");
+const destSource = ref(null);
+const deleteAfter = ref(state.user?.deleteAfterArchive === true);
+const isLoading = ref(false);
+const encodingLoading = ref(true);
+const encodingError = ref(false);
+const encodingCandidates = ref([]);
+const filenameEncoding = ref("");
+const suggestedEncoding = ref("");
+
+const isZip = computed(() => (itemPath.value || "").toLowerCase().endsWith(".zip"));
+const encodingReady = computed(() => !isZip.value || (!encodingLoading.value && !encodingError.value && !!filenameEncoding.value));
+
+const encodingOptions = computed(() => encodingCandidates.value.map(({ encoding }) => ({
+  value: encoding,
+  label: encoding === suggestedEncoding.value ? `${encoding} (${t("prompts.zipEncodingSuggested")})` : encoding,
+})));
+
+const filenamePreview = computed(() => encodingCandidates.value.find((candidate) => candidate.encoding === filenameEncoding.value)?.names || []);
+const itemSource = computed(() => props.item.source || props.item.fromSource);
+const itemPath = computed(() => props.item.path || props.item.from);
+
+const parentPath = computed(() => {
+  if (!itemPath.value) return "/";
+  return `${url.removeLastDir(itemPath.value)}/`;
+});
+
+const defaultNewDirName = computed(() => {
+  const name = props.item?.name || "";
+  const lower = name.toLowerCase();
+  if (lower.endsWith(".tar.gz")) return name.slice(0, -7);
+  if (lower.endsWith(".tgz")) return name.slice(0, -4);
+  if (lower.endsWith(".zip")) return name.slice(0, -4);
+  return name;
+});
+
+async function loadEncodingPreview() {
+  encodingLoading.value = true;
+  encodingError.value = false;
+  filenameEncoding.value = "";
+  try {
+    const result = await resourcesApi.unarchive({
+      fromSource: itemSource.value,
+      toSource: destSource.value || itemSource.value,
+      path: itemPath.value,
+      destination: destPath.value,
+      preview: true,
+    });
+    encodingCandidates.value = result.candidates;
+    suggestedEncoding.value = result.suggested;
+    filenameEncoding.value = result.suggested;
+  } catch {
+    encodingError.value = true;
+  } finally {
+    encodingLoading.value = false;
+  }
+}
+
+async function submit() {
+  if (!destPath.value || !encodingReady.value || isLoading.value) return;
+  isLoading.value = true;
+  try {
+    const toSource = destSource.value || itemSource.value;
+    await resourcesApi.unarchive({
+      fromSource: itemSource.value,
+      toSource: toSource !== itemSource.value ? toSource : undefined,
+      path: itemPath.value,
+      destination: destPath.value,
+      deleteAfter: deleteAfter.value,
+      ...(isZip.value && { filenameEncoding: filenameEncoding.value }),
+    });
+    mutations.setReload(true);
+    mutations.closeTopPrompt();
+
+    const localDestPath = destPath.value;
+    const localDestSource = toSource;
+    notify.showSuccess(t("prompts.unarchiveSuccess"), {
+      icon: "folder",
+      buttons: localDestPath
+        ? [
+            goToItemNotificationButton(
+              t("buttons.goToItem"),
+              localDestSource || state.shareInfo?.hash,
+              localDestPath,
+              getters.isShare()
+            ),
+          ]
+        : undefined,
+    });
+  } catch (err) {
+    console.error(err);
+  } finally {
+    isLoading.value = false;
+  }
+}
+
+onMounted(() => {
+  destPath.value = parentPath.value || "/";
+  destSource.value = itemSource.value;
+  if (isZip.value) void loadEncodingPreview();
+});
 </script>
 
 <style scoped>

@@ -7,7 +7,7 @@
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { computed } from "vue";
 import { useRouter } from "vue-router";
 import PickMenu, { type PickItem } from "@/components/PickMenu.vue";

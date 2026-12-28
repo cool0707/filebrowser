@@ -89,128 +89,121 @@
 </template>
 
 <script>
+let enforcedIdCounter = 0;
+</script>
+
+<script setup vapor>
+import { computed, ref } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import HelpTooltipIcon from "@/components/HelpTooltipIcon.vue";
 import {
   hideInteractiveTooltip,
   showHoverTooltip,
 } from "@/utils/tooltipHelp.js";
 
-let enforcedIdCounter = 0;
+const props = defineProps({
+  modelValue: {
+    type: Boolean,
+    required: true,
+  },
+  name: {
+    type: String,
+    required: true,
+  },
+  description: {
+    type: String,
+    required: false,
+    default: "",
+  },
+  ariaLabel: {
+    type: String,
+    required: false,
+    default: "",
+  },
+  disabled: {
+    type: Boolean,
+    required: false,
+    default: false,
+  },
+  enforcementDisabled: {
+    type: Boolean,
+    required: false,
+    default: false,
+  },
+  enforceable: {
+    type: Boolean,
+    default: false,
+  },
+  enforced: {
+    type: Boolean,
+    default: false,
+  },
+  enforcementLocked: {
+    type: Boolean,
+    default: false,
+  },
+  valueTooltip: {
+    type: String,
+    default: "",
+  },
+  variant: {
+    type: String,
+    default: "primary",
+    validator: (v) => ["primary", "neutral"].includes(v),
+  },
+  offIcon: {
+    type: String,
+    default: "",
+  },
+  onIcon: {
+    type: String,
+    default: "",
+  },
+  iconOutlined: {
+    type: Boolean,
+    default: false,
+  },
+});
 
-export default {
-  name: "ToggleSwitch",
-  components: { HelpTooltipIcon },
-  props: {
-    modelValue: {
-      type: Boolean,
-      required: true,
-    },
-    name: {
-      type: String,
-      required: true,
-    },
-    description: {
-      type: String,
-      required: false,
-      default: "",
-    },
-    ariaLabel: {
-      type: String,
-      required: false,
-      default: "",
-    },
-    disabled: {
-      type: Boolean,
-      required: false,
-      default: false,
-    },
-    enforcementDisabled: {
-      type: Boolean,
-      required: false,
-      default: false,
-    },
-    enforceable: {
-      type: Boolean,
-      default: false,
-    },
-    enforced: {
-      type: Boolean,
-      default: false,
-    },
-    enforcementLocked: {
-      type: Boolean,
-      default: false,
-    },
-    valueTooltip: {
-      type: String,
-      default: "",
-    },
-    variant: {
-      type: String,
-      default: "primary",
-      validator: (v) => ["primary", "neutral"].includes(v),
-    },
-    offIcon: {
-      type: String,
-      default: "",
-    },
-    onIcon: {
-      type: String,
-      default: "",
-    },
-    iconOutlined: {
-      type: Boolean,
-      default: false,
-    },
-  },
-  data() {
-    enforcedIdCounter += 1;
-    return {
-      enforcedInputId: `toggle-enforced-${enforcedIdCounter}`,
-    };
-  },
-  computed: {
-    iconMode() {
-      return Boolean(this.offIcon && this.onIcon);
-    },
-    iconClass() {
-      return this.iconOutlined ? "material-symbols-outlined" : "material-symbols";
-    },
-    effectiveAriaLabel() {
-      return this.ariaLabel || this.name;
-    },
-    enforcedLabelText() {
-      return this.$t("general.enforce");
-    },
-  },
-  emits: {
-    "update:modelValue": (checked) => typeof checked === "boolean",
-    "update:enforced": (enforced) => typeof enforced === "boolean",
-  },
-  methods: {
-    updateValue(event) {
-      this.$emit("update:modelValue", event.target.checked);
-    },
-    updateEnforced(event) {
-      this.$emit("update:enforced", event.target.checked);
-    },
-    showValueRowTooltipIfNeeded(event) {
-      if (!this.disabled) {
-        return;
-      }
-      if (this.valueTooltip) {
-        showHoverTooltip(this.valueTooltip, event);
-        return;
-      }
-      if (this.enforcementLocked) {
-        showHoverTooltip(this.$t("profileSettings.enforcedByAdmin"), event);
-      }
-    },
-    hideTooltip() {
-      hideInteractiveTooltip();
-    },
-  },
-};
+const emit = defineEmits({
+  "update:modelValue": (checked) => typeof checked === "boolean",
+  "update:enforced": (enforced) => typeof enforced === "boolean",
+});
+
+const { t } = useI18n();
+
+enforcedIdCounter += 1;
+const enforcedInputId = ref(`toggle-enforced-${enforcedIdCounter}`);
+
+const iconMode = computed(() => Boolean(props.offIcon && props.onIcon));
+const iconClass = computed(() => props.iconOutlined ? "material-symbols-outlined" : "material-symbols");
+const effectiveAriaLabel = computed(() => props.ariaLabel || props.name);
+const enforcedLabelText = computed(() => t("general.enforce"));
+
+function updateValue(event) {
+  emit("update:modelValue", event.target.checked);
+}
+
+function updateEnforced(event) {
+  emit("update:enforced", event.target.checked);
+}
+
+function showValueRowTooltipIfNeeded(event) {
+  if (!props.disabled) {
+    return;
+  }
+  if (props.valueTooltip) {
+    showHoverTooltip(props.valueTooltip, event);
+    return;
+  }
+  if (props.enforcementLocked) {
+    showHoverTooltip(t("profileSettings.enforcedByAdmin"), event);
+  }
+}
+
+function hideTooltip() {
+  hideInteractiveTooltip();
+}
 </script>
 
 <style scoped>

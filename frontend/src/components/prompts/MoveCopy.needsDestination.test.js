@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { store } = vi.hoisted(() => ({ store: { share: false, reqSource: "" } }));
+vi.mock("@/i18n/index.ts", () => ({ default: { global: { t: (key) => key } }, useI18n: () => ({ t: (key) => key }) }));
 vi.mock("@/store", () => ({
   state: {
     get req() {
@@ -28,13 +29,16 @@ vi.mock("@/components/LoadingSpinner.vue", () => ({ default: { render: () => nul
 vi.mock("@/components/files/PathPickerButton.vue", () => ({ default: { render: () => null } }));
 vi.mock("@/components/files/ListingFilter.vue", () => ({ default: { render: () => null } }));
 vi.mock("../files/FileList.vue", () => ({ default: { render: () => null } }));
+import { mountSetup } from "../../../tests/mocks/setupState.ts";
 import MoveCopy from "./MoveCopy.vue";
 
-const needsDestination = (destSource) =>
-  MoveCopy.computed.needsDestination.call({
-    destSource,
-    isShareContext: MoveCopy.computed.isShareContext.call({}),
-  });
+const needsDestination = (destSource) => {
+  const { app, state } = mountSetup(MoveCopy, { operation: "copy", items: [] }, { render: false });
+  state.destSource = destSource;
+  const needed = state.needsDestination;
+  app.unmount();
+  return needed;
+};
 
 describe("MoveCopy needs a destination", () => {
   beforeEach(() => {

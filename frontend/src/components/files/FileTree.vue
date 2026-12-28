@@ -79,7 +79,7 @@
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { resourcesApi } from "@/api/index.js";
 import Icon from '@/components/files/Icon.vue';

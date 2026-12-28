@@ -16,38 +16,34 @@
   />
 </template>
 
-<script>
+<script setup vapor>
+import { computed, inject } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import ToggleSwitch from "@/components/settings/ToggleSwitch.vue";
 
-export default {
-  name: "ProfilePreferenceToggle",
-  components: { ToggleSwitch },
-  inject: ["profilePrefs"],
-  props: {
-    section: { type: String, required: true },
-    field: { type: String, required: true },
-    name: { type: String, required: true },
-    description: { type: String, default: "" },
-  },
-  computed: {
-    valueDisabled() {
-      return this.profilePrefs.valueDisabled(this.section, this.field);
-    },
-    enforcementDisabled() {
-      return this.profilePrefs.enforcementDisabled(this.section, this.field);
-    },
-    valueTooltip() {
-      if (this.profilePrefs.isConfigLocked(this.section, this.field)) {
-        return this.$t("settings.lockedFromConfig");
-      }
-      if (
-        this.valueDisabled
-        && this.profilePrefs.isEnforcementLocked(this.section, this.field)
-      ) {
-        return this.$t("profileSettings.enforcedByAdmin");
-      }
-      return "";
-    },
-  },
-};
+const props = defineProps({
+  section: { type: String, required: true },
+  field: { type: String, required: true },
+  name: { type: String, required: true },
+  description: { type: String, default: "" },
+});
+
+const { t } = useI18n();
+const profilePrefs = inject("profilePrefs");
+
+const valueDisabled = computed(() => profilePrefs.valueDisabled(props.section, props.field));
+const enforcementDisabled = computed(() => profilePrefs.enforcementDisabled(props.section, props.field));
+
+const valueTooltip = computed(() => {
+  if (profilePrefs.isConfigLocked(props.section, props.field)) {
+    return t("settings.lockedFromConfig");
+  }
+  if (
+    valueDisabled.value
+    && profilePrefs.isEnforcementLocked(props.section, props.field)
+  ) {
+    return t("profileSettings.enforcedByAdmin");
+  }
+  return "";
+});
 </script>

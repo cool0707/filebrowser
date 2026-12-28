@@ -652,7 +652,6 @@
     "scopes": "Definirea surselor permise și a domeniului de aplicare al utilizatorului în cadrul acestora",
     "scopePath": "Calea de acoperire",
     "userNotAdmin": "Utilizatorul nu este administrator",
-    "avoidChanges": "(lasă gol pentru a nu schimba)",
     "lockPassword": "Împiedică utilizatorul să-și schimbe parola",
     "requirePasswordChange": "Solicită schimbarea parolei la următoarea autentificare",
     "permissions": {

@@ -3,7 +3,7 @@
     <!-- Loading spinner overlay -->
     <OperationProgress v-show="renaming" />
     <div v-show="!renaming">
-      <p>{{ $t("prompts.renameMessage") }}</p>
+      <p>{{ t("prompts.renameMessage") }}</p>
 
       <div v-if="item.type !== 'directory'" class="filename-inputs">
       <i class="file-type-icon" :class="typeInfo.classes" aria-hidden="true">{{ typeInfo.materialSymbol }}</i>
@@ -12,7 +12,7 @@
       <input
         class="input extension-input"
         type="text"
-        :aria-label="$t('general.rename')"
+        :aria-label="t('general.rename')"
         @keydown="onKeydown"
         @keyup="onKeyup"
         v-model.trim="fileExtension"
@@ -26,23 +26,25 @@
     </div>
     <p v-if="!validation.valid && name.length > 0" class="validation-error">
       <span v-if="validation.reason === 'conflict'">
-        {{ $t("prompts.renameMessageConflict", { filename: name }) }}
+        {{ t("prompts.renameMessageConflict", { filename: name }) }}
       </span>
       <span v-else>
-        {{ $t("prompts.renameMessageInvalid") }}
+        {{ t("prompts.renameMessageInvalid") }}
       </span>
     </p>
     </div>
   </div>
 
   <DialogActions
-    :confirm-label="$t('general.rename')"
-    :confirm-aria-label="$t('general.submit')"
+    :confirm-label="t('general.rename')"
+    :confirm-aria-label="t('general.submit')"
     :confirm-disabled="!canRename"
     @confirm="submit"
   />
 </template>
-<script>
+<script setup vapor>
+import { computed, nextTick, onMounted, ref, useTemplateRef } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { resourcesApi } from "@/api/index.js";
 import { mutations, state, getters } from "@/store/index.ts";
 import { eventBus } from "@/store/eventBus.ts";
@@ -52,237 +54,233 @@ import { getTypeInfo, getTypeInfoFromExt } from "@/utils/mimetype.js";
 import { url } from "@/utils/index.ts";
 import DialogActions from "@/components/DialogActions.vue";
 import OperationProgress from "@/components/OperationProgress.vue";
-export default {
-  name: "rename",
-  components: {
-    OperationProgress,
-    DialogActions,
+
+const props = defineProps({
+  promptId: {
+    type: [String, Number],
+    default: null,
   },
-  props: {
-    promptId: {
-      type: [String, Number],
-      default: null,
-    },
-    item: {
-      type: Object,
-      default: () => ({ source: "", path: "", name: "" })
-    },
-    parentItems: {  // Parent items for comparison of filenames in a preview
-      type: Array,
-      default: () => []
+  item: {
+    type: Object,
+    default: () => ({ source: "", path: "", name: "" })
+  },
+  parentItems: {  // Parent items for comparison of filenames in a preview
+    type: Array,
+    default: () => []
+  }
+});
+
+const { t } = useI18n();
+const filenameInputRef = useTemplateRef("filenameInput");
+const directoryInputRef = useTemplateRef("directoryInput");
+
+const itemName = props.item.name;
+let baseName = "";
+let extension = "";
+if (props.item.type !== 'directory') {
+  const ext = getFileExtension(props.item.name);
+  const filenamePrefix = props.item.name.slice(0, props.item.name.length - ext.length);
+  baseName = filenamePrefix;
+  extension = removePrefix(ext, ".");
+}
+const fileName = ref(baseName);
+const fileExtension = ref(extension);
+const name = ref(itemName);
+const renaming = ref(false);
+
+const validation = computed(() => validateFileName(name.value));
+
+const canRename = computed(() => {
+  // Enable the button only if the name is different from the original, and if the filename field is not empty
+  const hasValidFileName = props.item.type === 'directory'
+    ? name.value.trim() !== ''
+    : fileName.value.trim() !== '';
+  return validation.value.valid &&
+         name.value !== props.item.name &&
+         hasValidFileName;
+});
+
+const isPreviewView = computed(() => getters.isPreviewView());
+const typeInfo = computed(() => props.item.type === 'directory' ? getTypeInfo('directory') : getTypeInfoFromExt(name.value));
+
+function onKeydown(event) {
+  // Allow "esc" key to close prompt and block other shortcuts
+  // e.g. in plyrViewer we have "P" and "L", without this we can't type those letters
+if (event.key !== "Escape") {
+    event.stopPropagation();
+  }
+}
+
+function onKeyup(event) {
+if (event.key !== "Escape") {
+    event.stopPropagation();
+  }
+  if (event.key === 'Enter') {
+    void submit();
+  }
+}
+
+function updateFullName() {
+  // Combine filename and extension
+  if (props.item.type !== 'directory') {
+    name.value = fileExtension.value
+      ? `${fileName.value}.${fileExtension.value}`
+      : fileName.value;
+  }
+}
+
+/**
+ * @param {string} value
+ */
+function validateFileName(value) {
+  // Handle undefined, null, or empty values
+  if (!value || value === "") {
+    return { valid: true };
+  }
+
+  const isFolder = props.item.type === "directory";
+
+  // Check for forbidden characters in file names
+  if (!isFolder) {
+    const forbiddenChars = /[/\\]/;
+    if (forbiddenChars.test(value)) {
+      return { valid: false, reason: 'invalidChar' };
     }
-  },
-  data() {
-    const itemName = this.item.name;
-    let fileName = "";
-    let fileExtension = "";
-    if (this.item.type !== 'directory') {
-      const ext = getFileExtension(this.item.name);
-      const filenamePrefix = this.item.name.slice(0, this.item.name.length - ext.length);
-      fileName = filenamePrefix;
-      fileExtension = removePrefix(ext, ".");
+  }
+
+  // Get the current item's name for comparison
+  const currentItemName = props.item.name.toLowerCase();
+  const newName = value.toLowerCase();
+
+  // If renaming to the same name (case-insensitive), allow it
+  if (currentItemName === newName) {
+    return { valid: true };
+  }
+
+  // Use parentItems if we are in a preview, otherwise use state.req.items
+  const items = props.parentItems.length > 0 ? props.parentItems : (state.req?.items ?? []);
+  for (const item of items) {
+    if (!item.name) {
+      continue;
     }
-    return {
-      fileName,
-      fileExtension,
-      name: itemName,
-      renaming: false,
-    };
-  },
-  computed: {
-    validation() {
-      return this.validateFileName(this.name);
-    },
-    canRename() {
-      // Enable the button only if the name is different from the original, and if the filename field is not empty
-      const hasValidFileName = this.item.type === 'directory'
-        ? this.name.trim() !== ''
-        : this.fileName.trim() !== '';
-      return this.validation.valid &&
-             this.name !== this.item.name &&
-             hasValidFileName;
-    },
-    isPreviewView() {
-      return getters.isPreviewView();
-    },
-    typeInfo() {
-      return this.item.type === 'directory' ? getTypeInfo('directory') : getTypeInfoFromExt(this.name);
-    },
-  },
-  async mounted() {
-    await this.$nextTick();
-    // Auto-focus filename input field
-    if (this.item.type !== 'directory') {
-      const filenameInput = this.$refs.filenameInput;
-      filenameInput?.select();
+    const itemName = item.name.toLowerCase();
+    // Skip the current item by comparing names (case-insensitive)
+    // This is more reliable than comparing paths as before
+    if (itemName === currentItemName) {
+      continue;
+    }
+    if (itemName === newName) {
+      return { valid: false, reason: 'conflict' };
+    }
+  }
+
+  return { valid: true };
+}
+
+function syncSearchResults(newPath) {
+  if (props.item.type === "directory") {
+    mutations.removeFromSearchResults([props.item]);
+    return;
+  }
+  const result = state.searchResults?.items.find((i) => url.isSameItem(i, props.item));
+  if (!result) return;
+  const raw = (state.searchResults.form?.results || [])
+    .filter((r) => (r.source ?? result.source) === result.source && result.path.endsWith(r.path))
+    .sort((a, b) => b.path.length - a.path.length)[0];
+  if (raw) raw.path = `${url.removeLastDir(raw.path)}/${name.value}`;
+  state.searchResults.items = state.searchResults.items.map((i) =>
+    url.isSameItem(i, props.item) ? { ...i, name: name.value, path: newPath } : i
+  );
+}
+
+function normalizePath(p) {
+  return (p || '').replace(/^\/+|\/+$/g, '');
+}
+
+async function submit() {
+  // remove trailing slashes
+  if (name.value.endsWith("/") || name.value.endsWith("\\")) {
+    name.value = name.value.slice(0, -1);
+  }
+  if (!validation.value.valid || !canRename.value) return;
+  // Remove trailing slashes from the source path before calculating parent directory
+  let sourcePath = props.item.path;
+  while (sourcePath.endsWith("/") || sourcePath.endsWith("\\")) {
+    sourcePath = sourcePath.slice(0, -1);
+  }
+
+  let newPath = sourcePath.slice(0, Math.max(0, sourcePath.lastIndexOf("/")));
+  newPath = `${newPath}/${name.value}`;
+  renaming.value = true;
+  try {
+    const items = [{
+      from: props.item.path,
+      fromSource: props.item.source,
+      to: newPath,
+      toSource: props.item.source,
+      isDir: props.item.type === 'directory',
+    }];
+
+    if (getters.isShare()) {
+      await resourcesApi.moveCopyPublic(state.shareInfo.hash, items, "move");
     } else {
-      const directoryInput = this.$refs.directoryInput;
-      directoryInput?.select();
+      await resourcesApi.moveCopy(items, "move");
     }
-  },
-  methods: {
-    onKeydown(event) {
-      // Allow "esc" key to close prompt and block other shortcuts
-      // e.g. in plyrViewer we have "P" and "L", without this we can't type those letters
-    if (event.key !== "Escape") {
-        event.stopPropagation();
+    notify.showSuccessToast(t("prompts.renameSuccess"));
+    syncSearchResults(newPath);
+    eventBus.emit('itemsRenamed');
+    state.pendingHighlight = { path: newPath, source: getters.isShare() ? state.shareInfo.hash : props.item.source };
+    mutations.closeTopPrompt();
+
+    if (isPreviewView.value) {
+      // Navigate only if we rename the file that we're currently previewing (eg: from fileTree)
+      const currentReqPath = normalizePath(state.req?.path);
+      const oldItemPath = normalizePath(props.item.path);
+
+      // For shares compare path and for regulars compare both path and source
+      const isCurrentItem = getters.isShare()
+        ? currentReqPath === oldItemPath
+        : (currentReqPath === oldItemPath && props.item.source === state.req?.source);
+
+      if (isCurrentItem) {
+        // Navigate to the renamed file
+        const source = getters.isShare() ? state.shareInfo.hash : props.item.source;
+        url.goToItem(source, newPath, undefined, false, getters.isShare()); // When undefined will not create browser history
+      } else {
+        mutations.setReload(true);
       }
-    },
-    onKeyup(event) {
-    if (event.key !== "Escape") {
-        event.stopPropagation();
-      }
-      if (event.key === 'Enter') {
-        void this.submit();
-      }
-    },
-    updateFullName() {
-      // Combine filename and extension
-      if (this.item.type !== 'directory') {
-        this.name = this.fileExtension
-          ? `${this.fileName}.${this.fileExtension}`
-          : this.fileName;
-      }
-    },
-    /**
-     * @param {string} value
-     */
-    validateFileName(value) {
-      // Handle undefined, null, or empty values
-      if (!value || value === "") {
-        return { valid: true };
-      }
+    } else {
+      mutations.setReload(true);
+    }
+  } catch (error) {
+    console.error(error);
+    // Parse the error response structure (similar to Delete.vue)
+    let errorMessage = t("prompts.renameFailed");
 
-      const isFolder = this.item.type === "directory";
+    if (error?.failed && error.failed.length > 0) {
+      // Get message from first failed item
+      errorMessage = error.failed[0].message || errorMessage;
+    } else if (error?.message) {
+      errorMessage = error.message;
+    }
 
-      // Check for forbidden characters in file names
-      if (!isFolder) {
-        const forbiddenChars = /[/\\]/;
-        if (forbiddenChars.test(value)) {
-          return { valid: false, reason: 'invalidChar' };
-        }
-      }
+    notify.showError(errorMessage);
+  } finally {
+    renaming.value = false;
+  }
+}
 
-      // Get the current item's name for comparison
-      const currentItemName = this.item.name.toLowerCase();
-      const newName = value.toLowerCase();
-
-      // If renaming to the same name (case-insensitive), allow it
-      if (currentItemName === newName) {
-        return { valid: true };
-      }
-
-      // Use parentItems if we are in a preview, otherwise use state.req.items
-      const items = this.parentItems.length > 0 ? this.parentItems : (state.req?.items ?? []);
-      for (const item of items) {
-        if (!item.name) {
-          continue;
-        }
-        const itemName = item.name.toLowerCase();
-        // Skip the current item by comparing names (case-insensitive)
-        // This is more reliable than comparing paths as before
-        if (itemName === currentItemName) {
-          continue;
-        }
-        if (itemName === newName) {
-          return { valid: false, reason: 'conflict' };
-        }
-      }
-
-      return { valid: true };
-    },
-    syncSearchResults(newPath) {
-      if (this.item.type === "directory") {
-        mutations.removeFromSearchResults([this.item]);
-        return;
-      }
-      const result = state.searchResults?.items.find((i) => url.isSameItem(i, this.item));
-      if (!result) return;
-      const raw = (state.searchResults.form?.results || [])
-        .filter((r) => (r.source ?? result.source) === result.source && result.path.endsWith(r.path))
-        .sort((a, b) => b.path.length - a.path.length)[0];
-      if (raw) raw.path = `${url.removeLastDir(raw.path)}/${this.name}`;
-      state.searchResults.items = state.searchResults.items.map((i) =>
-        url.isSameItem(i, this.item) ? { ...i, name: this.name, path: newPath } : i
-      );
-    },
-    normalizePath(p) {
-      return (p || '').replace(/^\/+|\/+$/g, '');
-    },
-    async submit() {
-      // remove trailing slashes
-      if (this.name.endsWith("/") || this.name.endsWith("\\")) {
-        this.name = this.name.slice(0, -1);
-      }
-      if (!this.validation.valid || !this.canRename) return;
-      // Remove trailing slashes from the source path before calculating parent directory
-      let sourcePath = this.item.path;
-      while (sourcePath.endsWith("/") || sourcePath.endsWith("\\")) {
-        sourcePath = sourcePath.slice(0, -1);
-      }
-
-      let newPath = sourcePath.slice(0, Math.max(0, sourcePath.lastIndexOf("/")));
-      newPath = `${newPath}/${this.name}`;
-      this.renaming = true;
-      try {
-        const items = [{
-          from: this.item.path,
-          fromSource: this.item.source,
-          to: newPath,
-          toSource: this.item.source,
-          isDir: this.item.type === 'directory',
-        }];
-
-        if (getters.isShare()) {
-          await resourcesApi.moveCopyPublic(state.shareInfo.hash, items, "move");
-        } else {
-          await resourcesApi.moveCopy(items, "move");
-        }
-        notify.showSuccessToast(this.$t("prompts.renameSuccess"));
-        this.syncSearchResults(newPath);
-        eventBus.emit('itemsRenamed');
-        state.pendingHighlight = { path: newPath, source: getters.isShare() ? state.shareInfo.hash : this.item.source };
-        mutations.closeTopPrompt();
-
-        if (this.isPreviewView) {
-          // Navigate only if we rename the file that we're currently previewing (eg: from fileTree)
-          const currentReqPath = this.normalizePath(state.req?.path);
-          const oldItemPath = this.normalizePath(this.item.path);
-
-          // For shares compare path and for regulars compare both path and source
-          const isCurrentItem = getters.isShare()
-            ? currentReqPath === oldItemPath
-            : (currentReqPath === oldItemPath && this.item.source === state.req?.source);
-
-          if (isCurrentItem) {
-            // Navigate to the renamed file
-            const source = getters.isShare() ? state.shareInfo.hash : this.item.source;
-            url.goToItem(source, newPath, undefined, false, getters.isShare()); // When undefined will not create browser history
-          } else {
-            mutations.setReload(true);
-          }
-        } else {
-          mutations.setReload(true);
-        }
-      } catch (error) {
-        console.error(error);
-        // Parse the error response structure (similar to Delete.vue)
-        let errorMessage = this.$t("prompts.renameFailed");
-
-        if (error?.failed && error.failed.length > 0) {
-          // Get message from first failed item
-          errorMessage = error.failed[0].message || errorMessage;
-        } else if (error?.message) {
-          errorMessage = error.message;
-        }
-
-        notify.showError(errorMessage);
-      } finally {
-        this.renaming = false;
-      }
-    },
-  },
-};
+onMounted(async () => {
+  await nextTick();
+  // Auto-focus filename input field
+  if (props.item.type !== 'directory') {
+    const filenameInput = filenameInputRef.value;
+    filenameInput?.select();
+  } else {
+    const directoryInput = directoryInputRef.value;
+    directoryInput?.select();
+  }
+});
 </script>
 
 <style scoped>

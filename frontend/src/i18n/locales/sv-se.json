@@ -652,7 +652,6 @@
     "scopes": "Välj vilka källor och mappar användaren får komma åt",
     "scopePath": "Användarens rotmapp",
     "userNotAdmin": "Användaren är inte administratör",
-    "avoidChanges": "Markera även ”Byt lösenord” för att använda det nya lösenordet",
     "lockPassword": "Hindra användaren från att byta lösenord",
     "requirePasswordChange": "Kräv att lösenordet byts vid nästa inloggning",
     "permissions": {

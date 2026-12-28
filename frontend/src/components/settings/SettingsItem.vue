@@ -16,86 +16,72 @@
     </div>
 </template>
 
-<script>
+<script setup vapor>
+import { computed, inject, ref, watch } from "vue";
 import { SETTINGS_ACCORDION_KEY } from "./settingsAccordion.js";
 import { collapseEnter, collapseLeave } from "@/utils/transitions.ts";
 
-export default {
-  name: 'SettingsItem',
-  inject: {
-    settingsAccordion: {
-      from: SETTINGS_ACCORDION_KEY,
-      default: null,
-    },
+const props = defineProps({
+  title: {
+    type: String,
+    required: true
   },
-  props: {
-    title: {
-      type: String,
-      required: true
-    },
-    collapsable: {
-      type: Boolean,
-      default: false
-    },
-    hidden: {
-      type: Boolean,
-      default: false
-    },
-    startCollapsed: {
-      type: Boolean,
-      default: false
-    },
-    /** When true, only one section in a parent SettingsAccordion may be open at a time. */
-    accordion: {
-      type: Boolean,
-      default: false,
-    },
-    /** Section id within a SettingsAccordion; required when accordion is true. */
-    name: {
-      type: String,
-      default: null,
-    },
+  collapsable: {
+    type: Boolean,
+    default: false
   },
-  emits: {
-    toggled: (state) => typeof state === 'string' || typeof state === 'boolean',
+  hidden: {
+    type: Boolean,
+    default: false
   },
-  data() {
-    return {
-      isCollapsed: this.startCollapsed
-    }
+  startCollapsed: {
+    type: Boolean,
+    default: false
   },
-  computed: {
-    inAccordion() {
-      return this.accordion && this.settingsAccordion && this.name;
-    },
-    actuallyCollapsed() {
-      if (this.inAccordion) {
-        return this.settingsAccordion.expanded() !== this.name;
-      }
-      return this.isCollapsed;
-    }
+  /** When true, only one section in a parent SettingsAccordion may be open at a time. */
+  accordion: {
+    type: Boolean,
+    default: false,
   },
-  watch: {
-    startCollapsed(newVal) {
-      if (!this.inAccordion) {
-        this.isCollapsed = newVal;
-      }
-    },
+  /** Section id within a SettingsAccordion; required when accordion is true. */
+  name: {
+    type: String,
+    default: null,
   },
-  methods: {
-    toggleCollapse() {
-      if (this.inAccordion) {
-        this.settingsAccordion.toggle(this.name);
-        this.$emit('toggled', this.name);
-        return;
-      }
-      this.isCollapsed = !this.isCollapsed;
-      this.$emit('toggled', !this.isCollapsed);
-    },
-    collapseEnter,
-    collapseLeave,
+});
+
+const emit = defineEmits({
+  toggled: (state) => typeof state === 'string' || typeof state === 'boolean',
+});
+
+const settingsAccordion = inject(SETTINGS_ACCORDION_KEY, null);
+
+const isCollapsed = ref(props.startCollapsed);
+
+const inAccordion = computed(() => props.accordion && settingsAccordion && props.name);
+
+const actuallyCollapsed = computed(() => {
+  if (inAccordion.value) {
+    return settingsAccordion.expanded() !== props.name;
   }
+  return isCollapsed.value;
+});
+
+function toggleCollapse() {
+  if (inAccordion.value) {
+    settingsAccordion.toggle(props.name);
+    emit('toggled', props.name);
+    return;
+  }
+  isCollapsed.value = !isCollapsed.value;
+  emit('toggled', !isCollapsed.value);
 }
+
+watch(() => props.startCollapsed, (newVal) => {
+  if (!inAccordion.value) {
+    isCollapsed.value = newVal;
+  }
+});
 </script>
 
 <style scoped>

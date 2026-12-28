@@ -20,40 +20,35 @@
   </div>
 </template>
 
-<script>
+<script setup vapor>
+import { computed } from "vue";
 import ExpandDropdown from "@/components/settings/ExpandDropdown.vue";
 
-export default {
-  name: "QuotaCustomLimitInput",
-  components: { ExpandDropdown },
-  props: {
-    amount: { type: Number, default: 1 },
-    unit: { type: String, default: "gb" },
-    ariaLabel: { type: String, default: "" },
-    disabled: { type: Boolean, default: false },
-  },
-  emits: {
-    "update:amount": (amount) => typeof amount === "number",
-    "update:unit": (unit) => typeof unit === "string",
-  },
-  computed: {
-    unitOptions() {
-      return [
-        { value: "mb", label: "MB" },
-        { value: "gb", label: "GB" },
-      ];
-    },
-  },
-  methods: {
-    onAmountInput(event) {
-      const value = Number(event.target.value);
-      this.$emit("update:amount", Number.isFinite(value) ? value : 1);
-    },
-    onUnitChange(value) {
-      this.$emit("update:unit", value === "mb" ? "mb" : "gb");
-    },
-  },
-};
+defineProps({
+  amount: { type: Number, default: 1 },
+  unit: { type: String, default: "gb" },
+  ariaLabel: { type: String, default: "" },
+  disabled: { type: Boolean, default: false },
+});
+
+const emit = defineEmits({
+  "update:amount": (amount) => typeof amount === "number",
+  "update:unit": (unit) => typeof unit === "string",
+});
+
+const unitOptions = computed(() => [
+  { value: "mb", label: "MB" },
+  { value: "gb", label: "GB" },
+]);
+
+function onAmountInput(event) {
+  const value = Number(event.target.value);
+  emit("update:amount", Number.isFinite(value) ? value : 1);
+}
+
+function onUnitChange(value) {
+  emit("update:unit", value === "mb" ? "mb" : "gb");
+}
 </script>
 
 <style scoped>

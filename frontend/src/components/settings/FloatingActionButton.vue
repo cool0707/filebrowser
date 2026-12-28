@@ -40,8 +40,7 @@
 </template>
 
 <script lang="ts">
-import { reactive, type PropType } from "vue";
-import { getters } from "@/store/index.ts";
+import { reactive } from "vue";
 
 const buttonGroup = new Map<string, { visible: boolean; zoneActive: boolean; timer: ReturnType<typeof setTimeout> | null }>();
 
@@ -55,294 +54,293 @@ function getGroupState(group: string) {
 }
 
 const POSITIONS = ["top-right", "top-left", "bottom-right", "bottom-left", "top-center"] as const;
+</script>
 
-export default {
-  name: "floatingActionButton",
-  emits: { press: (_event: MouseEvent) => true },
-  props: {
-    icon: {
-      type: String,
-      default: "",
-    },
-    iconOutlined: {
-      type: Boolean,
-      default: false,
-    },
-    iconSize: {
-      type: [Number, String],
-      default: null,
-    },
-    extended: {
-      type: Boolean,
-      default: false,
-    },
-    badge: {
-      type: [String, Number],
-      default: null,
-    },
-    position: {
-      type: String,
-      default: "top-right",
-      validator: (v: string) => POSITIONS.includes(v as typeof POSITIONS[number]),
-    },
-    positionMode: {
-      type: String,
-      default: "fixed",
-      validator: (v: string) => ["fixed", "absolute"].includes(v),
-    },
-    edgeOffset: {
-      type: [String, Object] as PropType<string | { top?: string; right?: string; bottom?: string; left?: string }>,
-      default: null,
-    },
-    size: {
-      type: String,
-      default: "normal",
-      validator: (v: string) => ["normal", "small"].includes(v),
-    },
-    variant: {
-      type: String,
-      default: "neutral",
-      validator: (v: string) => ["neutral", "primary"].includes(v),
-    },
-    disabled: {
-      type: Boolean,
-      default: false,
-    },
-    label: {
-      type: String,
-      default: "",
-    },
-    offset: {
-      type: Object as PropType<Record<string, string>>,
-      default: () => ({}),
-    },
-    autoHide: {
-      type: Boolean,
-      default: true,
-    },
-    autoHideDelay: {
-      type: Number,
-      default: 3000,
-    },
-    zoneWidth: {
-      type: String,
-      default: "5em",
-    },
-    zoneHeight: {
-      type: String,
-      default: "5em",
-    },
-    group: {
-      type: String,
-      default: "",
-    },
-    slideIn: {
-      type: Boolean,
-      default: false,
-    },
-    /** Enable direct pointer events on the hover zone (needed over iframes e.g. OnlyOffice). */
-    interactiveZone: {
-      type: Boolean,
-      default: false,
-    },
+<script setup vapor lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, type PropType, useTemplateRef, watch } from "vue";
+import { getters } from "@/store/index.ts";
+
+const props = defineProps({
+  icon: {
+    type: String,
+    default: "",
   },
-  data() {
+  iconOutlined: {
+    type: Boolean,
+    default: false,
+  },
+  iconSize: {
+    type: [Number, String],
+    default: null,
+  },
+  extended: {
+    type: Boolean,
+    default: false,
+  },
+  badge: {
+    type: [String, Number],
+    default: null,
+  },
+  position: {
+    type: String,
+    default: "top-right",
+    validator: (v: string) => POSITIONS.includes(v as typeof POSITIONS[number]),
+  },
+  positionMode: {
+    type: String,
+    default: "fixed",
+    validator: (v: string) => ["fixed", "absolute"].includes(v),
+  },
+  edgeOffset: {
+    type: [String, Object] as PropType<string | { top?: string; right?: string; bottom?: string; left?: string }>,
+    default: null,
+  },
+  size: {
+    type: String,
+    default: "normal",
+    validator: (v: string) => ["normal", "small"].includes(v),
+  },
+  variant: {
+    type: String,
+    default: "neutral",
+    validator: (v: string) => ["neutral", "primary"].includes(v),
+  },
+  disabled: {
+    type: Boolean,
+    default: false,
+  },
+  label: {
+    type: String,
+    default: "",
+  },
+  offset: {
+    type: Object as PropType<Record<string, string>>,
+    default: () => ({}),
+  },
+  autoHide: {
+    type: Boolean,
+    default: true,
+  },
+  autoHideDelay: {
+    type: Number,
+    default: 3000,
+  },
+  zoneWidth: {
+    type: String,
+    default: "5em",
+  },
+  zoneHeight: {
+    type: String,
+    default: "5em",
+  },
+  group: {
+    type: String,
+    default: "",
+  },
+  slideIn: {
+    type: Boolean,
+    default: false,
+  },
+  /** Enable direct pointer events on the hover zone (needed over iframes e.g. OnlyOffice). */
+  interactiveZone: {
+    type: Boolean,
+    default: false,
+  },
+});
+
+const emit = defineEmits({ press: (_event: MouseEvent) => true });
+
+const zoneEl = useTemplateRef("zoneEl");
+
+const buttonVisible = ref(false);
+const buttonZone = ref(false);
+const buttonTimer = ref(null as ReturnType<typeof setTimeout> | null);
+const pointerInsideZone = ref(false);
+const slideInVisible = ref(false);
+
+const effectiveSize = computed(() => props.extended ? "normal" : props.size);
+
+const iconStyle = computed(() => {
+  if (!props.iconSize) return {};
+  const size = typeof props.iconSize === "number" ? `${props.iconSize}px` : props.iconSize;
+  return { fontSize: size };
+});
+
+const sharedState = computed(() => props.group ? getGroupState(props.group) : null);
+const isRevealed = computed(() => sharedState.value ? sharedState.value.visible : buttonVisible.value);
+const isZoneActive = computed(() => sharedState.value ? sharedState.value.zoneActive : buttonZone.value);
+const showZone = computed(() => props.autoHide);
+const showButton = computed(() => !props.autoHide || isRevealed.value || isZoneActive.value);
+const topCenterVisible = computed(() => !props.slideIn || slideInVisible.value);
+
+const normalizedEdgeOffset = computed(() => {
+  if (!props.edgeOffset) return {};
+  if (typeof props.edgeOffset === "string") {
     return {
-      buttonVisible: false,
-      buttonZone: false,
-      buttonTimer: null as ReturnType<typeof setTimeout> | null,
-      pointerInsideZone: false,
-      slideInVisible: false,
+      top: props.edgeOffset,
+      right: props.edgeOffset,
+      bottom: props.edgeOffset,
+      left: props.edgeOffset,
     };
-  },
-  computed: {
-    effectiveSize(): string {
-      return this.extended ? "normal" : this.size;
-    },
-    iconStyle(): Record<string, string> {
-      if (!this.iconSize) return {};
-      const size = typeof this.iconSize === "number" ? `${this.iconSize}px` : this.iconSize;
-      return { fontSize: size };
-    },
-    sharedState() {
-      return this.group ? getGroupState(this.group) : null;
-    },
-    isRevealed(): boolean {
-      return this.sharedState ? this.sharedState.visible : this.buttonVisible;
-    },
-    isZoneActive(): boolean {
-      return this.sharedState ? this.sharedState.zoneActive : this.buttonZone;
-    },
-    showZone(): boolean {
-      return this.autoHide;
-    },
-    showButton(): boolean {
-      return !this.autoHide || this.isRevealed || this.isZoneActive;
-    },
-    topCenterVisible(): boolean {
-      return !this.slideIn || this.slideInVisible;
-    },
-    normalizedEdgeOffset(): Record<string, string> {
-      if (!this.edgeOffset) return {};
-      if (typeof this.edgeOffset === "string") {
-        return {
-          top: this.edgeOffset,
-          right: this.edgeOffset,
-          bottom: this.edgeOffset,
-          left: this.edgeOffset,
-        };
-      }
-      const edge = this.edgeOffset as { top?: string; right?: string; bottom?: string; left?: string };
-      const result: Record<string, string> = {};
-      if (edge.top !== undefined) result.top = edge.top;
-      if (edge.right !== undefined) result.right = edge.right;
-      if (edge.bottom !== undefined) result.bottom = edge.bottom;
-      if (edge.left !== undefined) result.left = edge.left;
-      return result;
-    },
-    buttonStyle(): Record<string, string> {
-      const style: Record<string, string> = {
-        position: this.positionMode,
-        ...(this.offset as Record<string, string>),
-        ...this.normalizedEdgeOffset,
-      };
+  }
+  const edge = props.edgeOffset as { top?: string; right?: string; bottom?: string; left?: string };
+  const result: Record<string, string> = {};
+  if (edge.top !== undefined) result.top = edge.top;
+  if (edge.right !== undefined) result.right = edge.right;
+  if (edge.bottom !== undefined) result.bottom = edge.bottom;
+  if (edge.left !== undefined) result.left = edge.left;
+  return result;
+});
 
-      const isLeftPositioned = this.position === "top-left" || this.position === "bottom-left";
-      const pushedBySidebar = isLeftPositioned && getters.isSidebarVisible() && getters.isStickySidebar();
-      if (pushedBySidebar && style.left === undefined) {
-        style.left = `calc(var(--fab-edge-offset-media) + var(--sidebar-width))`;
-      }
+const buttonStyle = computed(() => {
+  const style: Record<string, string> = {
+    position: props.positionMode as "absolute" | "fixed",
+    ...(props.offset as Record<string, string>),
+    ...normalizedEdgeOffset.value,
+  };
 
-      return style;
-    },
-    zoneStyle(): Record<string, string> {
-      return {
-        width: this.zoneWidth,
-        height: this.zoneHeight,
-        position: this.positionMode,
-      };
-    },
-  },
-  watch: {
-    slideIn(visible: boolean) {
-      if (visible) {
-        this.slideInVisible = true;
-      }
-    },
-    autoHide(enabled: boolean) {
-      if (enabled) {
-        if (this.sharedState) {
-          this.sharedState.visible = true;
-        } else {
-          this.buttonVisible = true;
-        }
-        window.addEventListener("pointermove", this.handleGlobalPointerMove, { passive: true });
-        window.addEventListener("touchstart", this.handleGlobalTouchStart, { passive: true });
-        this.resetButtonTimer();
-      } else if (this.buttonTimer) {
-        clearTimeout(this.buttonTimer);
-        this.buttonTimer = null;
-      }
-    },
-  },
-  mounted() {
-    if (this.slideIn) {
-      requestAnimationFrame(() => {
-        this.slideInVisible = true;
-      });
+  const isLeftPositioned = props.position === "top-left" || props.position === "bottom-left";
+  const pushedBySidebar = isLeftPositioned && getters.isSidebarVisible() && getters.isStickySidebar();
+  if (pushedBySidebar && style.left === undefined) {
+    style.left = `calc(var(--fab-edge-offset-media) + var(--sidebar-width))`;
+  }
+
+  return style;
+});
+
+const zoneStyle = computed(() => ({
+  width: props.zoneWidth,
+  height: props.zoneHeight,
+  position: props.positionMode as "absolute" | "fixed",
+}));
+
+function isInsideZone(x: number, y: number): boolean {
+  const el = zoneEl.value as HTMLElement | undefined;
+  if (!el) return false;
+  const rect = el.getBoundingClientRect();
+  return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+}
+
+function handleGlobalPointerMove(event: PointerEvent) {
+  if (event.pointerType !== "mouse") return;
+  if (!props.autoHide) return;
+  const inside = isInsideZone(event.clientX, event.clientY);
+  if (inside !== pointerInsideZone.value) {
+    pointerInsideZone.value = inside;
+    setZoneActive(inside, event);
+  } else if (inside) {
+    resetButtonTimer();
+  }
+}
+
+function handleGlobalTouchStart(event: TouchEvent) {
+  const touch = event.touches[0];
+  if (!touch) return;
+  if (!props.autoHide) return;
+  if (isInsideZone(touch.clientX, touch.clientY)) resetButtonTimer();
+}
+
+function setZoneActive(active: boolean, event?: PointerEvent) {
+  if (event && event.pointerType !== "mouse") return;
+  if (sharedState.value) {
+    sharedState.value.zoneActive = active;
+  } else {
+    buttonZone.value = active;
+  }
+  if (active) resetButtonTimer();
+}
+
+function resetButtonTimer() {
+  if (!props.autoHide) return;
+  const shared = sharedState.value;
+  if (shared) {
+    shared.visible = true;
+    if (shared.timer) clearTimeout(shared.timer);
+    shared.timer = setTimeout(() => {
+      if (!shared.zoneActive) shared.visible = false;
+      shared.timer = null;
+    }, props.autoHideDelay);
+    return;
+  }
+  buttonVisible.value = true;
+  if (buttonTimer.value) clearTimeout(buttonTimer.value);
+  buttonTimer.value = setTimeout(() => {
+    if (!buttonZone.value) buttonVisible.value = false;
+    buttonTimer.value = null;
+  }, props.autoHideDelay);
+}
+
+function handleClick(event: MouseEvent) {
+  resetButtonTimer();
+  emit("press", event);
+}
+
+function handleZoneEnter() {
+  if (!props.interactiveZone) return;
+  pointerInsideZone.value = true;
+  if (sharedState.value) {
+    sharedState.value.zoneActive = true;
+  } else {
+    buttonZone.value = true;
+  }
+  resetButtonTimer();
+}
+
+function handleZoneLeave() {
+  if (!props.interactiveZone) return;
+  pointerInsideZone.value = false;
+  if (sharedState.value) {
+    sharedState.value.zoneActive = false;
+  } else {
+    buttonZone.value = false;
+  }
+}
+
+function handleZoneTouch() {
+  if (!props.interactiveZone) return;
+  resetButtonTimer();
+}
+
+watch(() => props.slideIn, (visible: boolean) => {
+  if (visible) {
+    slideInVisible.value = true;
+  }
+});
+
+watch(() => props.autoHide, (enabled: boolean) => {
+  if (enabled) {
+    if (sharedState.value) {
+      sharedState.value.visible = true;
+    } else {
+      buttonVisible.value = true;
     }
-    if (this.autoHide) {
-      this.resetButtonTimer();
-      window.addEventListener("pointermove", this.handleGlobalPointerMove, { passive: true });
-      window.addEventListener("touchstart", this.handleGlobalTouchStart, { passive: true });
-    }
-  },
-  beforeUnmount() {
-    if (this.buttonTimer) clearTimeout(this.buttonTimer);
-    window.removeEventListener("pointermove", this.handleGlobalPointerMove);
-    window.removeEventListener("touchstart", this.handleGlobalTouchStart);
-  },
-  methods: {
-    isInsideZone(x: number, y: number): boolean {
-      const el = this.$refs.zoneEl as HTMLElement | undefined;
-      if (!el) return false;
-      const rect = el.getBoundingClientRect();
-      return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
-    },
-    handleGlobalPointerMove(event: PointerEvent) {
-      if (event.pointerType !== "mouse") return;
-      if (!this.autoHide) return;
-      const inside = this.isInsideZone(event.clientX, event.clientY);
-      if (inside !== this.pointerInsideZone) {
-        this.pointerInsideZone = inside;
-        this.setZoneActive(inside, event);
-      } else if (inside) {
-        this.resetButtonTimer();
-      }
-    },
-    handleGlobalTouchStart(event: TouchEvent) {
-      const touch = event.touches[0];
-      if (!touch) return;
-      if (!this.autoHide) return;
-      if (this.isInsideZone(touch.clientX, touch.clientY)) this.resetButtonTimer();
-    },
-    setZoneActive(active: boolean, event?: PointerEvent) {
-      if (event && event.pointerType !== "mouse") return;
-      if (this.sharedState) {
-        this.sharedState.zoneActive = active;
-      } else {
-        this.buttonZone = active;
-      }
-      if (active) this.resetButtonTimer();
-    },
-    resetButtonTimer() {
-      if (!this.autoHide) return;
-      const shared = this.sharedState;
-      if (shared) {
-        shared.visible = true;
-        if (shared.timer) clearTimeout(shared.timer);
-        shared.timer = setTimeout(() => {
-          if (!shared.zoneActive) shared.visible = false;
-          shared.timer = null;
-        }, this.autoHideDelay);
-        return;
-      }
-      this.buttonVisible = true;
-      if (this.buttonTimer) clearTimeout(this.buttonTimer);
-      this.buttonTimer = setTimeout(() => {
-        if (!this.buttonZone) this.buttonVisible = false;
-        this.buttonTimer = null;
-      }, this.autoHideDelay);
-    },
-    handleClick(event: MouseEvent) {
-      this.resetButtonTimer();
-      this.$emit("press", event);
-    },
-    handleZoneEnter() {
-      if (!this.interactiveZone) return;
-      this.pointerInsideZone = true;
-      if (this.sharedState) {
-        this.sharedState.zoneActive = true;
-      } else {
-        this.buttonZone = true;
-      }
-      this.resetButtonTimer();
-    },
-    handleZoneLeave() {
-      if (!this.interactiveZone) return;
-      this.pointerInsideZone = false;
-      if (this.sharedState) {
-        this.sharedState.zoneActive = false;
-      } else {
-        this.buttonZone = false;
-      }
-    },
-    handleZoneTouch() {
-      if (!this.interactiveZone) return;
-      this.resetButtonTimer();
-    },
-  },
-};
+    window.addEventListener("pointermove", handleGlobalPointerMove, { passive: true });
+    window.addEventListener("touchstart", handleGlobalTouchStart, { passive: true });
+    resetButtonTimer();
+  } else if (buttonTimer.value) {
+    clearTimeout(buttonTimer.value);
+    buttonTimer.value = null;
+  }
+});
+
+onMounted(() => {
+  if (props.slideIn) {
+    requestAnimationFrame(() => {
+      slideInVisible.value = true;
+    });
+  }
+  if (props.autoHide) {
+    resetButtonTimer();
+    window.addEventListener("pointermove", handleGlobalPointerMove, { passive: true });
+    window.addEventListener("touchstart", handleGlobalTouchStart, { passive: true });
+  }
+});
+
+onBeforeUnmount(() => {
+  if (buttonTimer.value) clearTimeout(buttonTimer.value);
+  window.removeEventListener("pointermove", handleGlobalPointerMove);
+  window.removeEventListener("touchstart", handleGlobalTouchStart);
+});
 </script>
 
 <style scoped>

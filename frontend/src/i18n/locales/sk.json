@@ -652,7 +652,6 @@
     "scopes": "Definovanie povolených zdrojov a používateľského rozsahu v rámci nich",
     "scopePath": "Trasa rozsahu",
     "userNotAdmin": "Používateľ nie je správca",
-    "avoidChanges": "(nechajte prázdne, aby sa nezmenilo)",
     "lockPassword": "Zabrániť používateľovi meniť heslo",
     "requirePasswordChange": "Vyžadovať zmenu hesla pri nasledujúcom prihlásení",
     "permissions": {

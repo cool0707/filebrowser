@@ -1,7 +1,7 @@
 <template>
   <div class="card-content">
     <div v-if="showWrongCredentials" class="form-invalid">
-      {{ $t("login.wrongCredentials") }}
+      {{ t("login.wrongCredentials") }}
     </div>
     <div v-if="infoText" class="password-info">
       <p>{{ infoText }}</p>
@@ -11,7 +11,7 @@
         class="input share-password"
         v-focus
         type="password"
-        :placeholder="$t('general.password')"
+        :placeholder="t('general.password')"
         v-model="password"
         @keyup.enter="canSubmit && submit()"
       />
@@ -26,62 +26,53 @@
   />
 </template>
 
-<script>
+<script setup vapor>
+import { computed, ref } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { mutations } from "@/store/index.ts";
 import DialogActions from "@/components/DialogActions.vue";
 
-export default {
-  name: "password",
-  components: { DialogActions },
-  props: {
-    promptId: {
-      type: [String, Number],
-      default: null,
-    },
-    submitCallback: {
-      type: Function,
-      required: true,
-    },
-    showWrongCredentials: {
-      type: Boolean,
-      default: false,
-    },
-    initialPassword: {
-      type: String,
-      default: "",
-    },
-    infoText: {
-      type: String,
-      default: "",
-    },
-    submitLabel: {
-      type: String,
-      default: "",
-    },
+const props = defineProps({
+  promptId: {
+    type: [String, Number],
+    default: null,
   },
-  computed: {
-    submitButtonTitle() {
-      return this.submitLabel || this.$t("general.login");
-    },
-    canSubmit() {
-      return String(this.password ?? "").trim().length > 0;
-    },
+  submitCallback: {
+    type: Function,
+    required: true,
   },
-  data() {
-    return {
-      password: this.initialPassword,
-    };
+  showWrongCredentials: {
+    type: Boolean,
+    default: false,
   },
-  methods: {
-    submit() {
-      if (!this.canSubmit) {
-        return;
-      }
-      mutations.closeTopPrompt(undefined, { skipCancel: true });
-      this.submitCallback(this.password);
-    },
+  initialPassword: {
+    type: String,
+    default: "",
   },
-};
+  infoText: {
+    type: String,
+    default: "",
+  },
+  submitLabel: {
+    type: String,
+    default: "",
+  },
+});
+
+const { t } = useI18n();
+
+const password = ref(props.initialPassword);
+
+const submitButtonTitle = computed(() => props.submitLabel || t("general.login"));
+const canSubmit = computed(() => String(password.value ?? "").trim().length > 0);
+
+function submit() {
+  if (!canSubmit.value) {
+    return;
+  }
+  mutations.closeTopPrompt(undefined, { skipCancel: true });
+  props.submitCallback(password.value);
+}
 </script>
 
 <style scoped>

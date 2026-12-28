@@ -652,7 +652,6 @@
     "scopes": "Määritä sallitut tiedostolähteet ja käyttäjälle sallittu alue kussakin lähteessä.",
     "scopePath": "Käyttöalueen polku",
     "userNotAdmin": "Käyttäjä ei ole ylläpitäjä.",
-    "avoidChanges": "Ota tämä salasana käyttöön valitsemalla myös salasanan vaihtaminen.",
     "lockPassword": "Estä käyttäjää vaihtamasta salasanaa",
     "requirePasswordChange": "Vaadi salasanan vaihtaminen seuraavalla kirjautumiskerralla",
     "permissions": {

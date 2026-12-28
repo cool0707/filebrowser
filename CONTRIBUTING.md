@@ -107,7 +107,7 @@ E2E tests are split into projects (for example `general`, `settings`, `sharing`,
 
 ### Frontend (Vue.js)
 - **Linting**: [Biome](https://biomejs.dev/) (`frontend/biome.json`) and `vue-tsc` for type checking. `make lint-frontend` runs both plus the i18n checks.
-- **Components**: New components should use `<script setup lang="ts">`. We are currently migrating from the Options API.
+- **Components**: Every component is a Vapor component: `<script setup vapor lang="ts">`. The Options API and `app.config.globalProperties` (`$t`, `$route`, ...) do not work in them. Unit tests reach the private state of a component with `tests/mocks/setupState.ts`.
 - **Types**: Use TypeScript for new code. Existent `.js` files are being migrated too.
 - **i18n**: All user-facing text goes through the typed `t()`, see below.
 - **Fix**: Run `npm run lint:fix` before committing.

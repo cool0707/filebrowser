@@ -15,46 +15,43 @@
       class="button button--settings-control"
       :disabled="disabled"
       :aria-label="ariaLabel || name"
-      @click="$emit('activate')"
+      @click="emit('activate')"
     >
       <i class="material-symbols-outlined">open_in_new</i>
     </button>
   </div>
 </template>
 
-<script>
+<script setup vapor>
 import HelpTooltipIcon from "@/components/HelpTooltipIcon.vue";
 
-export default {
-  name: "SettingsButton",
-  components: { HelpTooltipIcon },
-  props: {
-    name: {
-      type: String,
-      required: true,
-    },
-    description: {
-      type: String,
-      default: "",
-    },
-    ariaLabel: {
-      type: String,
-      default: "",
-    },
-    disabled: {
-      type: Boolean,
-      default: false,
-    },
-    /** Render as a single row inside ProfileEnforceableField (no nested toggle-container). */
-    valueRow: {
-      type: Boolean,
-      default: false,
-    },
+defineProps({
+  name: {
+    type: String,
+    required: true,
   },
-  emits: {
-    activate: () => true,
+  description: {
+    type: String,
+    default: "",
   },
-};
+  ariaLabel: {
+    type: String,
+    default: "",
+  },
+  disabled: {
+    type: Boolean,
+    default: false,
+  },
+  /** Render as a single row inside ProfileEnforceableField (no nested toggle-container). */
+  valueRow: {
+    type: Boolean,
+    default: false,
+  },
+});
+
+const emit = defineEmits({
+  activate: () => true,
+});
 </script>
 
 <style scoped>

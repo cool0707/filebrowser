@@ -133,7 +133,7 @@
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "@/i18n/index.ts";
 import ace from "ace-builds";
@@ -169,6 +169,22 @@ const props = withDefaults(defineProps<{
   saveHandler: null,
 });
 
+
+function undo() {
+  const editor = props.editor;
+  if (!editor) return;
+  editor.undo();
+  refreshUndoState();
+  focusEditor();
+}
+
+function redo() {
+  const editor = props.editor;
+  if (!editor) return;
+  editor.redo();
+  refreshUndoState();
+  focusEditor();
+}
 
 function formatImageDestination(dest: string): string {
   if (/[\s()]/.test(dest)) {
@@ -370,22 +386,6 @@ async function save() {
   saveResetTimer = setTimeout(() => {
     saveState.value = "idle";
   }, 1500);
-}
-
-function undo() {
-  const editor = props.editor;
-  if (!editor) return;
-  editor.undo();
-  refreshUndoState();
-  focusEditor();
-}
-
-function redo() {
-  const editor = props.editor;
-  if (!editor) return;
-  editor.redo();
-  refreshUndoState();
-  focusEditor();
 }
 
 function openFind() {

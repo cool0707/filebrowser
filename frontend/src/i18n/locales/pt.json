@@ -652,7 +652,6 @@
     "scopes": "Definir fontes permitidas e o âmbito do utilizador dentro delas",
     "scopePath": "Percurso do alcance",
     "userNotAdmin": "O utilizador não é um administrador",
-    "avoidChanges": "(deixe em branco para manter)",
     "lockPassword": "Não permitir que o utilizador altere a palavra-passe",
     "requirePasswordChange": "Exigir a alteração da palavra-passe no próximo início de sessão",
     "permissions": {

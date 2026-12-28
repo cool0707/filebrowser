@@ -55,7 +55,7 @@
   </DialogActions>
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "@/i18n/index.ts";
 import { mutations, state } from "@/store/index.ts";

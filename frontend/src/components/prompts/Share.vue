@@ -3,31 +3,31 @@
     <!-- Warning banner for missing path when editing a share -->
     <div v-if="!pathExists && isEditMode && !isEditingPath" class="warning-banner">
       <i class="material-symbols">warning</i>
-      <span>{{ $t("messages.pathNotFoundMessage") }}</span>
+      <span>{{ t("messages.pathNotFoundMessage") }}</span>
       <button
         type="button"
         class="button button--flat button--blue"
         @click="startPathReassignment"
       >
-        {{ $t("messages.reassignPath") }}
+        {{ t("messages.reassignPath") }}
       </button>
     </div>
 
     <div v-if="isEditingPath">
-      <file-list @update:selected="updateTempPath" :browse-source="displaySource"></file-list>
-      <DialogActions @cancel="cancelPathChange" :confirm-label="$t('general.ok')" @confirm="confirmPathChange" />
+      <FileList @update:selected="updateTempPath" :browse-source="displaySource"></FileList>
+      <DialogActions @cancel="cancelPathChange" :confirm-label="t('general.ok')" @confirm="confirmPathChange" />
     </div>
 
     <div v-else>
-      <div v-if="isFiles" aria-label="share-path" class="path-text"> {{ $t('general.path', { suffix: ':' }) }} {{
+      <div v-if="isFiles" aria-label="share-path" class="path-text"> {{ t('general.path', { suffix: ':' }) }} {{
         displayPath }}</div>
       <div v-else>
         <a :href="link.sourceURL" class="button button--block">
-          {{ $t('buttons.goToSource') }}
+          {{ t('buttons.goToSource') }}
         </a>
       </div>
-      <p> {{ $t('share.notice') }} </p>
-      <p v-if="sourceReadOnly" class="read-only-notice">{{ $t('share.readOnlySourceNotice') }}</p>
+      <p> {{ t('share.notice') }} </p>
+      <p v-if="sourceReadOnly" class="read-only-notice">{{ t('share.readOnlySourceNotice') }}</p>
 
       <div class="settings-items">
         <ActivityViewerButton
@@ -36,7 +36,7 @@
         />
       </div>
       <div v-if="listing">
-        <settings-table
+        <SettingsTable
           :columns="sharePromptTableColumns"
           :items="links"
           item-key="hash"
@@ -45,15 +45,15 @@
         >
           <template #cell-expire="{ row }">
             <template v-if="row.expire !== 0">{{ humanTime(row.expire) }}</template>
-            <template v-else>{{ $t("general.permanent") }}</template>
+            <template v-else>{{ t("general.permanent") }}</template>
           </template>
           <template #cell-editShare="{ row }">
             <button
               type="button"
               class="action"
               @click="editLink(row)"
-              :aria-label="$t('general.edit')"
-              :title="$t('general.edit')"
+              :aria-label="t('general.edit')"
+              :title="t('general.edit')"
             >
               <i class="material-symbols">edit</i>
             </button>
@@ -63,8 +63,8 @@
               type="button"
               class="action"
               @click.stop="copyToClipboard(row.shareURL)"
-              :aria-label="$t('buttons.copyToClipboard')"
-              :title="$t('buttons.copyToClipboard')"
+              :aria-label="t('buttons.copyToClipboard')"
+              :title="t('buttons.copyToClipboard')"
             >
               <i class="material-symbols">content_paste</i>
             </button>
@@ -76,8 +76,8 @@
               class="action"
               v-if="row.downloadURL"
               @click.stop="copyToClipboard(row.downloadURL)"
-              :aria-label="$t('buttons.copyDownloadLinkToClipboard')"
-              :title="$t('buttons.copyDownloadLinkToClipboard')"
+              :aria-label="t('buttons.copyDownloadLinkToClipboard')"
+              :title="t('buttons.copyDownloadLinkToClipboard')"
             >
               <i class="material-symbols">content_paste_go</i>
             </button>
@@ -87,18 +87,18 @@
               type="button"
               class="action"
               @click="deleteLink($event, row)"
-              :aria-label="$t('general.delete')"
-              :title="$t('general.delete')"
+              :aria-label="t('general.delete')"
+              :title="t('general.delete')"
             >
               <i class="material-symbols">delete</i>
             </button>
           </template>
-        </settings-table>
+        </SettingsTable>
       </div>
       <div v-else>
         <p>
-          {{ $t("files.duration") }}
-          <HelpTooltipIcon :text="$t('share.shareDurationDescription')" />
+          {{ t("files.duration") }}
+          <HelpTooltipIcon :text="t('share.shareDurationDescription')" />
         </p>
         <div class="form-flex-group">
           <input class="form-grow input flat-right" v-focus type="number" max="2147483647" min="0"
@@ -111,8 +111,8 @@
           />
         </div>
         <p>
-          {{ $t("prompts.optionalPassword") }}
-          <HelpTooltipIcon :text="$t('share.passwordDescription')" />
+          {{ t("prompts.optionalPassword") }}
+          <HelpTooltipIcon :text="t('share.passwordDescription')" />
         </p>
         <div v-if="hasExistingPassword && !isChangingPassword" class="password-change-section">
           <button
@@ -121,7 +121,7 @@
             @click="isChangingPassword = true; showPassword = false" style="width: 100%;"
           >
             <i class="material-symbols">lock_reset</i>
-            {{ $t("general.change") }}
+            {{ t("general.change") }}
           </button>
         </div>
         <div v-else class="form-flex-group">
@@ -135,8 +135,8 @@
             type="button"
             class="button form-button flat-left"
             @click="showPassword = !showPassword"
-            :aria-label="showPassword ? $t('general.hide') : $t('general.show')"
-            :title="showPassword ? $t('general.hide') : $t('general.show')"
+            :aria-label="showPassword ? t('general.hide') : t('general.show')"
+            :title="showPassword ? t('general.hide') : t('general.show')"
             :aria-pressed="showPassword"
           >
             <i class="material-symbols">{{ showPassword ? 'visibility_off' : 'visibility' }}</i>
@@ -157,17 +157,17 @@
           <template #advanced-start>
             <div class="custom-hash-field">
               <p>
-                {{ $t("share.customHash") }}
-                <HelpTooltipIcon :text="$t('share.customHashDescription')" />
+                {{ t("share.customHash") }}
+                <HelpTooltipIcon :text="t('share.customHashDescription')" />
               </p>
               <div v-if="customHash && canSetCustomHash" class="warning-banner custom-hash-warning">
                 <i class="material-symbols">warning</i>
-                <span>{{ $t('share.customHashWarning') }}</span>
+                <span>{{ t('share.customHashWarning') }}</span>
               </div>
               <input class="input" :class="{ 'form-invalid': canSetCustomHash && customHash && !customHashValid }" type="text"
                 autocomplete="off" maxlength="512" aria-label="Custom-Share-URL" :disabled="!canSetCustomHash"
-                :placeholder="$t('share.customHashPlaceholder')" v-model.trim="customHash" />
-              <p v-if="canSetCustomHash && customHash && !customHashValid" class="read-only-notice">{{ $t('share.customHashInvalid') }}</p>
+                :placeholder="t('share.customHashPlaceholder')" v-model.trim="customHash" />
+              <p v-if="canSetCustomHash && customHash && !customHashValid" class="read-only-notice">{{ t('share.customHashInvalid') }}</p>
             </div>
           </template>
         </ShareOptionsForm>
@@ -178,18 +178,20 @@
   <DialogActions
     v-if="!isEditingPath"
     no-cancel
-    :confirm-label="listing ? $t('general.new') : $t('general.share')"
-    :confirm-aria-label="listing ? $t('general.new') : 'Share-Confirm'"
+    :confirm-label="listing ? t('general.new') : t('general.share')"
+    :confirm-aria-label="listing ? t('general.new') : 'Share-Confirm'"
     @confirm="listing ? switchListing() : submit()"
   />
 </template>
-<script>
+<script setup vapor>
+import { computed, nextTick, onBeforeMount, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useRoute } from "vue-router";
+import { useI18n } from "@/i18n/index.ts";
 import { notify } from "@/notify/index.ts";
 import { state, getters, mutations } from "@/store/index.ts";
 import { shareApi } from "@/api/index.js";
-import { copyToClipboard } from "@/utils/clipboard.js";
+import { copyToClipboard as copyToClipboardUtil } from "@/utils/clipboard.js";
 import { fromNowSeconds } from "@/utils/moment.ts";
-import { buildItemUrl } from "@/utils/url.js";
 import HelpTooltipIcon from "@/components/HelpTooltipIcon.vue";
 import SettingsTable from "@/components/settings/Table.vue";
 import ActivityViewerButton from "@/components/settings/ActivityViewerButton.vue";
@@ -204,924 +206,896 @@ import {
 import { applyShareDefaultsToForm } from "@/utils/shareDefaultsForm.js";
 import ExpandDropdown from "@/components/settings/ExpandDropdown.vue";
 import DialogActions from "@/components/DialogActions.vue";
-//import ViewMode from "@/components/settings/ViewMode.vue";
 
-export default {
-  name: "share",
-  components: {
-    DialogActions,
-    HelpTooltipIcon,
-    SettingsTable,
-    FileList,
-    ExpandDropdown,
-    ActivityViewerButton,
-    ShareOptionsForm,
-    //ViewMode,
+const props = defineProps({
+  promptId: {
+    type: [String, Number],
+    default: null,
   },
-  props: {
-    promptId: {
-      type: [String, Number],
-      default: null,
-    },
-    editing: {
-      type: Boolean,
-      default: false,
-    },
-    link: {
-      type: Object,
-      default: () => ({}),
-    },
-    item: {
-      type: Object,
-      default: () => ({
-        path: "",
-        source: "",
-        isDir: false,
-        type: "",
-      }),
-    },
+  editing: {
+    type: Boolean,
+    default: false,
   },
-  data() {
+  link: {
+    type: Object,
+    default: () => ({}),
+  },
+  item: {
+    type: Object,
+    default: () => ({
+      path: "",
+      source: "",
+      isDir: false,
+      type: "",
+    }),
+  },
+});
+
+const { t } = useI18n();
+const route = useRoute();
+
+const time = ref("");
+const unit = ref("hours");
+/** @type {Share[]} */
+const links = ref([]);
+const password = ref("");
+const customHash = ref("");
+const originalCustomHash = ref("");
+const pendingRefresh = ref(false);
+const listing = ref(true);
+const allowModify = ref(false);
+const disableDownload = ref(false);
+const allowDelete = ref(false);
+const allowCreate = ref(false);
+const allowReplacements = ref(false);
+const downloadsLimit = ref("");
+const perUserDownloadLimit = ref(false);
+const shareTheme = ref("default");
+const disableAnonymous = ref(false);
+const maxBandwidth = ref("");
+const disableFileViewer = ref(false);
+const disableThumbnails = ref(false);
+const showHidden = ref(false);
+const hideFileExt = ref("");
+const enableAllowedUsernames = ref(false);
+const allowedUsernames = ref("");
+const keepAfterExpiration = ref(false);
+const themeColor = ref("");
+const banner = ref("");
+const title = ref("");
+const description = ref("");
+const favicon = ref("");
+const quickDownload = ref(false);
+const disableNavButtons = ref(false);
+const disableShareCard = ref(false);
+const disableSidebar = ref(false);
+const enforceDarkLightMode = ref("default");
+const viewMode = ref("normal");
+const enableOnlyOffice = ref(false);
+const shareType = ref("normal");
+const disableLoginOption = ref(false);
+const sidebarLinks = ref([]);
+const quotaEnabled = ref(false);
+const quotaCustomAmount = ref(10);
+const quotaCustomUnit = ref("gb");
+const quotaUsedBytes = ref(0);
+const quotaReservedBytes = ref(0);
+/** @type {Share | null} */
+const editingLink = ref(null);
+const isEditingPath = ref(false);
+const isReassigningPath = ref(false);
+const tempPath = ref("");
+const tempSource = ref("");
+const savedPath = ref(null);
+const pathExists = ref(true);
+const isChangingPassword = ref(false);
+const showPassword = ref(false);
+/** Set while a pathPicker for banner/favicon is open; cleared on select/cancel. */
+const pendingBannerFaviconContextId = ref(null);
+const filePickerField = ref(null); // 'banner' or 'favicon'
+/** True while fetching existing shares for the path (create flow); table uses its placeholder spinner. */
+const linksLoading = ref(true);
+
+const quotaLimitBytes = computed(() => {
+  if (!quotaEnabled.value) return 0;
+  return bytesFromCustomAmount(quotaCustomAmount.value, quotaCustomUnit.value);
+});
+
+const shareEnforced = computed(() => state.shareDefaultsPolicy?.enforced || {});
+const showShareQuotaUsage = computed(() => (isEditMode.value || !!editingLink.value) && quotaLimitBytes.value > 0);
+
+const shareForm = computed({
+  get: () => {
     return {
-      time: "",
-      unit: "hours",
-      /** @type {Share[]} */
-      links: [],
-      password: "",
-      customHash: "",
-      originalCustomHash: "",
-      pendingRefresh: false,
-      listing: true,
-      allowModify: false,
-      disableDownload: false,
-      allowDelete: false,
-      allowCreate: false,
-      allowReplacements: false,
-      downloadsLimit: "",
-      perUserDownloadLimit: false,
-      shareTheme: "default",
-      disableAnonymous: false,
-      maxBandwidth: "",
-      disableFileViewer: false,
-      disableThumbnails: false,
-      showHidden: false,
-      hideFileExt: "",
-      enableAllowedUsernames: false,
-      allowedUsernames: "",
-      keepAfterExpiration: false,
-      themeColor: "",
-      banner: "",
-      title: "",
-      description: "",
-      favicon: "",
-      quickDownload: false,
-      disableNavButtons: false,
-      disableShareCard: false,
-      disableSidebar: false,
-      enforceDarkLightMode: "default",
-      viewMode: "normal",
-      enableOnlyOffice: false,
-      shareType: "normal",
-      disableLoginOption: false,
-      sidebarLinks: [],
-      quotaEnabled: false,
-      quotaCustomAmount: 10,
-      quotaCustomUnit: "gb",
-      quotaUsedBytes: 0,
-      quotaReservedBytes: 0,
-      /** @type {Share | null} */
-      editingLink: null,
-      isEditingPath: false,
-      isReassigningPath: false,
-      tempPath: "",
-      tempSource: "",
-      savedPath: null,
-      pathExists: true,
-      isChangingPassword: false,
-      showPassword: false,
-      /** Set while a pathPicker for banner/favicon is open; cleared on select/cancel. */
-      pendingBannerFaviconContextId: null,
-      filePickerField: null, // 'banner' or 'favicon'
-      /** True while fetching existing shares for the path (create flow); table uses its placeholder spinner. */
-      linksLoading: true,
-      //viewMode: "normal",
+      shareType: shareType.value,
+      allowModify: allowModify.value,
+      allowCreate: allowCreate.value,
+      allowDelete: allowDelete.value,
+      allowReplacements: allowReplacements.value,
+      shareTheme: shareTheme.value,
+      viewMode: viewMode.value,
+      disableDownload: disableDownload.value,
+      disableFileViewer: disableFileViewer.value,
+      quickDownload: quickDownload.value,
+      disableAnonymous: disableAnonymous.value,
+      enableAllowedUsernames: enableAllowedUsernames.value,
+      allowedUsernames: allowedUsernames.value,
+      enableOnlyOffice: enableOnlyOffice.value,
+      enforceDarkLightMode: enforceDarkLightMode.value,
+      keepAfterExpiration: keepAfterExpiration.value,
+      disableThumbnails: disableThumbnails.value,
+      showHidden: showHidden.value,
+      hideFileExt: hideFileExt.value,
+      hideNavButtons: disableNavButtons.value,
+      disableShareCard: disableShareCard.value,
+      disableSidebar: disableSidebar.value,
+      perUserDownloadLimit: perUserDownloadLimit.value,
+      disableLoginOption: disableLoginOption.value,
+      downloadsLimit: downloadsLimit.value,
+      maxBandwidth: maxBandwidth.value,
+      quotaEnabled: quotaEnabled.value,
+      quotaCustomAmount: quotaCustomAmount.value,
+      quotaCustomUnit: quotaCustomUnit.value,
+      themeColor: themeColor.value,
+      title: title.value,
+      description: description.value,
+      banner: banner.value,
+      favicon: favicon.value,
+      sidebarLinks: sidebarLinks.value,
     };
   },
-  created() {
-    if (this.isEditMode) {
-      this.linksLoading = false;
+  set: (form) => {
+    shareType.value = form.shareType;
+    allowModify.value = form.allowModify;
+    allowCreate.value = form.allowCreate;
+    allowDelete.value = form.allowDelete;
+    allowReplacements.value = form.allowReplacements;
+    shareTheme.value = form.shareTheme;
+    viewMode.value = form.viewMode;
+    disableDownload.value = form.disableDownload;
+    disableFileViewer.value = form.disableFileViewer;
+    quickDownload.value = form.quickDownload;
+    disableAnonymous.value = form.disableAnonymous;
+    enableAllowedUsernames.value = form.enableAllowedUsernames;
+    allowedUsernames.value = form.allowedUsernames;
+    enableOnlyOffice.value = form.enableOnlyOffice;
+    enforceDarkLightMode.value = form.enforceDarkLightMode;
+    keepAfterExpiration.value = form.keepAfterExpiration;
+    disableThumbnails.value = form.disableThumbnails;
+    showHidden.value = form.showHidden;
+    hideFileExt.value = form.hideFileExt;
+    disableNavButtons.value = form.hideNavButtons;
+    disableShareCard.value = form.disableShareCard;
+    disableSidebar.value = form.disableSidebar;
+    perUserDownloadLimit.value = form.perUserDownloadLimit;
+    disableLoginOption.value = form.disableLoginOption;
+    downloadsLimit.value = form.downloadsLimit;
+    maxBandwidth.value = form.maxBandwidth;
+    quotaEnabled.value = form.quotaEnabled;
+    quotaCustomAmount.value = form.quotaCustomAmount;
+    quotaCustomUnit.value = form.quotaCustomUnit;
+    themeColor.value = form.themeColor;
+    title.value = form.title;
+    description.value = form.description;
+    banner.value = form.banner;
+    favicon.value = form.favicon;
+    sidebarLinks.value = form.sidebarLinks;
+  },
+});
+
+const displayPath = computed(() => {
+  // When editing, use the link's path; otherwise use the item's path
+  if (savedPath.value !== null) return savedPath.value;
+  return isEditMode.value ? props.link.path : props.item.path;
+});
+
+const displaySource = computed(() => {
+  // When editing, use the link's source; otherwise use the item's source
+  return isEditMode.value ? props.link.source : props.item.source;
+});
+
+const activityViewerHref = computed(() => {
+  if (isEditMode.value && props.link?.hash) {
+    return activityViewerPresets.shareHash(props.link.hash);
+  }
+  if (editingLink.value?.hash) {
+    return activityViewerPresets.shareHash(editingLink.value.hash);
+  }
+  if (displaySource.value) {
+    return activityViewerPresets.sharePath(displaySource.value, displayPath.value);
+  }
+  return activityViewerPresets.shares();
+});
+
+const sourceReadOnly = computed(() => {
+  const info = state.sources.info?.[displaySource.value];
+  return info?.readOnly === true;
+});
+
+const timeUnitOptions = computed(() => [
+  { value: "minutes", label: t("time.minutes") },
+  { value: "hours", label: t("time.hours") },
+  { value: "days", label: t("time.days") },
+]);
+const isFiles = computed(() => getters.isFiles());
+
+const sharePromptTableColumns = computed(() => [
+  {
+    key: "hash",
+    label: t("general.hash"),
+    sortable: true,
+  },
+  {
+    key: "expire",
+    label: t("general.expiration"),
+    sortable: true,
+    sortFn: (a, b) => (a.expire ?? 0) - (b.expire ?? 0),
+  },
+  { key: "editShare", label: "", narrow: true, align: "center" },
+  { key: "copyShare", label: "", narrow: true, align: "center" },
+  { key: "downloadShare", label: "", narrow: true, align: "center" },
+  { key: "deleteShare", label: "", narrow: true, align: "center" },
+]);
+
+const isEditMode = computed(() => props.editing && props.link && Object.keys(props.link).length > 0);
+
+const hasExistingPassword = computed(() => {
+  // Check if we're editing a link and it has a password
+  const currentLink = isEditMode.value ? props.link : editingLink.value;
+  return currentLink?.hasPassword;
+});
+
+const canSetCustomHash = computed(() => !!state.user?.allowCustomShareURL);
+const customHashValid = computed(() => /^[A-Za-z0-9_-]{16,512}$/.test(customHash.value));
+
+function applyQuotaFromLink(link) {
+  const limit = link?.quotaLimitBytes || 0;
+  quotaEnabled.value = limit > 0;
+  quotaUsedBytes.value = link?.quotaUsedBytes || 0;
+  quotaReservedBytes.value = link?.quotaReservedBytes || 0;
+  if (limit > 0) {
+    const { amount, unit } = customAmountFromBytes(limit);
+    quotaCustomAmount.value = amount;
+    quotaCustomUnit.value = unit;
+  }
+}
+
+function resetQuotaForm() {
+  quotaEnabled.value = false;
+  quotaCustomAmount.value = 1;
+  quotaCustomUnit.value = "gb";
+  quotaUsedBytes.value = 0;
+  quotaReservedBytes.value = 0;
+}
+
+function shareManagementLabel() {
+  return t("general.shareManagement");
+}
+
+function timeUnitLabel() {
+  return t("time.timeUnit");
+}
+
+function applyReadOnlyConstraints() {
+  if (shareType.value === 'upload') {
+    shareType.value = 'normal';
+  }
+  allowModify.value = false;
+  allowDelete.value = false;
+  allowCreate.value = false;
+  allowReplacements.value = false;
+  enableOnlyOffice.value = false;
+}
+
+async function copyToClipboard(text) {
+  await copyToClipboardUtil(text);
+}
+
+async function submit() {
+  if (pendingRefresh.value) {
+    if (await completeCreate()) {
+      resetAfterCreate();
     }
-  },
-  computed: {
-    quotaLimitBytes() {
-      if (!this.quotaEnabled) return 0;
-      return bytesFromCustomAmount(this.quotaCustomAmount, this.quotaCustomUnit);
-    },
-    shareEnforced() {
-      return state.shareDefaultsPolicy?.enforced || {};
-    },
-    showShareQuotaUsage() {
-      return (this.isEditMode || !!this.editingLink) && this.quotaLimitBytes > 0;
-    },
-    shareForm: {
-      get() {
-        return {
-          shareType: this.shareType,
-          allowModify: this.allowModify,
-          allowCreate: this.allowCreate,
-          allowDelete: this.allowDelete,
-          allowReplacements: this.allowReplacements,
-          shareTheme: this.shareTheme,
-          viewMode: this.viewMode,
-          disableDownload: this.disableDownload,
-          disableFileViewer: this.disableFileViewer,
-          quickDownload: this.quickDownload,
-          disableAnonymous: this.disableAnonymous,
-          enableAllowedUsernames: this.enableAllowedUsernames,
-          allowedUsernames: this.allowedUsernames,
-          enableOnlyOffice: this.enableOnlyOffice,
-          enforceDarkLightMode: this.enforceDarkLightMode,
-          keepAfterExpiration: this.keepAfterExpiration,
-          disableThumbnails: this.disableThumbnails,
-          showHidden: this.showHidden,
-          hideFileExt: this.hideFileExt,
-          hideNavButtons: this.disableNavButtons,
-          disableShareCard: this.disableShareCard,
-          disableSidebar: this.disableSidebar,
-          perUserDownloadLimit: this.perUserDownloadLimit,
-          disableLoginOption: this.disableLoginOption,
-          downloadsLimit: this.downloadsLimit,
-          maxBandwidth: this.maxBandwidth,
-          quotaEnabled: this.quotaEnabled,
-          quotaCustomAmount: this.quotaCustomAmount,
-          quotaCustomUnit: this.quotaCustomUnit,
-          themeColor: this.themeColor,
-          title: this.title,
-          description: this.description,
-          banner: this.banner,
-          favicon: this.favicon,
-          sidebarLinks: this.sidebarLinks,
-        };
-      },
-      set(form) {
-        this.shareType = form.shareType;
-        this.allowModify = form.allowModify;
-        this.allowCreate = form.allowCreate;
-        this.allowDelete = form.allowDelete;
-        this.allowReplacements = form.allowReplacements;
-        this.shareTheme = form.shareTheme;
-        this.viewMode = form.viewMode;
-        this.disableDownload = form.disableDownload;
-        this.disableFileViewer = form.disableFileViewer;
-        this.quickDownload = form.quickDownload;
-        this.disableAnonymous = form.disableAnonymous;
-        this.enableAllowedUsernames = form.enableAllowedUsernames;
-        this.allowedUsernames = form.allowedUsernames;
-        this.enableOnlyOffice = form.enableOnlyOffice;
-        this.enforceDarkLightMode = form.enforceDarkLightMode;
-        this.keepAfterExpiration = form.keepAfterExpiration;
-        this.disableThumbnails = form.disableThumbnails;
-        this.showHidden = form.showHidden;
-        this.hideFileExt = form.hideFileExt;
-        this.disableNavButtons = form.hideNavButtons;
-        this.disableShareCard = form.disableShareCard;
-        this.disableSidebar = form.disableSidebar;
-        this.perUserDownloadLimit = form.perUserDownloadLimit;
-        this.disableLoginOption = form.disableLoginOption;
-        this.downloadsLimit = form.downloadsLimit;
-        this.maxBandwidth = form.maxBandwidth;
-        this.quotaEnabled = form.quotaEnabled;
-        this.quotaCustomAmount = form.quotaCustomAmount;
-        this.quotaCustomUnit = form.quotaCustomUnit;
-        this.themeColor = form.themeColor;
-        this.title = form.title;
-        this.description = form.description;
-        this.banner = form.banner;
-        this.favicon = form.favicon;
-        this.sidebarLinks = form.sidebarLinks;
-      },
-    },
-    displayPath() {
-      // When editing, use the link's path; otherwise use the item's path
-      if (this.savedPath !== null) return this.savedPath;
-      return this.isEditMode ? this.link.path : this.item.path;
-    },
-    displaySource() {
-      // When editing, use the link's source; otherwise use the item's source
-      return this.isEditMode ? this.link.source : this.item.source;
-    },
-    activityViewerHref() {
-      if (this.isEditMode && this.link?.hash) {
-        return activityViewerPresets.shareHash(this.link.hash);
-      }
-      if (this.editingLink?.hash) {
-        return activityViewerPresets.shareHash(this.editingLink.hash);
-      }
-      if (this.displaySource) {
-        return activityViewerPresets.sharePath(this.displaySource, this.displayPath);
-      }
-      return activityViewerPresets.shares();
-    },
-    sourceReadOnly() {
-      const info = state.sources.info?.[this.displaySource];
-      return info?.readOnly === true;
-    },
-    timeUnitOptions() {
-      return [
-        { value: "minutes", label: this.$t("time.minutes") },
-        { value: "hours", label: this.$t("time.hours") },
-        { value: "days", label: this.$t("time.days") },
-      ];
-    },
-    req() {
-      return /** @type {FilebrowserRequest} */ (/** @type {unknown} */ (state.req));
-    },
-    selected() {
-      return /** @type {(number | FilebrowserFile)[]} */ (state.selected);
-    },
-    selectedCount() {
-      return state.selected.length; // Compute selectedCount directly from state
-    },
-    isListing() {
-      return getters.isListing(); // Access getter directly from the store
-    },
-    isFiles() {
-      return getters.isFiles(); // Access getter directly from the store
-    },
-    sharePromptTableColumns() {
-      return [
-        {
-          key: "hash",
-          label: this.$t("general.hash"),
-          sortable: true,
-        },
-        {
-          key: "expire",
-          label: this.$t("general.expiration"),
-          sortable: true,
-          sortFn: (a, b) => (a.expire ?? 0) - (b.expire ?? 0),
-        },
-        { key: "editShare", label: "", narrow: true, align: "center" },
-        { key: "copyShare", label: "", narrow: true, align: "center" },
-        { key: "downloadShare", label: "", narrow: true, align: "center" },
-        { key: "deleteShare", label: "", narrow: true, align: "center" },
-      ];
-    },
-    url() {
-      if (state.isSearchActive) {
-        const file = /** @type {FilebrowserFile} */ (this.selected[0]);
-        return buildItemUrl(file.source, file.path);
-      }
-      if (!this.isListing) {
-        return this.req.path;
-      }
-      if (this.selectedCount !== 1) {
-        // selecting current view image
-        return this.req.path;
-      }
-      const index = /** @type {number} */ (this.selected[0]);
-      const item = this.req.items.at(index);
-      if (!item) return this.req.path;
-      return buildItemUrl(item.source, item.path);
-    },
-    isEditMode() {
-      return this.editing && this.link && Object.keys(this.link).length > 0;
-    },
-    hasExistingPassword() {
-      // Check if we're editing a link and it has a password
-      const currentLink = this.isEditMode ? this.link : this.editingLink;
-      return currentLink?.hasPassword;
-    },
-    canSetCustomHash() {
-      return !!state.user?.allowCustomShareURL;
-    },
-    customHashValid() {
-      return /^[A-Za-z0-9_-]{16,512}$/.test(this.customHash);
-    },
-  },
-  watch: {
-    link() {
-      this.savedPath = null;
-      this.showPassword = false;
-    },
-    listing(isListing) {
-      this.showPassword = false;
-      if (!isListing) {
-        this.password = "";
-        this.isChangingPassword = false;
-      }
-    },
-    shareType(newType) {
-      if (this.sourceReadOnly && newType === 'upload') {
-        this.shareType = 'normal';
-        return;
-      }
-      if (newType === 'upload') {
-        this.description = this.$t("share.descriptionUploadDefault");
+    return;
+  }
+  if (hideFileExt.value !== "" && !validateExtensions(hideFileExt.value)) {
+    notify.showError("Invalid input, does not match requirement.");
+    return;
+  }
+  try {
+    if (!description.value) {
+      if (shareType.value === 'upload') {
+        description.value = t("share.descriptionUploadDefault");
       } else {
-        this.description = this.$t("share.descriptionDefault");
+        description.value = t("share.descriptionDefault");
       }
-    },
-    sourceReadOnly: {
-      immediate: true,
-      handler(readOnly) {
-        if (readOnly) {
-          this.applyReadOnlyConstraints();
-        }
-      },
-    },
-    isEditMode: {
-      immediate: true,
-      handler(isEditMode) {
-        if (isEditMode) {
-          this.listing = false;
-          // Check if path exists
-          this.pathExists = this.link.pathExists !== false;
-          this.time = this.link.expire
-            ? String(Math.round((new Date(this.link.expire * 1000).getTime() - Date.now()) / 3600000))
-            : "0";
-          this.unit = "hours";
-          this.password = "";
-          this.isChangingPassword = false;
-          this.showPassword = false;
-          this.disableDownload = this.link.disableDownload || false;
-          this.allowModify = this.link.allowModify || false;
-          this.allowDelete = this.link.allowDelete || false;
-          this.allowCreate = this.link.allowCreate || false;
-          this.allowReplacements = this.link.allowReplacements || false;
-          this.downloadsLimit = this.link.downloadsLimit ? String(this.link.downloadsLimit) : "";
-          this.perUserDownloadLimit = this.link.perUserDownloadLimit || false;
-          this.maxBandwidth = this.link.maxBandwidth ? String(this.link.maxBandwidth) : "";
-          this.shareTheme = this.link.shareTheme || "default";
-          this.disableAnonymous = this.link.disableAnonymous || false;
-          this.disableThumbnails = this.link.disableThumbnails || false;
-          this.disableFileViewer = this.link.disableFileViewer || false;
-          this.showHidden = this.link.showHidden || false;
-          this.hideFileExt = this.link.hideFileExt || "";
-          this.enableAllowedUsernames = Array.isArray(this.link.allowedUsernames) && this.link.allowedUsernames.length > 0;
-          this.allowedUsernames = this.enableAllowedUsernames ? this.link.allowedUsernames.join(", ") : "";
-          this.keepAfterExpiration = this.link.keepAfterExpiration || false;
-          this.themeColor = this.link.themeColor || "";
-          this.banner = this.link.banner || "";
-          this.title = this.link.title || "";
-          this.description = this.link.description || "";
-          this.favicon = this.link.favicon || "";
-          this.quickDownload = this.link.quickDownload || false;
-          this.disableNavButtons = this.link.hideNavButtons || false;
-          this.disableShareCard = this.link.disableShareCard || false;
-          this.disableSidebar = this.link.disableSidebar || false;
-          this.enforceDarkLightMode = this.link.enforceDarkLightMode || "default";
-          this.viewMode = this.link.viewMode || "normal";
-          this.enableOnlyOffice = this.link.enableOnlyOffice || false;
-          this.shareType = this.link.shareType || "normal";
-          this.disableLoginOption = this.link.disableLoginOption || false;
-          this.applyQuotaFromLink(this.link);
-          this.customHash = this.link.customHash || "";
-          this.originalCustomHash = this.customHash;
-          this.sidebarLinks = Array.isArray(this.link.sidebarLinks) ? [...this.link.sidebarLinks] : [];
-          //this.viewMode = this.link.viewMode || "normal";
-          if (this.sourceReadOnly) {
-            this.applyReadOnlyConstraints();
-          }
-        }
-      },
-    },
-  },
-  async beforeMount() {
-    if (this.isEditMode) {
-      this.linksLoading = false;
-      return;
     }
-    this.linksLoading = true;
-    try {
-      const links = await shareApi.get(this.item.path, this.item.source);
-      this.links = links;
-    } catch (err) {
-      console.error(err);
-      return;
-    } finally {
-      this.linksLoading = false;
+    if (!title.value) {
+      title.value = t("share.titleDefault", { title: props.item.name || "share" });
     }
-    this.sort();
+    const isPermanent = !time.value || time.value === "0";
+    const payload = {
+      path: displayPath.value,
+      source: displaySource.value,
+      expires: isPermanent ? "" : time.value.toString(),
+      unit: unit.value,
+      disableAnonymous: disableAnonymous.value,
+      disableDownload: disableDownload.value,
+      allowModify: allowModify.value,
+      allowDelete: allowDelete.value,
+      allowCreate: allowCreate.value,
+      allowReplacements: allowReplacements.value,
+      maxBandwidth: maxBandwidth.value ? Number.parseInt(maxBandwidth.value, 10) : 0,
+      downloadsLimit: downloadsLimit.value ? Number.parseInt(downloadsLimit.value, 10) : 0,
+      quotaLimitBytes: quotaLimitBytes.value,
+      perUserDownloadLimit: perUserDownloadLimit.value,
+      shareTheme: shareTheme.value,
+      disableFileViewer: disableFileViewer.value,
+      disableThumbnails: disableThumbnails.value,
+      showHidden: showHidden.value,
+      hideFileExt: hideFileExt.value,
+      allowedUsernames: enableAllowedUsernames.value ? allowedUsernames.value.split(',').map(u => u.trim()) : [],
+      keepAfterExpiration: keepAfterExpiration.value,
+      hash: '',
+      themeColor: themeColor.value,
+      banner: banner.value,
+      title: title.value,
+      description: description.value,
+      favicon: favicon.value,
+      quickDownload: quickDownload.value,
+      hideNavButtons: disableNavButtons.value,
+      disableShareCard: disableShareCard.value,
+      disableSidebar: disableSidebar.value,
+      enforceDarkLightMode: enforceDarkLightMode.value,
+      viewMode: viewMode.value,
+      enableOnlyOffice: enableOnlyOffice.value,
+      shareType: shareType.value,
+      disableLoginOption: disableLoginOption.value,
+      sidebarLinks: sidebarLinks.value,
+    };
 
-    if (this.links.length === 0) {
-      this.listing = false;
-      // Set default sidebar links for new shares
-      this.setDefaultSidebarLinks();
-      this.populateDefaults();
+    // Handle password inclusion logic:
+    // - Always include for new shares
+    // - For editing: only include if no existing password OR explicitly changing it
+    const isEditing = isEditMode.value || editingLink.value;
+    if (!isEditing || !hasExistingPassword.value || isChangingPassword.value) {
+      payload.password = password.value;
     }
-  },
-  mounted() {
-    // Listen for sidebar links updates from the SidebarLinks prompt
-    eventBus.on('shareSidebarLinksUpdated', this.handleSidebarLinksUpdate);
-    eventBus.on('pathSelected', this.onBannerFaviconPathSelected);
-    eventBus.on('pathPickerCancelled', this.onBannerFaviconPathPickerCancelled);
-  },
-  beforeUnmount() {
-    // Clean up event listeners
-    eventBus.off('shareSidebarLinksUpdated', this.handleSidebarLinksUpdate);
-    eventBus.off('pathSelected', this.onBannerFaviconPathSelected);
-    eventBus.off('pathPickerCancelled', this.onBannerFaviconPathPickerCancelled);
-  },
-  methods: {
-    applyQuotaFromLink(link) {
-      const limit = link?.quotaLimitBytes || 0;
-      this.quotaEnabled = limit > 0;
-      this.quotaUsedBytes = link?.quotaUsedBytes || 0;
-      this.quotaReservedBytes = link?.quotaReservedBytes || 0;
-      if (limit > 0) {
-        const { amount, unit } = customAmountFromBytes(limit);
-        this.quotaCustomAmount = amount;
-        this.quotaCustomUnit = unit;
-      }
-    },
-    resetQuotaForm() {
-      this.quotaEnabled = false;
-      this.quotaCustomAmount = 1;
-      this.quotaCustomUnit = "gb";
-      this.quotaUsedBytes = 0;
-      this.quotaReservedBytes = 0;
-    },
-    shareManagementLabel() {
-      return this.$t("general.shareManagement");
-    },
-    timeUnitLabel() {
-      return this.$t("time.timeUnit");
-    },
-    applyReadOnlyConstraints() {
-      if (this.shareType === 'upload') {
-        this.shareType = 'normal';
-      }
-      this.allowModify = false;
-      this.allowDelete = false;
-      this.allowCreate = false;
-      this.allowReplacements = false;
-      this.enableOnlyOffice = false;
-    },
-    async copyToClipboard(text) {
-      await copyToClipboard(text);
-    },
-    async submit() {
-      if (this.pendingRefresh) {
-        if (await this.completeCreate()) {
-          this.resetAfterCreate();
-        }
+
+    if (isEditMode.value) {
+      payload.hash = props.link.hash;
+    } else if (editingLink.value) {
+      payload.hash = editingLink.value.hash;
+    }
+
+    // Sent only when changed: on create the original is empty, on edit "" clears the alias.
+    if (canSetCustomHash.value && customHash.value !== originalCustomHash.value) {
+      if (customHash.value && !customHashValid.value) {
+        notify.showError(t("share.customHashInvalid"));
         return;
       }
-      if (this.hideFileExt !== "" && !this.validateExtensions(this.hideFileExt)) {
-        notify.showError("Invalid input, does not match requirement.");
-        return;
-      }
-      try {
-        if (!this.description) {
-          if (this.shareType === 'upload') {
-            this.description = this.$t("share.descriptionUploadDefault");
-          } else {
-            this.description = this.$t("share.descriptionDefault");
-          }
-        }
-        if (!this.title) {
-          this.title = this.$t("share.titleDefault", { title: this.item.name || "share" });
-        }
-        const isPermanent = !this.time || this.time === "0";
-        const payload = {
-          path: this.displayPath,
-          source: this.displaySource,
-          expires: isPermanent ? "" : this.time.toString(),
-          unit: this.unit,
-          disableAnonymous: this.disableAnonymous,
-          disableDownload: this.disableDownload,
-          allowModify: this.allowModify,
-          allowDelete: this.allowDelete,
-          allowCreate: this.allowCreate,
-          allowReplacements: this.allowReplacements,
-          maxBandwidth: this.maxBandwidth ? Number.parseInt(this.maxBandwidth, 10) : 0,
-          downloadsLimit: this.downloadsLimit ? Number.parseInt(this.downloadsLimit, 10) : 0,
-          quotaLimitBytes: this.quotaLimitBytes,
-          perUserDownloadLimit: this.perUserDownloadLimit,
-          shareTheme: this.shareTheme,
-          disableFileViewer: this.disableFileViewer,
-          disableThumbnails: this.disableThumbnails,
-          showHidden: this.showHidden,
-          hideFileExt: this.hideFileExt,
-          allowedUsernames: this.enableAllowedUsernames ? this.allowedUsernames.split(',').map(u => u.trim()) : [],
-          keepAfterExpiration: this.keepAfterExpiration,
-          hash: '',
-          themeColor: this.themeColor,
-          banner: this.banner,
-          title: this.title,
-          description: this.description,
-          favicon: this.favicon,
-          quickDownload: this.quickDownload,
-          hideNavButtons: this.disableNavButtons,
-          disableShareCard: this.disableShareCard,
-          disableSidebar: this.disableSidebar,
-          enforceDarkLightMode: this.enforceDarkLightMode,
-          viewMode: this.viewMode,
-          enableOnlyOffice: this.enableOnlyOffice,
-          shareType: this.shareType,
-          disableLoginOption: this.disableLoginOption,
-          sidebarLinks: this.sidebarLinks,
-        };
+      payload.customHash = customHash.value;
+    }
 
-        // Handle password inclusion logic:
-        // - Always include for new shares
-        // - For editing: only include if no existing password OR explicitly changing it
-        const isEditing = this.isEditMode || this.editingLink;
-        if (!isEditing || !this.hasExistingPassword || this.isChangingPassword) {
-          payload.password = this.password;
-        }
+    if (sourceReadOnly.value) {
+      payload.shareType = 'normal';
+      payload.allowModify = false;
+      payload.allowDelete = false;
+      payload.allowCreate = false;
+      payload.allowReplacements = false;
+      payload.enableOnlyOffice = false;
+    }
 
-        if (this.isEditMode) {
-          payload.hash = this.link.hash;
-        } else if (this.editingLink) {
-          payload.hash = this.editingLink.hash;
-        }
+    await shareApi.create(payload);
 
-        // Sent only when changed: on create the original is empty, on edit "" clears the alias.
-        if (this.canSetCustomHash && this.customHash !== this.originalCustomHash) {
-          if (this.customHash && !this.customHashValid) {
-            notify.showError(this.$t("share.customHashInvalid"));
-            return;
-          }
-          payload.customHash = this.customHash;
-        }
-
-        if (this.sourceReadOnly) {
-          payload.shareType = 'normal';
-          payload.allowModify = false;
-          payload.allowDelete = false;
-          payload.allowCreate = false;
-          payload.allowReplacements = false;
-          payload.enableOnlyOffice = false;
-        }
-
-        await shareApi.create(payload);
-
-        if (this.isEditMode) {
-          eventBus.emit('sharesChanged');
-          mutations.closeTopPrompt();
-        } else {
-          // The share is committed: never resend the create request or the custom hash.
-          this.customHash = "";
-          this.originalCustomHash = "";
-          this.pendingRefresh = true;
-          if (!(await this.completeCreate())) return;
-        }
-
-        this.resetAfterCreate();
-      } catch (err) {
-        if (!err.message) {
-          // didn't come from api, show error to user
-          notify.showError(err);
-        }
-      }
-    },
-    async completeCreate() {
-      const refreshed = await this.refreshShares();
-      if (!refreshed) return false;
-      this.pendingRefresh = false;
-      this.editingLink = null;
+    if (isEditMode.value) {
       eventBus.emit('sharesChanged');
-      return true;
-    },
-    resetAfterCreate() {
-      this.time = "";
-      this.unit = "hours";
-      this.password = "";
-      this.customHash = "";
-          this.originalCustomHash = "";
-      this.isChangingPassword = false;
-      this.showPassword = false;
+      mutations.closeTopPrompt();
+    } else {
+      // The share is committed: never resend the create request or the custom hash.
+      customHash.value = "";
+      originalCustomHash.value = "";
+      pendingRefresh.value = true;
+      if (!(await completeCreate())) return;
+    }
 
-      this.listing = true;
-    },
-    async refreshShares() {
-      if (this.isEditMode) return true;
-      this.linksLoading = true;
-      try {
-        const links = await shareApi.get(this.item.path, this.item.source);
-        this.links = links;
-        this.sort();
-        return true;
-      } catch (err) {
-        console.error(err);
-        return false;
-      } finally {
-        this.linksLoading = false;
-      }
-    },
-    /**
-     * @param {Share} link
-     */
-    editLink(link) {
-      this.listing = false;
-      this.time = link.expire
-        ? String(Math.round((new Date(link.expire * 1000).getTime() - Date.now()) / 3600000))
-        : "0";
-      this.unit = "hours";
-      this.password = "";
-      this.isChangingPassword = false;
-      this.showPassword = false;
-      this.disableDownload = link.disableDownload || false;
-      this.allowModify = link.allowModify || false;
-      this.allowDelete = link.allowDelete || false;
-      this.allowCreate = link.allowCreate || false;
-      this.allowReplacements = link.allowReplacements || false;
-      this.downloadsLimit = link.downloadsLimit ? String(link.downloadsLimit) : "";
-      this.perUserDownloadLimit = link.perUserDownloadLimit || false;
-      this.maxBandwidth = link.maxBandwidth ? String(link.maxBandwidth) : "";
-      this.shareTheme = link.shareTheme || "default";
-      this.disableAnonymous = link.disableAnonymous || false;
-      this.disableThumbnails = link.disableThumbnails || false;
-      this.disableFileViewer = link.disableFileViewer || false;
-      this.showHidden = link.showHidden || false;
-      this.hideFileExt = link.hideFileExt || "";
-      this.enableAllowedUsernames = Array.isArray(link.allowedUsernames) && link.allowedUsernames.length > 0;
-      this.allowedUsernames = this.enableAllowedUsernames ? link.allowedUsernames.join(", ") : "";
-      this.keepAfterExpiration = link.keepAfterExpiration || false;
-      this.themeColor = link.themeColor || "";
-      this.banner = link.banner || "";
-      this.title = link.title || "";
-      this.description = link.description || "";
-      this.favicon = link.favicon || "";
-      this.quickDownload = link.quickDownload || false;
-      this.disableNavButtons = link.hideNavButtons || false;
-      this.disableShareCard = link.disableShareCard || false;
-      this.disableSidebar = link.disableSidebar || false;
-      this.enforceDarkLightMode = link.enforceDarkLightMode || "default";
-      this.viewMode = link.viewMode || "normal";
-      this.enableOnlyOffice = link.enableOnlyOffice || false;
-      this.shareType = link.shareType || "normal";
-      this.disableLoginOption = link.disableLoginOption || false;
-      this.applyQuotaFromLink(link);
-      this.customHash = link.customHash || "";
-      this.originalCustomHash = this.customHash;
-      this.sidebarLinks = Array.isArray(link.sidebarLinks) ? [...link.sidebarLinks] : [];
-      // Store the link being edited
-      this.editingLink = link;
-      if (this.sourceReadOnly) {
-        this.applyReadOnlyConstraints();
-      }
-    },
-    /**
-     * @param {Event} event
-     * @param {Share} link
-     */
-    async deleteLink(event, link) {
-      event.preventDefault();
-      try {
-        await shareApi.remove(link.hash);
-        this.links = this.links.filter((item) => item.hash !== link.hash);
-        // emit event to reload shares in settings view
-        eventBus.emit('sharesChanged');
-        if (this.links.length === 0) {
-          this.listing = false;
-        }
-      } catch (err) {
-        console.error(err);
-      }
-    },
-    /**
-     * @param {number} time
-     */
-    humanTime(time) {
-      return fromNowSeconds(time, state.user?.locale)
-    },
-    sort() {
-      this.links = this.links.sort((a, b) => {
-        if (a.expire === 0) return -1;
-        if (b.expire === 0) return 1;
-        return a.expire - b.expire;
-      });
-    },
-    switchListing() {
-      if (this.links.length === 0 && !this.listing) {
-        // Access the store directly if needed
-        mutations.closeTopPrompt();
-      }
+    resetAfterCreate();
+  } catch (err) {
+    if (!err.message) {
+      // didn't come from api, show error to user
+      notify.showError(err);
+    }
+  }
+}
 
-      this.listing = !this.listing;
+async function completeCreate() {
+  const refreshed = await refreshShares();
+  if (!refreshed) return false;
+  pendingRefresh.value = false;
+  editingLink.value = null;
+  eventBus.emit('sharesChanged');
+  return true;
+}
 
-      // Clear editing link when switching back to listing
-      if (this.listing) {
-        this.editingLink = null;
-      } else {
-        // Clear editing link when switching to create new share
-        this.editingLink = null;
-        this.isChangingPassword = false;
-        this.showPassword = false;
-        this.customHash = "";
-          this.originalCustomHash = "";
-        this.resetQuotaForm();
-        // Set default sidebar links for new shares
-        this.setDefaultSidebarLinks();
-        this.populateDefaults();
-      }
-    },
-    setDefaultSidebarLinks() {
-      this.applyShareDefaultsFromPolicy();
-    },
-    populateDefaults() {
-      this.applyShareDefaultsFromPolicy();
-    },
-    async applyShareDefaultsFromPolicy() {
-      if (this.isEditMode || this.editingLink) {
-        return;
-      }
-      const values = state.shareDefaultsPolicy?.values;
-      const titleDefault = this.$t("share.titleDefault", { title: this.item.name || "share" });
-      const descriptionDefault = this.$t("share.descriptionDefault");
-      if (!values || Object.keys(values).length === 0) {
-        this.title = titleDefault;
-        this.description = descriptionDefault;
-        if (this.sidebarLinks.length === 0) {
-          const form = {};
-          applyShareDefaultsToForm(form, {}, { titleDefault, descriptionDefault });
-          this.sidebarLinks = form.sidebarLinks;
-        }
-        return;
-      }
+function resetAfterCreate() {
+  time.value = "";
+  unit.value = "hours";
+  password.value = "";
+  customHash.value = "";
+      originalCustomHash.value = "";
+  isChangingPassword.value = false;
+  showPassword.value = false;
+
+  listing.value = true;
+}
+
+async function refreshShares() {
+  if (isEditMode.value) return true;
+  linksLoading.value = true;
+  try {
+    const localLinks = await shareApi.get(props.item.path, props.item.source);
+    links.value = localLinks;
+    sort();
+    return true;
+  } catch (err) {
+    console.error(err);
+    return false;
+  } finally {
+    linksLoading.value = false;
+  }
+}
+
+/**
+ * @param {Share} link
+ */
+function editLink(link) {
+  listing.value = false;
+  time.value = link.expire
+    ? String(Math.round((new Date(link.expire * 1000).getTime() - Date.now()) / 3600000))
+    : "0";
+  unit.value = "hours";
+  password.value = "";
+  isChangingPassword.value = false;
+  showPassword.value = false;
+  disableDownload.value = link.disableDownload || false;
+  allowModify.value = link.allowModify || false;
+  allowDelete.value = link.allowDelete || false;
+  allowCreate.value = link.allowCreate || false;
+  allowReplacements.value = link.allowReplacements || false;
+  downloadsLimit.value = link.downloadsLimit ? String(link.downloadsLimit) : "";
+  perUserDownloadLimit.value = link.perUserDownloadLimit || false;
+  maxBandwidth.value = link.maxBandwidth ? String(link.maxBandwidth) : "";
+  shareTheme.value = link.shareTheme || "default";
+  disableAnonymous.value = link.disableAnonymous || false;
+  disableThumbnails.value = link.disableThumbnails || false;
+  disableFileViewer.value = link.disableFileViewer || false;
+  showHidden.value = link.showHidden || false;
+  hideFileExt.value = link.hideFileExt || "";
+  enableAllowedUsernames.value = Array.isArray(link.allowedUsernames) && link.allowedUsernames.length > 0;
+  allowedUsernames.value = enableAllowedUsernames.value ? link.allowedUsernames.join(", ") : "";
+  keepAfterExpiration.value = link.keepAfterExpiration || false;
+  themeColor.value = link.themeColor || "";
+  banner.value = link.banner || "";
+  title.value = link.title || "";
+  description.value = link.description || "";
+  favicon.value = link.favicon || "";
+  quickDownload.value = link.quickDownload || false;
+  disableNavButtons.value = link.hideNavButtons || false;
+  disableShareCard.value = link.disableShareCard || false;
+  disableSidebar.value = link.disableSidebar || false;
+  enforceDarkLightMode.value = link.enforceDarkLightMode || "default";
+  viewMode.value = link.viewMode || "normal";
+  enableOnlyOffice.value = link.enableOnlyOffice || false;
+  shareType.value = link.shareType || "normal";
+  disableLoginOption.value = link.disableLoginOption || false;
+  applyQuotaFromLink(link);
+  customHash.value = link.customHash || "";
+  originalCustomHash.value = customHash.value;
+  sidebarLinks.value = Array.isArray(link.sidebarLinks) ? [...link.sidebarLinks] : [];
+  // Store the link being edited
+  editingLink.value = link;
+  if (sourceReadOnly.value) {
+    applyReadOnlyConstraints();
+  }
+}
+
+/**
+ * @param {Event} event
+ * @param {Share} link
+ */
+async function deleteLink(event, link) {
+  event.preventDefault();
+  try {
+    await shareApi.remove(link.hash);
+    links.value = links.value.filter((item) => item.hash !== link.hash);
+    // emit event to reload shares in settings view
+    eventBus.emit('sharesChanged');
+    if (links.value.length === 0) {
+      listing.value = false;
+    }
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+/**
+ * @param {number} time
+ */
+function humanTime(time) {
+  return fromNowSeconds(time, state.user?.locale)
+}
+
+function sort() {
+  links.value = links.value.sort((a, b) => {
+    if (a.expire === 0) return -1;
+    if (b.expire === 0) return 1;
+    return a.expire - b.expire;
+  });
+}
+
+function switchListing() {
+  if (links.value.length === 0 && !listing.value) {
+    // Access the store directly if needed
+    mutations.closeTopPrompt();
+  }
+
+  listing.value = !listing.value;
+
+  // Clear editing link when switching back to listing
+  if (listing.value) {
+    editingLink.value = null;
+  } else {
+    // Clear editing link when switching to create new share
+    editingLink.value = null;
+    isChangingPassword.value = false;
+    showPassword.value = false;
+    customHash.value = "";
+      originalCustomHash.value = "";
+    resetQuotaForm();
+    // Set default sidebar links for new shares
+    setDefaultSidebarLinks();
+    populateDefaults();
+  }
+}
+
+function setDefaultSidebarLinks() {
+  applyShareDefaultsFromPolicy();
+}
+
+function populateDefaults() {
+  applyShareDefaultsFromPolicy();
+}
+
+async function applyShareDefaultsFromPolicy() {
+  if (isEditMode.value || editingLink.value) {
+    return;
+  }
+  const values = state.shareDefaultsPolicy?.values;
+  const titleDefault = t("share.titleDefault", { title: props.item.name || "share" });
+  const descriptionDefault = t("share.descriptionDefault");
+  if (!values || Object.keys(values).length === 0) {
+    title.value = titleDefault;
+    description.value = descriptionDefault;
+    if (sidebarLinks.value.length === 0) {
       const form = {};
-      applyShareDefaultsToForm(form, values, { titleDefault, descriptionDefault });
-      this.shareTheme = form.shareTheme;
-      this.disableAnonymous = form.disableAnonymous;
-      this.disableDownload = form.disableDownload;
-      this.allowModify = form.allowModify;
-      this.allowDelete = form.allowDelete;
-      this.allowCreate = form.allowCreate;
-      this.allowReplacements = form.allowReplacements;
-      this.downloadsLimit = form.downloadsLimit;
-      this.perUserDownloadLimit = form.perUserDownloadLimit;
-      this.maxBandwidth = form.maxBandwidth;
-      this.shareType = form.shareType;
-      this.disableFileViewer = form.disableFileViewer;
-      this.disableThumbnails = form.disableThumbnails;
-      this.showHidden = form.showHidden;
-      this.hideFileExt = form.hideFileExt;
-      this.enableAllowedUsernames = form.enableAllowedUsernames;
-      this.allowedUsernames = form.allowedUsernames;
-      this.keepAfterExpiration = form.keepAfterExpiration;
-      this.themeColor = form.themeColor;
-      this.banner = form.banner;
-      this.favicon = form.favicon;
-      this.quickDownload = form.quickDownload;
-      this.disableNavButtons = form.hideNavButtons;
-      this.disableShareCard = form.disableShareCard;
-      this.disableSidebar = form.disableSidebar;
-      this.enforceDarkLightMode = form.enforceDarkLightMode;
-      this.viewMode = form.viewMode;
-      this.enableOnlyOffice = form.enableOnlyOffice;
-      this.disableLoginOption = form.disableLoginOption;
-      this.quotaEnabled = form.quotaEnabled;
-      this.quotaCustomAmount = form.quotaCustomAmount;
-      this.quotaCustomUnit = form.quotaCustomUnit;
-      this.title = form.title;
-      this.description = form.description;
-      this.sidebarLinks = form.sidebarLinks;
-      const policyDescription = form.description;
-      if (policyDescription) {
-        await this.$nextTick();
-        this.description = policyDescription;
-      }
-    },
-    /**
-     * @param {{path: string, source: string}} pathOrData
-     */
-    updateTempPath(pathOrData) {
-      if (pathOrData?.path) {
-        this.tempPath = pathOrData.path;
-        this.tempSource = pathOrData.source;
-      }
-    },
-    async confirmPathChange() {
-      if (this.isReassigningPath && this.link) {
-        // Reassigning path - call API to update
-        try {
-          await shareApi.updatePath(this.link.hash, this.tempPath);
-          notify.showSuccessToast(this.$t("messages.pathReassigned"));
-          this.savedPath = this.tempPath;
-          this.pathExists = true;
-          this.isEditingPath = false;
-          this.isReassigningPath = false;
-          // Emit event to reload shares in settings view
-          eventBus.emit('sharesChanged');
-        } catch (e) {
-          notify.showError(this.$t("messages.pathReassignFailed"));
-          console.error(e);
-        }
-      }
-    },
-    cancelPathChange() {
-      this.isEditingPath = false;
-      this.isReassigningPath = false;
-    },
-    startPathReassignment() {
-      this.isReassigningPath = true;
-      this.tempPath = this.displayPath;
-      this.tempSource = this.displaySource;
-      this.isEditingPath = true;
-    },
-    handleSidebarLinksUpdate(data) {
-      // Update local sidebarLinks when the SidebarLinks prompt saves
-      if (data?.sidebarLinks) {
-        this.sidebarLinks = [...data.sidebarLinks];
-      }
-    },
-    openSidebarLinksCustomization() {
-      // Prepare share data for the SidebarLinks component
-      const shareData = this.isEditMode ? this.link : this.editingLink || {
-        hash: this.$route.params.hash || 'new',
-        sidebarLinks: this.sidebarLinks,
-      };
+      applyShareDefaultsToForm(form, {}, { titleDefault, descriptionDefault });
+      sidebarLinks.value = form.sidebarLinks;
+    }
+    return;
+  }
+  const form = {};
+  applyShareDefaultsToForm(form, values, { titleDefault, descriptionDefault });
+  shareTheme.value = form.shareTheme;
+  disableAnonymous.value = form.disableAnonymous;
+  disableDownload.value = form.disableDownload;
+  allowModify.value = form.allowModify;
+  allowDelete.value = form.allowDelete;
+  allowCreate.value = form.allowCreate;
+  allowReplacements.value = form.allowReplacements;
+  downloadsLimit.value = form.downloadsLimit;
+  perUserDownloadLimit.value = form.perUserDownloadLimit;
+  maxBandwidth.value = form.maxBandwidth;
+  shareType.value = form.shareType;
+  disableFileViewer.value = form.disableFileViewer;
+  disableThumbnails.value = form.disableThumbnails;
+  showHidden.value = form.showHidden;
+  hideFileExt.value = form.hideFileExt;
+  enableAllowedUsernames.value = form.enableAllowedUsernames;
+  allowedUsernames.value = form.allowedUsernames;
+  keepAfterExpiration.value = form.keepAfterExpiration;
+  themeColor.value = form.themeColor;
+  banner.value = form.banner;
+  favicon.value = form.favicon;
+  quickDownload.value = form.quickDownload;
+  disableNavButtons.value = form.hideNavButtons;
+  disableShareCard.value = form.disableShareCard;
+  disableSidebar.value = form.disableSidebar;
+  enforceDarkLightMode.value = form.enforceDarkLightMode;
+  viewMode.value = form.viewMode;
+  enableOnlyOffice.value = form.enableOnlyOffice;
+  disableLoginOption.value = form.disableLoginOption;
+  quotaEnabled.value = form.quotaEnabled;
+  quotaCustomAmount.value = form.quotaCustomAmount;
+  quotaCustomUnit.value = form.quotaCustomUnit;
+  title.value = form.title;
+  description.value = form.description;
+  sidebarLinks.value = form.sidebarLinks;
+  const policyDescription = form.description;
+  if (policyDescription) {
+    await nextTick();
+    description.value = policyDescription;
+  }
+}
 
-      mutations.showPrompt({
-        name: 'sidebarLinks',
-        props: {
-          context: 'share',
-          shareData: {
-            ...shareData,
-            sidebarLinks: this.sidebarLinks,
-          },
-        },
-      });
+/**
+ * @param {{path: string, source: string}} pathOrData
+ */
+function updateTempPath(pathOrData) {
+  if (pathOrData?.path) {
+    tempPath.value = pathOrData.path;
+    tempSource.value = pathOrData.source;
+  }
+}
+
+async function confirmPathChange() {
+  if (isReassigningPath.value && props.link) {
+    // Reassigning path - call API to update
+    try {
+      await shareApi.updatePath(props.link.hash, tempPath.value);
+      notify.showSuccessToast(t("messages.pathReassigned"));
+      savedPath.value = tempPath.value;
+      pathExists.value = true;
+      isEditingPath.value = false;
+      isReassigningPath.value = false;
+      // Emit event to reload shares in settings view
+      eventBus.emit('sharesChanged');
+    } catch (e) {
+      notify.showError(t("messages.pathReassignFailed"));
+      console.error(e);
+    }
+  }
+}
+
+function cancelPathChange() {
+  isEditingPath.value = false;
+  isReassigningPath.value = false;
+}
+
+function startPathReassignment() {
+  isReassigningPath.value = true;
+  tempPath.value = displayPath.value;
+  tempSource.value = displaySource.value;
+  isEditingPath.value = true;
+}
+
+function handleSidebarLinksUpdate(data) {
+  // Update local sidebarLinks when the SidebarLinks prompt saves
+  if (data?.sidebarLinks) {
+    sidebarLinks.value = [...data.sidebarLinks];
+  }
+}
+
+function openSidebarLinksCustomization() {
+  // Prepare share data for the SidebarLinks component
+  const shareData = isEditMode.value ? props.link : editingLink.value || {
+    hash: route.params.hash || 'new',
+    sidebarLinks: sidebarLinks.value,
+  };
+
+  mutations.showPrompt({
+    name: 'sidebarLinks',
+    props: {
+      context: 'share',
+      shareData: {
+        ...shareData,
+        sidebarLinks: sidebarLinks.value,
+      },
     },
-    openBannerPicker() {
-      const selectionContextId = `share-banner-favicon-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
-      this.pendingBannerFaviconContextId = selectionContextId;
-      this.filePickerField = 'banner';
-      mutations.showPrompt({
-        name: 'pathPicker',
-        props: {
-          currentPath: this.displayPath || '/',
-          currentSource: this.displaySource,
-          hideDestinationSource: true,
-          showFiles: true,
-          showFolders: true,
-          requireFileSelection: true,
-          allowedFileTypes: ['image/'],
-          selectionContextId,
-          listTitle: this.$t('share.selectBannerImage'),
-        },
-      });
+  });
+}
+
+function openBannerPicker() {
+  const selectionContextId = `share-banner-favicon-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+  pendingBannerFaviconContextId.value = selectionContextId;
+  filePickerField.value = 'banner';
+  mutations.showPrompt({
+    name: 'pathPicker',
+    props: {
+      currentPath: displayPath.value || '/',
+      currentSource: displaySource.value,
+      hideDestinationSource: true,
+      showFiles: true,
+      showFolders: true,
+      requireFileSelection: true,
+      allowedFileTypes: ['image/'],
+      selectionContextId,
+      listTitle: t('share.selectBannerImage'),
     },
-    openFaviconPicker() {
-      const selectionContextId = `share-banner-favicon-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
-      this.pendingBannerFaviconContextId = selectionContextId;
-      this.filePickerField = 'favicon';
-      mutations.showPrompt({
-        name: 'pathPicker',
-        pinned: true,
-        props: {
-          currentPath: this.displayPath || '/',
-          currentSource: this.displaySource,
-          hideDestinationSource: true,
-          showFiles: true,
-          showFolders: true,
-          requireFileSelection: true,
-          allowedFileTypes: ['image/'],
-          selectionContextId,
-          listTitle: this.$t('share.selectFaviconImage'),
-        },
-      });
+  });
+}
+
+function openFaviconPicker() {
+  const selectionContextId = `share-banner-favicon-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+  pendingBannerFaviconContextId.value = selectionContextId;
+  filePickerField.value = 'favicon';
+  mutations.showPrompt({
+    name: 'pathPicker',
+    pinned: true,
+    props: {
+      currentPath: displayPath.value || '/',
+      currentSource: displaySource.value,
+      hideDestinationSource: true,
+      showFiles: true,
+      showFolders: true,
+      requireFileSelection: true,
+      allowedFileTypes: ['image/'],
+      selectionContextId,
+      listTitle: t('share.selectFaviconImage'),
     },
-    /**
-     * @param {{ path: string, source: string, selectionContextId?: string }} data
-     */
-    onBannerFaviconPathSelected(data) {
-      if (!this.pendingBannerFaviconContextId || !data || data.selectionContextId !== this.pendingBannerFaviconContextId) {
-        return;
-      }
-      const queryParams = `source=${encodeURIComponent(data.source)}&path=${encodeURIComponent(data.path)}`;
-      if (this.filePickerField === 'banner') {
-        this.banner = queryParams;
-      } else if (this.filePickerField === 'favicon') {
-        this.favicon = queryParams;
-      }
-      this.pendingBannerFaviconContextId = null;
-      this.filePickerField = null;
-    },
-    /**
-     * @param {{ selectionContextId?: string }} data
-     */
-    onBannerFaviconPathPickerCancelled(data) {
-      if (!this.pendingBannerFaviconContextId || !data || data.selectionContextId !== this.pendingBannerFaviconContextId) {
-        return;
-      }
-      this.pendingBannerFaviconContextId = null;
-      this.filePickerField = null;
-    },
-    validateExtensions(value) {
-      const normalized = value.trim();
-      if (normalized === "" || normalized === "*") {
-        return true;
-      }
-      const parts = normalized.split(/\s+/);
-      const extensionRegex = /^\.\w+$/;
-      return parts.every(part => extensionRegex.test(part));
-    },
-  },
-};
+  });
+}
+
+/**
+ * @param {{ path: string, source: string, selectionContextId?: string }} data
+ */
+function onBannerFaviconPathSelected(data) {
+  if (!pendingBannerFaviconContextId.value || !data || data.selectionContextId !== pendingBannerFaviconContextId.value) {
+    return;
+  }
+  const queryParams = `source=${encodeURIComponent(data.source)}&path=${encodeURIComponent(data.path)}`;
+  if (filePickerField.value === 'banner') {
+    banner.value = queryParams;
+  } else if (filePickerField.value === 'favicon') {
+    favicon.value = queryParams;
+  }
+  pendingBannerFaviconContextId.value = null;
+  filePickerField.value = null;
+}
+
+/**
+ * @param {{ selectionContextId?: string }} data
+ */
+function onBannerFaviconPathPickerCancelled(data) {
+  if (!pendingBannerFaviconContextId.value || !data || data.selectionContextId !== pendingBannerFaviconContextId.value) {
+    return;
+  }
+  pendingBannerFaviconContextId.value = null;
+  filePickerField.value = null;
+}
+
+function validateExtensions(value) {
+  const normalized = value.trim();
+  if (normalized === "" || normalized === "*") {
+    return true;
+  }
+  const parts = normalized.split(/\s+/);
+  const extensionRegex = /^\.\w+$/;
+  return parts.every(part => extensionRegex.test(part));
+}
+
+watch(() => props.link, () => {
+  savedPath.value = null;
+  showPassword.value = false;
+});
+
+watch(listing, (isListing) => {
+  showPassword.value = false;
+  if (!isListing) {
+    password.value = "";
+    isChangingPassword.value = false;
+  }
+});
+
+watch(shareType, (newType) => {
+  if (sourceReadOnly.value && newType === 'upload') {
+    shareType.value = 'normal';
+    return;
+  }
+  if (newType === 'upload') {
+    description.value = t("share.descriptionUploadDefault");
+  } else {
+    description.value = t("share.descriptionDefault");
+  }
+});
+
+watch(sourceReadOnly, (readOnly) => {
+  if (readOnly) {
+    applyReadOnlyConstraints();
+  }
+}, { immediate: true });
+
+watch(isEditMode, (isEditMode) => {
+  if (isEditMode) {
+    listing.value = false;
+    // Check if path exists
+    pathExists.value = props.link.pathExists !== false;
+    time.value = props.link.expire
+      ? String(Math.round((new Date(props.link.expire * 1000).getTime() - Date.now()) / 3600000))
+      : "0";
+    unit.value = "hours";
+    password.value = "";
+    isChangingPassword.value = false;
+    showPassword.value = false;
+    disableDownload.value = props.link.disableDownload || false;
+    allowModify.value = props.link.allowModify || false;
+    allowDelete.value = props.link.allowDelete || false;
+    allowCreate.value = props.link.allowCreate || false;
+    allowReplacements.value = props.link.allowReplacements || false;
+    downloadsLimit.value = props.link.downloadsLimit ? String(props.link.downloadsLimit) : "";
+    perUserDownloadLimit.value = props.link.perUserDownloadLimit || false;
+    maxBandwidth.value = props.link.maxBandwidth ? String(props.link.maxBandwidth) : "";
+    shareTheme.value = props.link.shareTheme || "default";
+    disableAnonymous.value = props.link.disableAnonymous || false;
+    disableThumbnails.value = props.link.disableThumbnails || false;
+    disableFileViewer.value = props.link.disableFileViewer || false;
+    showHidden.value = props.link.showHidden || false;
+    hideFileExt.value = props.link.hideFileExt || "";
+    enableAllowedUsernames.value = Array.isArray(props.link.allowedUsernames) && props.link.allowedUsernames.length > 0;
+    allowedUsernames.value = enableAllowedUsernames.value ? props.link.allowedUsernames.join(", ") : "";
+    keepAfterExpiration.value = props.link.keepAfterExpiration || false;
+    themeColor.value = props.link.themeColor || "";
+    banner.value = props.link.banner || "";
+    title.value = props.link.title || "";
+    description.value = props.link.description || "";
+    favicon.value = props.link.favicon || "";
+    quickDownload.value = props.link.quickDownload || false;
+    disableNavButtons.value = props.link.hideNavButtons || false;
+    disableShareCard.value = props.link.disableShareCard || false;
+    disableSidebar.value = props.link.disableSidebar || false;
+    enforceDarkLightMode.value = props.link.enforceDarkLightMode || "default";
+    viewMode.value = props.link.viewMode || "normal";
+    enableOnlyOffice.value = props.link.enableOnlyOffice || false;
+    shareType.value = props.link.shareType || "normal";
+    disableLoginOption.value = props.link.disableLoginOption || false;
+    applyQuotaFromLink(props.link);
+    customHash.value = props.link.customHash || "";
+    originalCustomHash.value = props.link.customHash || "";
+    sidebarLinks.value = Array.isArray(props.link.sidebarLinks) ? [...props.link.sidebarLinks] : [];
+    //this.viewMode = this.link.viewMode || "normal";
+    if (sourceReadOnly.value) {
+      applyReadOnlyConstraints();
+    }
+  }
+}, { immediate: true });
+
+onBeforeMount(async () => {
+  if (isEditMode.value) {
+    linksLoading.value = false;
+    return;
+  }
+  linksLoading.value = true;
+  try {
+    const localLinks = await shareApi.get(props.item.path, props.item.source);
+    links.value = localLinks;
+  } catch (err) {
+    console.error(err);
+    return;
+  } finally {
+    linksLoading.value = false;
+  }
+  sort();
+
+  if (links.value.length === 0) {
+    listing.value = false;
+    // Set default sidebar links for new shares
+    setDefaultSidebarLinks();
+    populateDefaults();
+  }
+});
+
+onMounted(() => {
+  // Listen for sidebar links updates from the SidebarLinks prompt
+  eventBus.on('shareSidebarLinksUpdated', handleSidebarLinksUpdate);
+  eventBus.on('pathSelected', onBannerFaviconPathSelected);
+  eventBus.on('pathPickerCancelled', onBannerFaviconPathPickerCancelled);
+});
+
+onBeforeUnmount(() => {
+  // Clean up event listeners
+  eventBus.off('shareSidebarLinksUpdated', handleSidebarLinksUpdate);
+  eventBus.off('pathSelected', onBannerFaviconPathSelected);
+  eventBus.off('pathPickerCancelled', onBannerFaviconPathPickerCancelled);
+});
 </script>
 
 <style scoped>

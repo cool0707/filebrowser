@@ -1,15 +1,15 @@
 <template>
   <div class="card-content">
     <div v-if="error !== ''" class="wrong-login card">{{ error }}</div>
-    <p v-if="generate">{{ $t("otp.generate") }}</p>
+    <p v-if="generate">{{ t("otp.generate") }}</p>
     <div v-if="generate" class="box__element box__center">
       <p aria-label="otp-url">{{ url }}</p>
-      <qrcode-vue class="qrcode" :value="url" :size="200" level="M"></qrcode-vue>
+      <QrcodeVue class="qrcode" :value="url" :size="200" level="M"></QrcodeVue>
     </div>
-    <p>{{ $t("otp.verifyInstructions") }}</p>
+    <p>{{ t("otp.verifyInstructions") }}</p>
     <input :class="{'form-invalid': error !== '' && code !== ''}" v-focus class="input" type="text" v-model="code"
       @keydown.enter.prevent="verifyCode"
-      :placeholder="$t('otp.codeInputPlaceholder')" />
+      :placeholder="t('otp.codeInputPlaceholder')" />
   </div>
 
   <div class="card-actions">
@@ -18,23 +18,25 @@
       type="button"
       class="button button--flat button--blue"
       @click="verifyCode"
-      :title="$t('general.verify')"
+      :title="t('general.verify')"
     >
-      {{ $t("general.verify") }}
+      {{ t("general.verify") }}
     </button>
     <button
       v-if="!succeeded && passkeyAvailable"
       type="button"
       class="button button--flat"
       @click="usePasskey"
-      :title="$t('login.passkeyLogin')"
+      :title="t('login.passkeyLogin')"
     >
-      <i class="material-symbols-outlined">passkey</i> {{ $t("login.passkeyLogin") }}
+      <i class="material-symbols-outlined">passkey</i> {{ t("login.passkeyLogin") }}
     </button>
   </div>
 </template>
 
-<script>
+<script setup vapor>
+import { computed, onMounted, ref, watch } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { mutations } from "@/store/index.ts";
 import { notify } from "@/notify/index.ts";
 import { authApi } from "@/api/index.js";
@@ -43,144 +45,135 @@ import { globalVars } from "@/utils/constants.ts";
 import { postLoginRedirectForServer, sanitizePostLoginRedirect } from "@/utils/safeRedirect.js";
 import QrcodeVue from "qrcode.vue";
 
-export default {
-  name: "totp",
-  components: {
-    QrcodeVue,
+const props = defineProps({
+  promptId: {
+    type: [String, Number],
+    default: null,
   },
-  data() {
-    return {
-      error: "",
-      code: "",
-      url: "",
-      succeeded: false,
-      verifyInFlight: false,
-    };
+  redirect: {
+    type: String,
+    default: "",
   },
-  computed: {
-    passkeyAvailable() {
-      return globalVars.passkeyAvailable;
-    },
+  recaptcha: {
+    type: String,
+    default: "",
   },
-  props: {
-    promptId: {
-      type: [String, Number],
-      default: null,
-    },
-    redirect: {
-      type: String,
-      default: "",
-    },
-    recaptcha: {
-      type: String,
-      default: "",
-    },
-    generate: {
-      type: Boolean,
-      default: false,
-    },
-    username: {
-      type: String,
-      default: "",
-    },
-    password: {
-      type: String,
-      default: "",
-    },
+  generate: {
+    type: Boolean,
+    default: false,
   },
-  async mounted() {
-    if (this.generate) {
-      if (String(this.password ?? "").trim() === "") {
-        this.error = this.$t("otp.passwordRequiredForGeneration");
-        return;
-      }
-      this.generateNewCode();
+  username: {
+    type: String,
+    default: "",
+  },
+  password: {
+    type: String,
+    default: "",
+  },
+});
+
+const { t } = useI18n();
+
+const error = ref("");
+const code = ref("");
+const url = ref("");
+const succeeded = ref(false);
+const verifyInFlight = ref(false);
+
+const passkeyAvailable = computed(() => globalVars.passkeyAvailable);
+
+async function generateNewCode() {
+  if (String(props.password ?? "").trim() === "") {
+    error.value = t("otp.passwordRequiredForGeneration");
+    return;
+  }
+  try {
+    const resp = await authApi.generateOTP(props.username, props.password);
+    url.value = resp.url;
+  } catch {
+    error.value = t("otp.generationFailed");
+    return;
+  }
+}
+
+async function verifyCode(event) {
+  event?.preventDefault?.();
+  if (verifyInFlight.value || succeeded.value) {
+    return;
+  }
+  if (!code.value) {
+    error.value = t("otp.invalidCodeType");
+    notify.showError(t("otp.invalidCodeType"));
+    return;
+  }
+  if (String(props.password ?? "").trim() === "") {
+    error.value = t("otp.passwordRequiredForGeneration");
+    notify.showError(t("otp.passwordRequiredForGeneration"));
+    return;
+  }
+  verifyInFlight.value = true;
+  try {
+    if (props.generate || props.redirect === "") {
+      await authApi.verifyOTP(props.username, props.password, code.value);
     }
-  },
-  watch: {
-    code() {
-      this.error = "";
-    },
-  },
-  methods: {
-    async generateNewCode() {
-      if (String(this.password ?? "").trim() === "") {
-        this.error = this.$t("otp.passwordRequiredForGeneration");
-        return;
-      }
-      try {
-        const resp = await authApi.generateOTP(this.username, this.password);
-        this.url = resp.url;
-      } catch (error) {
-        this.error = this.$t("otp.generationFailed");
-        return;
-      }
-    },
-    async verifyCode(event) {
-      event?.preventDefault?.();
-      if (this.verifyInFlight || this.succeeded) {
-        return;
-      }
-      if (!this.code) {
-        this.error = this.$t("otp.invalidCodeType");
-        notify.showError(this.$t("otp.invalidCodeType"));
-        return;
-      }
-      if (String(this.password ?? "").trim() === "") {
-        this.error = this.$t("otp.passwordRequiredForGeneration");
-        notify.showError(this.$t("otp.passwordRequiredForGeneration"));
-        return;
-      }
-      this.verifyInFlight = true;
-      try {
-        if (this.generate || this.redirect === "") {
-          await authApi.verifyOTP(this.username, this.password, this.code);
-        }
-        if (this.redirect !== "") {
-          await authApi.login(this.username, this.password, this.recaptcha, this.code);
-          await initAuth();
-          // The full page load drops the in-memory toast queue, so hand the toast to the next page
-          notify.queueToastForNextPage("success", this.$t("otp.verificationSucceed"));
-          window.location.replace(postLoginRedirectForServer(sanitizePostLoginRedirect(this.redirect), globalVars.baseURL));
-        }
-        void mutations.updateCurrentUser({ otpEnabled: true });
-        this.succeeded = true;
-        this.error = "";
-        if (this.redirect === "") {
-          notify.showSuccessToast(this.$t("otp.verificationSucceed"));
-        }
-        mutations.closeTopPrompt();
-      } catch (error) {
-        this.error = this.$t("otp.verificationFailed");
-        console.error("error", error);
-      } finally {
-        this.verifyInFlight = false;
-      }
-    },
-    async usePasskey() {
-      if (String(this.password ?? "").trim() === "") {
-        this.error = this.$t("otp.passwordRequiredForGeneration");
-        return;
-      }
-      this.verifyInFlight = true;
-      try {
-        await authApi.beginPasskeyLogin(this.username, this.password);
-        if (this.redirect !== "") {
-          await initAuth();
-          window.location.replace(postLoginRedirectForServer(sanitizePostLoginRedirect(this.redirect), globalVars.baseURL));
-        }
-        this.succeeded = true;
-        this.error = "";
-        mutations.closeTopPrompt();
-      } catch (error) {
-        this.error = error.message || this.$t("login.failedLogin");
-        console.error("error", error);
-      } finally {
-        this.verifyInFlight = false;
-      }
-    },
-  },
-};
+    if (props.redirect !== "") {
+      await authApi.login(props.username, props.password, props.recaptcha, code.value);
+      await initAuth();
+      // The full page load drops the in-memory toast queue, so hand the toast to the next page
+      notify.queueToastForNextPage("success", t("otp.verificationSucceed"));
+      window.location.replace(postLoginRedirectForServer(sanitizePostLoginRedirect(props.redirect), globalVars.baseURL));
+    }
+    void mutations.updateCurrentUser({ otpEnabled: true });
+    succeeded.value = true;
+    error.value = "";
+    if (props.redirect === "") {
+      notify.showSuccessToast(t("otp.verificationSucceed"));
+    }
+    mutations.closeTopPrompt();
+  } catch (localError) {
+    error.value = t("otp.verificationFailed");
+    console.error("error", localError);
+  } finally {
+    verifyInFlight.value = false;
+  }
+}
+
+async function usePasskey() {
+  if (String(props.password ?? "").trim() === "") {
+    error.value = t("otp.passwordRequiredForGeneration");
+    return;
+  }
+  verifyInFlight.value = true;
+  try {
+    await authApi.beginPasskeyLogin(props.username, props.password);
+    if (props.redirect !== "") {
+      await initAuth();
+      window.location.replace(postLoginRedirectForServer(sanitizePostLoginRedirect(props.redirect), globalVars.baseURL));
+    }
+    succeeded.value = true;
+    error.value = "";
+    mutations.closeTopPrompt();
+  } catch (localError) {
+    error.value = localError.message || t("login.failedLogin");
+    console.error("error", localError);
+  } finally {
+    verifyInFlight.value = false;
+  }
+}
+
+watch(code, () => {
+  error.value = "";
+});
+
+onMounted(async () => {
+  if (props.generate) {
+    if (String(props.password ?? "").trim() === "") {
+      error.value = t("otp.passwordRequiredForGeneration");
+      return;
+    }
+    generateNewCode();
+  }
+});
 </script>
 
 <style scoped>

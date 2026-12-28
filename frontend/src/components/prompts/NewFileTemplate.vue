@@ -1,6 +1,6 @@
 <template>
   <div class="card-content">
-    <p>{{ $t('prompts.newFileTemplateMessage') }}</p>
+    <p>{{ t('prompts.newFileTemplateMessage') }}</p>
     <div
       v-for="(item, index) in localItems"
       :key="index"
@@ -32,8 +32,8 @@
         <button
           type="button"
           class="button form-button flat-left"
-          :title="$t('general.delete')"
-          :aria-label="$t('general.delete')"
+          :title="t('general.delete')"
+          :aria-label="t('general.delete')"
           @click="removeItem(index)"
         >
           <i class="material-symbols-outlined">delete</i>
@@ -51,14 +51,14 @@
           class="input form-form flat-right"
           type="text"
           v-model.trim="newItem"
-          :placeholder="$t('prompts.newFileTemplatePlaceholder')"
+          :placeholder="t('prompts.newFileTemplatePlaceholder')"
           @keydown.enter.prevent="addItem"
         />
         <button
           type="button"
           class="button form-button flat-left"
-          :title="$t('general.add')"
-          :aria-label="$t('general.add')"
+          :title="t('general.add')"
+          :aria-label="t('general.add')"
           @click="addItem"
         >
           <i class="material-symbols-outlined">add</i>
@@ -69,64 +69,61 @@
   <DialogActions @confirm="save" />
 </template>
 
-<script>
+<script setup vapor>
+import { onBeforeUnmount, ref } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { getters, mutations } from "@/store/index.ts";
 import { getTypeInfoFromExt } from "@/utils/mimetype.js";
 import { createDragReorder } from "@/utils/dragAndDropReorder.js";
 import DialogActions from "@/components/DialogActions.vue";
 
-export default {
-  name: "new-file-template",
-  components: { DialogActions },
-  props: {
-    promptId: {
-      type: [String, Number],
-      default: null,
-    },
-    items: {
-      type: Array,
-      default: () => [],
-    },
+const props = defineProps({
+  promptId: {
+    type: [String, Number],
+    default: null,
   },
-  data() {
-    return {
-      localItems: Array.isArray(this.items) ? [...this.items] : [],
-      newItem: "",
-      dragReorder: createDragReorder({
-        getOrder: () => [...this.localItems],
-        setOrder: (snapshot) => { this.localItems = snapshot; },
-      }),
-    };
+  items: {
+    type: Array,
+    default: () => [],
   },
-  beforeUnmount() {
-    this.dragReorder.cancel();
-  },
-  methods: {
-    addItem() {
-      const value = this.newItem.trim();
-      if (!value) return;
-      this.localItems.push(value);
-      this.newItem = "";
-    },
-    removeItem(index) {
-      this.localItems.splice(index, 1);
-    },
-    typeInfoFor(item) {
-      return getTypeInfoFromExt(item);
-    },
-    cancel() {
-      mutations.closeTopPrompt();
-    },
-    save() {
-      const confirm = getters.currentPrompt()?.confirm;
-      const cleaned = this.localItems.map((v) => v.trim()).filter(Boolean);
-      if (typeof confirm === "function") {
-        confirm(cleaned);
-      }
-      mutations.closeTopPrompt();
-    },
-  },
-};
+});
+
+const { t } = useI18n();
+
+const localItems = ref(Array.isArray(props.items) ? [...props.items] : []);
+const newItem = ref("");
+const dragReorder = ref(createDragReorder({
+  getOrder: () => [...localItems.value],
+  setOrder: (snapshot) => { localItems.value = snapshot; },
+}));
+
+function addItem() {
+  const value = newItem.value.trim();
+  if (!value) return;
+  localItems.value.push(value);
+  newItem.value = "";
+}
+
+function removeItem(index) {
+  localItems.value.splice(index, 1);
+}
+
+function typeInfoFor(item) {
+  return getTypeInfoFromExt(item);
+}
+
+function save() {
+  const confirm = getters.currentPrompt()?.confirm;
+  const cleaned = localItems.value.map((v) => v.trim()).filter(Boolean);
+  if (typeof confirm === "function") {
+    confirm(cleaned);
+  }
+  mutations.closeTopPrompt();
+}
+
+onBeforeUnmount(() => {
+  dragReorder.value.cancel();
+});
 </script>
 
 <style scoped>

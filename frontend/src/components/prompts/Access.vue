@@ -85,7 +85,7 @@
         :aria-label="t('general.access')"
       >
         <template #cell-edit="{ row }">
-          <button type="button" @click="deleteAccess(row.entry)" class="action" :aria-label="t('general.delete')"
+          <button type="button" @click="deleteAccess((row as { entry: AccessEntry }).entry)" class="action" :aria-label="t('general.delete')"
             :title="t('general.delete')">
             <i class="material-symbols">delete</i>
           </button>
@@ -111,7 +111,7 @@
   />
 </template>
 
-<script setup lang="ts">
+<script setup vapor lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "@/i18n/index.ts";
 import { notify } from "@/notify/index.ts";

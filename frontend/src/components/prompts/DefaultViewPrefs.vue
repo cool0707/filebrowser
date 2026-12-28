@@ -2,20 +2,20 @@
   <div class="card-content view-defaults settings-items">
     <div class="setting-row item">
       <div class="label">
-        <span id="default-view-mode-label">{{ $t('profileSettings.defaultViewMode') }}</span>
-        <HelpTooltipIcon :text="$t('profileSettings.defaultViewModeDescription')" />
+        <span id="default-view-mode-label">{{ t('profileSettings.defaultViewMode') }}</span>
+        <HelpTooltipIcon :text="t('profileSettings.defaultViewModeDescription')" />
       </div>
       <ExpandDropdown
         v-model="localViewMode"
         :options="viewModeOptions"
-        :aria-label="$t('profileSettings.defaultViewMode')"
+        :aria-label="t('profileSettings.defaultViewMode')"
         :disabled="viewModeDisabled"
       />
     </div>
     <div class="setting-row slider-row item">
       <div class="label">
-        <label for="default-gallery-size">{{ $t('profileSettings.defaultGallerySize') }}</label>
-        <HelpTooltipIcon :text="$t('profileSettings.defaultGallerySizeDescription')" />
+        <label for="default-gallery-size">{{ t('profileSettings.defaultGallerySize') }}</label>
+        <HelpTooltipIcon :text="t('profileSettings.defaultGallerySizeDescription')" />
       </div>
       <div class="setting-row">
         <input
@@ -33,70 +33,59 @@
   <DialogActions @confirm="save" />
 </template>
 
-<script>
+<script setup vapor>
+import { computed, ref } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import { getters, mutations } from "@/store/index.ts";
 import ExpandDropdown from "@/components/settings/ExpandDropdown.vue";
 import HelpTooltipIcon from "@/components/HelpTooltipIcon.vue";
 import DialogActions from "@/components/DialogActions.vue";
 
-export default {
-  name: "default-view-prefs",
-  components: {
-    DialogActions,
-    ExpandDropdown,
-    HelpTooltipIcon,
+const props = defineProps({
+  promptId: {
+    type: [String, Number],
+    default: null,
   },
-  props: {
-    promptId: {
-      type: [String, Number],
-      default: null,
-    },
-    viewMode: {
-      type: String,
-      default: "normal",
-    },
-    gallerySize: {
-      type: Number,
-      default: 3,
-    },
-    viewModeDisabled: {
-      type: Boolean,
-      default: false,
-    },
-    gallerySizeDisabled: {
-      type: Boolean,
-      default: false,
-    },
+  viewMode: {
+    type: String,
+    default: "normal",
   },
-  data() {
-    return {
-      localViewMode: this.viewMode,
-      localGallerySize: this.gallerySize,
-    };
+  gallerySize: {
+    type: Number,
+    default: 3,
   },
-  computed: {
-    viewModeOptions() {
-      return [
-        { value: "list", label: this.$t("buttons.listView") },
-        { value: "normal", label: this.$t("buttons.normalView") },
-        { value: "icons", label: this.$t("buttons.galleryView") },
-      ];
-    },
+  viewModeDisabled: {
+    type: Boolean,
+    default: false,
   },
-  methods: {
-    save() {
-      const confirm = getters.currentPrompt()?.confirm;
-      const parsedSize = Number(this.localGallerySize);
-      const size = Number.isFinite(parsedSize)
-        ? Math.min(9, Math.max(1, parsedSize))
-        : 3;
-      if (typeof confirm === "function") {
-        confirm({ viewMode: this.localViewMode, gallerySize: size });
-      }
-      mutations.closeTopPrompt();
-    },
+  gallerySizeDisabled: {
+    type: Boolean,
+    default: false,
   },
-};
+});
+
+const { t } = useI18n();
+
+const localViewMode = ref(props.viewMode);
+const localGallerySize = ref(props.gallerySize);
+
+const viewModeOptions = computed(() => [
+  { value: "list", label: t("buttons.listView") },
+  { value: "normal", label: t("buttons.normalView") },
+  { value: "icons", label: t("buttons.galleryView") },
+]);
+
+function save() {
+  const confirm = getters.currentPrompt()?.confirm;
+  const parsedSize = Number(localGallerySize.value);
+  const size = Number.isFinite(parsedSize)
+    ? Math.min(9, Math.max(1, parsedSize))
+    : 3;
+  if (typeof confirm === "function") {
+    confirm({ viewMode: localViewMode.value, gallerySize: size });
+  }
+  mutations.closeTopPrompt();
+}
 </script>
 
 <style scoped>

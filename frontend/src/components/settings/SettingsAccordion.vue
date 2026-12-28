@@ -4,31 +4,26 @@
   </div>
 </template>
 
-<script>
+<script setup vapor>
+import { provide } from "vue";
 import { SETTINGS_ACCORDION_KEY } from "./settingsAccordion.js";
 
-export default {
-  name: "SettingsAccordion",
-  props: {
-    modelValue: {
-      type: String,
-      default: null,
-    },
+const props = defineProps({
+  modelValue: {
+    type: String,
+    default: null,
   },
-  emits: {
-    "update:modelValue": (name) => name === null || typeof name === "string",
+});
+
+const emit = defineEmits({
+  "update:modelValue": (name) => name === null || typeof name === "string",
+});
+
+provide(SETTINGS_ACCORDION_KEY, {
+  expanded: () => props.modelValue,
+  toggle: (name) => {
+    const next = props.modelValue === name ? null : name;
+    emit("update:modelValue", next);
   },
-  /** @returns {Record<symbol, { expanded: () => string | null, toggle: (name: string) => void }>} */
-  provide() {
-    return {
-      [SETTINGS_ACCORDION_KEY]: {
-        expanded: () => this.modelValue,
-        toggle: (name) => {
-          const next = this.modelValue === name ? null : name;
-          this.$emit("update:modelValue", next);
-        },
-      },
-    };
-  },
-};
+});
 </script>

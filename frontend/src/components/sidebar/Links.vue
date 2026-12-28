@@ -9,7 +9,7 @@
         @click="goHome()" class="material-symbols action button">home</i>
       <span
         class="sidebar-mode-toggle-wrap item"
-        @mouseenter="showTooltip($event, $t('sidebar.switchMode'))"
+        @mouseenter="showTooltip($event, t('sidebar.switchMode'))"
         @mouseleave="hideTooltip"
       >
         <ToggleSwitch
@@ -18,15 +18,15 @@
           :model-value="mode === 'navigation'"
           off-icon="format_list_bulleted"
           on-icon="link"
-          :name="$t('general.links')"
-          :aria-label="$t('sidebar.switchMode')"
+          :name="t('general.links')"
+          :aria-label="t('sidebar.switchMode')"
           @update:model-value="onSidebarModeToggle"
         />
       </span>
       <i v-if="isShare" aria-label="Edit Share" @mouseenter="showTooltip($event, editShareText)" @mouseleave="hideTooltip"
         :class="{ 'disabled': !canEdit }"
         @click="showEditShareHover" class="material-symbols action button">edit</i>
-      <i v-else @mouseenter="showTooltip($event, $t('sidebar.customizeLinks'))" @mouseleave="hideTooltip"
+      <i v-else @mouseenter="showTooltip($event, t('sidebar.customizeLinks'))" @mouseleave="hideTooltip"
         aria-label="Edit Links"
         @click="openSidebarLinksPrompt" class="material-symbols action button">edit</i>
     </div>
@@ -40,7 +40,7 @@
         class="sidebar-source-switcher"
         :model-value="activeSource"
         :options="sourceDropdownOptions"
-        :aria-label="$t('general.source')"
+        :aria-label="t('general.source')"
         @update:model-value="navigateToSource"
       />
     </div>
@@ -64,7 +64,7 @@
               :aria-label="link.name" class="action button sidebar-link-button" @click.prevent="handleLinkClick(link)">
               <div class="link-container">
                 <i class="material-symbols link-icon">open_in_new</i>
-                <span>{{ $t('buttons.goToSource') }}</span>
+                <span>{{ t('buttons.goToSource') }}</span>
               </div>
             </a>
             <!-- Source-type links (source, source-minimal, source-alt, source-hybrid, source-hybrid-2); usage bar hidden for source-minimal -->
@@ -91,7 +91,7 @@
                   icon="warning"
                   icon-style="symbols"
                   icon-class="warning-icon"
-                  :text="$t('sidebar.sourceNotAccessible')"
+                  :text="t('sidebar.sourceNotAccessible')"
                 />
                 <span>{{ link.name }}</span>
                 <i v-if="hasUsageInfo(link)" class="no-select material-symbols-outlined tooltip-info-icon"
@@ -155,7 +155,10 @@
   </div>
 </template>
 
-<script>
+<script setup vapor>
+import { computed, onBeforeUnmount, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { useI18n } from "@/i18n/index.ts";
 import HelpTooltipIcon from "@/components/HelpTooltipIcon.vue";
 import { state, getters, mutations } from "@/store/index.ts";
 import {
@@ -180,444 +183,424 @@ import FileTree from '@/components/files/FileTree.vue';
 import ExpandDropdown from "@/components/settings/ExpandDropdown.vue";
 import { slideEnter, slideLeave } from "@/utils/transitions.ts";
 import ToggleSwitch from "@/components/settings/ToggleSwitch.vue";
-export default {
-  name: "SidebarLinks",
-  components: {
-    HelpTooltipIcon,
-    ProgressBar,
-    ShareInfo,
-    FileTree,
-    ExpandDropdown,
-    ToggleSwitch,
-  },
-  data() {
-    return {
-      pressedSourceInfo: null,
-    };
-  },
-  computed: {
-    useTapForSourceTooltip() {
-      return useTapForTooltip();
-    },
-    editShareText() {
-      return this.$t("general.shareManagement");
-    },
-    canEdit() {
-      return state.shareInfo?.canEditShare || false;
-    },
-    isLoggedIn() {
-      return getters.isLoggedIn();
-    },
-    currentSource() {
-      return state.req?.source || null;
-    },
-    currentPath() {
-      return state.req?.path || '/';
-    },
-    isShare: () => getters.isShare(),
-    hasLinks() {
-      return this.sidebarLinksToDisplay.length > 0;
-    },
-    user: () => (state.user || {username: 'anonymous'}),
-    sourceInfo() {
-      // Access state.sources.info to create reactive dependency
-      return state.sources.info;
-    },
-    activeSource: () => state.sources.current,
-    realtimeActive: () => state.realtimeActive,
-    hasSourceInfo: () => state.sources.hasSourceInfo,
-    showSidebarLinks() {
-      // Always show sidebar links section (replaces sources)
-      return true;
-    },
-    hasCustomLinks() {
-      // Check if user has customized their links
-      return this.user?.sidebarLinks && this.user.sidebarLinks.length > 0;
-    },
-    // Share info card props
-    disableShareCard() {
-      return state.shareInfo?.disableShareCard;
-    },
-    sidebarLinksToDisplay() {
-      // If viewing a share, use share's links
-      if (getters.isShare() && state.shareInfo?.sidebarLinks?.length > 0) {
-        return state.shareInfo.sidebarLinks;
+
+const { t } = useI18n();
+const route = useRoute();
+const router = useRouter();
+
+const pressedSourceInfo = ref(null);
+
+const useTapForSourceTooltip = computed(() => useTapForTooltip());
+const editShareText = computed(() => t("general.shareManagement"));
+const canEdit = computed(() => state.shareInfo?.canEditShare || false);
+const isLoggedIn = computed(() => getters.isLoggedIn());
+const currentSource = computed(() => state.req?.source || null);
+const currentPath = computed(() => state.req?.path || '/');
+const isShare = computed(() => getters.isShare());
+const user = computed(() => state.user || {username: 'anonymous'});
+
+const sourceInfo = computed(() => {
+  // Access state.sources.info to create reactive dependency
+  return state.sources.info;
+});
+
+const activeSource = computed(() => state.sources.current);
+const realtimeActive = computed(() => state.realtimeActive);
+const hasSourceInfo = computed(() => state.sources.hasSourceInfo);
+
+const hasCustomLinks = computed(() => {
+  // Check if user has customized their links
+  return user.value?.sidebarLinks && user.value.sidebarLinks.length > 0;
+});
+
+// Share info card props
+const disableShareCard = computed(() => state.shareInfo?.disableShareCard);
+
+const sidebarLinksToDisplay = computed(() => {
+  // If viewing a share, use share's links
+  if (getters.isShare() && state.shareInfo?.sidebarLinks?.length > 0) {
+    return state.shareInfo.sidebarLinks;
+  }
+  // If user has custom links, use those
+  if (hasCustomLinks.value) {
+    return user.value.sidebarLinks;
+  }
+  // Otherwise, return default links (sources)
+  return getDefaultLinks();
+});
+
+// List all source names for the dropdown menu
+const sourceNames = computed(() => Object.keys(state.sources.info || {}));
+
+const mode = computed(() => getters.sidebarMode());
+
+// Build a map from source name to its custom link (if any)
+const sourceLinkMap = computed(() => {
+  const map = {};
+  if (user.value?.sidebarLinks) {
+    for (const link of user.value.sidebarLinks) {
+      if (isSourceCategory(link.category) && link.sourceName && !map[link.sourceName]) {
+        map[link.sourceName] = link;
       }
-      // If user has custom links, use those
-      if (this.hasCustomLinks) {
-        return this.user.sidebarLinks;
+    }
+  }
+  return map;
+});
+
+const dropdownSourceItems = computed(() => sourceNames.value.map(rawName => {
+  const customLink = getObjectProperty(sourceLinkMap.value, rawName);
+  return {
+    rawName,
+    displayName: customLink ? customLink.name : rawName,
+  };
+}));
+
+const sourceDropdownOptions = computed(() => dropdownSourceItems.value.map((item) => ({
+  value: item.rawName,
+  label: item.displayName,
+})));
+
+function isSourceCategory(category) {
+  return isSourceSidebarCategory(category);
+}
+
+function isHybridCategory(category) {
+  const base = baseSidebarCategory(category);
+  return base === 'source-hybrid' || base === 'source-hybrid-2';
+}
+
+/** Disk capacity for the link's scope: aggregated nested mounts (default) or root filesystem only (-root categories). */
+function getUsageTotal(link, sourceInfo) {
+  const root = isRootOnlySidebarCategory(link.category);
+  const total = root ? (sourceInfo.totalRoot || 0) : (sourceInfo.total || 0);
+  return total > 0 ? total : (sourceInfo.total || 1);
+}
+
+/** Disk-reported used bytes for the link's scope. */
+function getDiskUsed(link, sourceInfo) {
+  return isRootOnlySidebarCategory(link.category)
+    ? (sourceInfo.usedAltRoot || 0)
+    : (sourceInfo.usedAlt || 0);
+}
+
+function hasUsageInfo(link) {
+  if (!isSourceCategory(link.category) || !link.sourceName) return false;
+  if (!hasSourceInfo.value || !isLinkAccessible(link)) return false;
+  if (baseSidebarCategory(link.category) === 'source-minimal') return false;
+  const info = sourceInfo.value[link.sourceName] || {};
+  if (info.scopeQuota?.limitBytes > 0) return true;
+  return (info.used || 0) > 0 || (info.usedAlt || 0) > 0;
+}
+
+function getLinkHref(link) {
+  // Add baseURL to target for href display
+  if (!link.target) return '#';
+  const lowerTarget = link.target.toLowerCase();
+  if (lowerTarget.startsWith('http://') || lowerTarget.startsWith('https://')) return link.target;
+
+  const baseURL = globalVars.baseURL || '';
+  let fullPath;
+
+  // Construct full path based on link category
+  if (isSourceCategory(link.category)) {
+    // For source links, use sourceName and relative target
+    if (!link.sourceName) return '#';
+    const localSourceInfo = sourceInfo.value[link.sourceName];
+    if (!localSourceInfo) return '#'; // Source not found
+    const encodedSourceName = encodeURIComponent(link.sourceName);
+    const targetPath = link.target.startsWith('/') ? link.target.slice(1) : link.target;
+    fullPath = `/files/${encodedSourceName}/${targetPath}`;
+  } else {
+    // For other links (tools, custom, share), use target as-is
+    fullPath = link.target;
+  }
+
+  const target = fullPath.startsWith('/') ? fullPath.slice(1) : fullPath;
+  return baseURL + target;
+}
+
+function goHome() {
+  if (!isLoggedIn.value) {
+    return;
+  }
+  router.push('/');
+}
+
+function getDefaultLinks() {
+  // Generate default links from sources the user can access.
+  const defaultLinks = [];
+  const scopedSourceNames = new Set(
+    (user.value?.scopes || [])
+      .map((scope) => scope?.name)
+      .filter((name) => typeof name === "string" && name.length > 0),
+  );
+  const limitToScopes = scopedSourceNames.size > 0;
+
+  if (sourceInfo.value) {
+    for (const sourceName of Object.keys(sourceInfo.value)) {
+      if (limitToScopes && !scopedSourceNames.has(sourceName)) {
+        continue;
       }
-      // Otherwise, return default links (sources)
-      return this.getDefaultLinks();
-    },
-    // List all source names for the dropdown menu
-    sourceNames() {
-      return Object.keys(state.sources.info || {});
-    },
-    mode() {
-      return getters.sidebarMode();
-    },
-    // Build a map from source name to its custom link (if any)
-    sourceLinkMap() {
-      const map = {};
-      if (this.user?.sidebarLinks) {
-        for (const link of this.user.sidebarLinks) {
-          if (this.isSourceCategory(link.category) && link.sourceName && !map[link.sourceName]) {
-            map[link.sourceName] = link;
-          }
-        }
-      }
-      return map;
-    },
-    dropdownSourceItems() {
-      return this.sourceNames.map(rawName => {
-        const customLink = getObjectProperty(this.sourceLinkMap, rawName);
-        return {
-          rawName,
-          displayName: customLink ? customLink.name : rawName,
-        };
+      defaultLinks.push({
+        name: sourceName,
+        category: "source",
+        target: "/",
+        icon: "",
+        sourceName: sourceName,
       });
-    },
-    sourceDropdownOptions() {
-      return this.dropdownSourceItems.map((item) => ({
-        value: item.rawName,
-        label: item.displayName,
-      }));
-    },
-  },
-  beforeUnmount() {
-    hideInteractiveTooltip(true);
-  },
-  methods: {
-    slideEnter,
-    slideLeave,
-    isSourceCategory(category) {
-      return isSourceSidebarCategory(category);
-    },
-    isHybridCategory(category) {
-      const base = baseSidebarCategory(category);
-      return base === 'source-hybrid' || base === 'source-hybrid-2';
-    },
-    baseSidebarCategory,
-    /** Disk capacity for the link's scope: aggregated nested mounts (default) or root filesystem only (-root categories). */
-    getUsageTotal(link, sourceInfo) {
-      const root = isRootOnlySidebarCategory(link.category);
-      const total = root ? (sourceInfo.totalRoot || 0) : (sourceInfo.total || 0);
-      return total > 0 ? total : (sourceInfo.total || 1);
-    },
-    /** Disk-reported used bytes for the link's scope. */
-    getDiskUsed(link, sourceInfo) {
-      return isRootOnlySidebarCategory(link.category)
-        ? (sourceInfo.usedAltRoot || 0)
-        : (sourceInfo.usedAlt || 0);
-    },
-    getIconClass,
-    hasUsageInfo(link) {
-      if (!this.isSourceCategory(link.category) || !link.sourceName) return false;
-      if (!this.hasSourceInfo || !this.isLinkAccessible(link)) return false;
-      if (baseSidebarCategory(link.category) === 'source-minimal') return false;
-      const info = this.sourceInfo[link.sourceName] || {};
-      if (info.scopeQuota?.limitBytes > 0) return true;
-      return (info.used || 0) > 0 || (info.usedAlt || 0) > 0;
-    },
-    getLinkHref(link) {
-      // Add baseURL to target for href display
-      if (!link.target) return '#';
-      const lowerTarget = link.target.toLowerCase();
-      if (lowerTarget.startsWith('http://') || lowerTarget.startsWith('https://')) return link.target;
+    }
+  }
 
-      const baseURL = globalVars.baseURL || '';
-      let fullPath;
+  return defaultLinks;
+}
 
-      // Construct full path based on link category
-      if (this.isSourceCategory(link.category)) {
-        // For source links, use sourceName and relative target
-        if (!link.sourceName) return '#';
-        const sourceInfo = this.sourceInfo[link.sourceName];
-        if (!sourceInfo) return '#'; // Source not found
-        const encodedSourceName = encodeURIComponent(link.sourceName);
-        const targetPath = link.target.startsWith('/') ? link.target.slice(1) : link.target;
-        fullPath = `/files/${encodedSourceName}/${targetPath}`;
-      } else {
-        // For other links (tools, custom, share), use target as-is
-        fullPath = link.target;
-      }
-
-      const target = fullPath.startsWith('/') ? fullPath.slice(1) : fullPath;
-      return baseURL + target;
-    },
-    goHome() {
-      if (!this.isLoggedIn) {
-        return;
-      }
-      this.$router.push('/');
-    },
-    getDefaultLinks() {
-      // Generate default links from sources the user can access.
-      const defaultLinks = [];
-      const scopedSourceNames = new Set(
-        (this.user?.scopes || [])
-          .map((scope) => scope?.name)
-          .filter((name) => typeof name === "string" && name.length > 0),
-      );
-      const limitToScopes = scopedSourceNames.size > 0;
-
-      if (this.sourceInfo) {
-        for (const sourceName of Object.keys(this.sourceInfo)) {
-          if (limitToScopes && !scopedSourceNames.has(sourceName)) {
-            continue;
-          }
-          defaultLinks.push({
-            name: sourceName,
-            category: "source",
-            target: "/",
-            icon: "",
-            sourceName: sourceName,
-          });
-        }
-      }
-
-      return defaultLinks;
-    },
-    isLinkAccessible(link) {
-      // Check if link is accessible
-      if (this.isSourceCategory(link.category)) {
-        // Use sourceName to check if the source is accessible
-        if (!link.sourceName) return false;
-        for (const [name] of Object.entries(this.sourceInfo || {})) {
-          if (name === link.sourceName) {
-            return true;
-          }
-        }
-        return false;
-      }
-      // Tools and custom links: tools require access; hub requires any tool access
-      if (link.category === "tool") {
-        const targetPath = String(link.target || "").split(/[?#]/)[0];
-        if (targetPath === "/tools") {
-          return availableTools().length > 0;
-        }
-        const toolId = toolIdFromPath(targetPath);
-        return toolId ? hasToolAccess(toolId) : false;
-      }
-      return true;
-    },
-    isLinkActive(link) {
-      // Check if the current route matches this link
-      if (this.isSourceCategory(link.category)) {
-        // Use sourceName to check if we're currently in this source
-        return link.sourceName && state.req.source === link.sourceName;
-      }
-      // For all other links (tools, custom, share), compare target with route path
-      return this.$route.path === link.target;
-    },
-    getSourceInfoForLink(link) {
-      // Method that directly accesses reactive sourceInfo
-      // Vue will track this dependency when called in template
-      if (!this.isSourceCategory(link.category) || !link.sourceName) return {};
-      // Direct access to reactive computed property ensures Vue tracks changes
-      return this.sourceInfo && link.sourceName ? this.sourceInfo[link.sourceName] || {} : {};
-    },
-    getProgressBarStatus(link, sourceInfo) {
-      if (sourceInfo.status === 'indexing' && sourceInfo.complexity === 0) {
-        return 'indexing';
-      }
-      if (this.hasUsageScopeMismatch(link, sourceInfo)) {
-        return 'conflict';
-      }
-      return 'default';
-    },
-    hasUsageScopeMismatch(link, sourceInfo) {
-      if (!link || !sourceInfo) return false;
-      const base = baseSidebarCategory(link.category);
-      if (base !== 'source' && base !== 'source-hybrid' && base !== 'source-hybrid-2') {
-        return false;
-      }
-      if (sourceInfo.usageScopeMismatch && !isRootOnlySidebarCategory(link.category)) {
+function isLinkAccessible(link) {
+  // Check if link is accessible
+  if (isSourceCategory(link.category)) {
+    // Use sourceName to check if the source is accessible
+    if (!link.sourceName) return false;
+    for (const [name] of Object.entries(sourceInfo.value || {})) {
+      if (name === link.sourceName) {
         return true;
       }
-      const used = Number(sourceInfo.used) || 0;
-      const total = Number(this.getUsageTotal(link, sourceInfo)) || 0;
-      return total > 0 && used > total;
-    },
-    getProgressBarValue(link, sourceInfo) {
-      if (sourceInfo.scopeQuota?.limitBytes > 0) {
-        return sourceInfo.scopeQuota.usedBytes || 0;
-      }
-      // Called with (link, sourceInfo) from both modes
-      if (baseSidebarCategory(link.category) === 'source-alt') {
-        return this.getDiskUsed(link, sourceInfo);
-      }
-      return sourceInfo.used || 0;
-    },
-    getProgressBarMax(link, sourceInfo) {
-      if (sourceInfo.scopeQuota?.limitBytes > 0) {
-        return sourceInfo.scopeQuota.limitBytes;
-      }
-      return sourceInfo.total || 1;
-    },
-    getProgressBarReserved(sourceInfo) {
-      return sourceInfo.scopeQuota?.reservedBytes || 0;
-    },
-    handleLinkClick(link) {
-      // Handle special share actions
-      if (link.category === 'shareInfo') {
-        mutations.showPrompt({ name: "ShareInfo" });
-        return;
-      }
-      if (link.category === 'download') {
-        this.goToDownload();
-        return;
-      }
+    }
+    return false;
+  }
+  // Tools and custom links: tools require access; hub requires any tool access
+  if (link.category === "tool") {
+    const targetPath = String(link.target || "").split(/[?#]/)[0];
+    if (targetPath === "/tools") {
+      return availableTools().length > 0;
+    }
+    const toolId = toolIdFromPath(targetPath);
+    return toolId ? hasToolAccess(toolId) : false;
+  }
+  return true;
+}
 
-      // Don't navigate if link is not accessible
-      if (!this.isLinkAccessible(link)) {
-        return;
-      }
+function isLinkActive(link) {
+  // Check if the current route matches this link
+  if (isSourceCategory(link.category)) {
+    // Use sourceName to check if we're currently in this source
+    return link.sourceName && state.req.source === link.sourceName;
+  }
+  // For all other links (tools, custom, share), compare target with route path
+  return route.path === link.target;
+}
 
-      if (this.isSourceCategory(link.category)) {
-        // For source links, use sourceName and target (relative path)
-        if (!link.sourceName) return;
-        const path = link.target || "/";
-        goToItem(link.sourceName, path, {}, false, false);
-        return;
-      }
+function getProgressBarStatus(link, sourceInfo) {
+  if (sourceInfo.status === 'indexing' && sourceInfo.complexity === 0) {
+    return 'indexing';
+  }
+  if (hasUsageScopeMismatch(link, sourceInfo)) {
+    return 'conflict';
+  }
+  return 'default';
+}
 
-      const lowerTarget = link.target.toLowerCase();
-      if (lowerTarget.startsWith('http://') || lowerTarget.startsWith('https://')) {
-        window.open(link.target, "_blank");
-        return;
-      }
-      // For all other links (tools, custom, share), navigate using target directly
-      const currentBase = this.$route.path;
-      const targetBase = link.target.split('?')[0]; // strip any query from target -- this to avoid an error when navigating back with browser history
+function hasUsageScopeMismatch(link, sourceInfo) {
+  if (!link || !sourceInfo) return false;
+  const base = baseSidebarCategory(link.category);
+  if (base !== 'source' && base !== 'source-hybrid' && base !== 'source-hybrid-2') {
+    return false;
+  }
+  if (sourceInfo.usageScopeMismatch && !isRootOnlySidebarCategory(link.category)) {
+    return true;
+  }
+  const used = Number(sourceInfo.used) || 0;
+  const total = Number(getUsageTotal(link, sourceInfo)) || 0;
+  return total > 0 && used > total;
+}
 
-      if (currentBase === targetBase) {
-        this.$router.replace(link.target);
-      } else {
-        this.$router.push(link.target);
-      }
-      mutations.closeTopPrompt();
-    },
-    goToDownload() {
-      showShareDownloadPrompt([{
-        path: state.req?.path || "/",
-        name: state.req?.name,
-        type: state.req?.type,
-        size: state.req?.size,
-        isDir: state.req?.type === "directory",
-      }]);
-    },
-    navigateTo(path, hash) {
-      mutations.setPreviousHistoryItem({
-        name: state.req?.name,
-        source: state.req?.source,
-        path: state.req?.path,
-      });
-      this.$router.push({ path: path, hash: hash });
-      mutations.closeTopPrompt();
-    },
-    openSidebarLinksPrompt() {
-      if (!this.isLoggedIn) {
-        return;
-      }
-      mutations.showPrompt({
-        name: "SidebarLinks",
-      });
-    },
-    showTooltip(event, text) {
-      if (text) {
-        showHoverTooltip(text, event);
-      }
-    },
-    hideTooltip() {
-      hideInteractiveTooltip();
-    },
-    onSourceInfoClick(event, info) {
-      onComponentTooltipClick(this.sourceInfoTooltipOptions(event, info));
-    },
-    onSourceInfoTouchStart(sourceName) {
-      if (useTapForTooltip()) {
-        this.pressedSourceInfo = sourceName;
-      }
-    },
-    onSourceInfoTouchEnd(event, info) {
-      this.pressedSourceInfo = null;
-      onComponentTooltipTouchEnd(this.sourceInfoTooltipOptions(event, info));
-    },
-    onSourceInfoTouchCancel() {
-      this.pressedSourceInfo = null;
-    },
-    sourceInfoTooltipOptions(event, info) {
-      return {
-        event,
-        component: IndexInfo,
-        componentProps: { info },
-        pointerEvents: this.useTapForSourceTooltip,
-        propsMatcher: (props) => props.info?.name === info?.name,
-      };
-    },
-    onSourceInfoMouseEnter(event, info) {
-      this.showSourceHoverTooltip(event, info);
-    },
-    onSourceInfoMouseLeave() {
-      this.pressedSourceInfo = null;
-      if (this.useTapForSourceTooltip) {
-        return;
-      }
-      this.hideTooltip();
-    },
-    showSourceHoverTooltip(event, info) {
-      if (!info?.name) {
-        return;
-      }
-      showHoverComponentTooltip({
-        component: IndexInfo,
-        componentProps: { info },
-        event,
-      });
-    },
-    async showEditShareHover() {
-      if (!this.canEdit) {
-        return;
-      }
-      // Get the current share hash and fetch full share details
-      const shareHash = state.shareInfo?.hash;
-      if (!shareHash) {
-        console.error("No share hash found");
-        return;
-      }
+function getProgressBarValue(link, sourceInfo) {
+  if (sourceInfo.scopeQuota?.limitBytes > 0) {
+    return sourceInfo.scopeQuota.usedBytes || 0;
+  }
+  // Called with (link, sourceInfo) from both modes
+  if (baseSidebarCategory(link.category) === 'source-alt') {
+    return getDiskUsed(link, sourceInfo);
+  }
+  return sourceInfo.used || 0;
+}
 
-      try {
-        // Fetch the full share details to pass to the edit dialog
-        // The shareInfo object should already have most details we need
-        const shareData = {
-          ...state.shareInfo,
-          hash: shareHash,
-        };
+function getProgressBarMax(link, sourceInfo) {
+  if (sourceInfo.scopeQuota?.limitBytes > 0) {
+    return sourceInfo.scopeQuota.limitBytes;
+  }
+  return sourceInfo.total || 1;
+}
 
-        mutations.showPrompt({
-          name: "share",
-          props: {
-            editing: true,
-            link: shareData,
-          },
-        });
-      } catch (err) {
-        console.error("Failed to open edit share dialog:", err);
-      }
-    },
-    onSidebarModeToggle(isNavigation) {
-      mutations.setSidebarMode(isNavigation ? "navigation" : "links");
-    },
-    navigateToSource(sourceName) {
-      if (!sourceName || sourceName === this.activeSource) {
-        return;
-      }
-      goToItem(sourceName, '/', {}, false, false);
-    },
-  },
-};
+function getProgressBarReserved(sourceInfo) {
+  return sourceInfo.scopeQuota?.reservedBytes || 0;
+}
+
+function handleLinkClick(link) {
+  // Handle special share actions
+  if (link.category === 'shareInfo') {
+    mutations.showPrompt({ name: "ShareInfo" });
+    return;
+  }
+  if (link.category === 'download') {
+    goToDownload();
+    return;
+  }
+
+  // Don't navigate if link is not accessible
+  if (!isLinkAccessible(link)) {
+    return;
+  }
+
+  if (isSourceCategory(link.category)) {
+    // For source links, use sourceName and target (relative path)
+    if (!link.sourceName) return;
+    const path = link.target || "/";
+    goToItem(link.sourceName, path, {}, false, false);
+    return;
+  }
+
+  const lowerTarget = link.target.toLowerCase();
+  if (lowerTarget.startsWith('http://') || lowerTarget.startsWith('https://')) {
+    window.open(link.target, "_blank");
+    return;
+  }
+  // For all other links (tools, custom, share), navigate using target directly
+  const currentBase = route.path;
+  const targetBase = link.target.split('?')[0]; // strip any query from target -- this to avoid an error when navigating back with browser history
+
+  if (currentBase === targetBase) {
+    router.replace(link.target);
+  } else {
+    router.push(link.target);
+  }
+  mutations.closeTopPrompt();
+}
+
+function goToDownload() {
+  showShareDownloadPrompt([{
+    path: state.req?.path || "/",
+    name: state.req?.name,
+    type: state.req?.type,
+    size: state.req?.size,
+    isDir: state.req?.type === "directory",
+  }]);
+}
+
+function openSidebarLinksPrompt() {
+  if (!isLoggedIn.value) {
+    return;
+  }
+  mutations.showPrompt({
+    name: "SidebarLinks",
+  });
+}
+
+function showTooltip(event, text) {
+  if (text) {
+    showHoverTooltip(text, event);
+  }
+}
+
+function hideTooltip() {
+  hideInteractiveTooltip();
+}
+
+function onSourceInfoClick(event, info) {
+  onComponentTooltipClick(sourceInfoTooltipOptions(event, info));
+}
+
+function onSourceInfoTouchStart(sourceName) {
+  if (useTapForTooltip()) {
+    pressedSourceInfo.value = sourceName;
+  }
+}
+
+function onSourceInfoTouchEnd(event, info) {
+  pressedSourceInfo.value = null;
+  onComponentTooltipTouchEnd(sourceInfoTooltipOptions(event, info));
+}
+
+function onSourceInfoTouchCancel() {
+  pressedSourceInfo.value = null;
+}
+
+function sourceInfoTooltipOptions(event, info) {
+  return {
+    event,
+    component: IndexInfo,
+    componentProps: { info },
+    pointerEvents: useTapForSourceTooltip.value,
+    propsMatcher: (props) => props.info?.name === info?.name,
+  };
+}
+
+function onSourceInfoMouseEnter(event, info) {
+  showSourceHoverTooltip(event, info);
+}
+
+function onSourceInfoMouseLeave() {
+  pressedSourceInfo.value = null;
+  if (useTapForSourceTooltip.value) {
+    return;
+  }
+  hideTooltip();
+}
+
+function showSourceHoverTooltip(event, info) {
+  if (!info?.name) {
+    return;
+  }
+  showHoverComponentTooltip({
+    component: IndexInfo,
+    componentProps: { info },
+    event,
+  });
+}
+
+async function showEditShareHover() {
+  if (!canEdit.value) {
+    return;
+  }
+  // Get the current share hash and fetch full share details
+  const shareHash = state.shareInfo?.hash;
+  if (!shareHash) {
+    console.error("No share hash found");
+    return;
+  }
+
+  try {
+    // Fetch the full share details to pass to the edit dialog
+    // The shareInfo object should already have most details we need
+    const shareData = {
+      ...state.shareInfo,
+      hash: shareHash,
+    };
+
+    mutations.showPrompt({
+      name: "share",
+      props: {
+        editing: true,
+        link: shareData,
+      },
+    });
+  } catch (err) {
+    console.error("Failed to open edit share dialog:", err);
+  }
+}
+
+function onSidebarModeToggle(isNavigation) {
+  mutations.setSidebarMode(isNavigation ? "navigation" : "links");
+}
+
+function navigateToSource(sourceName) {
+  if (!sourceName || sourceName === activeSource.value) {
+    return;
+  }
+  goToItem(sourceName, '/', {}, false, false);
+}
+
+onBeforeUnmount(() => {
+  hideInteractiveTooltip(true);
+});
 </script>
 
 <style scoped>

@@ -85,10 +85,68 @@
   </div>
 </template>
 
-<script>
+<script setup vapor>
+import { computed, ref, watch } from "vue";
+import { useI18n } from "@/i18n/index.ts";
 import LoadingSpinner from "@/components/LoadingSpinner.vue";
 import { getObjectProperty } from "@/utils/object.js";
 import StatusMessage from "@/components/StatusMessage.vue";
+
+const props = defineProps({
+  columns: {
+    type: Array,
+    required: true,
+  },
+  /** Row objects; keyed by unique `itemKey` (default `id`). */
+  items: {
+    type: Array,
+    required: true,
+  },
+  itemKey: {
+    type: String,
+    default: "id",
+  },
+  ariaLabel: {
+    type: String,
+    default: undefined,
+  },
+  /** When set, renders one centered header cell spanning all columns instead of per-column headers. */
+  headerTitle: {
+    type: String,
+    default: "",
+  },
+  /** Translated empty-state caption (icon + label), default `files.lonely`. */
+  lonelyMessage: {
+    type: String,
+    default: undefined,
+  },
+  /** Override default sort detection: first column sortable ascending. */
+  defaultSortKey: {
+    type: String,
+    default: undefined,
+  },
+  defaultSortDir: {
+    type: String,
+    default: "asc",
+    validator(value) {
+      return value === "asc" || value === "desc";
+    },
+  },
+  /** When true, header stays visible and body shows a placeholder spinner until data is ready. */
+  loading: {
+    type: Boolean,
+    default: false,
+  },
+  /** When true, rows emit `row-click` and show a pointer cursor. */
+  rowClickable: {
+    type: Boolean,
+    default: false,
+  },
+});
+
+const emit = defineEmits({
+  "row-click": (item) => typeof item === "object",
+});
 
 function defaultCompare(av, bv) {
   if (av === bv) {
@@ -121,239 +179,162 @@ function cellValueLookup(row, k) {
   return undefined;
 }
 
-export default {
-  name: "SettingsTable",
+const { t } = useI18n();
 
-  components: {
-    StatusMessage,
-    LoadingSpinner,
-  },
+const sortKey = ref();
+const sortDir = ref(props.defaultSortDir);
 
-  props: {
-    columns: {
-      type: Array,
-      required: true,
-    },
-    /** Row objects; keyed by unique `itemKey` (default `id`). */
-    items: {
-      type: Array,
-      required: true,
-    },
-    itemKey: {
-      type: String,
-      default: "id",
-    },
-    ariaLabel: {
-      type: String,
-      default: undefined,
-    },
-    /** When set, renders one centered header cell spanning all columns instead of per-column headers. */
-    headerTitle: {
-      type: String,
-      default: "",
-    },
-    /** Translated empty-state caption (icon + label), default `files.lonely`. */
-    lonelyMessage: {
-      type: String,
-      default: undefined,
-    },
-    /** Override default sort detection: first column sortable ascending. */
-    defaultSortKey: {
-      type: String,
-      default: undefined,
-    },
-    defaultSortDir: {
-      type: String,
-      default: "asc",
-      validator(value) {
-        return value === "asc" || value === "desc";
-      },
-    },
-    /** When true, header stays visible and body shows a placeholder spinner until data is ready. */
-    loading: {
-      type: Boolean,
-      default: false,
-    },
-    /** When true, rows emit `row-click` and show a pointer cursor. */
-    rowClickable: {
-      type: Boolean,
-      default: false,
-    },
-  },
+const emptyColumnSpan = computed(() => {
+  const n = Array.isArray(props.columns) ? props.columns.length : 0;
+  return Math.max(n, 1);
+});
 
-  emits: {
-    "row-click": (item) => typeof item === "object",
-  },
+const lonelyCaption = computed(() => props.lonelyMessage ?? t("files.lonely"));
 
-  data() {
-    return {
-      sortKey: undefined,
-      sortDir: this.defaultSortDir,
-    };
-  },
+const sortedItems = computed(() => {
+  const list = [...(props.items ?? [])];
+  const cols = Array.isArray(props.columns) ? props.columns : [];
+  const activeKey = sortKey.value;
+  if (activeKey === undefined || activeKey === null) {
+    return list;
+  }
+  const column = cols.find((c) => c && c.key === activeKey);
+  if (!column || !isSortEnabled(column)) {
+    return list;
+  }
+  const dirMul = sortDir.value === "desc" ? -1 : 1;
+  if (typeof column.sortFn === "function") {
+    return list.sort((a, b) => dirMul * column.sortFn(a, b));
+  }
+  const key = activeKey;
+  return list.sort((a, b) => {
+    const av = cellValueLookup(a, key);
+    const bv = cellValueLookup(b, key);
+    const n = defaultCompare(av, bv);
+    return dirMul * n;
+  });
+});
 
-  computed: {
-    emptyColumnSpan() {
-      const n = Array.isArray(this.columns) ? this.columns.length : 0;
-      return Math.max(n, 1);
-    },
-    lonelyCaption() {
-      return this.lonelyMessage ?? this.$t("files.lonely");
-    },
-    sortedItems() {
-      const list = [...(this.items ?? [])];
-      const cols = Array.isArray(this.columns) ? this.columns : [];
-      const activeKey = this.sortKey;
-      if (activeKey === undefined || activeKey === null) {
-        return list;
-      }
-      const column = cols.find((c) => c && c.key === activeKey);
-      if (!column || !this.isSortEnabled(column)) {
-        return list;
-      }
-      const dirMul = this.sortDir === "desc" ? -1 : 1;
-      if (typeof column.sortFn === "function") {
-        return list.sort((a, b) => dirMul * column.sortFn(a, b));
-      }
-      const key = activeKey;
-      return list.sort((a, b) => {
-        const av = cellValueLookup(a, key);
-        const bv = cellValueLookup(b, key);
-        const n = defaultCompare(av, bv);
-        return dirMul * n;
-      });
-    },
-  },
+function applyDefaultSortKey() {
+  const next = props.defaultSortKey;
+  if (typeof next === "string" && next !== "") {
+    const cols = Array.isArray(props.columns) ? props.columns : [];
+    const col = cols.find((c) => c?.key === next);
+    if (col && isSortEnabled(col)) {
+      sortKey.value = next;
+      sortDir.value = props.defaultSortDir;
+    }
+    return;
+  }
+  if (sortKey.value !== undefined && next === "") {
+    sortKey.value = undefined;
+    sortDir.value = props.defaultSortDir;
+  }
+}
 
-  watch: {
-    columns: {
-      deep: true,
-      handler() {
-        this.applyDefaultSortKey();
-      },
-    },
-    defaultSortKey: {
-      immediate: true,
-      handler() {
-        this.applyDefaultSortKey();
-      },
-    },
-    defaultSortDir(next) {
-      this.sortDir = next;
-    },
-  },
+function resolvedKey(row) {
+  const k = props.itemKey;
+  const value = getObjectProperty(row, k);
+  if (value !== undefined && value !== null) {
+    return String(value);
+  }
+  return JSON.stringify(row);
+}
 
-  methods: {
-    applyDefaultSortKey() {
-      const next = this.defaultSortKey;
-      if (typeof next === "string" && next !== "") {
-        const cols = Array.isArray(this.columns) ? this.columns : [];
-        const col = cols.find((c) => c?.key === next);
-        if (col && this.isSortEnabled(col)) {
-          this.sortKey = next;
-          this.sortDir = this.defaultSortDir;
-        }
-        return;
-      }
-      if (this.sortKey !== undefined && next === "") {
-        this.sortKey = undefined;
-        this.sortDir = this.defaultSortDir;
-      }
-    },
+function onRowClick(item) {
+  if (!props.rowClickable) {
+    return;
+  }
+  emit("row-click", item);
+}
 
-    resolvedKey(row) {
-      const k = this.itemKey;
-      const value = getObjectProperty(row, k);
-      if (value !== undefined && value !== null) {
-        return String(value);
-      }
-      return JSON.stringify(row);
-    },
+function isSortEnabled(column) {
+  return Boolean(column?.key && column.sortable === true);
+}
 
-    onRowClick(item) {
-      if (!this.rowClickable) {
-        return;
-      }
-      this.$emit("row-click", item);
-    },
+function ariaSortState(column) {
+  if (!isSortEnabled(column)) {
+    return undefined;
+  }
+  if (sortKey.value !== column.key) {
+    return "none";
+  }
+  return sortDir.value === "asc" ? "ascending" : "descending";
+}
 
-    isSortEnabled(column) {
-      return Boolean(column?.key && column.sortable === true);
-    },
+function toggleSort(column) {
+  if (!isSortEnabled(column)) {
+    return;
+  }
+  if (sortKey.value !== column.key) {
+    sortKey.value = column.key;
+    sortDir.value = "asc";
+    return;
+  }
+  if (sortDir.value === "asc") {
+    sortDir.value = "desc";
+    return;
+  }
+  sortKey.value = undefined;
+  sortDir.value = props.defaultSortDir;
+}
 
-    ariaSortState(column) {
-      if (!this.isSortEnabled(column)) {
-        return undefined;
-      }
-      if (this.sortKey !== column.key) {
-        return "none";
-      }
-      return this.sortDir === "asc" ? "ascending" : "descending";
-    },
+function alignClass(column) {
+  const a = column?.align;
+  if (!a || a === "left") {
+    return "settings-table__align-left";
+  }
+  if (a === "center") {
+    return "settings-table__align-center";
+  }
+  if (a === "right") {
+    return "settings-table__align-right";
+  }
+  return "settings-table__align-left";
+}
 
-    toggleSort(column) {
-      if (!this.isSortEnabled(column)) {
-        return;
-      }
-      if (this.sortKey !== column.key) {
-        this.sortKey = column.key;
-        this.sortDir = "asc";
-        return;
-      }
-      if (this.sortDir === "asc") {
-        this.sortDir = "desc";
-        return;
-      }
-      this.sortKey = undefined;
-      this.sortDir = this.defaultSortDir;
-    },
+function headerSortClass(column) {
+  if (!isSortEnabled(column)) {
+    return "settings-table__th--nosort";
+  }
+  if (sortKey.value === column.key) {
+    return sortDir.value === "desc"
+      ? ["settings-table__th", "settings-table__th--sorted-desc"]
+      : ["settings-table__th", "settings-table__th--sorted-asc"];
+  }
+  return ["settings-table__th"];
+}
 
-    alignClass(column) {
-      const a = column?.align;
-      if (!a || a === "left") {
-        return "settings-table__align-left";
-      }
-      if (a === "center") {
-        return "settings-table__align-center";
-      }
-      if (a === "right") {
-        return "settings-table__align-right";
-      }
-      return "settings-table__align-left";
-    },
+/** Vue 3 scoped slot naming: alphanumeric + hyphen (keys use camelCase sanitized). */
+function cellSlot(columnKey) {
+  const slug = String(columnKey).replace(/[^a-zA-Z0-9_-]/g, "-");
+  return `cell-${slug}`;
+}
 
-    headerSortClass(column) {
-      if (!this.isSortEnabled(column)) {
-        return "settings-table__th--nosort";
-      }
-      if (this.sortKey === column.key) {
-        return this.sortDir === "desc"
-          ? ["settings-table__th", "settings-table__th--sorted-desc"]
-          : ["settings-table__th", "settings-table__th--sorted-asc"];
-      }
-      return ["settings-table__th"];
-    },
+/** @returns {unknown} */
+function cellValue(row, column) {
+  return cellValueLookup(row, column.key);
+}
 
-    /** Vue 3 scoped slot naming: alphanumeric + hyphen (keys use camelCase sanitized). */
-    cellSlot(columnKey) {
-      const slug = String(columnKey).replace(/[^a-zA-Z0-9_-]/g, "-");
-      return `cell-${slug}`;
-    },
+function renderCell(row, column) {
+  const v = cellValue(row, column);
+  if (v !== undefined && v !== null && typeof v === "object") {
+    return "";
+  }
+  return v;
+}
 
-    /** @returns {unknown} */
-    cellValue(row, column) {
-      return cellValueLookup(row, column.key);
-    },
+watch(() => props.columns, () => {
+  applyDefaultSortKey();
+}, { deep: true });
 
-    renderCell(row, column) {
-      const v = this.cellValue(row, column);
-      if (v !== undefined && v !== null && typeof v === "object") {
-        return "";
-      }
-      return v;
-    },
-  },
-};
+watch(() => props.defaultSortKey, () => {
+  applyDefaultSortKey();
+}, { immediate: true });
+
+watch(() => props.defaultSortDir, (next) => {
+  sortDir.value = next;
+});
 </script>
 
 <style scoped>
