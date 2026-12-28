@@ -981,7 +981,6 @@ func SetDefaults(generate bool) Settings {
 			IndexSqlConfig: IndexSqlConfig{
 				WalMode:               false,
 				BatchSize:             1000,
-				CacheSizeMB:           32,
 				DisableReuse:          false,
 				StartupIntegrityCheck: IndexStartupIntegrityQuickCheck,
 			},

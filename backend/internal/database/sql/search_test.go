@@ -52,16 +52,41 @@ func insertTestFiles(t *testing.T, db *IndexDB, source string, paths ...string) 
 	}
 }
 
-func searchPaths(db *IndexDB, q SearchQuery) []string {
+// searchBoth searches the in-memory index and the table, which must agree.
+func searchBoth(t *testing.T, db *IndexDB, q SearchQuery) []SearchItem {
+	t.Helper()
+	index := db.search.Load()
+	if index == nil {
+		t.Fatal("the search index is not in memory")
+	}
+	inMemory, err := db.Search(context.Background(), q)
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.search.Store(nil)
+	inTable, err := db.Search(context.Background(), q)
+	db.search.Store(index)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(inMemory, inTable) {
+		t.Errorf("the index and the table disagree: %+v and %+v", inMemory, inTable)
+	}
+	return inMemory
+}
+
+func searchPaths(t *testing.T, db *IndexDB, q SearchQuery) []string {
+	t.Helper()
 	paths := []string{}
-	for _, item := range db.Search(context.Background(), q) {
+	for _, item := range searchBoth(t, db, q) {
 		paths = append(paths, item.Source+":"+item.Path)
 	}
 	return paths
 }
 
-func searchTerm(db *IndexDB, scopes map[string]string, term string) []string {
-	return searchPaths(db, SearchQuery{Options: iteminfo.ParseSearch(term), Scopes: scopes})
+func searchTerm(t *testing.T, db *IndexDB, scopes map[string]string, term string) []string {
+	t.Helper()
+	return searchPaths(t, db, SearchQuery{Options: iteminfo.ParseSearch(term), Scopes: scopes})
 }
 
 func expectPaths(t *testing.T, desc string, got []string, want ...string) {
@@ -77,16 +102,16 @@ func TestSearchScopesAndOrder(t *testing.T) {
 		"/docs/report.pdf", "/report-a.txt", "/docs2/report2.txt")
 	insertTestFiles(t, db, "s2", "/a/report-other.txt")
 
-	expectPaths(t, "best match first, then closest to the root", searchTerm(db, map[string]string{"s1": "/"}, "report"),
+	expectPaths(t, "best match first, then closest to the root", searchTerm(t, db, map[string]string{"s1": "/"}, "report"),
 		"s1:/docs/old/report", "s1:/report-a.txt", "s1:/docs/report.pdf", "s1:/docs2/report2.txt", "s1:/docs/my report.txt")
-	expectPaths(t, "scope", searchTerm(db, map[string]string{"s1": "/docs/"}, "report"),
+	expectPaths(t, "scope", searchTerm(t, db, map[string]string{"s1": "/docs/"}, "report"),
 		"s1:/docs/old/report", "s1:/docs/report.pdf", "s1:/docs/my report.txt")
-	expectPaths(t, "scope folder itself, but not its siblings", searchTerm(db, map[string]string{"s1": "/docs/"}, "docs"), "s1:/docs/")
-	expectPaths(t, "scope per source", searchTerm(db, map[string]string{"s1": "/docs/old/", "s2": "/a/"}, "report"),
+	expectPaths(t, "scope folder itself, but not its siblings", searchTerm(t, db, map[string]string{"s1": "/docs/"}, "docs"), "s1:/docs/")
+	expectPaths(t, "scope per source", searchTerm(t, db, map[string]string{"s1": "/docs/old/", "s2": "/a/"}, "report"),
 		"s1:/docs/old/report", "s2:/a/report-other.txt")
-	expectPaths(t, "unknown source", searchTerm(db, map[string]string{"s3": "/"}, "report"))
-	expectPaths(t, "nothing to search for", searchTerm(db, map[string]string{"s1": "/"}, ""))
-	expectPaths(t, "filter only", searchTerm(db, map[string]string{"s1": "/"}, "type:folder"),
+	expectPaths(t, "unknown source", searchTerm(t, db, map[string]string{"s3": "/"}, "report"))
+	expectPaths(t, "nothing to search for", searchTerm(t, db, map[string]string{"s1": "/"}, ""))
+	expectPaths(t, "filter only", searchTerm(t, db, map[string]string{"s1": "/"}, "type:folder"),
 		"s1:/docs/", "s1:/docs/old/")
 }
 
@@ -94,9 +119,9 @@ func TestSearchShortTerms(t *testing.T) {
 	db := newSearchTestDB(t, "search_short")
 	insertTestFiles(t, db, "s1", "/請求書.pdf", "/見積書.pdf", "/ab.txt", "/xaby.txt")
 	scopes := map[string]string{"s1": "/"}
-	expectPaths(t, "one character", searchTerm(db, scopes, "書"), "s1:/見積書.pdf", "s1:/請求書.pdf")
-	expectPaths(t, "two characters", searchTerm(db, scopes, "請求"), "s1:/請求書.pdf")
-	expectPaths(t, "two letters", searchTerm(db, scopes, "AB"), "s1:/ab.txt", "s1:/xaby.txt")
+	expectPaths(t, "one character", searchTerm(t, db, scopes, "書"), "s1:/見積書.pdf", "s1:/請求書.pdf")
+	expectPaths(t, "two characters", searchTerm(t, db, scopes, "請求"), "s1:/請求書.pdf")
+	expectPaths(t, "two letters", searchTerm(t, db, scopes, "AB"), "s1:/ab.txt", "s1:/xaby.txt")
 }
 
 func TestSearchLimitKeepsBestMatches(t *testing.T) {
@@ -106,7 +131,7 @@ func TestSearchLimitKeepsBestMatches(t *testing.T) {
 		paths = append(paths, fmt.Sprintf("/x%03da.txt", i))
 	}
 	insertTestFiles(t, db, "s1", paths...)
-	got := searchPaths(db, SearchQuery{
+	got := searchPaths(t, db, SearchQuery{
 		Options: iteminfo.ParseSearch("a"), Scopes: map[string]string{"s1": "/"}, Limit: 3,
 	})
 	expectPaths(t, "limit", got, "s1:/z/z/z/a", "s1:/x000a.txt", "s1:/x001a.txt")
@@ -122,14 +147,14 @@ func TestSearchLargest(t *testing.T) {
 		}
 	}
 	q := SearchQuery{Options: iteminfo.ParseSearch(""), Scopes: map[string]string{"s1": "/"}, Largest: true, Limit: 2}
-	expectPaths(t, "files only", searchPaths(db, q), "s1:/d/b.bin", "s1:/c.bin")
+	expectPaths(t, "files only", searchPaths(t, db, q), "s1:/d/b.bin", "s1:/c.bin")
 	q.Options = iteminfo.ParseSearch("type:folder")
-	expectPaths(t, "folders", searchPaths(db, q), "s1:/", "s1:/d/")
+	expectPaths(t, "folders", searchPaths(t, db, q), "s1:/", "s1:/d/")
 
 	if _, err := db.UpdateFolderSizesIfChanged("s1", map[string]uint64{"/d/": 1000}); err != nil {
 		t.Fatal(err)
 	}
-	expectPaths(t, "after a folder size update", searchPaths(db, q), "s1:/d/", "s1:/")
+	expectPaths(t, "after a folder size update", searchPaths(t, db, q), "s1:/d/", "s1:/")
 }
 
 func TestSearchCanceled(t *testing.T) {
@@ -138,7 +163,7 @@ func TestSearchCanceled(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	q := SearchQuery{Options: iteminfo.ParseSearch("a"), Scopes: map[string]string{"s1": "/"}}
-	if got := db.Search(ctx, q); len(got) != 0 {
+	if got, err := db.Search(ctx, q); err == nil {
 		t.Errorf("a canceled search returned %v", got)
 	}
 }
@@ -149,31 +174,13 @@ func TestSearchIndexMirrorsTable(t *testing.T) {
 	db := newSearchTestDB(t, "search_mirror")
 	check := func(step string) {
 		t.Helper()
-		rows, err := db.Query(`SELECT source, path, name, size, created_time, mod_time, type, is_dir, has_preview FROM index_items`)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer rows.Close()
-		table := map[string]SearchItem{}
-		for rows.Next() {
-			var i SearchItem
-			if err := rows.Scan(&i.Source, &i.Path, &i.Name, &i.Size, &i.CreatedTime, &i.ModTime, &i.Type, &i.IsDir, &i.HasPreview); err != nil {
-				t.Fatal(err)
-			}
-			table[i.Source+":"+i.Path] = i
-		}
 		// A date filter that everything passes lists the whole index.
-		found := db.Search(context.Background(), SearchQuery{
+		searchBoth(t, db, SearchQuery{
 			Options: iteminfo.SearchOptions{ModifiedNewerThan: 1},
 			Scopes:  map[string]string{"s1": "/", "s2": "/"},
 		})
-		if len(found) != len(table) {
-			t.Fatalf("%s: index has %d items, table has %d", step, len(found), len(table))
-		}
-		for _, item := range found {
-			if want := table[item.Source+":"+item.Path]; item != want {
-				t.Fatalf("%s: index has %+v, table has %+v", step, item, want)
-			}
+		if t.Failed() {
+			t.Fatalf("after %s", step)
 		}
 	}
 
@@ -265,5 +272,5 @@ func TestNewIndexDBDropsLegacyFTSIndex(t *testing.T) {
 		t.Errorf("%d FTS objects are left", leftovers)
 	}
 	insertTestFiles(t, db, "s1", "/ab.txt")
-	expectPaths(t, "search", searchTerm(db, map[string]string{"s1": "/"}, "a"), "s1:/a.txt", "s1:/ab.txt")
+	expectPaths(t, "search", searchTerm(t, db, map[string]string{"s1": "/"}, "a"), "s1:/a.txt", "s1:/ab.txt")
 }

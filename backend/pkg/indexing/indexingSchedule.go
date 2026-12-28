@@ -197,10 +197,7 @@ func (idx *Index) PostScan() error {
 	idx.mu.RUnlock()
 	if idle {
 		// All scanners completed
-		err := idx.db.ShrinkMemory()
-		if err != nil {
-			logger.Errorf("Failed to shrink memory: %v", err)
-		}
+		idx.db.TuneMemory()
 
 		// Persist index and scanner information (SSE event will be sent by Save())
 		if err := idx.Save(); err != nil {

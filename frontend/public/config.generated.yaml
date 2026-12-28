@@ -57,7 +57,7 @@ server:
     createDirectoryPermission: "755"      # Unix permissions like 755, 2755, 1777 (default: 755)  validate:required,file_permission
   indexSqlConfig:                         # Index database SQL configuration
     batchSize: 1000                       # number of items to batch in a single transaction, typically 500-5000. higher = faster but could use more memory.
-    cacheSizeMB: 32                       # size of the SQLite cache in MB
+    cacheSizeMB: 0                        # size of the SQLite cache in MB. 0 adapts it to the size of the index and the memory that is available (default: 0)
     walMode: false                        # enable the more complex WAL journaling mode. Slower, more memory usage, but better for deployments with constant user activity.
     disableReuse: false                   # enable to always create a new indexing database on startup.
     fts5: false                           # no longer used: file names are searched in memory

@@ -7,6 +7,7 @@ import (
 	dbsql "github.com/gtsteffaniak/filebrowser/backend/internal/database/sql"
 	"github.com/gtsteffaniak/filebrowser/backend/internal/utils"
 	"github.com/gtsteffaniak/filebrowser/backend/pkg/indexing/iteminfo"
+	"github.com/gtsteffaniak/go-logger/logger"
 )
 
 var DefaultSearchResults = 100
@@ -59,13 +60,19 @@ func searchIndexDB(ctx context.Context, db *dbsql.IndexDB, opts iteminfo.SearchO
 		opts.ModifiedNewerThan = newerThanUnix
 	}
 
-	items := db.Search(ctx, dbsql.SearchQuery{
+	items, err := db.Search(ctx, dbsql.SearchQuery{
 		Options:     opts,
 		Scopes:      scopes,
 		UseWildcard: useWildcard,
 		Largest:     largest,
 		Limit:       limit,
 	})
+	if err != nil {
+		if ctx.Err() == nil {
+			logger.Errorf("search failed: %v", err)
+		}
+		return []*SearchResult{}
+	}
 	results := make([]*SearchResult, len(items))
 	for i, item := range items {
 		result := &SearchResult{

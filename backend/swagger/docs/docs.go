@@ -6851,7 +6851,7 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "cacheSizeMB": {
-                    "description": "size of the SQLite cache in MB",
+                    "description": "size of the SQLite cache in MB. 0 adapts it to the size of the index and the memory that is available (default: 0)",
                     "type": "integer"
                 },
                 "disableReuse": {

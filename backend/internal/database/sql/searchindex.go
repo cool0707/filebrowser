@@ -3,6 +3,7 @@ package sql
 import (
 	"cmp"
 	"context"
+	"database/sql"
 	"slices"
 	"strings"
 	"sync"
@@ -14,7 +15,8 @@ import (
 // searchIndex mirrors index_items in memory for searching. A substring search has no
 // usable SQL index, so every query used to read the whole table through the single index
 // database connection. SQLite stays the durable copy: the mirror is loaded from it on
-// startup and every write to index_items updates both.
+// startup and every write to index_items updates both. The methods that write accept a nil
+// receiver, which stands for searching the table because memory is short.
 type searchIndex struct {
 	mu sync.RWMutex
 	// source -> parent path ("/a/b/", "" for the source root itself) -> children
@@ -47,6 +49,12 @@ func newSearchIndex() *searchIndex {
 
 func compareLeaf(a, b searchEntry) int { return strings.Compare(a.leaf, b.leaf) }
 
+func newSearchEntry(parent string, item *SearchItem) searchEntry {
+	e := searchEntry{leaf: item.Path[len(parent):], name: item.Name, folded: iteminfo.FoldName(item.Name)}
+	e.update(item)
+	return e
+}
+
 func (e *searchEntry) update(item *SearchItem) {
 	e.size = item.Size
 	e.created = item.CreatedTime
@@ -57,6 +65,9 @@ func (e *searchEntry) update(item *SearchItem) {
 }
 
 func (s *searchIndex) upsert(items []SearchItem) {
+	if s == nil {
+		return
+	}
 	type dirKey struct{ source, parent string }
 	groups := make(map[dirKey][]*SearchItem)
 	for i := range items {
@@ -91,9 +102,7 @@ func (d *searchDir) upsert(parent string, items []*SearchItem) {
 			d.entries[i].update(item)
 			continue
 		}
-		e.folded = iteminfo.FoldName(e.name)
-		e.update(item)
-		added = append(added, e)
+		added = append(added, newSearchEntry(parent, item))
 	}
 	if len(added) == 0 {
 		return
@@ -144,6 +153,9 @@ func (d *searchDir) pack() {
 }
 
 func (s *searchIndex) remove(source string, paths []string) {
+	if s == nil {
+		return
+	}
 	byParent := make(map[string]map[string]struct{})
 	for _, path := range paths {
 		parent := getParentPath(path)
@@ -174,6 +186,9 @@ func (s *searchIndex) remove(source string, paths []string) {
 }
 
 func (s *searchIndex) setFolderSizes(source string, sizes map[string]uint64) {
+	if s == nil {
+		return
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for path, size := range sizes {
@@ -266,55 +281,43 @@ func (t *topCandidates) sort() []searchCandidate {
 	return t.items
 }
 
-// search returns the best matches in order. It returns nothing once ctx is done.
-func (s *searchIndex) search(ctx context.Context, q SearchQuery) []SearchItem {
-	matcher := iteminfo.NewNameMatcher(q.Options, q.UseWildcard)
-	if matcher == nil && !q.Largest && !q.Options.HasFilters() {
+// searchRun collects the results of one search.
+type searchRun struct {
+	query   SearchQuery
+	matcher *iteminfo.NameMatcher // nil to accept every name
+	top     topCandidates
+}
+
+// newSearchRun returns nil for a query that asks for nothing.
+func newSearchRun(q SearchQuery) *searchRun {
+	run := &searchRun{query: q, top: topCandidates{limit: q.Limit, compare: compareRelevance}}
+	if q.Largest {
+		run.top.compare = compareSizeDesc
+		return run
+	}
+	run.matcher = iteminfo.NewNameMatcher(q.Options, q.UseWildcard)
+	if run.matcher == nil && !q.Options.HasFilters() {
 		return nil
 	}
-	top := topCandidates{limit: q.Limit, compare: compareRelevance}
-	if q.Largest {
-		matcher = nil
-		top.compare = compareSizeDesc
-	}
+	return run
+}
 
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	for source, scope := range q.Scopes {
-		for parent, dir := range s.sources[source] {
-			if ctx.Err() != nil {
-				return nil
-			}
-			inScope := strings.HasPrefix(parent, scope)
-			if !inScope && !strings.HasPrefix(scope, parent) {
-				continue
-			}
-			if matcher != nil && !matcher.MatchesAny(dir.folded) {
-				continue
-			}
-			depth := strings.Count(parent, "/")
-			for i := range dir.entries {
-				e := &dir.entries[i]
-				// Above the scope only the scope folder itself can match.
-				if !inScope && scope != parent+e.leaf {
-					continue
-				}
-				rank := 0
-				if matcher != nil {
-					var ok bool
-					if rank, ok = matcher.Match(e.name, e.folded); !ok {
-						continue
-					}
-				}
-				if !e.matchesFilters(&q) {
-					continue
-				}
-				top.add(searchCandidate{rank, depth, source, parent, e})
-			}
+func (r *searchRun) consider(source, parent string, depth int, e *searchEntry) {
+	rank := 0
+	if r.matcher != nil {
+		var ok bool
+		if rank, ok = r.matcher.Match(e.name, e.folded); !ok {
+			return
 		}
 	}
+	if e.matchesFilters(&r.query) {
+		r.top.add(searchCandidate{rank, depth, source, parent, e})
+	}
+}
 
-	found := top.sort()
+// results returns the best matches in order.
+func (r *searchRun) results() []SearchItem {
+	found := r.top.sort()
 	items := make([]SearchItem, len(found))
 	for i, c := range found {
 		items[i] = SearchItem{
@@ -332,6 +335,34 @@ func (s *searchIndex) search(ctx context.Context, q SearchQuery) []SearchItem {
 	return items
 }
 
+func (s *searchIndex) search(ctx context.Context, run *searchRun) error {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	for source, scope := range run.query.Scopes {
+		for parent, dir := range s.sources[source] {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			inScope := strings.HasPrefix(parent, scope)
+			if !inScope && !strings.HasPrefix(scope, parent) {
+				continue
+			}
+			if run.matcher != nil && !run.matcher.MatchesAny(dir.folded) {
+				continue
+			}
+			depth := strings.Count(parent, "/")
+			for i := range dir.entries {
+				e := &dir.entries[i]
+				// Above the scope only the scope folder itself can match.
+				if inScope || scope == parent+e.leaf {
+					run.consider(source, parent, depth, e)
+				}
+			}
+		}
+	}
+	return nil
+}
+
 func (e *searchEntry) matchesFilters(q *SearchQuery) bool {
 	if q.Largest {
 		// Folders are only listed when asked for; other type filters do not apply.
@@ -342,36 +373,94 @@ func (e *searchEntry) matchesFilters(q *SearchQuery) bool {
 	return q.Options.MatchesFilters(e.name, e.mimeType.Value(), e.size, e.modified)
 }
 
-// loadSearchIndex fills the in-memory search index from the table.
-func (db *IndexDB) loadSearchIndex() error {
-	rows, err := db.Query(`
+const selectSearchItems = `
 	SELECT source, path, name, size, created_time, mod_time, type, is_dir, has_preview
-	FROM index_items`)
+	FROM index_items`
+
+func scanSearchItem(rows *sql.Rows) (item SearchItem, err error) {
+	err = rows.Scan(&item.Source, &item.Path, &item.Name, &item.Size, &item.CreatedTime,
+		&item.ModTime, &item.Type, &item.IsDir, &item.HasPreview)
+	return item, err
+}
+
+// loadSearchIndex builds the in-memory search index from the table.
+func (db *IndexDB) loadSearchIndex() error {
+	// Held throughout, so that no write is missed between reading a row and storing the index.
+	db.mu.Lock()
+	defer db.mu.Unlock()
+	rows, err := db.db.Query(selectSearchItems)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
 
+	index := newSearchIndex()
 	const batchSize = 5000
 	batch := make([]SearchItem, 0, batchSize)
 	for rows.Next() {
-		var item SearchItem
-		if err := rows.Scan(&item.Source, &item.Path, &item.Name, &item.Size, &item.CreatedTime,
-			&item.ModTime, &item.Type, &item.IsDir, &item.HasPreview); err != nil {
+		item, err := scanSearchItem(rows)
+		if err != nil {
 			return err
 		}
 		if batch = append(batch, item); len(batch) == batchSize {
-			db.search.upsert(batch)
+			index.upsert(batch)
 			batch = batch[:0]
 		}
 	}
-	db.search.upsert(batch)
-	return rows.Err()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	index.upsert(batch)
+	db.search.Store(index)
+	return nil
 }
 
 // Search returns the items matching the query, best matches first.
-func (db *IndexDB) Search(ctx context.Context, q SearchQuery) []SearchItem {
-	return db.search.search(ctx, q)
+func (db *IndexDB) Search(ctx context.Context, q SearchQuery) ([]SearchItem, error) {
+	run := newSearchRun(q)
+	if run == nil {
+		return nil, nil
+	}
+	var err error
+	if index := db.search.Load(); index != nil {
+		err = index.search(ctx, run)
+	} else {
+		err = db.searchTable(ctx, run)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return run.results(), nil
+}
+
+// searchTable reads the items from the database instead of the in-memory index. It is
+// much slower but needs next to no memory.
+func (db *IndexDB) searchTable(ctx context.Context, run *searchRun) error {
+	for source, scope := range run.query.Scopes {
+		if err := db.searchTableSource(ctx, run, source, scope); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (db *IndexDB) searchTableSource(ctx context.Context, run *searchRun, source, scope string) error {
+	rows, err := db.QueryContext(ctx, selectSearchItems+` WHERE source = ? AND path >= ? AND path < ?`,
+		source, scope, getNextPathPrefix(scope))
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		item, err := scanSearchItem(rows)
+		if err != nil {
+			return err
+		}
+		parent := getParentPath(item.Path)
+		e := newSearchEntry(parent, &item)
+		run.consider(source, parent, strings.Count(parent, "/"), &e)
+	}
+	return rows.Err()
 }
 
 // deleteItems runs a DELETE on index_items and drops the deleted rows from the search
@@ -398,7 +487,7 @@ func (db *IndexDB) deleteItems(query string, args ...interface{}) (int, error) {
 		return 0, err
 	}
 	for source, paths := range deleted {
-		db.search.remove(source, paths)
+		db.search.Load().remove(source, paths)
 	}
 	return count, nil
 }

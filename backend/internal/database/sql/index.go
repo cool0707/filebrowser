@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gtsteffaniak/filebrowser/backend/internal/database/sqlitebusy"
@@ -19,7 +21,12 @@ import (
 // It wraps the underlying sql.DB connection and provides type-safe methods.
 type IndexDB struct {
 	*TempDB
-	search *searchIndex
+	// search is nil while there is too little memory for it. Writers hold TempDB.mu.
+	search atomic.Pointer[searchIndex]
+
+	tuneMu          sync.Mutex
+	cacheBytes      int64 // current limit of the page cache, for all connections together
+	fixedCacheBytes int64 // configured limit; 0 to choose one automatically
 }
 
 func createIndexDB(name string, journalMode string, lockingMode string, batchSize int, cacheSizeMB int, disableReuse bool) (*IndexDB, error) {
@@ -39,32 +46,32 @@ func createIndexDB(name string, journalMode string, lockingMode string, batchSiz
 		}
 	}
 
-	// Convert MB to KB for SQLite cache_size
-	cacheSizeKB := cacheSizeMB * 1024 // Positive value = KB
-
 	db, err := NewTempDB("index_"+name, &TempDBConfig{
 		BatchSize:           batchSize,
-		CacheSizeKB:         cacheSizeKB,      // From config, converted to KB
-		SoftHeapLimitBytes:  16 * 1024 * 1024, // 16MB soft heap limit (reduced to minimize memory pressure)
-		CacheSpillThreshold: 2000,             // Spill dirty pages to disk when cache exceeds 2000 pages (~8MB)
-		MmapSize:            0,                // Disable mmap to prevent additional OS page cache usage
-		Synchronous:         "OFF",            // No sync for maximum performance - safe since DB can be rebuilt
-		TempStore:           "FILE",           // FILE instead of MEMORY to reduce memory usage
-		JournalMode:         journalMode,      // Configurable journal mode
-		LockingMode:         lockingMode,      // Configurable locking mode
-		PersistentFile:      persistentFile,   // Use fixed filename or empty for temp file
+		CacheSizeKB:         minAutoCache / 1024, // TuneMemory sets the final size
+		CacheSpillThreshold: 2000,                // Spill dirty pages to disk when cache exceeds 2000 pages (~8MB)
+		MmapSize:            0,                   // Disable mmap to prevent additional OS page cache usage
+		Synchronous:         "OFF",               // No sync for maximum performance - safe since DB can be rebuilt
+		TempStore:           "FILE",              // FILE instead of MEMORY to reduce memory usage
+		JournalMode:         journalMode,         // Configurable journal mode
+		LockingMode:         lockingMode,         // Configurable locking mode
+		PersistentFile:      persistentFile,      // Use fixed filename or empty for temp file
 	})
 	if err != nil {
 		return nil, err
 	}
-	return &IndexDB{TempDB: db, search: newSearchIndex()}, nil
+	if lockingMode != "EXCLUSIVE" {
+		db.db.SetMaxOpenConns(walConnections)
+		db.db.SetMaxIdleConns(walConnections)
+	}
+	return &IndexDB{TempDB: db, fixedCacheBytes: int64(cacheSizeMB) * megabyte}, nil
 }
 
 // NewIndexDB creates a new index database in the cache directory.
 // Uses a fixed filename for persistence (index_{name}.db) unless disableReuse is true.
 // journalMode: "OFF", "WAL", "DELETE" - controls SQLite journal mode
 // batchSize: number of items per batch transaction
-// cacheSizeMB: cache size in megabytes
+// cacheSizeMB: cache size in megabytes, 0 to adapt it to the database and the available memory
 // disableReuse: true to delete and recreate DB on startup, false to reuse existing (default)
 // Returns the IndexDB and a boolean indicating if the database is new (true) or reused (false)
 func NewIndexDB(name string, journalMode string, batchSize int, cacheSizeMB int, disableReuse bool) (*IndexDB, bool, error) {
@@ -116,9 +123,7 @@ func NewIndexDB(name string, journalMode string, batchSize int, cacheSizeMB int,
 	if err := idxDB.dropLegacySearchIndex(); err != nil {
 		logger.Warningf("[DB_INIT] failed to drop the unused FTS search index: %v", err)
 	}
-	if err := idxDB.loadSearchIndex(); err != nil {
-		logger.Errorf("[DB_INIT] failed to load the search index, search is incomplete until the next scan: %v", err)
-	}
+	idxDB.TuneMemory()
 	go idxDB.startPeriodicCleanup()
 	return idxDB, isNewDb, nil
 }
@@ -354,7 +359,7 @@ func (db *IndexDB) InsertItem(source, path string, info *iteminfo.FileInfo) erro
 		}
 		return sqlitebusy.Wrap(err)
 	}
-	db.search.upsert([]SearchItem{newSearchItem(source, path, info)})
+	db.search.Load().upsert([]SearchItem{newSearchItem(source, path, info)})
 	return nil
 }
 
@@ -500,7 +505,7 @@ func (db *IndexDB) attemptBulkInsert(source string, items []*iteminfo.FileInfo) 
 	for i, info := range items {
 		searchItems[i] = newSearchItem(source, info.Path, info)
 	}
-	db.search.upsert(searchItems)
+	db.search.Load().upsert(searchItems)
 	return true, false, nil
 }
 
@@ -615,12 +620,6 @@ func (db *IndexDB) DeleteItem(source, path string, recursive bool) error {
 	return err
 }
 
-// helps prevent SQLite page cache memory leaks by shrinking memory
-func (db *IndexDB) ShrinkMemory() error {
-	_, err := db.Exec("PRAGMA shrink_memory")
-	return err
-}
-
 // Optimize runs PRAGMA optimize to update query planner statistics.
 // This helps SQLite choose more efficient query plans and should be called periodically.
 func (db *IndexDB) Optimize() error {
@@ -648,26 +647,6 @@ func (db *IndexDB) ExplainQueryPlan(query string, args ...interface{}) (string, 
 		fmt.Fprintf(&plan, "%d|%d|%s\n", id, parent, detail)
 	}
 	return plan.String(), rows.Err()
-}
-
-// UpdateCacheSize updates the SQLite cache size at runtime.
-func (db *IndexDB) UpdateCacheSize(cacheSizeMB int) error {
-	if cacheSizeMB < 1 {
-		return fmt.Errorf("cache size must be at least 1MB, got %dMB", cacheSizeMB)
-	}
-
-	// Calculate pages: MB * 1024 KB/MB / 4 KB/page = MB * 256 pages
-	// Use negative value to specify pages (SQLite convention)
-	cachePages := -(cacheSizeMB * 256)
-
-	// PRAGMA doesn't support parameterized queries, must use string formatting
-	// Format directly in the query string - no placeholders allowed for PRAGMA
-	query := fmt.Sprintf("PRAGMA cache_size = %d", cachePages)
-	_, err := db.Exec(query)
-	if err != nil {
-		return fmt.Errorf("failed to set cache_size to %dMB (%d pages): %w", cacheSizeMB, cachePages, err)
-	}
-	return nil
 }
 
 // DeleteStaleEntriesQuick handles cleanup for quick scans (two-phase approach)
@@ -1073,7 +1052,7 @@ func (db *IndexDB) execFolderSizes(source string, pathSizes map[string]uint64, q
 	defer db.mu.Unlock()
 	result, err := db.db.Exec(query, args...)
 	if err == nil {
-		db.search.setFolderSizes(source, pathSizes)
+		db.search.Load().setFolderSizes(source, pathSizes)
 	}
 	return result, err
 }
