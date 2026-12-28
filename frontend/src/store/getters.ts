@@ -115,12 +115,17 @@ export const getters = {
     }
     return !getters.isPreviewView() || getters.currentView() === 'archiveViewer';
   },
+  /** Where the display preferences of the open page are kept */
+  displayPreferenceKey: (): { source: string; path: string } => {
+    // No source is called "/"
+    if (getters.isHome()) return { source: "/", path: "/files/" };
+    return {
+      source: getters.isShare() ? getters.currentHash() : state.sources.current,
+      path: state.route.path ?? "",
+    };
+  },
   displayPreference: () => {
-    let source = state.sources.current;
-    if (getters.isShare()) {
-      source = getters.currentHash();
-    }
-    let path = state.route.path ?? "";
+    let { source, path } = getters.displayPreferenceKey();
 
     if (state.req.type && state.req.type !== "directory") {
       path = path.slice(0, path.lastIndexOf("/") + 1) || "/";
@@ -442,12 +447,19 @@ export const getters = {
   isShare: () => {
     return getters.shareHash() !== ""
   },
+  /** True when the open folder has the list of all sources above it */
+  hasHome: () => state.sources.count > 1 && !getters.isShare(),
+  /** With several sources /files/ lists them like folders; with a single one it opens that source */
+  isHome: () => getters.hasHome() && getters.isLoggedIn() && /^\/files\/?$/.test(state.route.path ?? ""),
+  /** A page that lists folders: a real folder or home */
+  isFolderView: () => ["listingView", "homeView"].includes(getters.currentView()),
   currentView: (): string => {
     if (state.navigation.isTransitioning) return 'loading';
     const pathname = getters.routePath();
     if (!state.user || state.user?.username === "") return 'login';
     if (pathname.startsWith(`/settings`)) return 'settings';
     if (pathname.startsWith(`/tools`)) return 'tools';
+    if (getters.isHome()) return 'homeView';
 
     if (state.req.type !== undefined) {
       const reqName = state.req.name ?? "";
@@ -697,7 +709,7 @@ export const getters = {
       if (getters.isMobile()) {
         return "back";
       }
-      if (cv === "listingView" || state.shareInfo?.singleFileShare) {
+      if (getters.isFolderView() || state.shareInfo?.singleFileShare) {
         if (state.user?.stickySidebar) {
           return "menu";
         }
@@ -715,7 +727,7 @@ export const getters = {
       // Phones go from a page back to the list of pages, and close the list
       return getters.isMobile() && state.activeSettingsView ? "back" : "close";
     }
-    if (cv === "listingView") {
+    if (getters.isFolderView()) {
       return "menu";
     }
     return "close";
@@ -766,14 +778,14 @@ export const getters = {
       return false;
     }
     return (
-      getters.currentView() === "listingView" ||
+      getters.isFolderView() ||
       getters.isEditorOrMarkdownView() ||
       getters.currentTool()?.component === "AdvancedSearch"
     );
   },
   showGallerySizeSlider: () => {
     return (
-      getters.currentView() === "listingView" ||
+      getters.isFolderView() ||
       getters.currentTool()?.component === "AdvancedSearch"
     );
   },

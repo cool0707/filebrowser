@@ -2,7 +2,7 @@
   <div v-if="items.length > 0" id="breadcrumbs">
     <ul>
       <li>
-        <router-link :to="base" :aria-label="t('general.home')" :title="t('general.home')"
+        <router-link :to="homeLink.url" :aria-label="t('general.home')" :title="t('general.home')"
           :class="{ 'drag-over': dragOverItem?.type === 'home', 'context-item': isSelected(homeLink) }"
           @dragenter.prevent="dragEnter($event, homeLink)"
           @dragleave.prevent="dragLeave($event, homeLink)"
@@ -64,12 +64,12 @@ const base = computed(() =>
 );
 const isDroppable = computed(() => !!getters.sourcePermissions().modify);
 
-const homeLink = computed<BreadcrumbLink>(() => ({
-  name: t("general.home"),
-  url: base.value,
-  path: "/",
-  type: "home",
-}));
+/** Home is the top folder, or the list of all sources above it when there are several */
+const homeLink = computed<BreadcrumbLink>(() =>
+  getters.hasHome()
+    ? { name: t("general.home"), url: "/files/", path: "", type: "home" }
+    : { name: t("general.home"), url: base.value, path: "/", type: "home" },
+);
 
 const items = computed<BreadcrumbLink[]>(() => {
   const breadcrumbs: BreadcrumbLink[] = folderLinks(state.req.path ?? "", base.value).map((link) => ({
@@ -83,8 +83,16 @@ const items = computed<BreadcrumbLink[]>(() => {
       breadcrumbs[0] = { name: "...", url: first.url, path: first.path, type: "truncated" };
     }
   }
+  if (getters.hasHome() && state.req.source) {
+    breadcrumbs.unshift({ name: state.req.source, url: base.value, path: "/", type: "normal" });
+  }
   return breadcrumbs;
 });
+
+/** Neither "..." nor the list of all sources is a folder to move files to. */
+function acceptsDrop(link: BreadcrumbLink): boolean {
+  return isDroppable.value && link.type !== "truncated" && link.path !== "";
+}
 
 /** Name of the folder a breadcrumb stands for ("..." and home have no name of their own). */
 function linkName(link: BreadcrumbLink, source: string): string {
@@ -139,7 +147,7 @@ function isSelected(link: BreadcrumbLink): boolean {
 }
 
 function openMenu(event: MouseEvent, link: BreadcrumbLink) {
-  if (getters.currentPromptName() === "ContextMenu") return;
+  if (getters.currentPromptName() === "ContextMenu" || link.path === "") return;
   mutations.resetSelected();
   const source = state.req.source || state.sources?.current || "";
   const isCurrent = normalizePath(link.path) === normalizePath(state.req.path);
@@ -176,15 +184,14 @@ function isInternalDrag(event: DragEvent): boolean {
 }
 
 function dragEnter(event: DragEvent, link: BreadcrumbLink) {
-  // Don't allow drag over "..." (is a truncated breadcrumb)
-  if (!isDroppable.value || link.type === "truncated") return;
+  if (!acceptsDrop(link)) return;
   if (!isInternalDrag(event)) return;
   event.preventDefault();
   dragOverItem.value = link;
 }
 
 function dragOver(event: DragEvent, link: BreadcrumbLink) {
-  if (!isDroppable.value || link.type === "truncated") return;
+  if (!acceptsDrop(link)) return;
   if (!isInternalDrag(event)) return;
   event.preventDefault();
 }
@@ -223,9 +230,7 @@ function normalizePath(path: string | undefined): string {
 }
 
 async function drop(event: DragEvent, link: BreadcrumbLink) {
-  // Don't allow drop on "..."
-  if (link.type === "truncated") return;
-  if (!isDroppable.value) return;
+  if (!acceptsDrop(link)) return;
 
   event.preventDefault();
   event.stopPropagation();

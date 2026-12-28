@@ -62,7 +62,7 @@ const { t } = useI18n();
 const router = useRouter();
 const toasts = ref([]);
 
-const showSearch = computed(() => getters.isLoggedIn() && getters.currentView() === "listingView" && !getters.isShare());
+const showSearch = computed(() => getters.isLoggedIn() && getters.isFolderView() && !getters.isShare());
 const isOnlyOffice = computed(() => ["onlyOfficeEditor", "wopiEditor"].includes(getters.currentView()));
 const invalidShare = computed(() => getters.isShare() && getters.isInvalidShare());
 const scrollable = computed(() => getters.isScrollable());
@@ -124,7 +124,7 @@ function reEval() {
   if (currentPrompt !== "success" && currentPrompt !== "generic") {
     mutations.closeTopPrompt();
   }
-  if (window.location.hash === "" && currentView === "listingView" || currentView === "share") {
+  if (window.location.hash === "" && getters.isFolderView() || currentView === "share") {
     const element = document.querySelector("#main");
     if (element) {
       element.scrollTop = 0;

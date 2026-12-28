@@ -194,6 +194,17 @@ export async function listDirectoryEntries(source, path) {
   }
 }
 
+/** Size and dates of a source's top folder, or null when it can't be read (no error toast). */
+export async function fetchSourceFolder(source, signal) {
+  try {
+    const res = await fetchURL(getApiPath('resources', { path: '/', source, skipExtendedAttrs: 'true' }), { signal })
+    const { size, modified, created } = await res.json()
+    return { size: size ?? 0, modified: modified ?? '', created }
+  } catch {
+    return null
+  }
+}
+
 export async function getItems(source, path, only = "") {
   if (!source || source === undefined || source === null) {
     throw new Error('no source provided')

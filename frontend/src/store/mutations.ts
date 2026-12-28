@@ -1225,13 +1225,8 @@ export const mutations = {
     state.user.fileLoading.maxConcurrentUpload = value;
   },
   updateDisplayPreferences: (payload: Partial<DisplayPreference>) => {
-    let source = state.sources.current;
-    if (getters.isShare()) {
-      source = getters.currentHash();
-    }
-    const path = state.route.path;
-
-    if (!source || path === null || path === "") return;
+    const { source, path } = getters.displayPreferenceKey();
+    if (!source || path === "") return;
 
     let prefs = state.displayPreferences || {};
 

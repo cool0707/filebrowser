@@ -1,7 +1,7 @@
 import { expect, test } from "../test-setup.ts";
 
 test("navigate with hash in file name", async({ page, checkForErrors }) => {
-  await page.goto("/files/");
+  await page.goto("/files/exclude/");
   await expect(page).toHaveTitle("Graham's Filebrowser - Files - playwright-files");
   await page.locator('a[aria-label="folder#hash"]').waitFor({ state: 'visible' });
   await page.locator('a[aria-label="folder#hash"]').dblclick();
@@ -17,14 +17,14 @@ test("breadcrumbs navigation checks", async({ page, checkForErrors }) => {
   await page.goto("/files/exclude/myfolder");
   await expect(page.locator('#breadcrumbs')).toBeVisible();
   let spanChildrenCount = await page.locator('#breadcrumbs > ul > li.item').count();
-  expect(spanChildrenCount).toBe(1);
+  expect(spanChildrenCount).toBe(2); // the source and the folder
   let breadCrumbLink = page.locator('a[aria-label="breadcrumb-link-myfolder"]')
   await expect(breadCrumbLink).toHaveText("myfolder");
 
   await page.goto("/files/exclude/myfolder/testdata");
   await expect(page.locator('#breadcrumbs')).toBeVisible();
   spanChildrenCount = await page.locator('#breadcrumbs > ul > li.item').count();
-  expect(spanChildrenCount).toBe(2);
+  expect(spanChildrenCount).toBe(3);
   breadCrumbLink = page.locator('a[aria-label="breadcrumb-link-testdata"]')
   await expect(breadCrumbLink).toHaveText("testdata");
 
@@ -32,14 +32,14 @@ test("breadcrumbs navigation checks", async({ page, checkForErrors }) => {
   //await page.goto("/files/files");
   //await page.waitForSelector('#breadcrumbs');
   //spanChildrenCount = await page.locator('#breadcrumbs > ul > li.item').count();
-  //expect(spanChildrenCount).toBe(1);
+  //expect(spanChildrenCount).toBe(2); // the source and the folder
   //breadCrumbLink = page.locator('a[aria-label="breadcrumb-link-files"]')
   //await expect(breadCrumbLink).toHaveText("files");
   checkForErrors();
 });
 
 test("navigate from search item", async({ page, checkForErrors }) => {
-  await page.goto("/files/");
+  await page.goto("/files/exclude/");
   await expect(page).toHaveTitle("Graham's Filebrowser - Files - playwright-files");
   await page.locator('#search-bar-input').click()
   await page.locator('#search-input').fill('for testing');

@@ -401,7 +401,7 @@ test.describe("Migration fixture verification", () => {
         await page.goto("/settings");
         await expect(page).toHaveTitle("Graham's Filebrowser - Settings");
 
-        await page.goto("/files/");
+        await page.goto("/files/playwright%20+%20files/");
         await expect(page).toHaveTitle("Graham's Filebrowser - Files - playwright-files");
 
         const sidebarAnchors = page.locator(".sidebar-links .inner-card > a");
@@ -412,12 +412,12 @@ test.describe("Migration fixture verification", () => {
         expect(sidebarLabels).toEqual([...EXPECTED_ADMIN_SIDEBAR_LINKS]);
 
         for (const sourceName of ADMIN_SOURCE_SIDEBAR_LINKS) {
-            await page.goto("/files/");
+            await page.goto("/files/playwright%20+%20files/");
             await expectSourceSidebarLinkWorks(page, sourceName);
         }
 
         const toolsLink = page.getByRole("link", { name: "Tools", exact: true });
-        await page.goto("/files/");
+        await page.goto("/files/playwright%20+%20files/");
         await expect(toolsLink).toBeVisible();
         await expect(toolsLink).not.toHaveClass(/disabled/);
 

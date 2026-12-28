@@ -87,7 +87,7 @@ const disableNavButtons = computed(() => {
 });
 
 const isOnlyOffice = computed(() => ["onlyOfficeEditor", "wopiEditor"].includes(getters.currentView()));
-const isListingView = computed(() => getters.currentView() === "listingView");
+const isListingView = computed(() => getters.isFolderView());
 const isAdvancedSearchRoute = computed(() => (state.route?.path || "") === "/tools/advancedSearch");
 const showHeaderSwitchView = computed(() => isListingView.value || isAdvancedSearchRoute.value);
 
@@ -111,7 +111,7 @@ const noItems = computed(() => !state.contextMenuHasItems && !getters.isPreviewV
 /** On phones the folder name takes the place of the search box, which becomes an icon */
 const showFolderTitle = computed(() => getters.isMobile() && (isListingView.value || getters.currentView() === "archiveViewer") && state.shareInfo?.shareType !== "upload");
 
-const showSearch = computed(() => getters.isLoggedIn() && getters.currentView() === "listingView" && !getters.isShare());
+const showSearch = computed(() => getters.isLoggedIn() && isListingView.value && !getters.isShare());
 const isSearchActive = computed(() => state.isSearchActive);
 const overlayShown = computed(() => state.isSearchActive || getters.currentPromptName() !== "");
 const selectionMode = computed(() => getters.isSelectionMode());
@@ -200,7 +200,7 @@ function multiAction() {
 }
 
 function performNavigation(cv) {
-  if (cv === "listingView" || ( getters.isShare() && getters.multibuttonState() !== "close") || cv === "tools") {
+  if (isListingView.value || ( getters.isShare() && getters.multibuttonState() !== "close") || cv === "tools") {
     mutations.toggleSidebar();
   } else if (cv === "settings" && getters.isMobile() && state.activeSettingsView) {
     // From a page to the list of pages
@@ -209,9 +209,10 @@ function performNavigation(cv) {
   } else {
     mutations.closeHovers();
     if (cv === "settings") {
-      if (state.previousHistoryItem?.name) {
-        const prev = state.previousHistoryItem;
-        mutations.setPreviousHistoryItem(null);
+      const prev = state.previousHistoryItem;
+      mutations.setPreviousHistoryItem(null);
+      // Home has no source
+      if (prev?.name && (prev.source || prev.isShare)) {
         url.goToItem(prev.source, prev.path, prev, false, prev.isShare);
         return;
       }

@@ -17,6 +17,7 @@ import { createAsyncComponent } from "@/utils/asyncComponent.js";
 import { resourcesApi, shareApi, mediaApi } from "@/api/index.js";
 import Errors from "@/views/Errors.vue";
 import Preview from "@/views/files/Preview.vue";
+import HomeView from "@/views/files/HomeView.vue";
 import ListingView from "@/views/files/ListingView.vue";
 import { state, mutations, getters } from "@/store/index.ts";
 import { handleUnauthorizedError } from "@/utils/auth.js";
@@ -28,6 +29,7 @@ import { isRichTextPreviewMimeType } from "@/utils/mimetype.js";
 import { invalidateDirMetadataCache } from "@/utils/cache/metadataCache.ts";
 import { clearImageCache } from "@/utils/cache/imageCache.ts";
 import { listingCacheKey, getCachedListing, cacheListing, deleteCachedListing, clearListingCache } from "@/utils/cache/listingCache.ts";
+import { homeListing } from "@/utils/homeListing.ts";
 import { sameArchivePlace } from "@/utils/archiveTree.ts";
 import { showShareDownloadPrompt as openShareDownloadPrompt } from "@/utils/download.js";
 import StatusMessage from "@/components/StatusMessage.vue";
@@ -162,6 +164,7 @@ async function fetchAuthItemWithParent(fetchSource, fetchPath, canReuseParent = 
 const views = {
   Preview,
   ListingView,
+  HomeView,
   Editor: createAsyncComponent(() => import('@/views/files/Editor.vue')),
   OnlyOfficeEditor: createAsyncComponent(() => import('@/views/files/OnlyOfficeEditor.vue')),
   WopiEditor: createAsyncComponent(() => import('@/views/files/WopiEditor.vue')),
@@ -257,6 +260,30 @@ async function patchMediaMetadataIfNeeded(listing, source) {
   }
 }
 
+/** Kept for the next visit, so the list doesn't have to wait for all sources again */
+const sourceFolders = new Map();
+
+/** Lists the sources at once, then adds their dates and sizes. */
+async function showHome(signal) {
+  const sources = Object.keys(state.sources.info);
+  const show = () => mutations.replaceRequest(homeListing(t("general.home"), sources, sourceFolders));
+  mutations.setReload(false);
+  mutations.setNavigationTransitioning(false);
+  error.value = null;
+  document.title = `${globalVars.name} - ${t("general.files")} - ${t("general.home")}`;
+  show();
+  loadingProgress.value = 10;
+  await Promise.all(sources.map(async (source) => {
+    const folder = await resourcesApi.fetchSourceFolder(source, signal);
+    if (signal.aborted) return;
+    if (folder) sourceFolders.set(source, folder);
+    else sourceFolders.delete(source);
+  }));
+  if (signal.aborted) return;
+  show();
+  loadingProgress.value = 100;
+}
+
 async function fetchData() {
   const hash = getters.shareHash();
   const isShare = hash !== "";
@@ -332,6 +359,14 @@ async function fetchData() {
     if (sharePassword.value === null) {
       sharePassword.value = "";
     }
+  }
+
+  if (getters.isHome()) {
+    mutations.clearShareData();
+    lastPath.value = state.route.path;
+    if (state.reload) clearListingCache();
+    await showHome(signal);
+    return;
   }
 
   if (state.deletedItem) {
@@ -443,7 +478,7 @@ async function fetchData() {
       mutations.clearShareData();
       const routePath = removeTrailingSlash(getters.routePath());
 
-      // Redirect if multiple sources and user went to /files/
+      // With a single source /files/ opens that source, several are listed by showHome
       if (routePath === "/files") {
         let targetPath = `/${state.sources.current}`;
         for (const link of state.user?.sidebarLinks || []) {
@@ -691,7 +726,7 @@ function keyEvent(event) {
   }
   // F4 - refresh listing and cache
   if (event.key === "F4" && !event.ctrlKey && !event.metaKey && !event.repeat) {
-    if (getters.currentPromptName() || getters.currentView() !== 'listingView') return;
+    if (getters.currentPromptName() || !getters.isFolderView()) return;
     event.preventDefault();
     invalidateDirMetadataCache();
     clearImageCache();
@@ -714,7 +749,7 @@ function keyEvent(event) {
   }
   // Ctrl+F1, Ctrl+F2, Ctrl+F3 to change view modes
   if ((event.ctrlKey || event.metaKey) && ['F1', 'F2', 'F3'].includes(event.key)) {
-    if (getters.currentView() !== 'listingView') return;
+    if (!getters.isFolderView()) return;
     event.preventDefault();
 
     const key = event.key;

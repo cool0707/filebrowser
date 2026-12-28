@@ -21,12 +21,16 @@ defineOptions({ name: "FolderTitle" });
 const { t } = useI18n();
 const router = useRouter();
 
+const allSources = computed(() => ({ name: t("general.home"), url: "/files/", path: "" }));
+
 /** Home, then every folder down to the open one */
 const links = computed<(FolderLink & { icon?: string })[]>(() => {
+  if (getters.isHome()) return [allSources.value];
   const isShare = getters.isShare();
   const base = isShare ? getters.sharePathBase() : `/files/${state.req.source}/`;
   const home = (isShare ? state.shareInfo?.title : state.req.source) || t("general.home");
-  const folders = [{ name: home, url: base, path: "/" }, ...folderLinks(state.req.path ?? "", base)];
+  const top = { name: home, url: base, path: "/" };
+  const folders = [...(getters.hasHome() ? [allSources.value] : []), top, ...folderLinks(state.req.path ?? "", base)];
   if (getters.currentView() !== "archiveViewer") return folders;
   return [...folders.slice(0, -1), ...archiveLinks(state.req.name ?? "", state.route.path ?? "", state.route.query)];
 });
