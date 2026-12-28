@@ -233,6 +233,22 @@ body.rtl .listing-items {
   padding-left: 0.5em !important;
 }
 
+/* Flat color instead of the shading that buttons get */
+.listing-items:is(.list, .compact) .listing-item {
+  --hover-shadow: none;
+}
+
+.listing-items:is(.list, .compact) .listing-item.drag-hover {
+  background-color: var(--hoverOverlay);
+}
+
+@media (hover: hover) {
+  .listing-items:is(.list, .compact)
+    .listing-item:hover:not([aria-selected="true"]) {
+    background-color: var(--hoverOverlay);
+  }
+}
+
 /* Pin styles  */
 .pin-icon-wrapper {
   position: absolute;

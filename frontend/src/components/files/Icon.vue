@@ -3,7 +3,7 @@
   <span v-if="hasPreviewImage || (shouldUse3DPreview && !threeJsError) || shouldUseTextPreview" ref="tileEl" class="image-preview" @mouseenter="handleMouseEnter" @mouseleave="handleMouseLeave">
     <!-- Overlay icons (folder/animation) positioned top-left -->
     <i v-if="hasPreviewImage && hasMotion && isFile" class="material-symbols-outlined overlay-icon">animation</i>
-    <i v-else-if="hasPreviewImage && !isFile" class="material-symbols overlay-icon">folder</i>
+    <i v-else-if="hasPreviewImage && !isFile" class="material-symbols-outlined overlay-icon">folder</i>
     <i v-if="isShared" class="material-symbols overlay-icon">group</i>
     <!-- Preview content: image, 3D, or fallback -->
     <img

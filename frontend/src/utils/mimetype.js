@@ -54,7 +54,7 @@ export function isHtmlMimeType(mimeType) {
 const TYPE_TABLE = [
   {
     mimeTypes: ["directory", "application/vnd.google-apps.folder"],
-    classes: "primary-icons material-symbols",
+    classes: "primary-icons material-symbols-outlined",
     materialSymbol: "folder",
     simpleType: "directory",
   },
@@ -122,7 +122,7 @@ const TYPE_TABLE = [
       "application/x-gzip",
     ],
     extensions: [".zip", ".7z", ".bz2", ".rar", ".tar", ".gz", ".xz", ".tgz"],
-    classes: "tan-icons material-symbols",
+    classes: "tan-icons material-symbols-outlined",
     materialSymbol: "archive",
     simpleType: "archive",
   },
@@ -418,7 +418,7 @@ const TYPE_TABLE = [
       "application/x-cue", "application/x-vmdk-disk",
     ],
     extensions: [".dmg", ".iso", ".qcow2", ".img", ".cue", ".vmdk"],
-    classes: "lightgray-icons material-symbols",
+    classes: "lightgray-icons material-symbols-outlined",
     materialSymbol: "album",
     simpleType: "binary",
   },
@@ -434,7 +434,7 @@ const TYPE_TABLE = [
     // ruby
     mimeTypes: ["application/x-ruby"],
     extensions: [".rb"],
-    classes: "red-icons material-symbols",
+    classes: "red-icons material-symbols-outlined",
     materialSymbol: "diamond",
     simpleType: "text",
   },
@@ -563,7 +563,7 @@ const TYPE_TABLE = [
   },
   {
     mimeTypes: ["invalid_link"],
-    classes: "lightgray-icons material-symbols",
+    classes: "lightgray-icons material-symbols-outlined",
     materialSymbol: "link_off",
     simpleType: "invalid_link",
   },
