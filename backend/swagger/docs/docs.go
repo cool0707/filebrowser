@@ -4042,7 +4042,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "boolean",
-                        "description": "When true, match indexed file names with SQLite GLOB (wildcard patterns)",
+                        "description": "When true, match indexed file names with GLOB (wildcard patterns)",
                         "name": "useWildcard",
                         "in": "query"
                     },
@@ -6859,7 +6859,7 @@ const docTemplate = `{
                     "type": "boolean"
                 },
                 "fts5": {
-                    "description": "Enable FTS5 to provide faster search queries, but 40% slower indexing and 15% larger database size",
+                    "description": "no longer used: file names are searched in memory",
                     "type": "boolean"
                 },
                 "startupIntegrityCheck": {
@@ -7417,7 +7417,7 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "minSearchLength": {
-                    "description": "minimum length of search query to begin searching (default: 3)",
+                    "description": "minimum length of search query to begin searching (default: 1)",
                     "type": "integer"
                 },
                 "numImageProcessors": {

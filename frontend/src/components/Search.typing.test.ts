@@ -1,0 +1,101 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createApp, nextTick, type App } from "vue";
+
+const { search } = vi.hoisted(() => ({ search: vi.fn() }));
+vi.mock("@/store/index.ts", async () => {
+  const { reactive } = await import("vue");
+  return {
+    state: reactive({
+      isSearchActive: true,
+      searchResults: null,
+      user: {},
+      sources: { current: "files", info: { files: {} } },
+      route: { fullPath: "/" },
+      req: { path: "/", source: "files" },
+      selected: [],
+      prompts: [],
+    }),
+    getters: new Proxy({}, { get: () => () => undefined }),
+    mutations: new Proxy({}, { get: () => () => undefined }),
+  };
+});
+vi.mock("@/i18n/index.ts", () => ({
+  default: { global: { t: (key: string) => key } },
+  useI18n: () => ({ t: (key: string) => key }),
+}));
+vi.mock("@/api/index.js", () => ({ toolsApi: { search }, resourcesApi: {} }));
+vi.mock("@/router/index.ts", () => ({ router: {} }));
+vi.mock("@/utils/constants.ts", async (original) => ({
+  ...(await original<typeof import("@/utils/constants.ts")>()),
+  globalVars: { minSearchLength: 1, baseURL: "/" },
+}));
+vi.mock("@/components/files/Icon.vue", () => ({ default: { render: () => null } }));
+vi.mock("@/components/tools/SearchFilters.vue", () => ({ default: { render: () => null } }));
+vi.mock("@/components/HelpTooltipIcon.vue", () => ({ default: { render: () => null } }));
+import Search from "./Search.vue";
+
+let app: App;
+let host: HTMLElement;
+const input = () => host.querySelector<HTMLInputElement>("#search-input") as HTMLInputElement;
+const names = () => [...host.querySelectorAll(".search-entry")].map((li) => li.getAttribute("aria-label"));
+const file = (name: string) => ({ path: `/${name}`, type: "text/plain", size: 1, source: "files" });
+
+async function type(text: string, wait = 100) {
+  input().value = text;
+  input().dispatchEvent(new Event("input", { bubbles: true }));
+  await vi.advanceTimersByTimeAsync(wait);
+  await nextTick();
+}
+
+beforeEach(async () => {
+  vi.useFakeTimers();
+  search.mockReset();
+  host = document.body.appendChild(document.createElement("div"));
+  app = createApp(Search);
+  app.mount(host);
+  await nextTick();
+});
+afterEach(() => {
+  app.unmount();
+  host.remove();
+  vi.useRealTimers();
+});
+
+describe("typing in the search field", () => {
+  it("searches for a single character", async () => {
+    search.mockResolvedValue([file("書類.txt")]);
+    await type("書");
+    expect(search.mock.calls.map((call) => call[2])).toEqual(["書"]);
+    expect(names()).toEqual(["書類.txt"]);
+  });
+
+  it("searches while an input method is still composing the text", async () => {
+    search.mockResolvedValue([file("請求書.pdf")]);
+    input().dispatchEvent(new Event("compositionstart"));
+    await type("請求");
+    expect(names()).toEqual(["請求書.pdf"]);
+  });
+
+  it("keeps the results until the next ones arrive", async () => {
+    search.mockResolvedValueOnce([file("ab.txt")]);
+    await type("a");
+    let respond: (found: unknown[]) => void = () => {};
+    search.mockReturnValueOnce(new Promise((resolve) => { respond = resolve; }));
+    await type("ab");
+    expect(names()).toEqual(["ab.txt"]);
+    respond([]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(names()).toEqual([]);
+    expect(host.querySelector(".searchPrompt")?.textContent).toContain("search.noResults");
+  });
+
+  it("clears the results with the text, and keeps a trailing space while typing", async () => {
+    search.mockResolvedValue([file("a b.txt")]);
+    await type("a ");
+    expect(input().value).toBe("a ");
+    expect(search.mock.calls.map((call) => call[2])).toEqual(["a"]);
+    await type("");
+    expect(names()).toEqual([]);
+    expect(search).toHaveBeenCalledTimes(1);
+  });
+});

@@ -1,7 +1,6 @@
 package web
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"math"
@@ -9,7 +8,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"time"
 
 	libErrors "github.com/gtsteffaniak/filebrowser/backend/internal/errors"
 	"github.com/gtsteffaniak/filebrowser/backend/internal/state"
@@ -18,10 +16,6 @@ import (
 	"github.com/gtsteffaniak/filebrowser/backend/pkg/indexing/iteminfo"
 	"github.com/gtsteffaniak/filebrowser/backend/pkg/settings"
 )
-
-// searchTimeout bounds how long a single search may hold the index database. When it
-// elapses (or the client disconnects) the running query is interrupted.
-const searchTimeout = 15 * time.Second
 
 type prepSearchStatusError struct {
 	status int
@@ -69,7 +63,7 @@ type scopedSourcePath struct {
 // - scope: Repeated "sourceName:relativePath" per source
 // - olderThan: Optional Unix time in seconds; only items modified strictly before this instant
 // - newerThan: Optional Unix time in seconds; only items modified on or after this instant
-// - useWildcard: Optional; when true, file names are matched with SQLite GLOB (wildcards) instead of substring search
+// - useWildcard: Optional; when true, file names are matched with GLOB patterns (wildcards) instead of substring search
 //
 // @Summary Search Files
 // @Description Searches for files matching the provided query. Returns file paths and metadata based on the user's session and scope. Supports searching across multiple sources when using the 'sources' parameter.
@@ -82,7 +76,7 @@ type scopedSourcePath struct {
 // @Param scope query []string false "Repeated: 'sourceName:relativePath' per source"
 // @Param olderThan query int false "Unix seconds; only results modified strictly before this time"
 // @Param newerThan query int false "Unix seconds; only results modified on or after this time"
-// @Param useWildcard query bool false "When true, match indexed file names with SQLite GLOB (wildcard patterns)"
+// @Param useWildcard query bool false "When true, match indexed file names with GLOB (wildcard patterns)"
 // @Param limit query int false "Requested advanced search limit, capped by server.searchResultsLimit (default 1000) and a hard max of 5000; omitted for quick search (100)"
 // @Param termJoin query string false "Optional: 'and' to require all repeated 'terms' match; default is OR"
 // @Success 200 {array} indexing.SearchResult "List of search results with source field populated"
@@ -109,9 +103,6 @@ func searchHandler(w http.ResponseWriter, r *http.Request, d *Context) (int, err
 		searchSize = min(requested, settings.Config.Server.SearchResultsLimit, indexing.MaxSearchResultsLimit)
 	}
 
-	ctx, cancel := context.WithTimeout(r.Context(), searchTimeout)
-	defer cancel()
-
 	var response []*indexing.SearchResult
 	if len(searchOptions.sources) == 1 {
 		index := indexing.GetIndex(searchOptions.sources[0])
@@ -119,9 +110,9 @@ func searchHandler(w http.ResponseWriter, r *http.Request, d *Context) (int, err
 			return http.StatusBadRequest, fmt.Errorf("index not found for source %s", searchOptions.sources[0])
 		}
 		combinedPath := searchOptions.combinedPath[searchOptions.sources[0]]
-		response = index.SearchParsed(ctx, searchOptions.parsed, combinedPath, searchOptions.largest, searchSize, searchOptions.olderThanUnix, searchOptions.newerThanUnix, searchOptions.useWildcard)
+		response = index.SearchParsed(r.Context(), searchOptions.parsed, combinedPath, searchOptions.largest, searchSize, searchOptions.olderThanUnix, searchOptions.newerThanUnix, searchOptions.useWildcard)
 	} else {
-		response = indexing.SearchMultiSourcesParsed(ctx, searchOptions.parsed, searchOptions.sources, searchOptions.combinedPath, searchOptions.largest, searchSize, searchOptions.olderThanUnix, searchOptions.newerThanUnix, searchOptions.useWildcard)
+		response = indexing.SearchMultiSourcesParsed(r.Context(), searchOptions.parsed, searchOptions.sources, searchOptions.combinedPath, searchOptions.largest, searchSize, searchOptions.olderThanUnix, searchOptions.newerThanUnix, searchOptions.useWildcard)
 	}
 
 	// Filter out items that are not permitted according to access rules and trim user scope from paths
@@ -133,27 +124,15 @@ func searchHandler(w http.ResponseWriter, r *http.Request, d *Context) (int, err
 		if !state.AccessPermitted(index.Path, utils.IndexPathFromNormalized(result.Path, isDir), d.User.Username) {
 			continue // Silently skip this file/folder
 		}
+		if !isDir && d.User.HideFileExt != "" && utils.HideFileByExt(filepath.Base(result.Path), d.User.HideFileExt) {
+			continue
+		}
 		// Remove the user scope from the path (modifying in place is safe - these are fresh allocations)
 		result.Path = strings.TrimPrefix(result.Path, combinedPath)
 		if result.Path == "" {
 			result.Path = "/"
 		}
 		filteredResponse = append(filteredResponse, result)
-		// This is to filter the ext-hidden files from search results, like the ones with the hidden property
-		if d.User.HideFileExt != "" {
-			filtered := filteredResponse[:0]
-			for _, res := range filteredResponse {
-				if res.Type == "directory" {
-					filtered = append(filtered, res)
-					continue
-				}
-				baseName := filepath.Base(res.Path)
-				if !utils.HideFileByExt(baseName, d.User.HideFileExt) {
-					filtered = append(filtered, res)
-				}
-			}
-			filteredResponse = filtered
-		}
 	}
 	return RenderJSON(w, r, filteredResponse)
 }

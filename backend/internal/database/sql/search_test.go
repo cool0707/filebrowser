@@ -2,7 +2,9 @@ package sql
 
 import (
 	"context"
-	"strings"
+	"fmt"
+	"math/rand"
+	"slices"
 	"testing"
 	"time"
 
@@ -12,9 +14,13 @@ import (
 
 func newSearchTestDB(t *testing.T, name string) *IndexDB {
 	t.Helper()
-	dir := t.TempDir()
-	pop := pushTestIndexConfig(t, dir, testIndexSQLConfig(settings.IndexStartupIntegrityOff))
+	pop := pushTestIndexConfig(t, t.TempDir(), testIndexSQLConfig(settings.IndexStartupIntegrityOff))
 	t.Cleanup(pop)
+	return openSearchTestDB(t, name)
+}
+
+func openSearchTestDB(t *testing.T, name string) *IndexDB {
+	t.Helper()
 	db, _, err := NewIndexDB(name, "OFF", 1000, 32, false)
 	if err != nil {
 		t.Fatalf("NewIndexDB: %v", err)
@@ -23,209 +29,241 @@ func newSearchTestDB(t *testing.T, name string) *IndexDB {
 	return db
 }
 
-func insertSearchItem(t *testing.T, db *IndexDB, source, path, name string) {
+func testFile(path string) *iteminfo.FileInfo {
+	parent := getParentPath(path)
+	info := &iteminfo.FileInfo{Path: path, ItemInfo: iteminfo.ItemInfo{
+		Name: path[len(parent):], Type: "text/plain", ModTime: time.Unix(1, 0),
+	}}
+	if path[len(path)-1] == '/' {
+		info.Name = info.Name[:len(info.Name)-1]
+		info.Type = "directory"
+	}
+	return info
+}
+
+func insertTestFiles(t *testing.T, db *IndexDB, source string, paths ...string) {
 	t.Helper()
-	info := &iteminfo.FileInfo{
-		Path: path,
-		ItemInfo: iteminfo.ItemInfo{
-			Name:    name,
-			Type:    "text/plain",
-			ModTime: time.Unix(1, 0),
-		},
+	items := make([]*iteminfo.FileInfo, len(paths))
+	for i, path := range paths {
+		items[i] = testFile(path)
 	}
-	if err := db.InsertItem(source, path, info); err != nil {
-		t.Fatalf("InsertItem(%s): %v", path, err)
+	if err := db.BulkInsertItems(source, items); err != nil {
+		t.Fatalf("BulkInsertItems: %v", err)
 	}
 }
 
-func runSearchItems(t *testing.T, db *IndexDB, source, scope string, filter *iteminfo.NameFilter) []string {
+func searchPaths(db *IndexDB, q SearchQuery) []string {
+	paths := []string{}
+	for _, item := range db.Search(context.Background(), q) {
+		paths = append(paths, item.Source+":"+item.Path)
+	}
+	return paths
+}
+
+func searchTerm(db *IndexDB, scopes map[string]string, term string) []string {
+	return searchPaths(db, SearchQuery{Options: iteminfo.ParseSearch(term), Scopes: scopes})
+}
+
+func expectPaths(t *testing.T, desc string, got []string, want ...string) {
 	t.Helper()
-	rows, err := db.SearchItems(context.Background(), source, scope, false, filter)
-	if err != nil {
-		t.Fatalf("SearchItems: %v", err)
-	}
-	defer rows.Close()
-	var got []string
-	for rows.Next() {
-		var path, name string
-		var size, createdTime, modTime int64
-		var mimeType string
-		var isDir, hasPreview bool
-		if err := rows.Scan(&path, &name, &size, &createdTime, &modTime, &mimeType, &isDir, &hasPreview); err != nil {
-			t.Fatalf("scan: %v", err)
-		}
-		got = append(got, path)
-	}
-	if err := rows.Err(); err != nil {
-		t.Fatalf("rows: %v", err)
-	}
-	return got
-}
-
-func seedSearchItems(t *testing.T, db *IndexDB) {
-	t.Helper()
-	insertSearchItem(t, db, "s1", "/a/Report 2024.pdf", "Report 2024.pdf")
-	insertSearchItem(t, db, "s1", "/a/my_file.txt", "my_file.txt")
-	insertSearchItem(t, db, "s1", "/a/myXfile.txt", "myXfile.txt")
-	insertSearchItem(t, db, "s1", "/a/abc.txt", "abc.txt")
-	insertSearchItem(t, db, "s1", "/b/report.txt", "report.txt")
-	insertSearchItem(t, db, "s2", "/a/report-other.txt", "report-other.txt")
-}
-
-func TestSearchItemsFTSDefault(t *testing.T) {
-	db := newSearchTestDB(t, "search_fts_default")
-	if !db.FTSReady() {
-		t.Fatal("expected the FTS index to be ready")
-	}
-	seedSearchItems(t, db)
-
-	filter := iteminfo.NameFilterForSearch(iteminfo.SearchOptions{Terms: []string{"report"}}, false, false)
-	if filter == nil || !filter.UseFTS {
-		t.Fatalf("expected an FTS filter, got %#v", filter)
-	}
-	got := runSearchItems(t, db, "s1", "/", filter)
-	want := []string{"/a/Report 2024.pdf", "/b/report.txt"}
-	if !sameSet(got, want) {
-		t.Fatalf("default search got %v, want %v", got, want)
-	}
-
-	// The LIKE prefilter treats '_' as a wildcard; the exact lower(name) GLOB must remove
-	// the false positive myXfile.txt.
-	filter = iteminfo.NameFilterForSearch(iteminfo.SearchOptions{Terms: []string{"my_file"}}, false, false)
-	got = runSearchItems(t, db, "s1", "/", filter)
-	want = []string{"/a/my_file.txt"}
-	if !sameSet(got, want) {
-		t.Fatalf("underscore search got %v, want %v", got, want)
-	}
-
-	// Scope is respected.
-	filter = iteminfo.NameFilterForSearch(iteminfo.SearchOptions{Terms: []string{"report"}}, false, false)
-	got = runSearchItems(t, db, "s1", "/b/", filter)
-	want = []string{"/b/report.txt"}
-	if !sameSet(got, want) {
-		t.Fatalf("scoped search got %v, want %v", got, want)
+	if !slices.Equal(got, want) {
+		t.Errorf("%s: got %q, want %q", desc, got, want)
 	}
 }
 
-func TestSearchItemsCaseExactAndWildcard(t *testing.T) {
-	db := newSearchTestDB(t, "search_fts_modes")
-	seedSearchItems(t, db)
+func TestSearchScopesAndOrder(t *testing.T) {
+	db := newSearchTestDB(t, "search_scopes")
+	insertTestFiles(t, db, "s1", "/docs/", "/docs/old/", "/docs/old/report", "/docs/my report.txt",
+		"/docs/report.pdf", "/report-a.txt", "/docs2/report2.txt")
+	insertTestFiles(t, db, "s2", "/a/report-other.txt")
 
-	// case:exact is case-sensitive.
-	exact := iteminfo.NameFilterForSearch(iteminfo.SearchOptions{
-		Terms:      []string{"Report"},
-		Conditions: map[string]bool{"exact": true},
-	}, false, false)
-	got := runSearchItems(t, db, "s1", "/", exact)
-	want := []string{"/a/Report 2024.pdf"}
-	if !sameSet(got, want) {
-		t.Fatalf("case:exact got %v, want %v", got, want)
-	}
-
-	// Wildcard stays on the legacy (case-insensitive) path.
-	wild := iteminfo.NameFilterForSearch(iteminfo.SearchOptions{Terms: []string{"report*"}}, true, false)
-	if wild == nil || wild.UseFTS {
-		t.Fatalf("wildcard should use the legacy path, got %#v", wild)
-	}
-	got = runSearchItems(t, db, "s1", "/", wild)
-	want = []string{"/a/Report 2024.pdf", "/b/report.txt"}
-	if !sameSet(got, want) {
-		t.Fatalf("wildcard got %v, want %v", got, want)
-	}
-
-	// Too short for trigrams => legacy path, still correct.
-	short := iteminfo.NameFilterForSearch(iteminfo.SearchOptions{Terms: []string{"ab"}}, false, false)
-	if short == nil || short.UseFTS {
-		t.Fatalf("short term should use the legacy path, got %#v", short)
-	}
-	got = runSearchItems(t, db, "s1", "/", short)
-	want = []string{"/a/abc.txt"}
-	if !sameSet(got, want) {
-		t.Fatalf("short search got %v, want %v", got, want)
-	}
+	expectPaths(t, "best match first, then closest to the root", searchTerm(db, map[string]string{"s1": "/"}, "report"),
+		"s1:/docs/old/report", "s1:/report-a.txt", "s1:/docs/report.pdf", "s1:/docs2/report2.txt", "s1:/docs/my report.txt")
+	expectPaths(t, "scope", searchTerm(db, map[string]string{"s1": "/docs/"}, "report"),
+		"s1:/docs/old/report", "s1:/docs/report.pdf", "s1:/docs/my report.txt")
+	expectPaths(t, "scope folder itself, but not its siblings", searchTerm(db, map[string]string{"s1": "/docs/"}, "docs"), "s1:/docs/")
+	expectPaths(t, "scope per source", searchTerm(db, map[string]string{"s1": "/docs/old/", "s2": "/a/"}, "report"),
+		"s1:/docs/old/report", "s2:/a/report-other.txt")
+	expectPaths(t, "unknown source", searchTerm(db, map[string]string{"s3": "/"}, "report"))
+	expectPaths(t, "nothing to search for", searchTerm(db, map[string]string{"s1": "/"}, ""))
+	expectPaths(t, "filter only", searchTerm(db, map[string]string{"s1": "/"}, "type:folder"),
+		"s1:/docs/", "s1:/docs/old/")
 }
 
-func TestSearchItemsMultiSource(t *testing.T) {
-	db := newSearchTestDB(t, "search_fts_multi")
-	seedSearchItems(t, db)
-
-	filter := iteminfo.NameFilterForSearch(iteminfo.SearchOptions{Terms: []string{"report"}}, false, false)
-	rows, err := db.SearchItemsMultiSource(context.Background(),
-		[]string{"s1", "s2"}, map[string]string{"s1": "/", "s2": "/"}, false, filter)
-	if err != nil {
-		t.Fatalf("SearchItemsMultiSource: %v", err)
-	}
-	defer rows.Close()
-	var got []string
-	for rows.Next() {
-		var source, path, name string
-		var size, ct, mt int64
-		var mime string
-		var isDir, hasPreview bool
-		if err := rows.Scan(&source, &path, &name, &size, &ct, &mt, &mime, &isDir, &hasPreview); err != nil {
-			t.Fatalf("scan: %v", err)
-		}
-		got = append(got, source+":"+path)
-	}
-	want := []string{"s1:/a/Report 2024.pdf", "s1:/b/report.txt", "s2:/a/report-other.txt"}
-	if !sameSet(got, want) {
-		t.Fatalf("multi-source got %v, want %v", got, want)
-	}
+func TestSearchShortTerms(t *testing.T) {
+	db := newSearchTestDB(t, "search_short")
+	insertTestFiles(t, db, "s1", "/請求書.pdf", "/見積書.pdf", "/ab.txt", "/xaby.txt")
+	scopes := map[string]string{"s1": "/"}
+	expectPaths(t, "one character", searchTerm(db, scopes, "書"), "s1:/見積書.pdf", "s1:/請求書.pdf")
+	expectPaths(t, "two characters", searchTerm(db, scopes, "請求"), "s1:/請求書.pdf")
+	expectPaths(t, "two letters", searchTerm(db, scopes, "AB"), "s1:/ab.txt", "s1:/xaby.txt")
 }
 
-// TestSearchItemsQueryPlan guards the planner fix: the FTS table must drive the query.
-func TestSearchItemsQueryPlan(t *testing.T) {
-	db := newSearchTestDB(t, "search_fts_plan")
-	seedSearchItems(t, db)
-
-	plan, err := db.ExplainQueryPlan(
-		`SELECT i.path FROM index_items_fts f CROSS JOIN index_items i ON i.rowid = f.rowid
-		 WHERE i.source = ? AND i.path GLOB ? AND f.spath LIKE ? AND f.name LIKE ? AND lower(i.name) GLOB ?`,
-		"s1", "/%", "s1:/%", "%report%", "*report*",
-	)
-	if err != nil {
-		t.Fatalf("ExplainQueryPlan: %v", err)
+func TestSearchLimitKeepsBestMatches(t *testing.T) {
+	db := newSearchTestDB(t, "search_limit")
+	paths := []string{"/z/z/z/a"}
+	for i := range 500 {
+		paths = append(paths, fmt.Sprintf("/x%03da.txt", i))
 	}
-	if !strings.Contains(plan, "VIRTUAL TABLE") {
-		t.Fatalf("expected the FTS table to drive the query, plan:\n%s", plan)
-	}
-	if !strings.Contains(plan, "SEARCH i USING INTEGER PRIMARY KEY") {
-		t.Fatalf("expected a rowid lookup into index_items, plan:\n%s", plan)
-	}
+	insertTestFiles(t, db, "s1", paths...)
+	got := searchPaths(db, SearchQuery{
+		Options: iteminfo.ParseSearch("a"), Scopes: map[string]string{"s1": "/"}, Limit: 3,
+	})
+	expectPaths(t, "limit", got, "s1:/z/z/z/a", "s1:/x000a.txt", "s1:/x001a.txt")
 }
 
-func TestSearchItemsFTSHealthAfterDelete(t *testing.T) {
-	db := newSearchTestDB(t, "search_fts_health")
-	seedSearchItems(t, db)
-	if err := db.checkFTSHealth(); err != nil {
-		t.Fatalf("health before delete: %v", err)
-	}
-	if err := db.DeleteItem("s1", "/a/abc.txt", false); err != nil {
-		t.Fatalf("DeleteItem: %v", err)
-	}
-	if err := db.checkFTSHealth(); err != nil {
-		t.Fatalf("health after delete: %v", err)
-	}
-	// A name-changing upsert must also keep the index in sync.
-	insertSearchItem(t, db, "s1", "/a/abc.txt", "renamed.txt")
-	if err := db.checkFTSHealth(); err != nil {
-		t.Fatalf("health after re-insert: %v", err)
-	}
-}
-
-func sameSet(got, want []string) bool {
-	if len(got) != len(want) {
-		return false
-	}
-	set := make(map[string]int, len(got))
-	for _, g := range got {
-		set[g]++
-	}
-	for _, w := range want {
-		set[w]--
-		if set[w] < 0 {
-			return false
+func TestSearchLargest(t *testing.T) {
+	db := newSearchTestDB(t, "search_largest")
+	for path, size := range map[string]int64{"/": 900, "/d/": 600, "/d/a.bin": 100, "/d/b.bin": 300, "/c.bin": 200} {
+		info := testFile(path)
+		info.Size = size
+		if err := db.InsertItem("s1", path, info); err != nil {
+			t.Fatal(err)
 		}
 	}
-	return true
+	q := SearchQuery{Options: iteminfo.ParseSearch(""), Scopes: map[string]string{"s1": "/"}, Largest: true, Limit: 2}
+	expectPaths(t, "files only", searchPaths(db, q), "s1:/d/b.bin", "s1:/c.bin")
+	q.Options = iteminfo.ParseSearch("type:folder")
+	expectPaths(t, "folders", searchPaths(db, q), "s1:/", "s1:/d/")
+
+	if _, err := db.UpdateFolderSizesIfChanged("s1", map[string]uint64{"/d/": 1000}); err != nil {
+		t.Fatal(err)
+	}
+	expectPaths(t, "after a folder size update", searchPaths(db, q), "s1:/d/", "s1:/")
+}
+
+func TestSearchCanceled(t *testing.T) {
+	db := newSearchTestDB(t, "search_canceled")
+	insertTestFiles(t, db, "s1", "/a.txt")
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	q := SearchQuery{Options: iteminfo.ParseSearch("a"), Scopes: map[string]string{"s1": "/"}}
+	if got := db.Search(ctx, q); len(got) != 0 {
+		t.Errorf("a canceled search returned %v", got)
+	}
+}
+
+// The index is only correct while it holds exactly what the table holds, whatever
+// sequence of writes got it there.
+func TestSearchIndexMirrorsTable(t *testing.T) {
+	db := newSearchTestDB(t, "search_mirror")
+	check := func(step string) {
+		t.Helper()
+		rows, err := db.Query(`SELECT source, path, name, size, created_time, mod_time, type, is_dir, has_preview FROM index_items`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		table := map[string]SearchItem{}
+		for rows.Next() {
+			var i SearchItem
+			if err := rows.Scan(&i.Source, &i.Path, &i.Name, &i.Size, &i.CreatedTime, &i.ModTime, &i.Type, &i.IsDir, &i.HasPreview); err != nil {
+				t.Fatal(err)
+			}
+			table[i.Source+":"+i.Path] = i
+		}
+		// A date filter that everything passes lists the whole index.
+		found := db.Search(context.Background(), SearchQuery{
+			Options: iteminfo.SearchOptions{ModifiedNewerThan: 1},
+			Scopes:  map[string]string{"s1": "/", "s2": "/"},
+		})
+		if len(found) != len(table) {
+			t.Fatalf("%s: index has %d items, table has %d", step, len(found), len(table))
+		}
+		for _, item := range found {
+			if want := table[item.Source+":"+item.Path]; item != want {
+				t.Fatalf("%s: index has %+v, table has %+v", step, item, want)
+			}
+		}
+	}
+
+	r := rand.New(rand.NewSource(1))
+	randomPath := func() string {
+		path := "/"
+		for range r.Intn(3) {
+			path += fmt.Sprintf("d%d/", r.Intn(4))
+		}
+		if r.Intn(4) > 0 {
+			path += fmt.Sprintf("File %d.txt", r.Intn(20))
+		}
+		return path
+	}
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	for round := range 150 {
+		source := []string{"s1", "s2"}[r.Intn(2)]
+		var items []*iteminfo.FileInfo
+		for range r.Intn(40) {
+			info := testFile(randomPath())
+			if info.Path == "/" {
+				info.Name = "root of " + source
+			}
+			info.Size = int64(r.Intn(1000))
+			info.HasPreview = r.Intn(2) == 0
+			items = append(items, info)
+		}
+		must(db.BulkInsertItems(source, items))
+		if len(items) > 0 {
+			must(db.InsertItem(source, items[0].Path, items[0]))
+		}
+		check(fmt.Sprintf("round %d insert", round))
+
+		// Pretend that some rows were not seen by the latest scan.
+		_, err := db.Exec(`UPDATE index_items SET last_updated = CASE WHEN rowid % 3 = 0 THEN 10 ELSE last_updated END`)
+		must(err)
+		switch r.Intn(7) {
+		case 0:
+			must(db.DeleteItem(source, randomPath(), false))
+		case 1:
+			must(db.DeleteItem(source, fmt.Sprintf("/d%d/", r.Intn(4)), true))
+		case 2:
+			_, err = db.DeleteStaleEntries(source, "/d1/", 100, false)
+		case 3:
+			_, err = db.DeleteStaleFolders(source, "/", 100, true)
+		case 4:
+			_, err = db.DeleteStaleFilesInDirs(source, []string{"/", "/d2/"}, 100)
+		case 5:
+			_, err = db.DeleteStaleItemsOlderThan(time.Hour)
+		case 6:
+			_, err = db.UpdateFolderSizesIfChanged(source, map[string]uint64{"/d1/": uint64(round), "/d2/d1/": 7, "/File 1.txt": 5})
+		}
+		must(err)
+		check(fmt.Sprintf("round %d", round))
+	}
+
+	must(db.Close())
+	db = openSearchTestDB(t, "search_mirror")
+	check("reopened")
+}
+
+func TestNewIndexDBDropsLegacyFTSIndex(t *testing.T) {
+	db := newSearchTestDB(t, "search_legacy")
+	insertTestFiles(t, db, "s1", "/a.txt")
+	// The objects that indexSqlConfig.fts5 used to create.
+	if _, err := db.Exec(`
+	ALTER TABLE index_items ADD COLUMN spath TEXT GENERATED ALWAYS AS (source || ':' || path) VIRTUAL;
+	CREATE VIRTUAL TABLE index_items_fts USING fts5(name, spath, content='index_items', content_rowid='rowid', tokenize='trigram', detail=none);
+	CREATE TRIGGER index_items_fts_ai AFTER INSERT ON index_items BEGIN
+		INSERT INTO index_items_fts(rowid, name, spath) VALUES (new.rowid, new.name, new.spath);
+	END;`); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	db = openSearchTestDB(t, "search_legacy")
+	var leftovers int
+	if err := db.QueryRow(`SELECT count(*) FROM sqlite_master WHERE name LIKE 'index_items_fts%'`).Scan(&leftovers); err != nil {
+		t.Fatal(err)
+	}
+	if leftovers != 0 {
+		t.Errorf("%d FTS objects are left", leftovers)
+	}
+	insertTestFiles(t, db, "s1", "/ab.txt")
+	expectPaths(t, "search", searchTerm(db, map[string]string{"s1": "/"}, "a"), "s1:/a.txt", "s1:/ab.txt")
 }
