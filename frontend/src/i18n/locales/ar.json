@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "تعطيل خيارات البحث",
     "hideSidebarFileActions": "إخفاء زر إجراءات الملف في الشريط الجانبي",
+    "hideSidebarStorage": "إخفاء مساحة التخزين في الشريط الجانبي",
     "showToolsInSidebar": "إظهار الأدوات في الشريط الجانبي",
     "showToolsInSidebarDescription": "اعرض دائمًا رابط الأدوات في الشريط الجانبي.",
     "showCopyPath": "إظهار مسار النسخ في قائمة السياق",

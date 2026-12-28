@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Zoekopties uitschakelen",
     "hideSidebarFileActions": "Verberg de knop Bestandsacties in de zijbalk",
+    "hideSidebarStorage": "Verberg de opslag in de zijbalk",
     "showToolsInSidebar": "Toon gereedschappen in de zijbalk",
     "showToolsInSidebarDescription": "Toon altijd de link naar de hulpmiddelen in de zijbalk.",
     "showCopyPath": "Pad kopiëren tonen in contextmenu",

@@ -8077,6 +8077,10 @@ const docTemplate = `{
                     "description": "hide files in the sidebar tree navigation, when true, will show only directories",
                     "type": "boolean"
                 },
+                "hideStorage": {
+                    "description": "hide the storage usage in the sidebar",
+                    "type": "boolean"
+                },
                 "showTools": {
                     "description": "show sidebar links with category \"tool\"; default is true",
                     "type": "boolean"
@@ -8774,6 +8778,10 @@ const docTemplate = `{
                 },
                 "hideSidebarFileActions": {
                     "description": "hide the file actions in the sidebar",
+                    "type": "boolean"
+                },
+                "hideSidebarStorage": {
+                    "description": "hide the storage usage in the sidebar",
                     "type": "boolean"
                 },
                 "locale": {

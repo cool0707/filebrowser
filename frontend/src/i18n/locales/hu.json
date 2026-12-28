@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Keresési lehetőségek letiltása",
     "hideSidebarFileActions": "Fájlműveletek gomb elrejtése az oldalsávban",
+    "hideSidebarStorage": "Tárhely elrejtése az oldalsávban",
     "showToolsInSidebar": "Eszközök megjelenítése az oldalsávban",
     "showToolsInSidebarDescription": "Mindig jelenítse meg az eszközök linket az oldalsávban.",
     "showCopyPath": "Az elérési útvonal másolása a kontextusmenüben",

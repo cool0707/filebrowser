@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "停用搜尋選項",
     "hideSidebarFileActions": "隱藏側邊欄中的檔案動作按鈕",
+    "hideSidebarStorage": "隱藏側邊欄中的儲存空間",
     "showToolsInSidebar": "在側邊欄顯示工具",
     "showToolsInSidebarDescription": "總是在側邊欄顯示工具連結。",
     "showCopyPath": "在上下文功能表中顯示複製路徑",

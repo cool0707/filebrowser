@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Suchoptionen deaktivieren",
     "hideSidebarFileActions": "Schaltfläche \"Dateiaktionen\" in der Seitenleiste ausblenden",
+    "hideSidebarStorage": "Speicherplatz in der Seitenleiste ausblenden",
     "showToolsInSidebar": "Werkzeuge in der Seitenleiste anzeigen",
     "showToolsInSidebarDescription": "Zeigen Sie immer den Link \"Tools\" in der Seitenleiste an.",
     "showCopyPath": "Pfad kopieren im Kontextmenü anzeigen",

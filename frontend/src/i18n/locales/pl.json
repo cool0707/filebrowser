@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Wyłącz opcje wyszukiwania",
     "hideSidebarFileActions": "Ukryj przycisk akcji na pasku bocznym",
+    "hideSidebarStorage": "Ukryj miejsce na dane na pasku bocznym",
     "showToolsInSidebar": "Pokaż narzędzia na pasku bocznym",
     "showToolsInSidebarDescription": "Zawsze wyświetlaj link do narzędzi na pasku bocznym.",
     "showCopyPath": "Pokaż kopiowanie ścieżki w menu kontekstowym",

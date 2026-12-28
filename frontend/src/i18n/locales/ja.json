@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "検索の詳細オプションを隠す",
     "hideSidebarFileActions": "「ファイル操作」ボタンを隠す",
+    "hideSidebarStorage": "保存容量を隠す",
     "showToolsInSidebar": "ツールを表示",
     "showToolsInSidebarDescription": "サイドバーにツールリンクを常に表示する。",
     "showCopyPath": "メニューに「パスをコピー」を表示",

@@ -579,6 +579,7 @@ export interface MessageParams {
   "profileSettings.disableFileExtensions": never;
   "profileSettings.disableSearchOptions": never;
   "profileSettings.hideSidebarFileActions": never;
+  "profileSettings.hideSidebarStorage": never;
   "profileSettings.showToolsInSidebar": never;
   "profileSettings.showToolsInSidebarDescription": never;
   "profileSettings.showCopyPath": never;

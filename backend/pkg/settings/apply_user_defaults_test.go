@@ -20,6 +20,7 @@ func TestApplyUserDefaults_copiesUserDefaultsOntoUser(t *testing.T) {
 			Sidebar: UserDefaultsSidebar{
 				DisableQuickToggles:  true,
 				HideFileActions:      true,
+				HideStorage:          true,
 				DisableHideOnPreview: true,
 				Sticky:               false,
 				HideFiles:            true,
@@ -109,6 +110,7 @@ func TestApplyUserDefaults_copiesUserDefaultsOntoUser(t *testing.T) {
 			},
 			NonAdminEditable: users.NonAdminEditable{
 				HideSidebarFileActions:     true,
+				HideSidebarStorage:         true,
 				DisableQuickToggles:        true,
 				DisableSearchOptions:       true,
 				StickySidebar:              false,

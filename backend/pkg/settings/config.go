@@ -1011,6 +1011,7 @@ func SetDefaults(generate bool) Settings {
 			Sidebar: UserDefaultsSidebar{
 				DisableQuickToggles:  false,
 				HideFileActions:      false,
+				HideStorage:          false,
 				DisableHideOnPreview: false,
 				Sticky:               true,
 				HideFiles:            false,

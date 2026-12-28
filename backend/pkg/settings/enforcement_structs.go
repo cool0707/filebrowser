@@ -15,6 +15,7 @@ type UserDefaultsEnforcement struct {
 type UserDefaultsSidebarEnforcement struct {
 	DisableQuickToggles  bool `json:"disableQuickToggles,omitempty"`
 	HideFileActions      bool `json:"hideFileActions,omitempty"`
+	HideStorage          bool `json:"hideStorage,omitempty"`
 	DisableHideOnPreview bool `json:"disableHideOnPreview,omitempty"`
 	Sticky               bool `json:"sticky,omitempty"`
 	HideFiles            bool `json:"hideFiles,omitempty"`

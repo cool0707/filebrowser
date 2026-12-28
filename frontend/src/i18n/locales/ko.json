@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "검색 옵션 숨기기",
     "hideSidebarFileActions": "사이드바의 파일 작업 버튼 숨기기",
+    "hideSidebarStorage": "사이드바의 저장용량 숨기기",
     "showToolsInSidebar": "사이드바에 도구 표시",
     "showToolsInSidebarDescription": "사이드바에 도구 링크를 항상 표시합니다.",
     "showCopyPath": "우클릭 메뉴에 경로 복사 표시",

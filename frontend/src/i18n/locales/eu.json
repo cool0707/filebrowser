@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Desgaitu bilaketa-aukerak",
     "hideSidebarFileActions": "Ezkutatu fitxategi-ekintzen botoia alboko barran",
+    "hideSidebarStorage": "Ezkutatu biltegiratzea alboko barran",
     "showToolsInSidebar": "Erakutsi tresnak alboko barran",
     "showToolsInSidebarDescription": "Erakutsi beti tresnen esteka alboko barran.",
     "showCopyPath": "Erakutsi \"Kopiatu bidea\" laster-menuan",

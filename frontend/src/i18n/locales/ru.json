@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Отключить параметры поиска",
     "hideSidebarFileActions": "Скрыть кнопку действий с файлами в боковой панели",
+    "hideSidebarStorage": "Скрыть хранилище в боковой панели",
     "showToolsInSidebar": "Показать инструменты в боковой панели",
     "showToolsInSidebarDescription": "Всегда показывайте ссылку на инструменты в боковой панели.",
     "showCopyPath": "Показывать путь копирования в контекстном меню",

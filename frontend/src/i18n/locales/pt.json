@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Desativar opções de pesquisa",
     "hideSidebarFileActions": "Ocultar o botão de acções de ficheiros na barra lateral",
+    "hideSidebarStorage": "Ocultar o armazenamento na barra lateral",
     "showToolsInSidebar": "Mostrar ferramentas na barra lateral",
     "showToolsInSidebarDescription": "Mostrar sempre a ligação para as ferramentas na barra lateral.",
     "showCopyPath": "Mostrar caminho de cópia no menu de contexto",

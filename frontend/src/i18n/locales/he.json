@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "השבת אפשרויות חיפוש",
     "hideSidebarFileActions": "הסתר את כפתור פעולות הקובץ בסרגל הצד",
+    "hideSidebarStorage": "הסתר את נפח האחסון בסרגל הצד",
     "showToolsInSidebar": "הצג כלים בסרגל הצד",
     "showToolsInSidebarDescription": "הצג תמיד את הקישור 'כלים' בסרגל הצדדי.",
     "showCopyPath": "הצג את האפשרות \"העתק נתיב\" בתפריט ההקשר",

@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Zakázanie možností vyhľadávania",
     "hideSidebarFileActions": "Skrytie tlačidla akcií so súbormi v bočnom paneli",
+    "hideSidebarStorage": "Skryť úložisko v bočnom paneli",
     "showToolsInSidebar": "Zobrazenie nástrojov v bočnom paneli",
     "showToolsInSidebarDescription": "V bočnom paneli vždy zobrazte odkaz na nástroje.",
     "showCopyPath": "Zobraziť kopírovanie cesty v kontextovom menu",

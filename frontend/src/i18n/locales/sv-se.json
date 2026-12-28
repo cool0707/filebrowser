@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Inaktivera sökalternativ",
     "hideSidebarFileActions": "Dölj knappen för filåtgärder i sidofältet",
+    "hideSidebarStorage": "Dölj lagringsutrymmet i sidofältet",
     "showToolsInSidebar": "Visa verktyg i sidofältet",
     "showToolsInSidebarDescription": "Visa alltid verktygslänken i sidofältet.",
     "showCopyPath": "Visa ”Kopiera sökväg” i snabbmenyn",

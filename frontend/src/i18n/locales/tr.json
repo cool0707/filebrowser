@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Arama seçeneklerini devre dışı bırak",
     "hideSidebarFileActions": "Kenar çubuğundaki dosya eylemleri düğmesini gizle",
+    "hideSidebarStorage": "Kenar çubuğundaki depolama alanını gizle",
     "showToolsInSidebar": "Araçları kenar çubuğunda göster",
     "showToolsInSidebarDescription": "Araçlar bağlantısını her zaman kenar çubuğunda gösterin.",
     "showCopyPath": "Bağlam menüsünde Yolu Kopyala'yı göster",

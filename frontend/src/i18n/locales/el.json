@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Απενεργοποίηση επιλογών αναζήτησης",
     "hideSidebarFileActions": "Απόκρυψη του κουμπιού ενεργειών αρχείων στην πλευρική γραμμή",
+    "hideSidebarStorage": "Απόκρυψη του αποθηκευτικού χώρου στην πλευρική γραμμή",
     "showToolsInSidebar": "Εμφάνιση εργαλείων στην πλευρική γραμμή",
     "showToolsInSidebarDescription": "Να εμφανίζετε πάντα τον σύνδεσμο εργαλείων στην πλαϊνή γραμμή.",
     "showCopyPath": "Εμφάνιση της διαδρομής αντιγραφής στο μενού περιβάλλοντος",

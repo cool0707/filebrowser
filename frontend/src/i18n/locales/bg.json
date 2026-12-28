@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Изключване на опциите за търсене",
     "hideSidebarFileActions": "Скриване на бутона за действия с файлове в страничната лента",
+    "hideSidebarStorage": "Скриване на хранилището в страничната лента",
     "showToolsInSidebar": "Показване на инструменти в страничната лента",
     "showToolsInSidebarDescription": "Винаги показва връзката за инструменти в страничната лента.",
     "showCopyPath": "Показване на копиране на път в контекстното меню",

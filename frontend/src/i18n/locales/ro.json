@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Dezactivați opțiunile de căutare",
     "hideSidebarFileActions": "Ascundeți butonul de acțiuni pentru fișiere în bara laterală",
+    "hideSidebarStorage": "Ascundeți spațiul de stocare în bara laterală",
     "showToolsInSidebar": "Afișați instrumentele în bara laterală",
     "showToolsInSidebarDescription": "Afișați întotdeauna link-ul de instrumente în bara laterală.",
     "showCopyPath": "Afișați calea de copiere în meniul contextual",

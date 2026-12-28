@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Hide advanced search options",
     "hideSidebarFileActions": "Hide file actions button",
+    "hideSidebarStorage": "Hide storage",
     "showToolsInSidebar": "Show tools",
     "showToolsInSidebarDescription": "Always show the tools link in the sidebar.",
     "showCopyPath": "Show \"Copy path\" in menus",

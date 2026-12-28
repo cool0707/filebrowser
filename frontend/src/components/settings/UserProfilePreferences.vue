@@ -41,21 +41,32 @@
             @mouseenter="showEnforcedTooltipIfLocked($event, 'ui', 'themeColor')"
             @mouseleave="hideTooltip"
           >
-            <ButtonGroup
-              :buttons="colorChoices"
-              @button-clicked="setColor"
-              :initialActive="themeColorValue"
-              :is-disabled="themeColorDisabled"
-            />
-            <label
-              class="custom-color"
-              :class="{ active: customColorActive, disabled: themeColorDisabled }"
+            <button
+              v-for="choice in colorChoices"
+              :key="choice.value"
+              type="button"
+              class="color-swatch"
+              :class="{ active: themeColorValue === choice.value }"
+              :style="{ '--swatch': choice.value }"
+              :title="choice.label"
+              :aria-label="choice.label"
+              :aria-pressed="themeColorValue === choice.value"
+              :disabled="themeColorDisabled"
+              @click="setColor(choice.value)"
             >
-              <span class="custom-color-swatch" :style="{ backgroundColor: customColorValue }"></span>
-              {{ t("colors.custom") }}
+              <i v-if="themeColorValue === choice.value" class="material-symbols" aria-hidden="true">check</i>
+            </button>
+            <label
+              class="color-swatch color-swatch--custom"
+              :class="{ active: customColorActive, disabled: themeColorDisabled }"
+              :style="customColorActive ? { '--swatch': customColorValue } : null"
+              :title="t('colors.custom')"
+            >
+              <i class="material-symbols" aria-hidden="true">palette</i>
               <input
                 type="color"
                 :value="customColorValue"
+                :aria-label="t('colors.custom')"
                 :disabled="themeColorDisabled"
                 @change="setColor($event.target.value)"
               />
@@ -400,6 +411,11 @@
           :name="t('profileSettings.hideSidebarFileActions')"
         />
         <ProfilePreferenceToggle
+          field="hideStorage"
+          section="sidebar"
+          :name="t('profileSettings.hideSidebarStorage')"
+        />
+        <ProfilePreferenceToggle
           field="sticky"
           section="sidebar"
           :name="t('profileSettings.stickySidebar')"
@@ -556,7 +572,6 @@ import SettingsItem from "@/components/settings/SettingsItem.vue";
 import SettingsAccordion from "@/components/settings/SettingsAccordion.vue";
 import Languages from "@/components/settings/Languages.vue";
 import ExpandDropdown from "@/components/settings/ExpandDropdown.vue";
-import ButtonGroup from "@/components/ButtonGroup.vue";
 import SettingsButton from "@/components/settings/SettingsButton.vue";
 
 const props = defineProps({
@@ -1121,58 +1136,61 @@ onMounted(() => {
   width: 100%;
 }
 
+/* One row in every language: the swatches carry no text and shrink on narrow screens */
 .theme-color-group {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   margin: var(--space-4) 0;
 }
 
-.theme-color-group :deep(.button-group) {
-  flex: 1 1 20rem;
-  width: auto;
-  margin: 0;
-}
-
-.custom-color {
+.color-swatch {
   position: relative;
   box-sizing: border-box;
-  display: inline-flex;
+  display: flex;
+  flex: 0 1 var(--control-height);
   align-items: center;
-  gap: var(--space-2);
-  height: var(--control-height);
-  padding: 0 var(--space-4);
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--swatch);
+  /* Same rule as --onPrimary, for the color of this swatch */
+  color: oklch(from var(--swatch) clamp(0.2, (0.65 - l) * 1000, 1) 0 0);
+  cursor: pointer;
+}
+
+.color-swatch i {
+  font-size: var(--text-xl);
+}
+
+.color-swatch--custom:not(.active) {
   border: var(--borderWidth) solid var(--inputBorder);
-  border-radius: var(--radius-control);
   background: var(--background);
   color: var(--textPrimary);
-  font-size: var(--text-sm);
 }
 
-.custom-color.active {
-  background: var(--primaryColor);
-  color: var(--onPrimary);
+.color-swatch.active {
+  outline: 2px solid var(--textPrimary);
+  outline-offset: 2px;
 }
 
-.custom-color.disabled {
-  opacity: 0.75;
-}
-
-.custom-color:has(input:focus-visible) {
+.color-swatch:focus-visible,
+.color-swatch:has(input:focus-visible) {
   box-shadow: var(--ring);
 }
 
-.custom-color-swatch {
-  box-sizing: border-box;
-  width: 1rem;
-  height: 1rem;
-  border: var(--borderWidth) solid currentcolor;
-  border-radius: 50%;
+.color-swatch:disabled,
+.color-swatch.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
-/* Covers the label, so the picker opens next to it */
-.custom-color input {
+/* Covers the swatch, so the picker opens next to it */
+.color-swatch input {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1183,7 +1201,7 @@ onMounted(() => {
   cursor: pointer;
 }
 
-.custom-color input:disabled {
+.color-swatch input:disabled {
   cursor: not-allowed;
 }
 </style>

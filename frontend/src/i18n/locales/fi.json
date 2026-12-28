@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Poista hakuasetukset käytöstä",
     "hideSidebarFileActions": "Piilota sivupalkin tiedostotoimintojen painike",
+    "hideSidebarStorage": "Piilota sivupalkin tallennustila",
     "showToolsInSidebar": "Näytä työkalut sivupalkissa",
     "showToolsInSidebarDescription": "Näytä Työkalut-linkki aina sivupalkissa.",
     "showCopyPath": "Näytä Kopioi polku pikavalikossa",
