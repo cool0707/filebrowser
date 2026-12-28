@@ -317,3 +317,39 @@ func TestSearchReportsProgress(t *testing.T) {
 	check("table", "a")
 	check("table with a filter", "a type:file")
 }
+
+func TestReadsDoNotWaitForWritesInWALMode(t *testing.T) {
+	defer pushTestIndexConfig(t, t.TempDir(), testIndexSQLConfig(settings.IndexStartupIntegrityOff))()
+	db, _, err := NewIndexDB("wal_reads", "WAL", 1000, 32, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	insertTestFiles(t, db, "src", "/a.txt")
+
+	// The state in the middle of BulkInsertItems.
+	db.mu.Lock()
+	defer db.mu.Unlock()
+	tx, err := db.db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.Exec("DELETE FROM index_items"); err != nil {
+		t.Fatal(err)
+	}
+
+	found := make(chan bool, 1)
+	go func() {
+		item, err := db.GetItem("src", "/a.txt")
+		found <- err == nil && item != nil
+	}()
+	select {
+	case ok := <-found:
+		if !ok {
+			t.Error("the committed item was not found")
+		}
+	case <-time.After(5 * time.Second):
+		t.Error("reading waits for the write")
+	}
+}

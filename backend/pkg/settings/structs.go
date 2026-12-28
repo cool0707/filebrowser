@@ -125,7 +125,7 @@ const (
 type IndexSqlConfig struct {
 	BatchSize             int    `json:"batchSize"`                                                                       // number of items to batch in a single transaction, typically 500-5000. higher = faster but could use more memory.
 	CacheSizeMB           int    `json:"cacheSizeMB"`                                                                     // size of the SQLite cache in MB. 0 adapts it to the size of the index and the memory that is available (default: 0)
-	WalMode               bool   `json:"walMode"`                                                                         // enable the more complex WAL journaling mode. Slower, more memory usage, but better for deployments with constant user activity.
+	WalMode               bool   `json:"walMode"`                                                                         // keeps the index usable when the server is killed while it is indexing, and readable while it is written. Disable it when the cache directory is on a network share (default: true)
 	DisableReuse          bool   `json:"disableReuse"`                                                                    // enable to always create a new indexing database on startup.
 	FTS5                  bool   `json:"fts5"`                                                                            // no longer used: file names are searched in memory
 	StartupIntegrityCheck string `json:"startupIntegrityCheck,omitempty" validate:"omitempty,oneof=quickCheck probe off"` // the method used to check the integrity of the index database on startup (default: quickCheck)

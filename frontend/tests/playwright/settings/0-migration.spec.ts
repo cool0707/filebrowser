@@ -263,7 +263,8 @@ async function loginAs(page: Page, username: string, password: string) {
 }
 
 function sourceSidebarLink(page: Page, sourceName: string): Locator {
-    return page.getByRole("link", { name: sourceName, exact: true });
+    // The home page lists the sources under the same names.
+    return page.locator(".sidebar-links").getByRole("link", { name: sourceName, exact: true });
 }
 
 async function expectSourceSidebarLinkWorks(page: Page, sourceName: string) {
@@ -678,7 +679,8 @@ test.describe("Migration fixture verification", () => {
             checkForErrors,
         }) => {
             await loginAs(page, "graham", "password");
-            await expect(page).toHaveTitle("Graham's Filebrowser - Files - myfolder");
+            // With several sources, the home page lists them like folders.
+            await expect(page).toHaveTitle("Graham's Filebrowser - Files - Home");
 
             await expect(sourceSidebarLink(page, "playwright + files")).toBeVisible();
             await expect(sourceSidebarLink(page, "docker")).toBeVisible();
@@ -690,10 +692,15 @@ test.describe("Migration fixture verification", () => {
             await expect(sourceSidebarLink(page, "playwright + files").locator(".warning-icon")).toHaveCount(0);
             await expect(sourceSidebarLink(page, "docker").locator(".warning-icon")).toHaveCount(0);
 
+            // The source opens at graham's scope and not at its root.
+            await sourceSidebarLink(page, "playwright + files").click();
+            await expect(page).toHaveTitle("Graham's Filebrowser - Files - myfolder");
             await expect(page.getByRole("link", { name: "copyme.txt", exact: true })).toHaveCount(0);
             await expect(page.locator('a[aria-label="3dmodels"]')).toBeVisible();
 
-            checkForErrors();
+            // The home page asks for the date and size of each source, and graham has no
+            // access rule for the "access" source, which denies by default.
+            checkForErrors(0, 1);
         });
     });
 });

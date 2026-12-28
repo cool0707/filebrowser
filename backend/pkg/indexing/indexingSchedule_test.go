@@ -52,6 +52,7 @@ func persistedScanners(paths ...string) map[string]*indexingdb.PersistedScannerI
 // persisted is served by the meta store unless it is nil (no persisted index data).
 func newRestoreTestIndex(t *testing.T, name string, subdirs []string, persisted map[string]*indexingdb.PersistedScannerInfo) *Index {
 	t.Helper()
+	StopAllScanners() // the indexes of other tests use the meta store that is replaced below
 	srcDir := t.TempDir()
 	for _, dir := range subdirs {
 		if err := os.MkdirAll(filepath.Join(srcDir, dir), 0o755); err != nil {
@@ -78,9 +79,13 @@ func newRestoreTestIndex(t *testing.T, name string, subdirs []string, persisted 
 		folderSizes:         make(map[string]uint64),
 		folderSizesUnsynced: make(map[string]struct{}),
 		scanUpdatedPaths:    make(map[string]bool),
+		schedulerStop:       make(chan struct{}),
 	}
 	// Registered last so the scheduler goroutine stops before the database is closed.
-	t.Cleanup(idx.stopScheduler)
+	t.Cleanup(func() {
+		idx.stopScheduler()
+		idx.schedulerRunning.Wait()
+	})
 	return idx
 }
 
@@ -183,10 +188,9 @@ func TestMissingFolderSizesTriggersBootstrap(t *testing.T) {
 	}
 }
 
-// A scanner that missed a scheduled run while the process was down must run a full scan first:
-// in-place file edits update file mtimes but not parent directory mtimes, so quick scans
-// cannot detect them.
-func TestOverdueScannerRunsFullScan(t *testing.T) {
+// A scanner that missed a scheduled run while the process was down must not start over with
+// a full scan, which can take hours on a network share: it continues with the stored cadence.
+func TestOverdueScannerKeepsScanCounter(t *testing.T) {
 	idx := newRestoreTestIndex(t, "overdue", nil, nil)
 	s := &Scanner{
 		scanPath:        "/",
@@ -199,8 +203,8 @@ func TestOverdueScannerRunsFullScan(t *testing.T) {
 	idx.restoreScannerNextRuns()
 	var counter int
 	s.withStatsRLock(func() { counter = s.fullScanCounter })
-	if counter != 0 {
-		t.Fatalf("overdue scanner fullScanCounter = %d, want 0 (full scan first)", counter)
+	if counter != 2 {
+		t.Fatalf("overdue scanner fullScanCounter = %d, want 2", counter)
 	}
 }
 
@@ -219,7 +223,7 @@ func TestSerialBootstrapPassResetsFullScanCounter(t *testing.T) {
 		scanner.fullScanCounter = 2
 	})
 
-	idx.runSerialScanPass()
+	idx.runSerialScanPass(true)
 
 	var counter int
 	scanner.withStatsRLock(func() { counter = scanner.fullScanCounter })

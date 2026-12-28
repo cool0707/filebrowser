@@ -3,9 +3,11 @@ package indexing
 import (
 	stderrors "errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -127,6 +129,7 @@ type Index struct {
 	activeScannerPath string
 	schedulerStop     chan struct{}
 	schedulerStopOnce sync.Once
+	schedulerRunning  sync.WaitGroup
 	schedulerBatch    int // >0: serial pass in progress; suppresses PostScan inside executeScan
 	// In-memory folder size tracking (not stored in SQLite)
 	folderSizes         map[string]uint64   // path -> size (in-memory only, calculated from children)
@@ -372,13 +375,30 @@ func GetIndexDB() *dbsql.IndexDB {
 	return indexDB
 }
 
-// StopAllScanners stops all scanners for all indexes
+// stopScannersTimeout limits the wait for requests to a slow or dead network share.
+const stopScannersTimeout = 5 * time.Second
+
+// StopAllScanners stops all scanners for all indexes and waits until they have stored
+// what they read.
 // This should be called during graceful shutdown before closing the database
 func StopAllScanners() {
 	indexesMutex.Lock()
-	defer indexesMutex.Unlock()
-	for _, idx := range indexes {
+	stopped := slices.Collect(maps.Values(indexes))
+	indexesMutex.Unlock()
+	for _, idx := range stopped {
 		idx.stopScheduler()
+	}
+	finished := make(chan struct{})
+	go func() {
+		for _, idx := range stopped {
+			idx.schedulerRunning.Wait()
+		}
+		close(finished)
+	}()
+	select {
+	case <-finished:
+	case <-time.After(stopScannersTimeout):
+		logger.Warning("a scan did not stop in time, its last results may be scanned again")
 	}
 }
 
@@ -406,6 +426,7 @@ func Initialize(source *settings.Source, mock bool, isNewDb bool) {
 		folderSizes:         make(map[string]uint64),   // In-memory folder size tracking
 		folderSizesUnsynced: make(map[string]struct{}), // Track changed folders
 		WebdavLock:          webdav.NewMemLS(),         // Initialize WebDAV lock system for this source
+		schedulerStop:       make(chan struct{}),
 	}
 	newIndex.ReducedIndex = ReducedIndex{
 		Status:  "indexing",
@@ -420,7 +441,7 @@ func Initialize(source *settings.Source, mock bool, isNewDb bool) {
 		logger.Infof("initializing index: [%v]", newIndex.Name)
 		// Start multi-scanner system (each scanner will do its own initial scan)
 		// Pass isNewDb flag so setupMultiScanner knows whether to load persisted complexity
-		go newIndex.setupMultiScanner(isNewDb)
+		newIndex.schedulerRunning.Go(func() { newIndex.setupMultiScanner(isNewDb) })
 	} else {
 		newIndex.Status = "ready"
 		logger.Debug("indexing disabled for source: " + newIndex.Name)
@@ -700,31 +721,30 @@ func (idx *Index) indexDirectory(indexPath string, opts Options, scanner *Scanne
 	if !strings.HasSuffix(indexPath, "/") {
 		indexPath = indexPath + "/"
 	}
-	realPath := utils.JoinUnderSourceRoot(idx.Path, indexPath)
-
-	// Open the directory
-	dir, err := os.Open(realPath)
-	if err != nil {
-		// must have been deleted
-		return 0, false, err
+	var listing dirListing
+	if scanner != nil && scanner.walk != nil {
+		listing = scanner.walk.take(indexPath)
+	} else {
+		listing = idx.readListing(indexPath, nil)
 	}
-	defer dir.Close()
-
-	dirInfo, err := dir.Stat()
-	if err != nil {
-		return 0, false, err
+	if listing.err != nil {
+		return 0, false, listing.err
 	}
 
 	// check if excluded from indexing
-	hidden := IsHidden(realPath)
-	isSymlink := dirInfo.Mode()&os.ModeSymlink != 0
-	if idx.ShouldSkip(dirInfo.IsDir(), indexPath, hidden, isSymlink, true) {
+	hidden := IsHiddenFromInfo(listing.stat, listing.name)
+	isSymlink := listing.stat.Mode()&os.ModeSymlink != 0
+	if idx.ShouldSkip(listing.stat.IsDir(), indexPath, hidden, isSymlink, true) {
 		return 0, false, errors.ErrNotIndexed
 	}
 
-	dirFileInfo, err2 := idx.GetDirInfo(dir, dirInfo, indexPath, opts, scanner)
-	if err2 != nil {
-		return 0, false, err2
+	dirFileInfo, _, err := idx.buildDirInfo(listing, indexPath, opts, scanner)
+	if err != nil {
+		return 0, false, err
+	}
+	if scanner != nil && scanner.aborted() {
+		// Some subdirectories are missing, so the size would be wrong.
+		return 0, false, errScanStopped
 	}
 	idx.UpdateMetadata(dirFileInfo, scanner, !opts.Recursive)
 
@@ -916,7 +936,11 @@ func (idx *Index) processDirectoryItem(file os.FileInfo, indexPath string, subdi
 		// Recursive: index the subdirectory
 		subdirSize, subdirHasPreview, err := idx.indexDirectory(dirPath, opts, scanner)
 		if err != nil {
-			logger.Errorf("Failed to index directory %s: %v", dirPath, err)
+			if scanner != nil {
+				scanner.directoryFailed(dirPath, err)
+			} else {
+				logger.Errorf("Failed to index directory %s: %v", dirPath, err)
+			}
 			return nil, 0, false
 		}
 		// Apply minimum 4KB for directories only in disk usage mode
@@ -1025,7 +1049,15 @@ func (idx *Index) GetDirInfoCore(dirInfo *os.File, stat os.FileInfo, indexPath s
 	if err != nil {
 		return nil, nil, err
 	}
+	return idx.buildDirInfo(dirListing{name: dirInfo.Name(), stat: stat, files: files}, indexPath, opts, scanner)
+}
+
+// buildDirInfo is GetDirInfoCore for a directory that has been read already.
+func (idx *Index) buildDirInfo(listing dirListing, indexPath string, opts Options, scanner *Scanner) (*iteminfo.FileInfo, *iteminfo.FileInfo, error) {
 	subdirHasPreviewMap, cachedFiles := idx.fetchDirectoryCache(indexPath, opts)
+	if listing.known != nil {
+		cachedFiles = listing.known
+	}
 
 	baseName := filepath.Base(indexPath)
 	if indexPath == "/" {
@@ -1045,48 +1077,15 @@ func (idx *Index) GetDirInfoCore(dirInfo *os.File, stat os.FileInfo, indexPath s
 	hasPreview := false
 	indexableHasPreview := false
 
-	for _, file := range files {
-		subfileBaseName := file.Name()
-		isDir := iteminfo.IsDirectory(file)
-		fullCombined := indexPath + subfileBaseName
-		// Add trailing slash for directories to match normalized folder paths
-		if isDir {
-			fullCombined = fullCombined + "/"
-		}
-		hidden := IsHiddenFromInfo(file, utils.JoinPathAsUnix(idx.Path, indexPath, subfileBaseName))
-		isSymlink := file.Mode()&os.ModeSymlink != 0
-
-		// Check if item should be skipped
-		shouldSkip := false
-
-		// Check hidden files
-		if !opts.ShowHidden && hidden {
-			shouldSkip = true
-		}
-
-		// Check root include rules
-		if !shouldSkip && indexPath == "/" && !idx.shouldInclude(subfileBaseName) {
-			shouldSkip = true
-		}
-
-		// Check viewable/indexable rules
-		itemIndexable := false
-		if !shouldSkip {
-			isViewable := idx.IsViewable(isDir, fullCombined, isSymlink, hidden)
-			isSkipped := idx.ShouldSkip(isDir, fullCombined, hidden, isSymlink, opts.IsRoutineScan)
-			if opts.CheckViewable {
-				shouldSkip = !isViewable && isSkipped
-			} else {
-				shouldSkip = isSkipped
-			}
-			itemIndexable = !hidden && !isSkipped
-		}
-		if shouldSkip {
+	for _, file := range listing.files {
+		entry := idx.checkEntry(file, indexPath, opts)
+		if entry.skip {
 			continue
 		}
+		itemIndexable := entry.indexable
 		processedCount++
 
-		if isDir {
+		if entry.isDir {
 			itemInfo, size, shouldCount := idx.processDirectoryItem(file, indexPath, subdirHasPreviewMap, opts, scanner)
 			if itemInfo == nil {
 				continue
@@ -1159,8 +1158,8 @@ func (idx *Index) GetDirInfoCore(dirInfo *os.File, stat os.FileInfo, indexPath s
 		Name:       baseName,
 		Type:       "directory",
 		Size:       totalSize,
-		Created:    getCreatedTime(stat, dirInfo.Name()),
-		ModTime:    stat.ModTime(),
+		Created:    getCreatedTime(listing.stat, listing.name),
+		ModTime:    listing.stat.ModTime(),
 		HasPreview: hasPreview,
 	}
 	dirFileInfo.SortItems()

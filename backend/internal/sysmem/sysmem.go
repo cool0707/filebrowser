@@ -1,3 +1,5 @@
+//go:build !windows
+
 // Package sysmem reports how much memory this process can still use.
 package sysmem
 

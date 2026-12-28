@@ -267,6 +267,9 @@ func (idx *Index) setupMultiScanner(isNewDb bool) {
 // setupMultiScannerEx is setupMultiScanner with the scheduler goroutine made optional —
 // startSched=false lets tests inspect restored state without racing a running scheduler.
 func (idx *Index) setupMultiScannerEx(isNewDb bool, startSched bool) {
+	if !idx.waitUntilReachable() {
+		return
+	}
 	// Load persisted index-level stats from Bolt (complexity, numDirs/Files, used/usedAlt/total, etc.)
 	// Scanner-level stats below use a second GetByPath only for the Scanners map.
 	if err := idx.Load(); err != nil {
@@ -313,11 +316,10 @@ func (idx *Index) setupMultiScannerEx(isNewDb bool, startSched bool) {
 	}
 	idx.mu.Lock()
 	idx.scanners["/"] = rootScanner
-	idx.schedulerStop = make(chan struct{})
 	idx.mu.Unlock()
 
 	// Discover existing top-level directories (root scanner will create scanners for new ones dynamically)
-	topLevelDirs := rootScanner.getTopLevelDirs()
+	topLevelDirs, _ := rootScanner.getTopLevelDirs()
 
 	// Quick scans stat only the directories present in folderSizes. When the index
 	// was previously built but no folder sizes could be restored while directories
@@ -358,7 +360,7 @@ func (idx *Index) setupMultiScannerEx(isNewDb bool, startSched bool) {
 
 	idx.restoreScannerNextRuns()
 	if startSched {
-		go idx.runIndexScheduler()
+		idx.schedulerRunning.Go(idx.runIndexScheduler)
 	}
 
 	logger.Debugf("Created %d scanners for [%v] (1 root + %d children)", len(topLevelDirs)+1, idx.Name, len(topLevelDirs))
