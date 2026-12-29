@@ -95,7 +95,7 @@ const (
 	authCredentialBurst        = 8  // rapid burst; 9th immediate attempt gets 429
 	authModerateRPM            = 30 // signup, logout, OTP generate
 	authModerateBurst          = 10
-	authOIDCRPM                = 60 // OIDC redirects (browser-driven, higher ceiling)
+	authOIDCRPM                = 60 // OIDC redirects and guest sessions (browser-driven, higher ceiling)
 	authOIDCBurst              = 20
 	authAuthenticatedRPM       = 180 // session/token management for logged-in users
 	authAuthenticatedBurst     = 60
