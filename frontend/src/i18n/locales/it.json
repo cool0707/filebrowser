@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Disabilita opzioni di ricerca",
     "hideSidebarFileActions": "Nascondi azioni file nella barra laterale",
+    "hideSidebarStorage": "Nascondi lo spazio di archiviazione nella barra laterale",
     "showToolsInSidebar": "Mostra gli strumenti nella barra laterale",
     "showToolsInSidebarDescription": "Mostrate sempre il link agli strumenti nella barra laterale.",
     "showCopyPath": "Mostra Copia percorso nel menu contestuale",
@@ -644,12 +645,13 @@
     "lockedFromConfig": "Questa impostazione predefinita è configurata nel file di configurazione e non può essere modificata in questa sede.",
     "accountDefaults": "Impostazioni predefinite dell'account",
     "disableUserSettings": "Disattiva la pagina delle impostazioni utente",
-    "analyticsView": "Visualizza le statistiche",
-    "analyticsEnabled": "Invia i dati analitici relativi alla distribuzione",
-    "analyticsEnabledDescription": "L'invio facoltativo delle statistiche di utilizzo invierà informazioni anonime ai server degli sviluppatori di FileBrowser Quantum per contribuire a migliorare l'applicazione.",
-    "analyticsLoadFailed": "Impossibile caricare le impostazioni di analisi",
-    "analyticsUpdateFailed": "Impossibile aggiornare le impostazioni di analisi",
-    "analyticsPreviewFailed": "Impossibile caricare le informazioni diagnostiche relative all'analisi",
+    "logs": "Log",
+    "logsDescription": "Le ultime voci dall'avvio del server. Un riavvio le cancella.",
+    "logsErrors": "Solo errori",
+    "logsWarnings": "Avvisi ed errori",
+    "logsNormal": "Normale",
+    "logsAll": "Tutto (con debug)",
+    "logsRequests": "Mostra richieste",
     "enterPassword": "Inserisci password",
     "enterPasswordAgain": "Inserisci di nuovo la password",
     "passwordRequirementsMatch": "Le password corrispondono",
@@ -894,7 +896,8 @@
     "blue": "blu",
     "yellow": "giallo",
     "violet": "viola",
-    "orange": "arancione"
+    "orange": "arancione",
+    "custom": "Personalizzata"
   },
   "editor": {
     "stats": {

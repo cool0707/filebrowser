@@ -34,6 +34,7 @@ import FileLoading from "@/views/settings/FileLoading.vue";
 import ApiKeys from "@/views/settings/Api.vue";
 import SystemAdmin from "@/views/settings/SystemAdmin.vue";
 import MediaSettings from "@/views/settings/Media.vue";
+import LogsSettings from "@/views/settings/Logs.vue";
 import NotificationsSettings from "@/views/settings/Notifications.vue";
 import StatusMessage from "@/components/StatusMessage.vue";
 
@@ -50,6 +51,7 @@ const pages = {
   ApiKeys,
   SystemAdmin,
   MediaSettings,
+  LogsSettings,
   NotificationsSettings,
 };
 

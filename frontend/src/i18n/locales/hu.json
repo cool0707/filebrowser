@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Keresési lehetőségek letiltása",
     "hideSidebarFileActions": "Fájlműveletek gomb elrejtése az oldalsávban",
+    "hideSidebarStorage": "Tárhely elrejtése az oldalsávban",
     "showToolsInSidebar": "Eszközök megjelenítése az oldalsávban",
     "showToolsInSidebarDescription": "Mindig jelenítse meg az eszközök linket az oldalsávban.",
     "showCopyPath": "Az elérési útvonal másolása a kontextusmenüben",
@@ -644,12 +645,13 @@
     "lockedFromConfig": "Ez az alapértelmezett beállítás a konfigurációs fájlban van megadva, és itt nem módosítható.",
     "accountDefaults": "Fiók alapbeállításai",
     "disableUserSettings": "A felhasználói beállítások oldal letiltása",
-    "analyticsView": "Elemzések megtekintése",
-    "analyticsEnabled": "Telepítési elemzések elküldése",
-    "analyticsEnabledDescription": "Az önkéntes részvételű telepítési elemzés névtelen adatokat küld a FileBrowser Quantum fejlesztői szervereire az alkalmazás fejlesztése érdekében.",
-    "analyticsLoadFailed": "Az elemzési beállítások betöltése nem sikerült",
-    "analyticsUpdateFailed": "Az elemzési beállítások frissítése nem sikerült",
-    "analyticsPreviewFailed": "Az elemzési diagnosztikai adatok betöltése nem sikerült",
+    "logs": "Naplók",
+    "logsDescription": "A legutóbbi bejegyzések a szerver indítása óta. Újraindításkor törlődnek.",
+    "logsErrors": "Csak hibák",
+    "logsWarnings": "Figyelmeztetések és hibák",
+    "logsNormal": "Normál",
+    "logsAll": "Összes (hibakereséssel)",
+    "logsRequests": "Kérések megjelenítése",
     "enterPassword": "Jelszó megadása",
     "enterPasswordAgain": "Adja meg újra a jelszót",
     "passwordRequirementsMatch": "A jelszavak egyeznek",
@@ -894,7 +896,8 @@
     "blue": "kék",
     "yellow": "sárga",
     "violet": "ibolya",
-    "orange": "narancs"
+    "orange": "narancs",
+    "custom": "Custom"
   },
   "editor": {
     "stats": {

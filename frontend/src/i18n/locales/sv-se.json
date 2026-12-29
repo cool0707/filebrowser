@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Inaktivera sökalternativ",
     "hideSidebarFileActions": "Dölj knappen för filåtgärder i sidofältet",
+    "hideSidebarStorage": "Dölj lagringsutrymmet i sidofältet",
     "showToolsInSidebar": "Visa verktyg i sidofältet",
     "showToolsInSidebarDescription": "Visa alltid verktygslänken i sidofältet.",
     "showCopyPath": "Visa ”Kopiera sökväg” i snabbmenyn",
@@ -644,12 +645,13 @@
     "lockedFromConfig": "Den här inställningen anges i konfigurationsfilen och kan inte ändras här.",
     "accountDefaults": "Standardinställningar för konton",
     "disableUserSettings": "Inaktivera sidan för användarinställningar",
-    "analyticsView": "Visa driftstatistik",
-    "analyticsEnabled": "Skicka driftstatistik",
-    "analyticsEnabledDescription": "Om du aktiverar det här alternativet skickas anonyma uppgifter till FileBrowser Quantums utvecklare för att hjälpa dem att förbättra programmet.",
-    "analyticsLoadFailed": "Det gick inte att läsa in inställningarna för driftstatistik",
-    "analyticsUpdateFailed": "Det gick inte att uppdatera inställningarna för driftstatistik",
-    "analyticsPreviewFailed": "Det gick inte att läsa in diagnostikuppgifterna för driftstatistiken",
+    "logs": "Loggar",
+    "logsDescription": "De senaste posterna sedan servern startade. En omstart rensar dem.",
+    "logsErrors": "Endast fel",
+    "logsWarnings": "Varningar och fel",
+    "logsNormal": "Normal",
+    "logsAll": "Alla (med felsökning)",
+    "logsRequests": "Visa förfrågningar",
     "enterPassword": "Ange lösenord",
     "enterPasswordAgain": "Ange lösenordet igen",
     "passwordRequirementsMatch": "Lösenorden stämmer överens",
@@ -894,7 +896,8 @@
     "blue": "blå",
     "yellow": "gul",
     "violet": "violett",
-    "orange": "orange"
+    "orange": "orange",
+    "custom": "Anpassad"
   },
   "editor": {
     "stats": {

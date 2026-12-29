@@ -237,6 +237,7 @@ const PROFILE_SNAPSHOT_FIELDS = [
   "disableQuickToggles",
   "disableSearchOptions",
   "hideSidebarFileActions",
+  "hideSidebarStorage",
   "showCopyPath",
   "showTypeColumn",
   "showCreationDateColumn",

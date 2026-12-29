@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "検索の詳細オプションを隠す",
     "hideSidebarFileActions": "「ファイル操作」ボタンを隠す",
+    "hideSidebarStorage": "保存容量を隠す",
     "showToolsInSidebar": "ツールを表示",
     "showToolsInSidebarDescription": "サイドバーにツールリンクを常に表示する。",
     "showCopyPath": "メニューに「パスをコピー」を表示",
@@ -644,12 +645,13 @@
     "lockedFromConfig": "設定ファイルで固定されています",
     "accountDefaults": "アカウント",
     "disableUserSettings": "設定画面を使わせない",
-    "analyticsView": "送信される内容を見る",
-    "analyticsEnabled": "匿名の利用情報を開発元に送る",
-    "analyticsEnabledDescription": "アプリの改善に使われます。",
-    "analyticsLoadFailed": "分析設定の読み込みに失敗しました",
-    "analyticsUpdateFailed": "アナリティクスの設定の更新に失敗しました",
-    "analyticsPreviewFailed": "分析診断情報の読み込みに失敗しました",
+    "logs": "ログ",
+    "logsDescription": "サーバーを起動してからの新しい記録です。再起動すると消えます。",
+    "logsErrors": "エラーだけ",
+    "logsWarnings": "警告とエラー",
+    "logsNormal": "標準",
+    "logsAll": "すべて（デバッグも含む）",
+    "logsRequests": "アクセスの記録も表示",
     "enterPassword": "パスワードを入力",
     "enterPasswordAgain": "パスワードを再入力",
     "passwordRequirementsMatch": "パスワードが一致しています",
@@ -894,7 +896,8 @@
     "blue": "青",
     "yellow": "黄色",
     "violet": "紫",
-    "orange": "オレンジ"
+    "orange": "オレンジ",
+    "custom": "カスタム"
   },
   "editor": {
     "stats": {

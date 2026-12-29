@@ -17,6 +17,7 @@ import (
 	"github.com/goccy/go-yaml"
 	"github.com/gtsteffaniak/filebrowser/backend/internal/adapters/fs/fileutils"
 	"github.com/gtsteffaniak/filebrowser/backend/internal/database/users"
+	"github.com/gtsteffaniak/filebrowser/backend/internal/serverlog"
 	"github.com/gtsteffaniak/filebrowser/backend/internal/utils"
 	"github.com/gtsteffaniak/filebrowser/backend/internal/version"
 	"github.com/gtsteffaniak/go-logger/logger"
@@ -661,6 +662,9 @@ func setupAuth(generate bool) {
 
 }
 
+// Requests that say nothing about the use of the server
+const defaultApiFilter = "^/health|^/favicon.ico|^/static|^/public/static|^/__vite|" + serverlog.Path
+
 func setupLogging() {
 	if len(Config.Server.Logging) == 0 {
 		Config.Server.Logging = []LogConfig{
@@ -678,7 +682,7 @@ func setupLogging() {
 		// Enable debug logging automatically in dev mode
 		pattern := cfg.ApiFilter
 		if pattern == "" {
-			pattern = "^/health|^/favicon.ico|^/static|^/public/static|^/__vite"
+			pattern = defaultApiFilter
 		}
 		levels := cfg.Levels
 		if os.Getenv("FILEBROWSER_DEVMODE") == "true" {
@@ -698,6 +702,9 @@ func setupLogging() {
 		if err != nil {
 			log.Println("[ERROR] Failed to set up logger:", err)
 		}
+	}
+	if err := serverlog.Capture(defaultApiFilter); err != nil {
+		logger.Errorf("the log page stays empty: %v", err)
 	}
 }
 
@@ -1011,6 +1018,7 @@ func SetDefaults(generate bool) Settings {
 			Sidebar: UserDefaultsSidebar{
 				DisableQuickToggles:  false,
 				HideFileActions:      false,
+				HideStorage:          false,
 				DisableHideOnPreview: false,
 				Sticky:               true,
 				HideFiles:            false,

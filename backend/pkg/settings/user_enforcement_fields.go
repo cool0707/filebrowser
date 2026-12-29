@@ -11,6 +11,7 @@ import (
 var userJSONFieldEnforcementPaths = map[string]string{
 	"disableQuickToggles":        "sidebar.disableQuickToggles",
 	"hideSidebarFileActions":     "sidebar.hideFileActions",
+	"hideSidebarStorage":         "sidebar.hideStorage",
 	"stickySidebar":              "sidebar.sticky",
 	"hideFilesInTree":            "sidebar.hideFiles",
 	"showToolsInSidebar":         "sidebar.showTools",

@@ -32,6 +32,7 @@ export function sectionsFromFlatUser(user) {
     sidebar: {
       disableQuickToggles: !!u.disableQuickToggles,
       hideFileActions: !!u.hideSidebarFileActions,
+      hideStorage: !!u.hideSidebarStorage,
       disableHideOnPreview: !!preview.disableHideSidebar,
       sticky: !!u.stickySidebar,
       hideFiles: !!u.hideFilesInTree,
@@ -115,6 +116,7 @@ export function applySectionsToFlatUser(user, sections) {
 
   user.disableQuickToggles = !!sidebar.disableQuickToggles;
   user.hideSidebarFileActions = !!sidebar.hideFileActions;
+  user.hideSidebarStorage = !!sidebar.hideStorage;
   user.preview.disableHideSidebar = !!sidebar.disableHideOnPreview;
   user.stickySidebar = !!sidebar.sticky;
   user.hideFilesInTree = !!sidebar.hideFiles;
@@ -219,6 +221,7 @@ const FLAT_PROFILE_FIELD_ENFORCED_PATHS = {
   disableQuickToggles: ["sidebar", "disableQuickToggles"],
   disableSearchOptions: ["search", "disableOptions"],
   hideSidebarFileActions: ["sidebar", "hideFileActions"],
+  hideSidebarStorage: ["sidebar", "hideStorage"],
   showCopyPath: ["listing", "showCopyPath"],
   showTypeColumn: ["listing", "showTypeColumn"],
   showCreationDateColumn: ["listing", "showCreationDateColumn"],

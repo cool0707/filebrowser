@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Dezactivați opțiunile de căutare",
     "hideSidebarFileActions": "Ascundeți butonul de acțiuni pentru fișiere în bara laterală",
+    "hideSidebarStorage": "Ascundeți spațiul de stocare în bara laterală",
     "showToolsInSidebar": "Afișați instrumentele în bara laterală",
     "showToolsInSidebarDescription": "Afișați întotdeauna link-ul de instrumente în bara laterală.",
     "showCopyPath": "Afișați calea de copiere în meniul contextual",
@@ -644,12 +645,13 @@
     "lockedFromConfig": "Această setare implicită este definită în fișierul de configurare și nu poate fi modificată aici.",
     "accountDefaults": "Setări implicite ale contului",
     "disableUserSettings": "Dezactivare pagină setări utilizator",
-    "analyticsView": "Vizualizează statisticile",
-    "analyticsEnabled": "Trimiteți analizele privind implementarea",
-    "analyticsEnabledDescription": "Analiza implementării bazată pe consimțământ va transmite informații anonime către serverele de dezvoltare FileBrowser Quantum, cu scopul de a contribui la îmbunătățirea aplicației.",
-    "analyticsLoadFailed": "Nu s-au putut încărca setările de analiză",
-    "analyticsUpdateFailed": "Nu s-a putut actualiza setările de analiză",
-    "analyticsPreviewFailed": "Nu s-au putut încărca informațiile de diagnosticare privind analizele",
+    "logs": "Jurnale",
+    "logsDescription": "Cele mai recente înregistrări de la pornirea serverului. O repornire le șterge.",
+    "logsErrors": "Doar erori",
+    "logsWarnings": "Avertismente și erori",
+    "logsNormal": "Normal",
+    "logsAll": "Toate (cu depanare)",
+    "logsRequests": "Afișează cererile",
     "enterPassword": "Introduceți parola",
     "enterPasswordAgain": "Introduceți din nou parola",
     "passwordRequirementsMatch": "Parolele se potrivesc",
@@ -894,7 +896,8 @@
     "blue": "albastru",
     "yellow": "galben",
     "violet": "violet",
-    "orange": "portocaliu"
+    "orange": "portocaliu",
+    "custom": "Personalizat"
   },
   "editor": {
     "stats": {

@@ -46,7 +46,7 @@ import { useRouter } from "vue-router";
 import IndexInfo from "@/components/files/IndexInfo.vue";
 import ProgressBar from "@/components/ProgressBar.vue";
 import { useI18n } from "@/i18n/index.ts";
-import { getters } from "@/store/index.ts";
+import { getters, state } from "@/store/index.ts";
 import { globalVars } from "@/utils/constants.ts";
 import { getHumanReadableFilesize } from "@/utils/filesizes.js";
 import { displayedSidebarLinks, sourceInfoOf, sourceUsage, type UsageBar } from "@/utils/sidebarLinks.ts";
@@ -73,6 +73,7 @@ const pressed = ref<string | null>(null);
 
 /** One bar per source, in the order of the links */
 const entries = computed<StorageEntry[]>(() => {
+  if (state.user?.hideSidebarStorage) return [];
   const result = new Map<string, StorageEntry>();
   for (const link of displayedSidebarLinks()) {
     const sourceName = link.sourceName;

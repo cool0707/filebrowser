@@ -80,12 +80,6 @@ defineProps({
   width: 100%;
 }
 
-.profile-enforceable-field.toggle-container--enforceable :deep(.button-group) {
-  margin: 0;
-  width: 100%;
-  max-width: 100%;
-}
-
 .profile-enforceable-field.toggle-container--enforceable :deep(.form-flex-group) {
   width: 100%;
 }

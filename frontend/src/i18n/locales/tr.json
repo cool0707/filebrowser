@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Arama seçeneklerini devre dışı bırak",
     "hideSidebarFileActions": "Kenar çubuğundaki dosya eylemleri düğmesini gizle",
+    "hideSidebarStorage": "Kenar çubuğundaki depolama alanını gizle",
     "showToolsInSidebar": "Araçları kenar çubuğunda göster",
     "showToolsInSidebarDescription": "Araçlar bağlantısını her zaman kenar çubuğunda gösterin.",
     "showCopyPath": "Bağlam menüsünde Yolu Kopyala'yı göster",
@@ -644,12 +645,13 @@
     "lockedFromConfig": "Bu varsayılan ayar, yapılandırma dosyasında belirlenmiştir ve buradan değiştirilemez.",
     "accountDefaults": "Hesap varsayılan ayarları",
     "disableUserSettings": "Kullanıcı ayarları sayfasını devre dışı bırak",
-    "analyticsView": "Analizleri görüntüle",
-    "analyticsEnabled": "Dağıtım analizlerini gönder",
-    "analyticsEnabledDescription": "Kullanıcının onayıyla gerçekleştirilen dağıtım analitiği, uygulamanın geliştirilmesine katkıda bulunmak amacıyla FileBrowser Quantum geliştirici sunucularına anonim bilgiler gönderir.",
-    "analyticsLoadFailed": "Analitik ayarları yüklenemedi",
-    "analyticsUpdateFailed": "Analitik ayarları güncellenemedi",
-    "analyticsPreviewFailed": "Analitik tanılama bilgileri yüklenemedi",
+    "logs": "Günlükler",
+    "logsDescription": "Sunucu başladığından beri en son kayıtlar. Yeniden başlatma bunları siler.",
+    "logsErrors": "Yalnızca hatalar",
+    "logsWarnings": "Uyarılar ve hatalar",
+    "logsNormal": "Normal",
+    "logsAll": "Tümü (hata ayıklama dahil)",
+    "logsRequests": "İstekleri göster",
     "enterPassword": "Şifre girin",
     "enterPasswordAgain": "Şifreyi tekrar girin",
     "passwordRequirementsMatch": "Şifreler eşleşiyor",
@@ -894,7 +896,8 @@
     "blue": "mavi",
     "yellow": "sarı",
     "violet": "mor",
-    "orange": "turuncu"
+    "orange": "turuncu",
+    "custom": "Özel"
   },
   "editor": {
     "stats": {

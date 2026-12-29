@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Desativar opções de pesquisa",
     "hideSidebarFileActions": "Ocultar o botão de ações de arquivo na barra lateral",
+    "hideSidebarStorage": "Ocultar o armazenamento na barra lateral",
     "showToolsInSidebar": "Mostrar ferramentas na barra lateral",
     "showToolsInSidebarDescription": "Sempre mostre o link de ferramentas na barra lateral.",
     "showCopyPath": "Mostrar caminho de cópia no menu de contexto",
@@ -644,12 +645,13 @@
     "lockedFromConfig": "Essa configuração padrão é definida no arquivo de configuração e não pode ser alterada aqui.",
     "accountDefaults": "Configurações padrão da conta",
     "disableUserSettings": "Desativar a página de configurações do usuário",
-    "analyticsView": "Ver análises",
-    "analyticsEnabled": "Enviar análises de implantação",
-    "analyticsEnabledDescription": "A análise de implantação com consentimento prévio enviará informações anônimas aos servidores de desenvolvimento do FileBrowser Quantum para ajudar a aprimorar o aplicativo.",
-    "analyticsLoadFailed": "Falha ao carregar as configurações de análise",
-    "analyticsUpdateFailed": "Falha ao atualizar as configurações de análise",
-    "analyticsPreviewFailed": "Não foi possível carregar as informações de diagnóstico de análise",
+    "logs": "Registros",
+    "logsDescription": "As entradas mais recentes desde o início do servidor. Reiniciar as apaga.",
+    "logsErrors": "Somente erros",
+    "logsWarnings": "Avisos e erros",
+    "logsNormal": "Normal",
+    "logsAll": "Tudo (com depuração)",
+    "logsRequests": "Mostrar solicitações",
     "enterPassword": "Digite a senha",
     "enterPasswordAgain": "Digite a senha novamente",
     "passwordRequirementsMatch": "As senhas coincidem",
@@ -894,7 +896,8 @@
     "blue": "azul",
     "yellow": "amarelo",
     "violet": "violeta",
-    "orange": "laranja"
+    "orange": "laranja",
+    "custom": "Personalizado"
   },
   "editor": {
     "stats": {

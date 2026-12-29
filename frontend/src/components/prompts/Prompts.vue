@@ -130,7 +130,6 @@ import Unarchive from "./Unarchive.vue";
 import OfficeDebug from "./OfficeDebug.vue";
 import ThreeJSControls from "./ThreeJSControls.vue";
 import ActivityEventDetails from "./ActivityEventDetails.vue";
-import AnalyticsDiagnostic from "./AnalyticsDiagnostic.vue";
 import ConfigViewer from "./ConfigViewer.vue";
 import ShadowRegressions from "./ShadowRegressions.vue";
 import UserDefaults from "./UserDefaults.vue";
@@ -195,7 +194,6 @@ const dialogs = {
   OfficeDebug,
   ThreeJSControls,
   ActivityEventDetails,
-  AnalyticsDiagnostic,
   ConfigViewer,
   ShadowRegressions,
   UserDefaults,
@@ -296,7 +294,7 @@ function isBlocked(prompt) {
 }
 
 function isEditorPrompt(prompt) {
-  return prompt?.name === "analytics-diagnostic" || prompt?.name === "config-viewer" || prompt?.name === "shadow-regressions" || prompt?.name === "user-defaults" || prompt?.name === "sidebar-link-defaults" || prompt?.name === "tool-access-defaults" || prompt?.name === "share-defaults" || prompt?.name === "sidebarLinks" || prompt?.name === "sidebarlinks" || prompt?.name === "user-edit-preferences" || prompt?.name === "user-edit-tools" || prompt?.name === "user-edit-sidebar-links";
+  return prompt?.name === "config-viewer" || prompt?.name === "shadow-regressions" || prompt?.name === "user-defaults" || prompt?.name === "sidebar-link-defaults" || prompt?.name === "tool-access-defaults" || prompt?.name === "share-defaults" || prompt?.name === "sidebarLinks" || prompt?.name === "sidebarlinks" || prompt?.name === "user-edit-preferences" || prompt?.name === "user-edit-tools" || prompt?.name === "user-edit-sidebar-links";
 }
 
 function ensureEditorPromptSize(id) {
@@ -374,8 +372,6 @@ function getDisplayTitle(promptName) {
       return t("prompts.fileInfo");
     case "help":
       return t("general.help");
-    case "analytics-diagnostic":
-      return t("settings.analyticsView");
     case "config-viewer":
       return t("settings.configViewer");
     case "shadow-regressions":

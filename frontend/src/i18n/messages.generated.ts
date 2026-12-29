@@ -579,6 +579,7 @@ export interface MessageParams {
   "profileSettings.disableFileExtensions": never;
   "profileSettings.disableSearchOptions": never;
   "profileSettings.hideSidebarFileActions": never;
+  "profileSettings.hideSidebarStorage": never;
   "profileSettings.showToolsInSidebar": never;
   "profileSettings.showToolsInSidebarDescription": never;
   "profileSettings.showCopyPath": never;
@@ -617,12 +618,13 @@ export interface MessageParams {
   "settings.lockedFromConfig": never;
   "settings.accountDefaults": never;
   "settings.disableUserSettings": never;
-  "settings.analyticsView": never;
-  "settings.analyticsEnabled": never;
-  "settings.analyticsEnabledDescription": never;
-  "settings.analyticsLoadFailed": never;
-  "settings.analyticsUpdateFailed": never;
-  "settings.analyticsPreviewFailed": never;
+  "settings.logs": never;
+  "settings.logsDescription": never;
+  "settings.logsErrors": never;
+  "settings.logsWarnings": never;
+  "settings.logsNormal": never;
+  "settings.logsAll": never;
+  "settings.logsRequests": never;
   "settings.enterPassword": never;
   "settings.enterPasswordAgain": never;
   "settings.passwordRequirementsMatch": never;
@@ -848,6 +850,7 @@ export interface MessageParams {
   "colors.yellow": never;
   "colors.violet": never;
   "colors.orange": never;
+  "colors.custom": never;
   "editor.stats.lines": "count";
   "editor.stats.words": "count";
   "editor.stats.chars": "count";

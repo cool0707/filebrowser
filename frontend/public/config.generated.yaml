@@ -175,6 +175,7 @@ userDefaults:                             # optional signup/CLI defaults; per-us
   sidebar:
     disableQuickToggles: false            # disable the quick toggles in the sidebar
     hideFileActions: false                # hide the file actions in the sidebar
+    hideStorage: false                    # hide the storage usage in the sidebar
     disableHideOnPreview: false           # keep sidebar open when previewing files (was preview.disableHideSidebar)
     sticky: true                          # keep sidebar open when navigating
     hideFiles: false                      # hide files in the sidebar tree navigation, when true, will show only directories

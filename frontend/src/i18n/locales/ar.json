@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "تعطيل خيارات البحث",
     "hideSidebarFileActions": "إخفاء زر إجراءات الملف في الشريط الجانبي",
+    "hideSidebarStorage": "إخفاء مساحة التخزين في الشريط الجانبي",
     "showToolsInSidebar": "إظهار الأدوات في الشريط الجانبي",
     "showToolsInSidebarDescription": "اعرض دائمًا رابط الأدوات في الشريط الجانبي.",
     "showCopyPath": "إظهار مسار النسخ في قائمة السياق",
@@ -644,12 +645,13 @@
     "lockedFromConfig": "يتم تعيين هذا الإعداد الافتراضي في ملف التكوين ولا يمكن تغييره هنا.",
     "accountDefaults": "التخلف عن سداد الالتزامات المتعلقة بالحساب",
     "disableUserSettings": "تعطيل صفحة إعدادات المستخدم",
-    "analyticsView": "عرض الإحصائيات",
-    "analyticsEnabled": "إرسال تحليلات النشر",
-    "analyticsEnabledDescription": "ستقوم تحليلات النشر القائمة على الموافقة الطوعية بإرسال معلومات مجهولة المصدر إلى خوادم مطوري FileBrowser Quantum للمساعدة في تحسين التطبيق.",
-    "analyticsLoadFailed": "فشل تحميل إعدادات التحليلات",
-    "analyticsUpdateFailed": "فشل تحديث إعدادات التحليلات",
-    "analyticsPreviewFailed": "فشل تحميل معلومات تشخيص التحليلات",
+    "logs": "السجلات",
+    "logsDescription": "أحدث السجلات منذ بدء تشغيل الخادم. تُمحى عند إعادة التشغيل.",
+    "logsErrors": "الأخطاء فقط",
+    "logsWarnings": "التحذيرات والأخطاء",
+    "logsNormal": "عادي",
+    "logsAll": "الكل (مع التصحيح)",
+    "logsRequests": "عرض طلبات الوصول",
     "enterPassword": "أدخل كلمة المرور",
     "enterPasswordAgain": "أدخل كلمة المرور مرة أخرى",
     "passwordRequirementsMatch": "الكلمات المرور متطابقة",
@@ -894,7 +896,8 @@
     "blue": "أزرق",
     "yellow": "أصفر",
     "violet": "البنفسجي",
-    "orange": "برتقالي"
+    "orange": "برتقالي",
+    "custom": "مخصص"
   },
   "editor": {
     "stats": {

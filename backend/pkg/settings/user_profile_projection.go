@@ -17,6 +17,7 @@ func ProfileFromUser(u *users.User) UserProfile {
 		Sidebar: UserDefaultsSidebar{
 			DisableQuickToggles:  u.DisableQuickToggles,
 			HideFileActions:      u.HideSidebarFileActions,
+			HideStorage:          u.HideSidebarStorage,
 			DisableHideOnPreview: u.Preview.DisableHideSidebar,
 			Sticky:               u.StickySidebar,
 			HideFiles:            u.HideFilesInTree,
@@ -108,6 +109,7 @@ func ExpandProfileIntoUser(u *users.User, p UserProfile) {
 
 	u.DisableQuickToggles = p.Sidebar.DisableQuickToggles
 	u.HideSidebarFileActions = p.Sidebar.HideFileActions
+	u.HideSidebarStorage = p.Sidebar.HideStorage
 	u.StickySidebar = p.Sidebar.Sticky
 	u.HideFilesInTree = p.Sidebar.HideFiles
 	u.ShowToolsInSidebar = boolValueOrDefault(p.Sidebar.ShowTools, true)

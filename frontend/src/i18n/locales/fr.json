@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Désactiver les options de recherche",
     "hideSidebarFileActions": "Masquer le bouton des actions sur les fichiers dans la barre latérale",
+    "hideSidebarStorage": "Masquer l'espace de stockage dans la barre latérale",
     "showToolsInSidebar": "Afficher les outils dans la barre latérale",
     "showToolsInSidebarDescription": "Toujours afficher le lien vers les outils dans la barre latérale.",
     "showCopyPath": "Afficher Copier le chemin dans le menu contextuel",
@@ -644,12 +645,13 @@
     "lockedFromConfig": "Cette valeur par défaut est définie dans le fichier de configuration et ne peut pas être modifiée ici.",
     "accountDefaults": "Paramètres par défaut du compte",
     "disableUserSettings": "Désactiver la page des paramètres utilisateur",
-    "analyticsView": "Afficher les analyses",
-    "analyticsEnabled": "Envoyer les analyses de déploiement",
-    "analyticsEnabledDescription": "L'envoi d'analyses de déploiement (opt-in) transmettra des informations anonymes aux serveurs des développeurs de FileBrowser Quantum afin d'aider à améliorer l'application.",
-    "analyticsLoadFailed": "Échec du chargement des paramètres d'analyse",
-    "analyticsUpdateFailed": "Échec de la mise à jour des paramètres d'analyse",
-    "analyticsPreviewFailed": "Échec du chargement des informations de diagnostic analytique",
+    "logs": "Journaux",
+    "logsDescription": "Les dernières entrées depuis le démarrage du serveur. Un redémarrage les efface.",
+    "logsErrors": "Erreurs uniquement",
+    "logsWarnings": "Avertissements et erreurs",
+    "logsNormal": "Normal",
+    "logsAll": "Tout (avec débogage)",
+    "logsRequests": "Afficher les requêtes",
     "enterPassword": "Saisir le mot de passe",
     "enterPasswordAgain": "Saisir à nouveau le mot de passe",
     "passwordRequirementsMatch": "Les mots de passe correspondent",
@@ -894,7 +896,8 @@
     "blue": "bleu",
     "yellow": "jaune",
     "violet": "violet",
-    "orange": "orange"
+    "orange": "orange",
+    "custom": "Personnalisée"
   },
   "editor": {
     "stats": {

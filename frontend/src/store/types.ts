@@ -297,6 +297,7 @@ export interface UserObject {
   gallerySize: number;
   singleClick: boolean;
   stickySidebar: boolean;
+  hideSidebarStorage?: boolean;
   hideFilesInTree: boolean,
   deleteAfterArchive: boolean,
   deleteWithoutConfirming?: boolean;

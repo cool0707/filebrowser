@@ -74,7 +74,7 @@ func recaptchaSettings(pwd settings.PasswordAuthConfig) (enabled bool, host, key
 
 // spaContentSecurityPolicy restricts only scripts. srcdoc preview frames inherit
 // this header, blocking inline scripts without limiting frames, images, or API calls.
-// worker-src blob: is required for Ace editor web workers (analytics/config preview),
+// worker-src blob: is required for Ace editor web workers (config preview),
 // and 'self' for the service worker of the share target.
 func spaContentSecurityPolicy(nonce string) string {
 	policy := fmt.Sprintf(

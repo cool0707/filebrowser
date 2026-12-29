@@ -46,6 +46,7 @@ const pages: SettingsPage[] = [
   { id: "defaults-main", label: () => t("settings.defaults"), icon: "tune", component: "DefaultsSettings", scope: "server", permissions: admin },
   { id: "media-main", label: () => t("general.media"), icon: "movie", component: "MediaSettings", scope: "server", permissions: admin },
   { id: "systemAdmin-main", label: () => t("settings.systemAdmin"), icon: "admin_panel_settings", component: "SystemAdmin", scope: "server", permissions: admin },
+  { id: "logs-main", label: () => t("settings.logs"), icon: "terminal", component: "LogsSettings", scope: "server", permissions: admin },
 ];
 
 function can(user: SettingsUser | null | undefined, permissions: Record<string, boolean> = {}): boolean {

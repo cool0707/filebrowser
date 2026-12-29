@@ -970,6 +970,7 @@ export const mutations = {
         "disableQuickToggles",
         "disableSearchOptions",
         "hideSidebarFileActions",
+        "hideSidebarStorage",
         "showCopyPath",
         "showTypeColumn",
         "showCreationDateColumn",

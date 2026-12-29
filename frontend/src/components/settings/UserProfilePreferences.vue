@@ -41,12 +41,36 @@
             @mouseenter="showEnforcedTooltipIfLocked($event, 'ui', 'themeColor')"
             @mouseleave="hideTooltip"
           >
-            <ButtonGroup
-              :buttons="colorChoices"
-              @button-clicked="setColor"
-              :initialActive="themeColorValue"
-              :is-disabled="fieldDisabled('ui', 'themeColor') || halloweenActive"
-            />
+            <button
+              v-for="choice in colorChoices"
+              :key="choice.value"
+              type="button"
+              class="color-swatch"
+              :class="{ active: themeColorValue === choice.value }"
+              :style="{ '--swatch': choice.value }"
+              :title="choice.label"
+              :aria-label="choice.label"
+              :aria-pressed="themeColorValue === choice.value"
+              :disabled="themeColorDisabled"
+              @click="setColor(choice.value)"
+            >
+              <i v-if="themeColorValue === choice.value" class="material-symbols" aria-hidden="true">check</i>
+            </button>
+            <label
+              class="color-swatch color-swatch--custom"
+              :class="{ active: customColorActive, disabled: themeColorDisabled }"
+              :style="customColorActive ? { '--swatch': customColorValue } : null"
+              :title="t('colors.custom')"
+            >
+              <i class="material-symbols" aria-hidden="true">palette</i>
+              <input
+                type="color"
+                :value="customColorValue"
+                :aria-label="t('colors.custom')"
+                :disabled="themeColorDisabled"
+                @change="setColor($event.target.value)"
+              />
+            </label>
           </div>
           <template #enforce>
             <ProfileEnforceSwitch
@@ -387,6 +411,11 @@
           :name="t('profileSettings.hideSidebarFileActions')"
         />
         <ProfilePreferenceToggle
+          field="hideStorage"
+          section="sidebar"
+          :name="t('profileSettings.hideSidebarStorage')"
+        />
+        <ProfilePreferenceToggle
           field="sticky"
           section="sidebar"
           :name="t('profileSettings.stickySidebar')"
@@ -526,6 +555,7 @@
 import { computed, onMounted, provide, ref, watch } from "vue";
 import { useI18n } from "@/i18n/index.ts";
 import { notify } from "@/notify/index.ts";
+import { isCustomThemeColor, toHexColor } from "@/utils/themeColor.ts";
 import { globalVars } from "@/utils/constants.ts";
 import {
   hideInteractiveTooltip,
@@ -542,7 +572,6 @@ import SettingsItem from "@/components/settings/SettingsItem.vue";
 import SettingsAccordion from "@/components/settings/SettingsAccordion.vue";
 import Languages from "@/components/settings/Languages.vue";
 import ExpandDropdown from "@/components/settings/ExpandDropdown.vue";
-import ButtonGroup from "@/components/ButtonGroup.vue";
 import SettingsButton from "@/components/settings/SettingsButton.vue";
 
 const props = defineProps({
@@ -721,6 +750,13 @@ const themeColorValue = computed(() => {
   }
   return sections.value.ui?.themeColor || "";
 });
+
+const themeColorDisabled = computed(() => fieldDisabled("ui", "themeColor") || halloweenActive.value);
+
+// The presets are variables, everything else was picked freely
+const customColorActive = computed(() => isCustomThemeColor(themeColorValue.value));
+
+const customColorValue = computed(() => toHexColor(themeColorValue.value || "var(--blue)"));
 
 const localeValue = computed(() => sections.value.ui?.locale || "");
 
@@ -1100,8 +1136,72 @@ onMounted(() => {
   width: 100%;
 }
 
-.theme-color-group :deep(.button-group) {
-  margin-left: 0;
-  margin-right: 0;
+/* One row in every language: the swatches carry no text and shrink on narrow screens */
+.theme-color-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+}
+
+.color-swatch {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 1 var(--control-height);
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--swatch);
+  /* Same rule as --onPrimary, for the color of this swatch */
+  color: oklch(from var(--swatch) clamp(0.2, (0.65 - l) * 1000, 1) 0 0);
+  cursor: pointer;
+}
+
+.color-swatch i {
+  font-size: var(--text-xl);
+}
+
+.color-swatch--custom:not(.active) {
+  border: var(--borderWidth) solid var(--inputBorder);
+  background: var(--background);
+  color: var(--textPrimary);
+}
+
+.color-swatch.active {
+  outline: 2px solid var(--textPrimary);
+  outline-offset: 2px;
+}
+
+.color-swatch:focus-visible,
+.color-swatch:has(input:focus-visible) {
+  box-shadow: var(--ring);
+}
+
+.color-swatch:disabled,
+.color-swatch.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Covers the swatch, so the picker opens next to it */
+.color-swatch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.color-swatch input:disabled {
+  cursor: not-allowed;
 }
 </style>

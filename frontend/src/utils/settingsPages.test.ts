@@ -26,6 +26,7 @@ describe("settingsGroups", () => {
     expect(ids(permissions, "user")).not.toContain("shares-main");
     expect(ids(permissions, "server")).toContain("shares-main");
     expect(ids(permissions, "server")).toContain("defaults-main");
+    expect(ids(permissions, "server")).toContain("logs-main");
   });
 
   it("survives a user that is not loaded yet", () => {

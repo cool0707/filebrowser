@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Desativar opções de pesquisa",
     "hideSidebarFileActions": "Ocultar o botão de acções de ficheiros na barra lateral",
+    "hideSidebarStorage": "Ocultar o armazenamento na barra lateral",
     "showToolsInSidebar": "Mostrar ferramentas na barra lateral",
     "showToolsInSidebarDescription": "Mostrar sempre a ligação para as ferramentas na barra lateral.",
     "showCopyPath": "Mostrar caminho de cópia no menu de contexto",
@@ -644,12 +645,13 @@
     "lockedFromConfig": "Esta configuração por predefinição é definida no ficheiro de configuração e não pode ser alterada aqui.",
     "accountDefaults": "Definições predefinidas da conta",
     "disableUserSettings": "Desativar a página de definições do utilizador",
-    "analyticsView": "Ver análises",
-    "analyticsEnabled": "Enviar análises de implementação",
-    "analyticsEnabledDescription": "A análise de implementação com consentimento prévio enviará informações anónimas para os servidores de desenvolvimento do FileBrowser Quantum, com o objetivo de ajudar a melhorar a aplicação.",
-    "analyticsLoadFailed": "Não foi possível carregar as definições de análise",
-    "analyticsUpdateFailed": "Não foi possível atualizar as definições de análise",
-    "analyticsPreviewFailed": "Não foi possível carregar as informações de diagnóstico de análise",
+    "logs": "Registos",
+    "logsDescription": "As entradas mais recentes desde o arranque do servidor. Reiniciar apaga-as.",
+    "logsErrors": "Apenas erros",
+    "logsWarnings": "Avisos e erros",
+    "logsNormal": "Normal",
+    "logsAll": "Tudo (com depuração)",
+    "logsRequests": "Mostrar pedidos",
     "enterPassword": "Introduzir a palavra-passe",
     "enterPasswordAgain": "Introduzir novamente a palavra-passe",
     "passwordRequirementsMatch": "As palavras-passe coincidem",
@@ -894,7 +896,8 @@
     "blue": "azul",
     "yellow": "amarelo",
     "violet": "violeta",
-    "orange": "laranja"
+    "orange": "laranja",
+    "custom": "Personalizado"
   },
   "editor": {
     "stats": {

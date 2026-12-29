@@ -604,6 +604,7 @@
     "disableFileExtensions": ".txt .pdf",
     "disableSearchOptions": "Wyłącz opcje wyszukiwania",
     "hideSidebarFileActions": "Ukryj przycisk akcji na pasku bocznym",
+    "hideSidebarStorage": "Ukryj miejsce na dane na pasku bocznym",
     "showToolsInSidebar": "Pokaż narzędzia na pasku bocznym",
     "showToolsInSidebarDescription": "Zawsze wyświetlaj link do narzędzi na pasku bocznym.",
     "showCopyPath": "Pokaż kopiowanie ścieżki w menu kontekstowym",
@@ -644,12 +645,13 @@
     "lockedFromConfig": "To domyślne ustawienie jest określone w pliku konfiguracyjnym i nie można go tutaj zmienić.",
     "accountDefaults": "Ustawienia domyślne konta",
     "disableUserSettings": "Wyłącz stronę ustawień użytkownika",
-    "analyticsView": "Wyświetl dane analityczne",
-    "analyticsEnabled": "Wyślij dane analityczne dotyczące wdrożenia",
-    "analyticsEnabledDescription": "W ramach analizy wdrożeń opartej na wyrażeniu zgody anonimowe informacje będą przesyłane na serwery deweloperskie FileBrowser Quantum w celu ulepszenia aplikacji.",
-    "analyticsLoadFailed": "Nie udało się załadować ustawień analityki",
-    "analyticsUpdateFailed": "Nie udało się zaktualizować ustawień analityki",
-    "analyticsPreviewFailed": "Nie udało się załadować informacji diagnostycznych dotyczących analityki",
+    "logs": "Dzienniki",
+    "logsDescription": "Najnowsze wpisy od uruchomienia serwera. Ponowne uruchomienie je usuwa.",
+    "logsErrors": "Tylko błędy",
+    "logsWarnings": "Ostrzeżenia i błędy",
+    "logsNormal": "Normalne",
+    "logsAll": "Wszystko (z debugowaniem)",
+    "logsRequests": "Pokaż żądania",
     "enterPassword": "Wprowadź hasło",
     "enterPasswordAgain": "Wprowadź hasło ponownie",
     "passwordRequirementsMatch": "Hasła są zgodne",
@@ -894,7 +896,8 @@
     "blue": "niebieski",
     "yellow": "żółty",
     "violet": "fiolet",
-    "orange": "pomarańczowy"
+    "orange": "pomarańczowy",
+    "custom": "Niestandardowe"
   },
   "editor": {
     "stats": {
