@@ -171,7 +171,7 @@ async function initialize() {
           body: t("prompts.firstLoadBody"),
           buttons: [
             {
-              label: t("general.acknowledge"),
+              label: t("general.ok"),
               action: () => {
                 void mutations.updateCurrentUser({
                   showFirstLogin: false,

@@ -23,7 +23,6 @@
     "background": "Tausta{suffix}",
     "reset": "Palauta{suffix}",
     "space": "Välilyönti{suffix}",
-    "acknowledge": "Kuittaa{suffix}",
     "expiration": "Voimassaolon päättyminen{suffix}",
     "all": "Kaikki{suffix}",
     "name": "Nimi{suffix}",
