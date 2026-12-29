@@ -95,7 +95,7 @@ make test-frontend     # Frontend unit tests
 make test-playwright   # E2E tests in Docker
 ```
 
-E2E tests are split into projects (for example `general`, `settings`, `sharing`, `noauth`, `jwt`, `proxy`, `oidc` and `previews`). `make test-playwright` runs all of them, and `PROJECT=<name>` runs only one.
+E2E tests are split into projects (for example `general`, `settings`, `sharing`, `noauth`, `guest`, `jwt`, `proxy`, `oidc` and `previews`). `make test-playwright` runs all of them, and `PROJECT=<name>` runs only one.
 
 ## Code Standards
 
