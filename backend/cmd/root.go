@@ -87,6 +87,7 @@ func StartFilebrowser() {
 
 	signalChan := make(chan os.Signal, 1)
 	signal.Notify(signalChan, syscall.SIGINT, syscall.SIGTERM)
+	restart := false
 
 	done := make(chan struct{})             // Signals server has stopped
 	shutdownComplete := make(chan struct{}) // Signals shutdown process is complete
@@ -156,6 +157,10 @@ func StartFilebrowser() {
 	case <-signalChan:
 		logger.Info("Received shutdown signal. Shutting down gracefully...")
 		cancel() // Trigger context cancellation
+	case <-web.RestartRequested():
+		logger.Info("Restart requested. Shutting down gracefully...")
+		restart = true
+		cancel()
 	case <-done:
 		logger.Info("Server stopped unexpectedly. Shutting down...")
 	}
@@ -184,6 +189,11 @@ func StartFilebrowser() {
 		logger.Warningf("failed to clear download spool on shutdown: %v", err)
 	}
 	logger.Info("Shutdown complete.")
+	if restart {
+		if err := restartProcess(); err != nil {
+			logger.Fatalf("could not restart, start the server again by hand: %v", err)
+		}
+	}
 }
 
 func rootCMD(ctx context.Context, serverConfig *settings.Server, a *app.App, shutdownComplete chan struct{}) error {

@@ -189,3 +189,13 @@ jobs:
             VERSION=${{ fromJSON(steps.meta.outputs.json).labels['org.opencontainers.image.version'] }}
             REVISION=${{ fromJSON(steps.meta.outputs.json).labels['org.opencontainers.image.revision'] }}
           cache-from: type=gha,scope=release-gpu
+
+  # One result for the branch rules, which would else have to list every job
+  playwright_passed:
+    name: Playwright passed
+    needs: [test_playwright, build_slim_docker_image]
+    if: always()
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: exit 1

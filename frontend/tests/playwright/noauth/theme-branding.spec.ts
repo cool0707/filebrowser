@@ -31,7 +31,7 @@ test("adjusting theme colors", async({ page, checkForErrors }) => {
   // Verify the page title
   await expect(page).toHaveTitle("Graham's Filebrowser - Files - playwright-files");
   await openProfileSettings(page);
-  await page.locator('button', { hasText: 'violet' }).click();
+  await page.getByRole('button', { name: 'violet' }).click();
   const popup = await checkForNotification(page, 'Settings updated!');
   await expect(popup).toHaveText('Settings updated!');
   const newPrimaryColor = await page.evaluate(() => {

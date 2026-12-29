@@ -150,8 +150,8 @@ func (s *Scanner) directoryFailed(path string, err error) {
 		// Trying all of the other directories could take very long.
 		s.offline = true
 	case !errors.Is(err, os.ErrNotExist):
-		if err := s.idx.db.KeepTree(s.idx.Name, path); err != nil {
-			logger.Errorf("[DB_MAINTENANCE] Failed to keep entries of %s: %v", path, err)
+		if keepErr := s.idx.db.KeepTree(s.idx.Name, path); keepErr != nil {
+			logger.Errorf("[DB_MAINTENANCE] Failed to keep entries of %s: %v", path, keepErr)
 		}
 	}
 	logger.Errorf("Failed to index directory %s: %v", path, err)

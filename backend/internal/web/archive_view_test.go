@@ -70,7 +70,7 @@ func TestArchiveViewHandlers(t *testing.T) {
 		t.Fatalf("list: %d, %v", status, err)
 	}
 	var listing archiveview.Listing
-	if err := json.Unmarshal(rec.Body.Bytes(), &listing); err != nil {
+	if err = json.Unmarshal(rec.Body.Bytes(), &listing); err != nil {
 		t.Fatal(err)
 	}
 	if len(listing.Entries) != 2 || listing.Entries[0].Path != "docs/page.html" {
