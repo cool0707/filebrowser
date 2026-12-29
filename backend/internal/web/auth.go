@@ -256,14 +256,20 @@ func logoutHandler(w http.ResponseWriter, r *http.Request, d *Context) (int, err
 	if _, isSession, ok := state.HashedTokenOwner(d.Token); ok && !isSession {
 		revoke = state.RevokeApiToken
 	}
-	if err := revoke(d.Token); err != nil {
-		logger.Errorf("Failed to revoke token on logout: %v", err)
+	// The token of a guest belongs to every other guest too
+	if !d.User.IsGuest() {
+		if err := revoke(d.Token); err != nil {
+			logger.Errorf("Failed to revoke token on logout: %v", err)
+		}
 	}
 
 	// Clear the authentication cookie by setting it to expire in the past
 	http.SetCookie(w, sessionCookie(r, "", time.Unix(0, 0), -1, http.SameSiteStrictMode))
 
 	logoutUrl := fmt.Sprintf("%vlogin", settings.Config.Http.BaseURL) // Default fallback
+	if settings.Config.Auth.Methods.GuestAuth.Enabled {
+		logoutUrl = settings.Config.Http.BaseURL // go on as a guest
+	}
 	if d.User != nil && d.User.LoginMethod == users.LoginMethodProxy {
 		proxyRedirectUrl := settings.Config.Auth.Methods.ProxyAuth.LogoutRedirectUrl
 		if proxyRedirectUrl != "" {
@@ -300,7 +306,7 @@ func logoutHandler(w http.ResponseWriter, r *http.Request, d *Context) (int, err
 		return http.StatusInternalServerError, err
 	}
 
-	if d.User != nil {
+	if d.User != nil && !d.User.IsGuest() {
 		activity.RecordAuth(r, d.User, activitydb.EventLogout, activitydb.Details{
 			LoginMethod: string(d.User.LoginMethod),
 		})
@@ -398,6 +404,9 @@ func renewHandler(w http.ResponseWriter, r *http.Request, d *Context) (int, erro
 			}
 		}
 		return 0, nil
+	}
+	if d.User.IsGuest() {
+		return guestLoginHandler(w, r, d)
 	}
 	token := d.Token
 	if token == "" {

@@ -5,6 +5,7 @@ import { createRouter, createWebHistory } from "vue-router";
 import i18n from "@/i18n/index.ts";
 import { getters, mutations, state } from "@/store/index.ts";
 import { validateLogin } from "@/utils/auth.js";
+import { isGuestUser } from "@/utils/guestSettings.ts";
 import { sanitizePostLoginRedirect } from "@/utils/safeRedirect.js";
 import { globalVars } from "@/utils/constants.ts";
 import {
@@ -236,7 +237,10 @@ router.beforeResolve(async (to, from) => {
     to.matched.some((record) => record.meta.optionalAuth)
   ) {
     const isPublicRoute = to.path.startsWith("/public");
-    if (state.user?.username) {
+    // Shares show guests as anonymous visitors; the files need the guest session
+    const needsGuestSession =
+      globalVars.guestAvailable && !isPublicRoute && state.user?.username === "anonymous";
+    if (state.user?.username && !needsGuestSession) {
       // do nothing, user is already set
     } else {
       try {
@@ -268,7 +272,7 @@ router.beforeResolve(async (to, from) => {
     }
   }
 
-  if (to.path.endsWith("/login") && getters.isLoggedIn()) {
+  if (to.path.endsWith("/login") && getters.isLoggedIn() && !isGuestUser(state.user)) {
     return { path: "/files/" };
   }
 

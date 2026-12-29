@@ -95,7 +95,7 @@ const (
 	authCredentialBurst        = 8  // rapid burst; 9th immediate attempt gets 429
 	authModerateRPM            = 30 // signup, logout, OTP generate
 	authModerateBurst          = 10
-	authOIDCRPM                = 60 // OIDC redirects (browser-driven, higher ceiling)
+	authOIDCRPM                = 60 // OIDC redirects and guest sessions (browser-driven, higher ceiling)
 	authOIDCBurst              = 20
 	authAuthenticatedRPM       = 180 // session/token management for logged-in users
 	authAuthenticatedBurst     = 60
@@ -518,9 +518,13 @@ func withAuthRateLimitOIDC(fn HandleFunc) HandleFunc {
 }
 
 func withAuthRateLimitAuthenticated(fn HandleFunc) HandleFunc {
-	return withRateLimitInternal(fn, func(_ *http.Request, d *Context) (int, bool) {
+	return withRateLimitInternal(fn, func(r *http.Request, d *Context) (int, bool) {
 		if d.User == nil || d.User.Username == "" || d.User.Username == "anonymous" {
 			return 0, true
+		}
+		if d.User.IsGuest() {
+			// Guests share the user, so one visitor must not use up the limit of the others
+			return allowAuthenticated(d.User.Username + authRateKeySep + GetRemoteIP(r))
 		}
 		return allowAuthenticated(d.User.Username)
 	})

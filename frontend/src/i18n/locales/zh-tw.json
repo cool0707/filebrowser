@@ -128,6 +128,7 @@
     "yes": "是{suffix}",
     "no": "沒有{suffix}",
     "anonymous": "匿名",
+    "guest": "訪客",
     "details": "詳情{suffix}",
     "ipAddress": "IP 位址{suffix}",
     "paths": "路徑{suffix}",

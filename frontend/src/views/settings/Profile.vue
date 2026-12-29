@@ -7,6 +7,7 @@
           :enforced="enforcedPreferences"
           :section-key="sectionKey"
           show-thumbnail-master
+          :browser-only="isGuestUser(user)"
           @changed="onPreferenceChange"
           @theme-color="onThemeColor"
         />
@@ -21,6 +22,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "@/i18n/index.ts";
 import { notify } from "@/notify/index.ts";
 import { mutations, state } from "@/store/index.ts";
+import { isGuestUser } from "@/utils/guestSettings.ts";
 import UserProfilePreferences from "@/components/settings/UserProfilePreferences.vue";
 import {
   sectionsFromFlatUser,

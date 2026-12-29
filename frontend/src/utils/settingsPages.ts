@@ -1,4 +1,5 @@
 import i18n from "@/i18n/index.ts";
+import { isGuestUser } from "@/utils/guestSettings.ts";
 import { getObjectProperty } from "@/utils/object.js";
 
 /** Who a settings page affects: only the current user, or everyone on the server. */
@@ -23,6 +24,7 @@ export interface SettingsGroup {
 }
 
 interface SettingsUser {
+  loginMethod?: string | undefined;
   permissions?: object;
 }
 
@@ -58,6 +60,8 @@ export function settingsGroups(user: SettingsUser | null | undefined): SettingsG
   // Admins see the shares of every user, so for them the page belongs to the server
   const allowed = pages
     .filter((page) => can(user, page.permissions))
+    // The account of a guest is shared by all visitors
+    .filter((page) => page.id !== "account-main" || !isGuestUser(user))
     .map((page): SettingsPage => (page.id === "shares-main" && can(user, admin) ? { ...page, scope: "server" } : page));
   const groups: SettingsGroup[] = [
     { scope: "user", label: t("settings.scopeUser"), hint: t("settings.scopeUserHint"), pages: [] },

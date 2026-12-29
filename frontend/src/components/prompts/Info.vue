@@ -41,7 +41,7 @@
           <strong>{{ t("prompts.hasPreview") }}</strong>
           <span role="group" aria-label="info has preview">{{ item.hasPreview ? "✓" : "✗" }}</span>
         </div>
-        <div class="settings-items" v-if="source && !isShare">
+        <div class="settings-items" v-if="source && !isShare && hasToolAccess('activityViewer')">
           <ActivityViewerButton :href="activityViewerHref" />
         </div>
       </div>
@@ -161,6 +161,7 @@ import { resourcesApi, quotasApi, mediaApi } from "@/api/index.js";
 import { getters, mutations, state } from "@/store/index.ts";
 import type { InfoItem, QuotaSnapshot, SubtitleTrack } from "@/store/types.ts";
 import { notify } from "@/notify/index.ts";
+import { hasToolAccess } from "@/utils/toolAccess.js";
 import { activityViewerPresets } from "@/utils/activityViewerLink.js";
 import SlidingTabs from "@/components/settings/SlidingTabs.vue";
 import ExpandDropdown from "@/components/settings/ExpandDropdown.vue";

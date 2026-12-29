@@ -150,6 +150,8 @@ func handleWithStaticData(w http.ResponseWriter, r *http.Request, d *requestCont
 	}
 	if d.User != nil && d.User.Username != "anonymous" {
 		userSelectedTheme = userThemeCSS(d.User.CustomTheme)
+	}
+	if d.User != nil && d.User.Username != "anonymous" && !d.User.IsGuest() {
 		versionString = version.Version
 		commitSHAString = version.CommitSHA
 	} else if !settings.Env.IsPlaywright {
@@ -308,6 +310,7 @@ func handleWithStaticData(w http.ResponseWriter, r *http.Request, d *requestCont
 		"commitSHA":              commitSHAString,
 		"signup":                 settings.Config.Auth.Methods.PasswordAuth.Signup,
 		"noAuth":                 settings.Config.Auth.Methods.NoAuth,
+		"guestAvailable":         settings.Config.Auth.Methods.GuestAuth.Enabled,
 		"enableThumbs":           !settings.Config.Server.DisablePreviews,
 		"externalLinks":          externalLinks,
 		"externalUrl":            strings.TrimSuffix(settings.Config.Http.ExternalUrl, "/"),

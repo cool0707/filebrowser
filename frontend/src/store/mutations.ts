@@ -11,6 +11,7 @@ import {
 import { detectLocale, setLocale } from "@/i18n/index.ts";
 import { notify } from "@/notify/index.ts";
 import { url } from "@/utils/index.ts";
+import { enforcedGuestSettings, isGuestUser } from "@/utils/guestSettings.ts";
 import { normalizeDarkMode } from "@/utils/theme.js";
 import { getTypeInfo } from "@/utils/mimetype.js";
 import { getObjectProperty, setObjectProperty, omitObjectProperty } from '@/utils/object.js';
@@ -732,6 +733,9 @@ export const mutations = {
     try {
       const data = await getEnforcedUserDefaults();
       state.enforcedUserDefaults = data.enforced || {};
+      if (isGuestUser(state.user)) {
+        state.user = { ...state.user, ...enforcedGuestSettings(state.user, state.enforcedUserDefaults) };
+      }
     } catch {
       state.enforcedUserDefaults = {};
     }

@@ -292,6 +292,7 @@ export interface UserObject {
     disableHideSidebar?: boolean;
   };
   loginType: string;
+  loginMethod?: string;
   username: string;
   quickDownloadEnabled: boolean;
   gallerySize: number;

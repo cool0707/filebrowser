@@ -74,6 +74,8 @@ jobs:
             dockerfile: ./_docker/Dockerfile.playwright-proxy
           - name: noauth
             dockerfile: ./_docker/Dockerfile.playwright-noauth
+          - name: guest
+            dockerfile: ./_docker/Dockerfile.playwright-guest
           - name: oidc
             dockerfile: ./_docker/Dockerfile.playwright-oidc
           - name: sharing

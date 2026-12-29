@@ -1,6 +1,7 @@
 import { getters, mutations, state } from "@/store/index.ts";
 import { globalVars } from "@/utils/constants.ts";
 import { getApiPath } from "@/utils/url.js";
+import { isGuestUser, withGuestSettings } from "@/utils/guestSettings.ts";
 import { sanitizeLogoutDestination, sanitizePostLoginRedirect } from "@/utils/safeRedirect.js";
 
 /** Session JWT: renew when within 30 minutes of expiry (former X-Renew-Token threshold). */
@@ -64,16 +65,36 @@ export function getSessionJwtExpiresAt() {
   return sessionExpiresAt;
 }
 
-export async function validateLogin(isPublicRoute = false) {
+function fetchSelf(isPublicRoute) {
   // Use direct fetch to avoid automatic logout on 401
   // Public routes (e.g. /public/share/...) use the public API base path
   const apiPath = getApiPath('users', { username: 'self' }, false, isPublicRoute);
-  const res = await fetch(apiPath, {
+  return fetch(apiPath, {
     credentials: 'same-origin', // Ensure cookies are sent with the request
     headers: {
       "sessionId": state.sessionId,
     }
   });
+}
+
+/** Starts a guest session. Returns false when the server does not allow guests. */
+async function loginAsGuest() {
+  const res = await fetch(getApiPath("auth/guest"), {
+    method: "POST",
+    credentials: "same-origin",
+  });
+  return res.status === 200;
+}
+
+export async function validateLogin(isPublicRoute = false) {
+  let res = await fetchSelf(isPublicRoute);
+
+  // In guest mode nobody has to log in. A user whose session ended in the open app still
+  // gets the login page, so the files do not change under them.
+  const mayBeGuest = isGuestUser(state.user) || !getters.isLoggedIn();
+  if (res.status === 401 && !isPublicRoute && globalVars.guestAvailable && mayBeGuest && await loginAsGuest()) {
+    res = await fetchSelf(isPublicRoute);
+  }
 
   if (res.status !== 200) {
     // A 401 from the non-public self check means our session is no longer valid —
@@ -86,7 +107,7 @@ export async function validateLogin(isPublicRoute = false) {
     throw new Error(`{"status":${res.status},"message":"${await res.text()}"}`);
   }
   const userInfo = await res.json();
-  await mutations.setCurrentUser(userInfo);
+  await mutations.setCurrentUser(isGuestUser(userInfo) ? withGuestSettings(userInfo) : userInfo);
   await mutations.syncEnforcedUserDefaults();
   await mutations.syncMediaSettings();
   await mutations.syncSidebarLinkDefaultsPolicy();
@@ -228,6 +249,11 @@ export async function logout(redirectUrl) {
 export function sessionExpired() {
   stopSessionKeepAlive();
   sessionExpiresAt = null;
+  if (globalVars.guestAvailable && isGuestUser(state.user)) {
+    // Loading the page starts a new guest session
+    window.location.reload();
+    return;
+  }
   void mutations.setCurrentUser(null);
   // Avoid a redirect loop if we're already on the login page.
   if (window.location.pathname.endsWith("/login")) {

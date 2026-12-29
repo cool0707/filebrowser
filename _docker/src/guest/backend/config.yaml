@@ -1,0 +1,35 @@
+http:
+  port: 80
+  baseURL:  "/"
+  # Every test logs in from the same address
+  disableRateLimit: true
+server:
+  logging:
+    - levels: "info|error|warning|debug"
+      apiFilter: 'disabled'
+  sources:
+    - path: "../frontend/tests/playwright-files"
+      name: "playwright + files"
+      config:
+        defaultEnabled: true
+        defaultPermissions:
+          view: true
+          download: true
+          modify: true
+          create: true
+
+frontend:
+  name: "Graham's Filebrowser"
+  disableDefaultLinks: true
+  styling:
+    disableEventThemes: true
+
+auth:
+  adminPassword: "playwright-password"
+  methods:
+    guest:
+      enabled: true
+
+integrations:
+  media:
+    skipHwCheck: true

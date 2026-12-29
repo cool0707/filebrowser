@@ -104,6 +104,10 @@ func HasToolAccess(u *users.User, toolID users.ToolID, doc ToolAccessDefaultsDoc
 	if !toolID.Valid() {
 		return false
 	}
+	// The activity of a guest is that of all visitors, with their addresses
+	if u.IsGuest() && toolID == users.ToolActivityViewer {
+		return false
+	}
 	item := defaultItemFor(doc, toolID)
 	if item != nil && item.Enforced {
 		return item.Enabled

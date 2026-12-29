@@ -128,6 +128,7 @@
     "yes": "Да{suffix}",
     "no": "Нет{suffix}",
     "anonymous": "анонимный",
+    "guest": "Гость",
     "details": "Подробности{suffix}",
     "ipAddress": "IP-адрес{suffix}",
     "paths": "Пути{suffix}",

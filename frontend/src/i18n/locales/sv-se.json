@@ -128,6 +128,7 @@
     "yes": "Ja{suffix}",
     "no": "Nej{suffix}",
     "anonymous": "anonym",
+    "guest": "Gäst",
     "details": "Detaljer{suffix}",
     "ipAddress": "IP-adress{suffix}",
     "paths": "Sökvägar{suffix}",

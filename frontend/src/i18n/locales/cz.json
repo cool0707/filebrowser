@@ -128,6 +128,7 @@
     "yes": "Ano{suffix}",
     "no": "Ne{suffix}",
     "anonymous": "anonymní",
+    "guest": "Host",
     "details": "Podrobnosti{suffix}",
     "ipAddress": "IP adresa{suffix}",
     "paths": "Cesty{suffix}",

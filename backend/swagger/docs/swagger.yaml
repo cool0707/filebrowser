@@ -604,6 +604,18 @@ definitions:
           or <1 clamps to >=1 (default: 2)'
         type: number
     type: object
+  settings.GuestAuthConfig:
+    properties:
+      enabled:
+        description: open the app as a guest user instead of the login page. Users
+          can still log in from the user menu.
+        type: boolean
+      username:
+        description: name of the user all guests share, created on startup with read-only
+          access. Its sources and permissions are managed like those of other users.
+          Default is "guest".
+        type: string
+    type: object
   settings.Http:
     properties:
       baseURL:
@@ -836,6 +848,8 @@ definitions:
     type: object
   settings.LoginMethods:
     properties:
+      guest:
+        $ref: '#/definitions/settings.GuestAuthConfig'
       jwt:
         $ref: '#/definitions/settings.JwtAuthConfig'
       ldap:
@@ -2155,13 +2169,24 @@ definitions:
     - oidc
     - ldap
     - jwt
+    - guest
     type: string
+    x-enum-comments:
+      LoginMethodGuest: the shared user of guest mode, opened without a login
+    x-enum-descriptions:
+    - ""
+    - ""
+    - ""
+    - ""
+    - ""
+    - the shared user of guest mode, opened without a login
     x-enum-varnames:
     - LoginMethodPassword
     - LoginMethodProxy
     - LoginMethodOidc
     - LoginMethodLdap
     - LoginMethodJwt
+    - LoginMethodGuest
   users.Permissions:
     properties:
       admin:
@@ -3118,6 +3143,38 @@ paths:
       summary: Replace a user's group memberships
       tags:
       - Access
+  /api/auth/guest:
+    post:
+      description: Starts a session as the shared guest user. Only available when
+        auth.methods.guest is enabled.
+      produces:
+      - text/plain
+      responses:
+        "200":
+          description: JWT token for authentication
+          schema:
+            type: string
+        "403":
+          description: Forbidden - guest mode is disabled
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "429":
+          description: Too many requests
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Guest login
+      tags:
+      - Auth
   /api/auth/login:
     post:
       consumes:

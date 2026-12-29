@@ -104,6 +104,14 @@ func userGetHandler(w http.ResponseWriter, r *http.Request, d *Context) (int, er
 	return RenderJSON(w, r, userListFE)
 }
 
+// publicUserGetHandler is userGetHandler for shares, where guests count as anonymous visitors.
+func publicUserGetHandler(w http.ResponseWriter, r *http.Request, d *Context) (int, error) {
+	if d.User.IsGuest() {
+		return http.StatusUnauthorized, errors.ErrUnauthorized
+	}
+	return userGetHandler(w, r, d)
+}
+
 // userDeleteHandler deletes a user by username (query ?username=).
 // @Summary Delete a user by username
 // @Description Deletes a user identified by login name.
@@ -491,6 +499,7 @@ func userPatchHandler(w http.ResponseWriter, r *http.Request, d *Context) (int, 
 func PrepForFrontend(u users.User) users.User {
 	u.FrontendScopes = u.GetFrontendScopes()
 	u.Permissions = users.GlobalPermissionsOnly(u.Permissions)
+	capGuestPermissions(&u)
 	u.SourcePermissions = nil
 	u.SidebarLinks = usersidebar.FrontendLinks(u.SidebarLinks, u.ShowToolsInSidebar)
 	u.EffectiveToolAccess = toolaccess.EffectiveToolAccessMap(&u, state.EffectiveToolAccessDefaults())

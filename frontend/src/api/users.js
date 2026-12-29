@@ -1,6 +1,7 @@
 import { fetchURL, fetchJSON } from "@/api/utils.ts"
 import { getApiPath, getPublicApiPath } from '@/utils/url.js'
 import { getObjectProperty, setObjectProperty } from "@/utils/object.js"
+import { isGuestUser, saveGuestSettings } from "@/utils/guestSettings.ts"
 import { notify } from "@/notify/index.ts"
 import { state } from "@/store/state.ts"
 import { mutations } from "@/store/mutations.ts"
@@ -104,6 +105,10 @@ export async function update(user, which, options = {}) {
     throw new Error('users.update requires at least one field name in which')
   }
   if (user.username === 'anonymous') {
+    return
+  }
+  if (isGuestUser(state.user)) {
+    saveGuestSettings(user, which)
     return
   }
 

@@ -128,6 +128,7 @@
     "yes": "Ναι{suffix}",
     "no": "Όχι{suffix}",
     "anonymous": "ανώνυμος",
+    "guest": "Επισκέπτης",
     "details": "Λεπτομέρειες{suffix}",
     "ipAddress": "Διεύθυνση IP{suffix}",
     "paths": "Διαδρομές{suffix}",

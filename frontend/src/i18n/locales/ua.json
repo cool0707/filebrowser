@@ -128,6 +128,7 @@
     "yes": "Так.{suffix}",
     "no": "Ні.{suffix}",
     "anonymous": "анонімний",
+    "guest": "Гість",
     "details": "Деталі{suffix}",
     "ipAddress": "IP-адреса{suffix}",
     "paths": "Шляхи{suffix}",

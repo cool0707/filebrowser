@@ -32,4 +32,10 @@ describe("settingsGroups", () => {
   it("survives a user that is not loaded yet", () => {
     expect(settingsGroups(null).map((group) => group.scope)).toEqual(["user"]);
   });
+
+  it("hides the account from guests", () => {
+    const pages = settingsGroups({ permissions: {}, loginMethod: "guest" }).flatMap((group) => group.pages.map((page) => page.id));
+    expect(pages).not.toContain("account-main");
+    expect(pages).toContain("profile-themeLanguage");
+  });
 });

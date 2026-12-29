@@ -1,8 +1,8 @@
 <template>
   <div v-if="visible" class="user-menu">
     <PickMenu align="end" :label="title" :title="title" :groups="groups" @pick="pick">
-      <span class="user-avatar" :class="{ 'user-avatar--guest': isAnonymous }">
-        <i v-if="isAnonymous" class="material-symbols">person</i>
+      <span class="user-avatar" :class="{ 'user-avatar--guest': isVisitor }">
+        <i v-if="isVisitor" class="material-symbols">person</i>
         <template v-else>{{ initial }}</template>
       </span>
     </PickMenu>
@@ -17,6 +17,7 @@ import { useI18n } from "@/i18n/index.ts";
 import { getters, mutations, state } from "@/store/index.ts";
 import { logout } from "@/utils/auth.js";
 import { globalVars } from "@/utils/constants.ts";
+import { isGuestUser } from "@/utils/guestSettings.ts";
 import { openSettings } from "@/utils/openSettings.ts";
 import { encodedPath, removeLeadingSlash } from "@/utils/url.js";
 
@@ -28,7 +29,13 @@ const router = useRouter();
 
 const username = computed(() => state.user?.username || "anonymous");
 const isAnonymous = computed(() => username.value === "anonymous");
-const title = computed(() => (isAnonymous.value ? t("general.anonymous") : username.value));
+/** In guest mode everyone who has not logged in uses the guest user */
+const isGuest = computed(() => isGuestUser(state.user));
+const isVisitor = computed(() => isAnonymous.value || isGuest.value);
+const title = computed(() => {
+  if (isGuest.value) return t("general.guest");
+  return isAnonymous.value ? t("general.anonymous") : username.value;
+});
 const initial = computed(() => Array.from(username.value)[0]?.toUpperCase() ?? "");
 
 const canOpenSettings = computed(() => !isAnonymous.value && !state.user?.disableSettings);
@@ -39,14 +46,14 @@ const canToggleTheme = computed(
 
 const groups = computed<PickItem[][]>(() => {
   const items: PickItem[] = [];
-  if (isAnonymous.value && !(getters.isShare() && state.shareInfo?.disableLoginOption)) {
+  if (isVisitor.value && !(getters.isShare() && state.shareInfo?.disableLoginOption)) {
     items.push({ id: "login", icon: "login", label: t("general.login") });
   }
   if (canOpenSettings.value) items.push({ id: "settings", icon: "settings", label: t("general.settings") });
   if (canToggleTheme.value) {
     items.push({ id: "theme", icon: getters.isDarkMode() ? "light_mode" : "dark_mode", label: t("index.toggleDark") });
   }
-  if (!isAnonymous.value && !globalVars.noAuth) {
+  if (!isVisitor.value && !globalVars.noAuth) {
     items.push({ id: "logout", icon: "exit_to_app", label: t("general.logout") });
   }
   return [items];

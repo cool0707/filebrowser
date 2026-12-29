@@ -270,6 +270,7 @@ import Errors from "@/views/Errors.vue";
 import { evaluatePasswordPolicy } from "@/utils/passwordPolicy.js";
 import { notify } from "@/notify/index.ts";
 import { validateLogin } from "@/utils/auth.js";
+import { isGuestUser } from "@/utils/guestSettings.ts";
 import { globalVars } from "@/utils/constants.ts";
 import { eventBus } from "@/store/eventBus.ts";
 import { getObjectProperty, setObjectProperty } from "@/utils/object.js";
@@ -433,6 +434,9 @@ const selectedSourceNames = computed({
 
 const loginMethodOptions = computed(() => {
   const options = [];
+  if (isGuestUser(user.value)) {
+    return [{ value: "guest", label: t("general.guest") }];
+  }
   if (globalVars.passwordAvailable) {
     options.push({ value: "password", label: t("general.password") });
   }
@@ -453,7 +457,7 @@ const loginMethodOptions = computed(() => {
 
 /** Password change (existing user): self-service requires password login; admins editing another user always see it. */
 const showPasswordChangeSection = computed(() => {
-  if (isNew.value || !globalVars.passwordAvailable) {
+  if (isNew.value || !globalVars.passwordAvailable || isGuestUser(user.value)) {
     return false;
   }
   if (stateUser.value.permissions?.admin && stateUser.value.username !== user.value.username) {
@@ -811,6 +815,7 @@ async function fetchData() {
 
 /** Falls back to the first login method when the one of the user is not set or turned off. */
 function ensureValidLoginMethod() {
+  if (isGuestUser(user.value)) return;
   const { passwordAvailable, oidcAvailable, proxyAvailable, ldapAvailable, jwtAvailable } = globalVars;
   const available = {
     password: passwordAvailable,
@@ -1391,6 +1396,7 @@ function onPathSelectedFromPicker(data) {
 }
 
 function setDefaultLoginMethod() {
+  if (isGuestUser(user.value)) return;
   // Set loginMethod to first available method if not already set or if current value is invalid
   const validMethods = [];
   if (globalVars.passwordAvailable) validMethods.push("password");

@@ -84,6 +84,7 @@ func StartHttp(ctx context.Context, deps Deps, shutdownComplete chan struct{}) {
 	publicApi := http.NewServeMux()
 
 	configureHTTPRouter(router, api, publicRoutes, publicApi)
+	initGuestUser()
 
 	srv := &http.Server{
 		Addr:        settings.HTTPListenAddr(settings.Config.Http.ListenAddress, settings.Config.Http.Port),
