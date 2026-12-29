@@ -178,8 +178,8 @@ func matchGlobChar(pattern, name string) (rest string, size int, ok bool) {
 	case '?':
 		return rest, size, true
 	case '[':
-		inClass, rest, valid := matchGlobClass(rest, char)
-		return rest, size, valid && inClass
+		inClass, afterClass, valid := matchGlobClass(rest, char)
+		return afterClass, size, valid && inClass
 	default:
 		return rest, size, char == want
 	}

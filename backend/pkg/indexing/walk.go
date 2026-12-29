@@ -76,7 +76,7 @@ type walkQueue []*walkTask
 func (q walkQueue) Len() int           { return len(q) }
 func (q walkQueue) Less(i, j int) bool { return slices.Compare(q[i].dir.order, q[j].dir.order) < 0 }
 func (q walkQueue) Swap(i, j int)      { q[i], q[j] = q[j], q[i] }
-func (q *walkQueue) Push(task any)     { *q = append(*q, task.(*walkTask)) }
+func (q *walkQueue) Push(task any)     { *q = append(*q, task.(*walkTask)) } //nolint:errcheck // only holds walk tasks
 func (q *walkQueue) Pop() any {
 	last := len(*q) - 1
 	task := (*q)[last]
@@ -125,7 +125,7 @@ func (w *walk) work() {
 		if w.stopped {
 			return
 		}
-		if task := heap.Pop(&w.queue).(*walkTask); !task.claimed {
+		if task := heap.Pop(&w.queue).(*walkTask); !task.claimed { //nolint:errcheck // only holds walk tasks
 			w.runLocked(task)
 		}
 	}
