@@ -518,9 +518,13 @@ func withAuthRateLimitOIDC(fn HandleFunc) HandleFunc {
 }
 
 func withAuthRateLimitAuthenticated(fn HandleFunc) HandleFunc {
-	return withRateLimitInternal(fn, func(_ *http.Request, d *Context) (int, bool) {
+	return withRateLimitInternal(fn, func(r *http.Request, d *Context) (int, bool) {
 		if d.User == nil || d.User.Username == "" || d.User.Username == "anonymous" {
 			return 0, true
+		}
+		if d.User.IsGuest() {
+			// Guests share the user, so one visitor must not use up the limit of the others
+			return allowAuthenticated(d.User.Username + authRateKeySep + GetRemoteIP(r))
 		}
 		return allowAuthenticated(d.User.Username)
 	})

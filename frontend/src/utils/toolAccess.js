@@ -1,5 +1,6 @@
 import { getters, state } from "@/store/index.ts";
 import { tools } from "@/utils/constants.ts";
+import { isGuestUser } from "@/utils/guestSettings.ts";
 import { getObjectProperty } from "@/utils/object.js";
 
 export function toolIdFromPath(path) {
@@ -24,6 +25,10 @@ export function resolveHasToolAccess(toolId, {
   }
   if (isAdmin) {
     return true;
+  }
+  // The activity of a guest is that of all visitors
+  if (toolId === "activityViewer" && isGuestUser(user)) {
+    return false;
   }
   const policyItem = policyItemFor(toolId, policyItems);
   if (policyItem?.enforced) {

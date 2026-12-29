@@ -139,6 +139,9 @@ auth:
       rpId: ""                            # the Relying Party ID; if empty, auto-derived from base URL host
       rpOrigins:                          # allowed origins; if empty, auto-derived from base URL
       loginButtonText: ""                 # custom text for the passkey login button
+    guest:                                #  validate:omitempty
+      enabled: false                      # open the app as a guest user instead of the login page. Users can still log in from the user menu.
+      username: ""                        # name of the user all guests share, created on startup with read-only access. Its sources and permissions are managed like those of other users. Default is "guest".
   key: ""                                 # secret: HMAC key for JWT tokens. If unset in config/env, one is generated and stored in the application database.
   totpSecret: ""                          # secret: secret used to encrypt TOTP secrets
 frontend:

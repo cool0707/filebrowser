@@ -70,6 +70,21 @@ type LoginMethods struct {
 	LdapAuth     LdapConfig         `json:"ldap" validate:"omitempty"`
 	JwtAuth      JwtAuthConfig      `json:"jwt" validate:"omitempty"`
 	PasskeyAuth  PasskeyAuthConfig  `json:"passkey" validate:"omitempty"`
+	GuestAuth    GuestAuthConfig    `json:"guest" validate:"omitempty"`
+}
+
+// GuestAuthConfig configures guest mode: visitors see the files without logging in.
+type GuestAuthConfig struct {
+	Enabled  bool   `json:"enabled"`  // open the app as a guest user instead of the login page. Users can still log in from the user menu.
+	Username string `json:"username"` // name of the user all guests share, created on startup with read-only access. Its sources and permissions are managed like those of other users. Default is "guest".
+}
+
+// GuestUsername returns the name of the user all guests share.
+func GuestUsername() string {
+	if u := strings.TrimSpace(Config.Auth.Methods.GuestAuth.Username); u != "" {
+		return u
+	}
+	return "guest"
 }
 
 type PasswordAuthConfig struct {

@@ -128,6 +128,7 @@
     "yes": "Sí{suffix}",
     "no": "No{suffix}",
     "anonymous": "anónimo",
+    "guest": "Invitado",
     "details": "Detalles{suffix}",
     "ipAddress": "Dirección IP{suffix}",
     "paths": "Rutas{suffix}",

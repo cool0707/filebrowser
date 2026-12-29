@@ -128,6 +128,7 @@
     "yes": "예{suffix}",
     "no": "아니요{suffix}",
     "anonymous": "익명",
+    "guest": "게스트",
     "details": "세부 정보{suffix}",
     "ipAddress": "IP 주소{suffix}",
     "paths": "경로{suffix}",

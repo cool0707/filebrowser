@@ -128,6 +128,7 @@
     "yes": "כן{suffix}",
     "no": "לא{suffix}",
     "anonymous": "אנונימי",
+    "guest": "אורח",
     "details": "פרטים{suffix}",
     "ipAddress": "כתובת IP{suffix}",
     "paths": "שבילים{suffix}",

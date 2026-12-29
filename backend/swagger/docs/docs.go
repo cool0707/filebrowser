@@ -608,6 +608,53 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/auth/guest": {
+            "post": {
+                "description": "Starts a session as the shared guest user. Only available when auth.methods.guest is enabled.",
+                "produces": [
+                    "text/plain"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Guest login",
+                "responses": {
+                    "200": {
+                        "description": "JWT token for authentication",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden - guest mode is disabled",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/auth/login": {
             "post": {
                 "description": "Authenticate a user with a username and password. The password must be URL-encoded and sent in the X-Password header to support special characters (e.g., ^, %, £, €, etc.).",
@@ -7005,6 +7052,19 @@ const docTemplate = `{
                 }
             }
         },
+        "settings.GuestAuthConfig": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "description": "open the app as a guest user instead of the login page. Users can still log in from the user menu.",
+                    "type": "boolean"
+                },
+                "username": {
+                    "description": "name of the user all guests share, created on startup with read-only access. Its sources and permissions are managed like those of other users. Default is \"guest\".",
+                    "type": "string"
+                }
+            }
+        },
         "settings.Http": {
             "type": "object",
             "properties": {
@@ -7280,6 +7340,9 @@ const docTemplate = `{
         "settings.LoginMethods": {
             "type": "object",
             "properties": {
+                "guest": {
+                    "$ref": "#/definitions/settings.GuestAuthConfig"
+                },
                 "jwt": {
                     "$ref": "#/definitions/settings.JwtAuthConfig"
                 },
@@ -9095,14 +9158,27 @@ const docTemplate = `{
                 "proxy",
                 "oidc",
                 "ldap",
-                "jwt"
+                "jwt",
+                "guest"
+            ],
+            "x-enum-comments": {
+                "LoginMethodGuest": "the shared user of guest mode, opened without a login"
+            },
+            "x-enum-descriptions": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "the shared user of guest mode, opened without a login"
             ],
             "x-enum-varnames": [
                 "LoginMethodPassword",
                 "LoginMethodProxy",
                 "LoginMethodOidc",
                 "LoginMethodLdap",
-                "LoginMethodJwt"
+                "LoginMethodJwt",
+                "LoginMethodGuest"
             ]
         },
         "users.Permissions": {

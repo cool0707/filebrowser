@@ -121,6 +121,7 @@ import { getters, mutations, state } from "@/store/index.ts";
 import type { FileListItem, ReqObject } from "@/store/types.ts";
 import { hideInteractiveTooltip, showHoverTooltip } from "@/utils/tooltipHelp.js";
 import { buildWebDavUrl, goToItem, getParentDir, removeLastDir } from "@/utils/url.js";
+import { isGuestUser } from "@/utils/guestSettings.ts";
 import { globalVars } from "@/utils/constants.ts";
 import { copyToClipboard } from "@/utils/clipboard.js";
 import downloadFiles from "@/utils/download.js";
@@ -338,7 +339,8 @@ const showRename = computed(() => {
 
 const showPinAction = computed(() => {
   if (limitedOptions.value) return false;
-  if (!getters.isLoggedIn()) return false;
+  // Pins belong to the user, and guests cannot change theirs
+  if (!getters.isLoggedIn() || isGuestUser(state.user)) return false;
   if (getters.isShare() && !state.shareInfo?.canEditShare) return false;
   if (creating.value || isSearchActive.value) return false;
   if (selectedCount.value !== 1) return false;

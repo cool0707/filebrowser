@@ -619,6 +619,10 @@ func setupAuth(generate bool) {
 	if Config.Auth.Methods.NoAuth {
 		logger.Warning("Configured with no authentication, this is not recommended.")
 		Config.Auth.AuthMethods = []string{"disabled"}
+		if Config.Auth.Methods.GuestAuth.Enabled {
+			logger.Warning("Guest mode has no effect without authentication.")
+			Config.Auth.Methods.GuestAuth.Enabled = false
+		}
 	}
 	if Config.Auth.Methods.OidcAuth.Enabled || generate {
 		Config.Auth.AuthMethods = append(Config.Auth.AuthMethods, "oidc")

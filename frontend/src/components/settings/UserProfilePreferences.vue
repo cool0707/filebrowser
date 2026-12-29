@@ -82,7 +82,7 @@
           </template>
         </ProfileEnforceableField>
         <ProfileEnforceableField
-          v-if="themeOptions.length > 0"
+          v-if="themeOptions.length > 0 && !browserOnly"
           :enforceable="enforceable"
         >
           <h4>{{ t("profileSettings.customTheme") }}</h4>
@@ -179,6 +179,7 @@
           </template>
         </ProfileEnforceableField>
         <ProfilePreferenceToggle
+          v-if="!browserOnly"
           field="showHidden"
           section="listing"
           :name="t('profileSettings.showHiddenFiles')"
@@ -193,7 +194,7 @@
           section="listing"
           :name="t('profileSettings.showCreationDateColumn')"
         />
-        <ProfileEnforceableField :enforceable="enforceable">
+        <ProfileEnforceableField v-if="!browserOnly" :enforceable="enforceable">
           <h4>{{ t("profileSettings.hideFileExt") }}</h4>
           <div
             class="form-flex-group"
@@ -612,6 +613,11 @@ const props = defineProps({
   sectionKey: {
     type: String,
     default: null,
+  },
+  /** The settings are kept in the browser (guests): leaves out the ones the server applies. */
+  browserOnly: {
+    type: Boolean,
+    default: false,
   },
 });
 

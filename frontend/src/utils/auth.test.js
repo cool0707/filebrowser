@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Hoisted mocks referenced by the vi.mock factories below.
-const { storeMock } = vi.hoisted(() => ({
+const { storeMock, globalVarsMock } = vi.hoisted(() => ({
+  globalVarsMock: { baseURL: '/', recaptcha: false, guestAvailable: false },
   storeMock: {
     state: { sessionId: 'sess', user: null },
     getters: {
@@ -13,7 +14,7 @@ const { storeMock } = vi.hoisted(() => ({
 }));
 
 vi.mock('@/store', () => storeMock);
-vi.mock('@/utils/constants', () => ({ globalVars: { baseURL: '/', recaptcha: false } }));
+vi.mock('@/utils/constants', () => ({ globalVars: globalVarsMock }));
 vi.mock('@/utils/url.js', () => ({
   getApiPath: (p, params = {}) =>
     `/api/${p}${params.username ? `?username=${params.username}` : ''}`,
@@ -264,5 +265,55 @@ describe('session JWT keep-alive', () => {
     await vi.advanceTimersByTimeAsync(60_000);
     expect(global.fetch.mock.calls.length).toBeGreaterThanOrEqual(2);
     stopSessionKeepAlive();
+  });
+});
+
+describe('guest mode', () => {
+  let loggedInAs;
+
+  beforeEach(() => {
+    globalVarsMock.guestAvailable = true;
+    storeMock.state.user = null;
+    storeMock.getters.isLoggedIn.mockImplementation(() => storeMock.state.user !== null);
+    storeMock.mutations.setCurrentUser.mockImplementation((user) => { storeMock.state.user = user; });
+    loggedInAs = null;
+    global.fetch = vi.fn(async (url) => {
+      if (url === '/api/auth/guest') loggedInAs = { username: 'guest', loginMethod: 'guest' };
+      const status = url.startsWith('/api/users') && !loggedInAs ? 401 : 200;
+      return { status, text: async () => '', json: async () => loggedInAs };
+    });
+  });
+
+  afterEach(() => {
+    stopSessionKeepAlive();
+    globalVarsMock.guestAvailable = false;
+    storeMock.state.user = null;
+    storeMock.getters.isLoggedIn.mockImplementation(() => true);
+    storeMock.mutations.setCurrentUser.mockReset();
+  });
+
+  const guestLogins = () => global.fetch.mock.calls.filter(([url]) => url === '/api/auth/guest').length;
+
+  it('starts a guest session when nobody is logged in', async () => {
+    await validateLogin();
+    expect(storeMock.state.user.username).toBe('guest');
+  });
+
+  it('keeps the session of a user', async () => {
+    loggedInAs = { username: 'admin', loginMethod: 'password' };
+    await validateLogin();
+    expect(guestLogins()).toBe(0);
+    expect(storeMock.state.user.username).toBe('admin');
+  });
+
+  it('does not turn a user whose session ended into a guest', async () => {
+    storeMock.state.user = { username: 'admin', loginMethod: 'password' };
+    await expect(validateLogin()).rejects.toThrow();
+    expect(guestLogins()).toBe(0);
+  });
+
+  it('stays out of shares', async () => {
+    await expect(validateLogin(true)).rejects.toThrow();
+    expect(guestLogins()).toBe(0);
   });
 });

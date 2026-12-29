@@ -129,6 +129,7 @@ export interface MessageParams {
   "general.yes": "suffix";
   "general.no": "suffix";
   "general.anonymous": never;
+  "general.guest": never;
   "general.details": "suffix";
   "general.ipAddress": "suffix";
   "general.paths": "suffix";

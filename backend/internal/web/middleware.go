@@ -322,6 +322,12 @@ func resolveBearerTokenUser(rawToken string) (*users.User, error) {
 		logger.Debugf("auth rejected: token owner %d not found (hash=%s)", ownerID, utils.HashSHA256(rawToken)[:8])
 		return nil, err
 	}
+	if userValue.IsGuest() {
+		if !settings.Config.Auth.Methods.GuestAuth.Enabled {
+			return nil, fmt.Errorf("guest mode is disabled")
+		}
+		capGuestPermissions(&userValue)
+	}
 	if isSession {
 		return &userValue, nil
 	}
@@ -388,6 +394,11 @@ func withOrWithoutUserHelper(fn handleFunc) handleFunc {
 		// Try to authenticate user first
 		status, err := withUserHelper(nil)(w, r, data)
 		if err == nil && status < 400 {
+			if isShareRequest && data.User.IsGuest() {
+				// Everyone can be a guest, so a share must not take one for a logged-in user
+				data.User = anonymousUser()
+				data.Token = ""
+			}
 			if data.ShareValid && data.Share.Hash != "" {
 				if data.User != nil {
 					data.User.CustomTheme = data.Share.ShareTheme
@@ -400,7 +411,7 @@ func withOrWithoutUserHelper(fn handleFunc) handleFunc {
 		if status == http.StatusUnauthorized || status == http.StatusForbidden {
 			// Try to extract user info from potentially expired token
 			userFromExpiredToken := extractUserFromExpiredToken(r, data)
-			if userFromExpiredToken != nil {
+			if userFromExpiredToken != nil && (!isShareRequest || !userFromExpiredToken.IsGuest()) {
 				data.User = userFromExpiredToken
 				if data.ShareValid && data.Share.Hash != "" {
 					data.User.CustomTheme = data.Share.ShareTheme
@@ -410,10 +421,7 @@ func withOrWithoutUserHelper(fn handleFunc) handleFunc {
 			}
 
 			// No valid token or user found, fall back to anonymous
-			data.User = &users.User{
-				FrontendUser: users.FrontendUser{Username: "anonymous"},
-			}
-			state.ApplyUserDefaults(data.User)
+			data.User = anonymousUser()
 			// Clear any user data that might have been partially set
 			data.Token = ""
 			if data.ShareValid && data.Share.Hash != "" {
@@ -565,6 +573,10 @@ func withUserHelper(fn handleFunc) handleFunc {
 		if err != nil {
 			logger.Errorf("Failed to get user from token: %v", err)
 			return http.StatusUnauthorized, fmt.Errorf("token is invalid or revoked")
+		}
+		if isProxyUser && userValue.IsGuest() {
+			data.Token = ""
+			return getProxyUser(w, r, data, fn, proxyUser)
 		}
 		data.User = userValue
 

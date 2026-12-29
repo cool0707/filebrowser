@@ -39,6 +39,7 @@ const (
 	LoginMethodOidc     LoginMethod = "oidc"
 	LoginMethodLdap     LoginMethod = "ldap"
 	LoginMethodJwt      LoginMethod = "jwt"
+	LoginMethodGuest    LoginMethod = "guest" // the shared user of guest mode, opened without a login
 )
 
 // AnonymousUserName is the username for unauthenticated requests (user_id 0).
@@ -280,6 +281,11 @@ type User struct {
 	PinnedItems              PinnedItems                      `json:"pinnedItems,omitempty"`
 	Version                  int                              `json:"version"`
 	UserLegacyFields         `json:",inline"`
+}
+
+// IsGuest reports whether this is the shared user of guest mode.
+func (u *User) IsGuest() bool {
+	return u != nil && u.LoginMethod == LoginMethodGuest
 }
 
 type ScopeQuota struct {

@@ -128,6 +128,7 @@
     "yes": "نعم{suffix}",
     "no": "لا يوجد{suffix}",
     "anonymous": "مجهول",
+    "guest": "ضيف",
     "details": "التفاصيل{suffix}",
     "ipAddress": "عنوان IP{suffix}",
     "paths": "المسارات{suffix}",

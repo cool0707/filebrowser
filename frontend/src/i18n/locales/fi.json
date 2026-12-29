@@ -128,6 +128,7 @@
     "yes": "Kyllä{suffix}",
     "no": "Ei{suffix}",
     "anonymous": "anonyymi",
+    "guest": "Vieras",
     "details": "Lisätiedot{suffix}",
     "ipAddress": "IP-osoite{suffix}",
     "paths": "Polut{suffix}",
