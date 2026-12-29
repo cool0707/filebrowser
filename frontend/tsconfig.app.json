@@ -45,7 +45,8 @@
     "src/**/*.js",
     "src/**/*.d.ts",
     "src/**/*.vue",
-    "src/i18n/**/*.json"
+    "src/i18n/**/*.json",
+    "src/utils/serverConfig.ja.json"
   ],
   "exclude": ["src/**/*.test.ts"]
 }

@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -17,9 +18,25 @@ import (
 //   - test.yaml + database-test.yaml + frontend-test.yaml
 //   - myapp.yml + server-myapp.yml
 func combineYAMLFiles(configFilePath string) ([]byte, error) {
+	auxiliary, main, err := readYAMLFiles(configFilePath)
+	if err != nil {
+		return nil, err
+	}
+	if configContentOverride != nil {
+		main = configContentOverride
+	}
+	return combineYAML(auxiliary, main), nil
+}
+
+type yamlFile struct {
+	path    string
+	content []byte
+}
+
+func readYAMLFiles(configFilePath string) (auxiliary []yamlFile, main []byte, err error) {
 	absPath, err := AbsPath(configFilePath)
 	if err != nil {
-		return nil, fmt.Errorf("failed to resolve config file path: %v", err)
+		return nil, nil, fmt.Errorf("failed to resolve config file path: %v", err)
 	}
 
 	configDir := filepath.Dir(absPath)
@@ -35,7 +52,7 @@ func combineYAMLFiles(configFilePath string) ([]byte, error) {
 	// Find all YAML files in the directory that match the pattern
 	entries, err := os.ReadDir(configDir)
 	if err != nil {
-		return nil, fmt.Errorf("failed to read config directory: %v", err)
+		return nil, nil, fmt.Errorf("failed to read config directory: %v", err)
 	}
 
 	var yamlFiles []string
@@ -66,7 +83,7 @@ func combineYAMLFiles(configFilePath string) ([]byte, error) {
 		if name == configFileName {
 			content, err := os.ReadFile(fullPath)
 			if err != nil {
-				return nil, fmt.Errorf("failed to read main config file: %v", err)
+				return nil, nil, fmt.Errorf("failed to read main config file: %v", err)
 			}
 			mainConfigContent = content
 		} else if strings.HasSuffix(name, pattern) {
@@ -78,24 +95,25 @@ func combineYAMLFiles(configFilePath string) ([]byte, error) {
 	// Sort the auxiliary files for consistent ordering
 	sort.Strings(yamlFiles)
 
-	// Combine all YAML files as raw text into a single document
-	// We do NOT use `---` separators because anchors don't work across document boundaries
-	var combined strings.Builder
-
-	// First, add all auxiliary YAML files (these typically contain anchor definitions)
 	for _, file := range yamlFiles {
 		content, err := os.ReadFile(file)
 		if err != nil {
-			return nil, fmt.Errorf("failed to read YAML file %s: %v", file, err)
+			return nil, nil, fmt.Errorf("failed to read YAML file %s: %v", file, err)
 		}
-		combined.Write(content)
-		combined.WriteString("\n") // Add newline between files
+		auxiliary = append(auxiliary, yamlFile{path: file, content: content})
 	}
+	return auxiliary, mainConfigContent, nil
+}
 
-	// Finally, add the main config file (this typically contains the references)
-	if mainConfigContent != nil {
-		combined.Write(mainConfigContent)
+// combineYAML joins the files as raw text into a single document.
+// There are no `---` separators because anchors don't work across document boundaries.
+// The auxiliary files (typically anchor definitions) come before the main one that refers to them.
+func combineYAML(auxiliary []yamlFile, main []byte) []byte {
+	var combined bytes.Buffer
+	for _, file := range auxiliary {
+		combined.Write(file.content)
+		combined.WriteString("\n")
 	}
-
-	return []byte(combined.String()), nil
+	combined.Write(main)
+	return combined.Bytes()
 }

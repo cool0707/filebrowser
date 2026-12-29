@@ -688,17 +688,7 @@ func setupLogging() {
 		if os.Getenv("FILEBROWSER_DEVMODE") == "true" {
 			levels = "info|warning|error|debug"
 		}
-		jsonCfg := logger.JsonConfig{
-			Levels:         levels,
-			ApiLevels:      cfg.ApiLevels,
-			Output:         cfg.Output,
-			Utc:            cfg.Utc,
-			NoColors:       cfg.NoColors,
-			Json:           cfg.Json,
-			Structured:     false,
-			ApiPathExclude: pattern,
-		}
-		err := logger.EnableCompatibilityMode(jsonCfg)
+		err := logger.EnableCompatibilityMode(loggerConfig(cfg, levels, pattern))
 		if err != nil {
 			log.Println("[ERROR] Failed to set up logger:", err)
 		}
@@ -708,11 +698,25 @@ func setupLogging() {
 	}
 }
 
+func loggerConfig(cfg *LogConfig, levels, apiFilter string) logger.JsonConfig {
+	return logger.JsonConfig{
+		Levels:         levels,
+		ApiLevels:      cfg.ApiLevels,
+		Output:         cfg.Output,
+		Utc:            cfg.Utc,
+		NoColors:       cfg.NoColors,
+		Json:           cfg.Json,
+		Structured:     false,
+		ApiPathExclude: apiFilter,
+	}
+}
+
 func loadConfigWithDefaults(configFile string, generate bool) error {
 	Config = SetDefaults(generate)
+	rememberLoadedConfig(configFile)
 
 	// Check if config file exists
-	if _, err := os.Stat(configFile); err != nil {
+	if _, err := os.Stat(configFile); err != nil && configContentOverride == nil {
 		if configFile != "" {
 			logger.Errorf("could not open config file '%v', using default settings.", configFile)
 		}

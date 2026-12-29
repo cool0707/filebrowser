@@ -49,6 +49,24 @@ export function getLogs(after = 0) {
   });
 }
 
+/** @returns {Promise<import("@/utils/serverConfig.ts").ConfigFile>} */
+export function getConfigFile() {
+  return fetchJSON(getApiPath("settings/config-file"));
+}
+
+/** @returns {Promise<import("@/utils/serverConfig.ts").ConfigFile>} */
+export function patchConfigFile(changes) {
+  return fetchJSON(getApiPath("settings/config-file"), {
+    method: "PATCH",
+    body: JSON.stringify(changes),
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+export function restartServer() {
+  return fetchURL(getApiPath("settings/restart"), { method: "POST" });
+}
+
 export function getShadowRegressions() {
   return fetchJSON(getApiPath("settings/shadow-regressions"));
 }

@@ -127,6 +127,9 @@ func configureHTTPRouter(router, api, publicRoutes, publicApi *http.ServeMux) {
 	// ========================================
 	api.HandleFunc("GET /settings", withAdmin(settingsGetHandler))
 	api.HandleFunc("GET /settings/config", withAdmin(settingsConfigHandler))
+	api.HandleFunc("GET /settings/config-file", withAdmin(settingsConfigFileGetHandler))
+	api.HandleFunc("PATCH /settings/config-file", withAdmin(settingsConfigFilePatchHandler))
+	api.HandleFunc("POST /settings/restart", withAdmin(settingsRestartHandler))
 	api.HandleFunc("GET /settings/logs", withTimeout(time5s, withAdminHelper(settingsLogsHandler)))
 	api.HandleFunc("GET /settings/shadow-regressions", withTimeout(time5s, withAdminHelper(settingsShadowRegressionsGetHandler)))
 	api.HandleFunc("GET /settings/shadow-regressions/stats", withTimeout(time5s, withAdminHelper(settingsShadowRegressionStatsHandler)))

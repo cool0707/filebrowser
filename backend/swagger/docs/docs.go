@@ -3443,6 +3443,85 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/settings/config-file": {
+            "get": {
+                "description": "Returns the settings that the config file can have, with their descriptions, defaults and current values. Secrets are replaced.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Settings"
+                ],
+                "summary": "Get the settings of the config file",
+                "responses": {
+                    "200": {
+                        "description": "Settings of the config file",
+                        "schema": {
+                            "$ref": "#/definitions/web.configFileResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "description": "Merges the given settings into the config file. null removes a setting, lists are replaced. Nothing is saved when the server could not start with the result.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Settings"
+                ],
+                "summary": "Change the config file",
+                "parameters": [
+                    {
+                        "description": "Changed settings, nested like the config file",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Settings of the config file",
+                        "schema": {
+                            "$ref": "#/definitions/web.configFileResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "The server could not start with these settings",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/settings/media": {
             "get": {
                 "description": "Returns the media settings the caller is allowed to see.\nAdmins get the full settings, including ffmpeg and hardware options, so they can edit them.\nEveryone else gets a small read-only view: whether transcoding is on, how many\ntranscodes they can run at once, which quality presets are enabled, and which image\npreviews the server can generate. Keys in the view are the same for admins and users.",
@@ -3479,6 +3558,38 @@ const docTemplate = `{
                         "description": "Updated media settings",
                         "schema": {
                             "$ref": "#/definitions/web.mediaSettingsResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/settings/restart": {
+            "post": {
+                "description": "Shuts the server down gracefully and starts it again with the current config file. Refused when it could not start with it.",
+                "tags": [
+                    "Settings"
+                ],
+                "summary": "Restart the server",
+                "responses": {
+                    "202": {
+                        "description": "The restart begins"
+                    },
+                    "400": {
+                        "description": "The server could not start with the config file",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
                         }
                     }
                 }
@@ -6643,6 +6754,52 @@ const docTemplate = `{
                 }
             }
         },
+        "settings.ConfigField": {
+            "type": "object",
+            "properties": {
+                "default": {},
+                "description": {
+                    "type": "string"
+                },
+                "env": {
+                    "description": "Environment variable that sets it in place of the file",
+                    "type": "string"
+                },
+                "fields": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/settings.ConfigField"
+                    }
+                },
+                "file": {
+                    "description": "Other config file that has the section",
+                    "type": "string"
+                },
+                "key": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "live": {
+                    "description": "Changes apply without a restart",
+                    "type": "boolean"
+                },
+                "multiple": {
+                    "description": "The options are combined with \"|\"",
+                    "type": "boolean"
+                },
+                "options": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "secret": {
+                    "type": "boolean"
+                }
+            }
+        },
         "settings.CustomTheme": {
             "type": "object",
             "properties": {
@@ -9438,6 +9595,36 @@ const docTemplate = `{
                 },
                 "passwordConfirm": {
                     "type": "string"
+                }
+            }
+        },
+        "web.configFileResponse": {
+            "type": "object",
+            "properties": {
+                "fields": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/settings.ConfigField"
+                    }
+                },
+                "instance": {
+                    "description": "Differs after a restart",
+                    "type": "string"
+                },
+                "path": {
+                    "type": "string"
+                },
+                "restartRequired": {
+                    "description": "The files differ from what the server runs with",
+                    "type": "boolean"
+                },
+                "values": {
+                    "description": "What the files set, with secrets replaced",
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "writable": {
+                    "type": "boolean"
                 }
             }
         },

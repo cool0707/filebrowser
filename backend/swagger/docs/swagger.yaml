@@ -425,6 +425,38 @@ definitions:
         description: Enable viewing in UI but exclude from indexing
         type: boolean
     type: object
+  settings.ConfigField:
+    properties:
+      default: {}
+      description:
+        type: string
+      env:
+        description: Environment variable that sets it in place of the file
+        type: string
+      fields:
+        items:
+          $ref: '#/definitions/settings.ConfigField'
+        type: array
+      file:
+        description: Other config file that has the section
+        type: string
+      key:
+        type: string
+      kind:
+        type: string
+      live:
+        description: Changes apply without a restart
+        type: boolean
+      multiple:
+        description: The options are combined with "|"
+        type: boolean
+      options:
+        items:
+          type: string
+        type: array
+      secret:
+        type: boolean
+    type: object
   settings.CustomTheme:
     properties:
       css:
@@ -2475,6 +2507,27 @@ definitions:
         type: string
       passwordConfirm:
         type: string
+    type: object
+  web.configFileResponse:
+    properties:
+      fields:
+        items:
+          $ref: '#/definitions/settings.ConfigField'
+        type: array
+      instance:
+        description: Differs after a restart
+        type: string
+      path:
+        type: string
+      restartRequired:
+        description: The files differ from what the server runs with
+        type: boolean
+      values:
+        additionalProperties: {}
+        description: What the files set, with secrets replaced
+        type: object
+      writable:
+        type: boolean
     type: object
   web.duplicateGroup:
     properties:
@@ -5033,6 +5086,61 @@ paths:
       summary: Get system settings as YAML
       tags:
       - Settings
+  /api/settings/config-file:
+    get:
+      description: Returns the settings that the config file can have, with their
+        descriptions, defaults and current values. Secrets are replaced.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Settings of the config file
+          schema:
+            $ref: '#/definitions/web.configFileResponse'
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get the settings of the config file
+      tags:
+      - Settings
+    patch:
+      consumes:
+      - application/json
+      description: Merges the given settings into the config file. null removes a
+        setting, lists are replaced. Nothing is saved when the server could not start
+        with the result.
+      parameters:
+      - description: Changed settings, nested like the config file
+        in: body
+        name: body
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Settings of the config file
+          schema:
+            $ref: '#/definitions/web.configFileResponse'
+        "400":
+          description: The server could not start with these settings
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Change the config file
+      tags:
+      - Settings
   /api/settings/media:
     get:
       description: |-
@@ -5064,6 +5172,28 @@ paths:
           schema:
             $ref: '#/definitions/web.mediaSettingsResponse'
       summary: Update runtime media settings
+      tags:
+      - Settings
+  /api/settings/restart:
+    post:
+      description: Shuts the server down gracefully and starts it again with the current
+        config file. Refused when it could not start with it.
+      responses:
+        "202":
+          description: The restart begins
+        "400":
+          description: The server could not start with the config file
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Restart the server
       tags:
       - Settings
   /api/share:

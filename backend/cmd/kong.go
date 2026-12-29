@@ -25,6 +25,10 @@ type versionCmd struct{}
 
 type setupCmd struct{}
 
+// checkConfigCmd tells whether the server would start with the config file content on stdin.
+// The settings page runs it before it saves the file.
+type checkConfigCmd struct{}
+
 type initCmd struct{}
 
 type SetCmd struct {
@@ -115,12 +119,13 @@ var rootCLI cliRoot
 type cliRoot struct {
 	Globals `embed:""`
 
-	Run     runCmd     `cmd:"" default:"1" hidden:"" help:"Start the FileBrowser server"`
-	Version versionCmd `cmd:"" name:"version" help:"Print version information"`
-	Setup   setupCmd   `cmd:"" name:"setup" help:"Interactive configuration setup"`
-	Init    initCmd    `cmd:"" name:"init" hidden:"" help:"Initialize the database or migrate from a legacy database"`
-	Set     SetCmd     `cmd:"" name:"set" help:"Set configuration values (deprecated: use 'user set' for users)"`
-	User    UserCmd    `cmd:"" name:"user" help:"User management"`
+	Run     runCmd         `cmd:"" default:"1" hidden:"" help:"Start the FileBrowser server"`
+	Version versionCmd     `cmd:"" name:"version" help:"Print version information"`
+	Setup   setupCmd       `cmd:"" name:"setup" help:"Interactive configuration setup"`
+	Check   checkConfigCmd `cmd:"" name:"check-config" hidden:"" help:"Check config file content from stdin"`
+	Init    initCmd        `cmd:"" name:"init" hidden:"" help:"Initialize the database or migrate from a legacy database"`
+	Set     SetCmd         `cmd:"" name:"set" help:"Set configuration values (deprecated: use 'user set' for users)"`
+	User    UserCmd        `cmd:"" name:"user" help:"User management"`
 }
 
 func (versionCmd) Run() error {
@@ -134,6 +139,14 @@ func (versionCmd) Run() error {
 
 func (setupCmd) Run(globals *Globals) error {
 	return createConfig(globals.Config, globals.NoInput)
+}
+
+func (checkConfigCmd) Run(globals *Globals) error {
+	content, err := io.ReadAll(os.Stdin)
+	if err != nil {
+		return err
+	}
+	return settings.CheckConfig(globals.Config, content)
 }
 
 func (initCmd) Run() error {
@@ -219,7 +232,7 @@ func runCLI() (keepGoing bool, dbExists bool) {
 		requireExistingConfig(configPath)
 		dbExists = initializeDatabase(configPath, false)
 		return true, dbExists
-	case cmd == "version" || cmd == "setup":
+	case cmd == "version" || cmd == "setup" || cmd == "check-config":
 		parser.FatalIfErrorf(ctx.Run(&rootCLI))
 		return false, false
 	case cmd == "init" || cmd == "set rule" || cmd == "set" || strings.HasPrefix(cmd, "user set") || strings.HasPrefix(cmd, "user promote"):
