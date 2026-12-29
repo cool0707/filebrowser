@@ -23,7 +23,6 @@
     "background": "Фон{suffix}",
     "reset": "Сброс{suffix}",
     "space": "Космос{suffix}",
-    "acknowledge": "Подтвердите{suffix}",
     "expiration": "Срок действия{suffix}",
     "all": "Все{suffix}",
     "name": "Имя",

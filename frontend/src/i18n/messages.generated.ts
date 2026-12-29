@@ -24,7 +24,6 @@ export interface MessageParams {
   "general.background": "suffix";
   "general.reset": "suffix";
   "general.space": "suffix";
-  "general.acknowledge": "suffix";
   "general.expiration": "suffix";
   "general.all": "suffix";
   "general.name": "suffix";
