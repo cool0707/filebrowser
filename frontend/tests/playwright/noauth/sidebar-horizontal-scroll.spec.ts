@@ -199,10 +199,13 @@ test("sidebar source row stays stationary while the folder tree scrolls horizont
     MIN_VERTICAL_SCROLL_PX,
   );
   await scroller.evaluate((el) => el.scrollTo(0, 0));
-  await page.mouse.wheel(0, 200);
-  await expect
-    .poll(() => scroller.evaluate((el) => el.scrollTop), { message: "sidebar should scroll vertically" })
-    .toBeGreaterThanOrEqual(MIN_VERTICAL_SCROLL_PX);
+  // Firefox keeps sending the wheel to the tree for 1.5s after it scrolled horizontally.
+  await expect(async () => {
+    await page.mouse.wheel(0, 200);
+    await expect
+      .poll(() => scroller.evaluate((el) => el.scrollTop), { message: "sidebar should scroll vertically", timeout: 500 })
+      .toBeGreaterThanOrEqual(MIN_VERTICAL_SCROLL_PX);
+  }).toPass({ intervals: [1600], timeout: 6000 });
 
   // Expand and collapse still work: collapsing a folder removes its child row, expanding restores it.
   const levelOneExpandIcon = levelOneRow.locator(".expand-icon");
