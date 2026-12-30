@@ -1309,5 +1309,19 @@
     "enlargeToFillDescription": "Päällä: pienet kuvat suurennetaan täyttämään näyttö, mikä voi näyttää epätarkalta. Pois päältä: kuvat eivät koskaan näy suurempina kuin niiden todellinen koko.",
     "includeVideos": "Lisää videoita",
     "includeVideosDescription": "Näytä videotiedostot diaesityksessä kuvien ohella. Videot toistetaan ilman ääntä."
+  },
+  "memo": {
+    "title": "Muistio",
+    "new": "Uusi muistio",
+    "placeholder": "Kirjoita muistio…",
+    "saving": "Tallennetaan…",
+    "notSaved": "Ei tallennettu",
+    "conflict": "Tätä muistiota on sillä välin muutettu muualla.",
+    "keepMine": "Säilytä omani",
+    "loadOther": "Lataa toinen versio",
+    "addImage": "Lisää kuva",
+    "imageFailed": "Kuvaa ei voitu lisätä",
+    "color": "Väri",
+    "hideText": "Piilota teksti tiedostoluetteloissa"
   }
 }

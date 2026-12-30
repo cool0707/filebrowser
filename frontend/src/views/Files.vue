@@ -171,6 +171,7 @@ const views = {
   EpubViewer: createAsyncComponent(() => import('@/views/files/EpubViewer.vue')),
   DocViewer: createAsyncComponent(() => import('@/views/files/DocViewer.vue')),
   MarkdownViewer: createAsyncComponent(() => import('@/views/files/MarkdownViewer.vue')),
+  MemoViewer: createAsyncComponent(() => import('@/views/files/MemoViewer.vue')),
   ArchiveViewer: createAsyncComponent(() => import('@/views/files/ArchiveViewer.vue')),
   ThreeJsViewer: createAsyncComponent(() => import('@/views/files/ThreeJs.vue')),
   Slideshow: createAsyncComponent(() => import('@/views/files/Slideshow.vue')),

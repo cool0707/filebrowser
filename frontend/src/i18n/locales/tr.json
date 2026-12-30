@@ -1309,5 +1309,19 @@
     "enlargeToFillDescription": "Açık: Küçük resimler ekranı dolduracak şekilde büyütülür; bu da görüntünün bulanık görünmesine neden olabilir. Kapalı: Resimler hiçbir zaman gerçek boyutlarından daha büyük gösterilmez.",
     "includeVideos": "Videoları ekle",
     "includeVideosDescription": "Slayt gösterisinde video dosyalarını resimlerle birlikte göster. Videolar ses kapatılmış olarak oynatılır."
+  },
+  "memo": {
+    "title": "Not",
+    "new": "Yeni not",
+    "placeholder": "Bir not yazın…",
+    "saving": "Kaydediliyor…",
+    "notSaved": "Kaydedilmedi",
+    "conflict": "Bu not bu sırada başka bir yerde değiştirildi.",
+    "keepMine": "Benimkini koru",
+    "loadOther": "Diğer sürümü yükle",
+    "addImage": "Resim ekle",
+    "imageFailed": "Resim eklenemedi",
+    "color": "Renk",
+    "hideText": "Dosya listelerinde metni gizle"
   }
 }

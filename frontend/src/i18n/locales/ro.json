@@ -1309,5 +1309,19 @@
     "enlargeToFillDescription": "Activat: imaginile mici sunt mărite pentru a umple ecranul, ceea ce poate da un aspect neclar. Dezactivat: imaginile nu sunt afișate niciodată mai mari decât dimensiunea lor reală.",
     "includeVideos": "Includeți videoclipuri",
     "includeVideosDescription": "Afișează fișierele video în prezentarea de diapozitive împreună cu imaginile. Videoclipurile se redau fără sunet."
+  },
+  "memo": {
+    "title": "Notă",
+    "new": "Notă nouă",
+    "placeholder": "Scrieți o notă…",
+    "saving": "Se salvează…",
+    "notSaved": "Nesalvată",
+    "conflict": "Între timp, această notă a fost modificată în altă parte.",
+    "keepMine": "Păstrează versiunea mea",
+    "loadOther": "Încarcă cealaltă versiune",
+    "addImage": "Adaugă imagine",
+    "imageFailed": "Imaginea nu a putut fi adăugată",
+    "color": "Culoare",
+    "hideText": "Ascunde textul în listele de fișiere"
   }
 }

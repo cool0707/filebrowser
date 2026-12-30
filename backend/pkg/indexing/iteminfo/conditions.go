@@ -474,6 +474,8 @@ func typeByExtension(ext string) (mimeType string, ambiguous bool) {
 		return "image/jxl", false
 	case ".kmz":
 		return "application/vnd.google-earth.kmz", false
+	case ".textpack": // keep in step with internal/memo
+		return "application/x-textpack", false
 	}
 	mimeType = strings.Split(mime.TypeByExtension(ext), ";")[0]
 	if mimeType == "" {

@@ -1309,5 +1309,19 @@
     "enlargeToFillDescription": "开启：小图片会被放大以填满屏幕，这可能会导致画面显得模糊。关闭：图片显示尺寸绝不会超过其实际大小。",
     "includeVideos": "包含视频",
     "includeVideosDescription": "在幻灯片放映中，视频文件将与图片一同显示。视频播放时默认静音。"
+  },
+  "memo": {
+    "title": "备忘录",
+    "new": "新建备忘录",
+    "placeholder": "输入备忘录…",
+    "saving": "正在保存…",
+    "notSaved": "未保存",
+    "conflict": "此备忘录在此期间已在别处被更改。",
+    "keepMine": "保留我的版本",
+    "loadOther": "加载另一版本",
+    "addImage": "添加图片",
+    "imageFailed": "无法添加图片",
+    "color": "颜色",
+    "hideText": "在文件列表中隐藏正文"
   }
 }

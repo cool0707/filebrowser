@@ -1309,5 +1309,19 @@
     "enlargeToFillDescription": "On: small images are scaled up to fill the screen, which can look soft. Off: images never display larger than their actual size.",
     "includeVideos": "Include videos",
     "includeVideosDescription": "Show video files in the slideshow along with images. Videos play muted."
+  },
+  "memo": {
+    "title": "Memo",
+    "new": "New memo",
+    "placeholder": "Write a memo…",
+    "saving": "Saving…",
+    "notSaved": "Not saved",
+    "conflict": "This memo was changed elsewhere in the meantime.",
+    "keepMine": "Keep mine",
+    "loadOther": "Load the other version",
+    "addImage": "Add image",
+    "imageFailed": "The image could not be added",
+    "color": "Color",
+    "hideText": "Hide text in file lists"
   }
 }

@@ -1309,5 +1309,19 @@
     "enlargeToFillDescription": "「オン」の場合：小さな画像は画面いっぱいに拡大表示されるため、画像がぼやけて見えることがあります。「オフ」の場合：画像は実際のサイズより大きく表示されることはありません。",
     "includeVideos": "動画を挿入する",
     "includeVideosDescription": "スライドショーでは、画像とともに動画ファイルも表示されます。動画は音声をミュートした状態で再生されます。"
+  },
+  "memo": {
+    "title": "メモ",
+    "new": "メモ",
+    "placeholder": "メモを入力…",
+    "saving": "保存中…",
+    "notSaved": "未保存",
+    "conflict": "編集中に、別の場所でこのメモが変更されました。",
+    "keepMine": "自分の内容で上書き",
+    "loadOther": "変更後のメモを読み込む",
+    "addImage": "画像を追加",
+    "imageFailed": "画像を追加できませんでした",
+    "color": "色",
+    "hideText": "一覧で本文を隠す"
   }
 }

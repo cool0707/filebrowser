@@ -45,6 +45,7 @@ import { notify } from "@/notify/index.ts";
 import { getters, mutations, state } from "@/store/index.ts";
 import { getClipboardFiles } from "@/utils/clipboardFiles.ts";
 import { goToItemNotificationButton } from "@/utils/notificationActions.js";
+import { createMemoIn } from "@/utils/createMemo.ts";
 import { joinPath } from "@/utils/url.js";
 
 interface CreateAction {
@@ -79,6 +80,7 @@ const actions = computed<CreateAction[]>(() => [
   { id: "camera", icon: "photo_camera", label: t("general.camera"), run: () => cameraInput.value?.click() },
   { id: "video", icon: "videocam", label: t("general.video"), run: () => videoInput.value?.click() },
   { id: "clipboard", icon: "content_paste", label: t("prompts.saveClipboard"), run: saveClipboard },
+  { id: "new-memo", icon: "sticky_note_2", label: t("memo.new"), run: () => createMemoIn(state.req.path || "/", state.req.source) },
   { id: "new-file", icon: "note_add", label: t("prompts.newFile"), run: () => mutations.showPrompt({ name: "newFile" }) },
   { id: "upload-folder", icon: "drive_folder_upload", label: t("prompts.uploadFolder"), run: () => folderInput.value?.click() },
   { id: "upload", icon: "upload_file", label: t("general.upload"), run: () => fileInput.value?.click() },

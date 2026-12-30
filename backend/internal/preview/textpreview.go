@@ -13,10 +13,15 @@ import (
 	"os"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/gtsteffaniak/filebrowser/backend/internal/memo"
 )
 
 // MaxTextPreviewBytes is the largest amount of a file that is read for a preview.
 const MaxTextPreviewBytes = 16 * 1024
+
+// KindMemo is the renderer kind of memos. Their text is Markdown.
+const KindMemo = "memo"
 
 // ErrNotText is returned for files that look binary (contain NUL bytes).
 var ErrNotText = errors.New("file does not look like text")
@@ -29,7 +34,7 @@ var ErrPreviewServiceUnavailable = errors.New("preview service not initialized")
 type TextPreviewResult struct {
 	// Content is plain text, or an HTML fragment when Format is "html".
 	Content string `json:"content"`
-	// Kind is the renderer the frontend should use: plain, csv, markdown, html, css, code, or rtf.
+	// Kind is the renderer the frontend should use: plain, csv, markdown, html, css, code, rtf, or memo.
 	Kind string `json:"kind"`
 	// Format is "text" or "html". RTF is converted to HTML; everything else is text.
 	Format string `json:"format"`
@@ -37,6 +42,15 @@ type TextPreviewResult struct {
 	Truncated bool `json:"truncated"`
 	// Size is the full size of the file in bytes.
 	Size int64 `json:"size"`
+	// Memo is set for memos, whose kind is KindMemo.
+	Memo *MemoPreview `json:"memo,omitempty"`
+}
+
+// MemoPreview is what a listing shows of a memo besides its text.
+type MemoPreview struct {
+	memo.Settings
+	// Image is the name of the first image, "" when there is none.
+	Image string `json:"image"`
 }
 
 // ReadTextPreview returns up to MaxTextPreviewBytes of the file at realPath, prepared
@@ -44,6 +58,9 @@ type TextPreviewResult struct {
 // processor permit; callers that need to bound concurrent reads use the service's
 // shared semaphore (see Service.ReadTextPreview).
 func ReadTextPreview(realPath, kind string) (TextPreviewResult, error) {
+	if kind == KindMemo {
+		return readMemoPreview(realPath)
+	}
 	f, err := os.Open(realPath)
 	if err != nil {
 		return TextPreviewResult{}, err
@@ -83,6 +100,24 @@ func ReadTextPreview(realPath, kind string) (TextPreviewResult, error) {
 		result.Content = text
 	}
 	return result, nil
+}
+
+func readMemoPreview(realPath string) (TextPreviewResult, error) {
+	info, err := os.Stat(realPath)
+	if err != nil {
+		return TextPreviewResult{}, err
+	}
+	m, err := memo.ReadPreview(realPath, MaxTextPreviewBytes)
+	if errors.Is(err, memo.ErrInvalid) {
+		return TextPreviewResult{}, ErrNotText
+	}
+	if err != nil {
+		return TextPreviewResult{}, err
+	}
+	return TextPreviewResult{
+		Content: m.Text, Kind: KindMemo, Format: "text", Truncated: m.Truncated, Size: info.Size(),
+		Memo: &MemoPreview{Settings: m.Settings, Image: m.Image},
+	}, nil
 }
 
 // ReadTextPreview reads a text preview while holding a shared image-processor permit,

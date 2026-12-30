@@ -151,7 +151,7 @@ const sidebarWidth = computed(() => state.sidebar?.width || 20);
 
 const enabled = computed(() => {
   // An open archive is a folder, its neighbors are no concern there
-  return state.navigation.enabled && getters.currentPrompt() === null && getters.currentView() !== "archiveViewer";
+  return state.navigation.enabled && getters.currentPrompt() === null && !["archiveViewer", "memoViewer"].includes(getters.currentView());
 });
 
 const showNav = computed(() => state.navigation.show || hoverNav.value || !!state.navigation.gestureHint);

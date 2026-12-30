@@ -1309,5 +1309,19 @@
     "enlargeToFillDescription": "開啟：小圖片會被放大以填滿螢幕，這可能會使畫面顯得模糊。關閉：圖片絕不會顯示得比其實際尺寸更大。",
     "includeVideos": "加入影片",
     "includeVideosDescription": "在幻燈片簡報中，將影片檔案與圖片一併顯示。影片播放時將靜音。"
+  },
+  "memo": {
+    "title": "備忘錄",
+    "new": "新增備忘錄",
+    "placeholder": "輸入備忘錄…",
+    "saving": "儲存中…",
+    "notSaved": "未儲存",
+    "conflict": "此備忘錄在此期間已於別處變更。",
+    "keepMine": "保留我的版本",
+    "loadOther": "載入另一版本",
+    "addImage": "新增圖片",
+    "imageFailed": "無法新增圖片",
+    "color": "顏色",
+    "hideText": "在檔案清單中隱藏內文"
   }
 }

@@ -3,7 +3,7 @@ import { Marked } from "marked";
 import { IMAGE_FORBID_ATTR, IMAGE_FORBID_TAGS, withImagePolicy } from "./imagePolicy.ts";
 
 /** Renderer kinds returned by GET /api/resources/preview/text. */
-export type TextPreviewKind = "plain" | "csv" | "markdown" | "html" | "css" | "code" | "rtf";
+export type TextPreviewKind = "plain" | "csv" | "markdown" | "html" | "css" | "code" | "rtf" | "memo";
 
 /** JSON payload returned by GET /api/resources/preview/text. Content is NOT sanitized by the server. */
 export interface TextPreviewPayload {
@@ -12,6 +12,8 @@ export interface TextPreviewPayload {
   format: "text" | "html";
   truncated: boolean;
   size: number;
+  /** Only for memos; the text of a hidden one is not sent */
+  memo?: { hidden: boolean; color: string; image: string };
 }
 
 // Thumbnail tiles must not run scripts, apply the document's own styles, or load remote

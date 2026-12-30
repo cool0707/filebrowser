@@ -34,7 +34,15 @@
     @touchend.passive="cancelContext"
     @mouseup="cancelContext"
   >
-    <div :class="{ 'gallery-div': galleryView }">
+    <MemoCard
+      v-if="showMemoCard"
+      :previewUrl="textPreviewUrl"
+      :modified="modified"
+      :name="name"
+      :load="inView"
+      :large="galleryView"
+    />
+    <div v-if="!showMemoCard" :class="{ 'gallery-div': galleryView }">
       <Icon
         :mimetype="type"
         :active="isClickable ? isSelected : undefined"
@@ -59,7 +67,7 @@
       >file_download</button>
     </div>
 
-    <div class="text">
+    <div v-if="!showMemoCard" class="text">
       <!-- For list/compact pin inside .name (inline), or if inlinePin is true (like on FileList) -->
       <p v-if="isListMode || inlinePin" class="name">
         <span :title="nameTitle">{{ displayName }}</span>
@@ -233,6 +241,8 @@ import { notify } from "@/notify/index.ts";
 import { goToItemNotificationButton } from "@/utils/notificationActions.js";
 import { notifyMoveCopyFailure } from "@/utils/appNotifications.js";
 import Icon from "@/components/files/Icon.vue";
+import MemoCard from "@/components/files/MemoCard.vue";
+import { isMemoType, MEMO_EXTENSION } from "@/utils/memo.ts";
 
 const props = defineProps({
   name: String,
@@ -425,7 +435,7 @@ const textPreviewUrl = computed(() => {
   }
   // Only text-previewable names have a preview; other items must never build a URL
   // (a DuplicateFinder row can pass a text-like name with no source).
-  if (!isTextPreviewableType(props.type)) {
+  if (!isTextPreviewableType(props.type) && !isMemoType(props.type)) {
     return "";
   }
   let previewPath;
@@ -446,6 +456,18 @@ const textPreviewUrl = computed(() => {
   }
   return source ? resourcesApi.getTextPreviewURL(source, previewPath) : "";
 });
+
+/** Memos show their text instead of a name, where there is room for it. Lists of other places need the name. */
+const showMemoCard = computed(() =>
+  isMemoType(props.type) &&
+  props.updateGlobalState &&
+  !props.displayFullPath &&
+  (viewModeValue.value === "normal" || galleryView.value) &&
+  ["listingView", "recentView"].includes(getters.currentView()) &&
+  textPreviewUrl.value !== "" &&
+  !state.shareInfo?.disableThumbnails &&
+  !state.user?.disablePreviewExt?.includes(MEMO_EXTENSION) &&
+  !!getters.sourcePermissions(props.source).view);
 
 const isClickable = computed(() => props.clickable);
 const isPinned = computed(() => props.pinned);
@@ -497,7 +519,7 @@ const showCreatedColumn = computed(() => !props.showLimitedOptions && showCreati
 const isListMode = computed(() => isListModeValue.value);
 
 async function observeViewport() {
-  if (!props.hasPreview && getKindKey(props.type) !== "3d-model") return;
+  if (!props.hasPreview && getKindKey(props.type) !== "3d-model" && !isMemoType(props.type)) return;
   await nextTick();
   if (isUnmounted || observedEl) return;
   if (rootRef.value && rootRef.value instanceof Element) {

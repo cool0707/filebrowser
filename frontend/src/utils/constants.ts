@@ -28,7 +28,8 @@ const previewViews = [
   'editor',
   'loading',
   'threeJsViewer',
-  'archiveViewer'
+  'archiveViewer',
+  'memoViewer'
 ];
 
 export interface Tool {

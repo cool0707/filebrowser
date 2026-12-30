@@ -1,4 +1,5 @@
 import { isBrowsableArchive } from "@/utils/archiveTree.ts";
+import { isMemoType } from "@/utils/memo.ts";
 import { computed } from "vue";
 import { detectLocale } from "@/i18n/index.ts";
 import { mutations } from "./mutations.ts";
@@ -486,6 +487,7 @@ export const getters = {
       if (getTypeInfo(state.req.type).simpleType === '3d-model') return 'threeJsViewer';
 
       if (isBrowsableArchive(reqName)) return 'archiveViewer';
+      if (isMemoType(state.req.type)) return 'memoViewer';
 
       if ('content' in state.req && isRichTextPreviewMimeType(state.req.type)) {
         const hash = window.location.hash;
