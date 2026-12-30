@@ -337,7 +337,6 @@ func handleWithStaticData(w http.ResponseWriter, r *http.Request, d *requestCont
 		"recaptcha":              recaptchaEnabled,
 		"recaptchaHost":          recaptchaHost,
 		"recaptchaKey":           recaptchaKey,
-		"disablePWAInstall":      settings.Config.Frontend.DisablePWAInstall,
 		"devMode":                settings.Env.IsDevMode,
 		"playwrightTest":         settings.Env.IsPlaywright,
 		"officeProduct":          officeProductForSPA(),

@@ -1279,9 +1279,6 @@
     "editorSuccess": "Editor Initialization - Success! All steps completed.",
     "setupError": "Setup Error"
   },
-  "pwa": {
-    "install": "Install app"
-  },
   "slideshow": {
     "title": "Slideshow options",
     "start": "Start slideshow",

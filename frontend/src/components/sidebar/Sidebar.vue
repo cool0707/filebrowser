@@ -16,10 +16,6 @@
         class="material-symbols"
       >close</i>
     </div>
-    <div v-if="showPwaInstall" class="button release-banner">
-      <a @click="installPwa">{{ t("pwa.install") }}</a>
-      <i @click="dismissPwaInstall" role="button" tabindex="0" aria-label="close-banner" class="material-symbols">close</i>
-    </div>
     <SidebarSettings v-if="isSettings"></SidebarSettings>
     <SidebarGeneral v-if="!isSettings"></SidebarGeneral>
     <!-- Resize Handle -->
@@ -37,7 +33,6 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "@/i18n/index.ts";
 import { globalVars } from "@/utils/constants.ts";
 import { getters, mutations, state } from "@/store/index.ts";
-import { installAvailable, promptInstall } from "@/utils/pwaInstall.js";
 import SidebarGeneral from "./General.vue";
 import SidebarSettings from "./Settings.vue";
 
@@ -49,7 +44,6 @@ const resizeBaseFontSize = ref(16);
 const resizePendingWidth = ref(0);
 const resizeFrame = ref(0);
 const previousSidebarSize = ref(null); // Remember the previous width when switching from desktop to mobile.
-const pwaInstallDismissed = ref(localStorage.getItem("pwaInstallDismissed") === "true");
 
 const releaseUrl = computed(() => globalVars.updateAvailable);
 const isSettings = computed(() => getters.isSettings());
@@ -63,8 +57,6 @@ const shouldShow = computed(() => globalVars.updateAvailable !== "" &&
 state.user.permissions.admin &&
 state.seenUpdate !== globalVars.updateAvailable &&
 !state.user.disableUpdateNotifications);
-
-const showPwaInstall = computed(() => installAvailable.value && !pwaInstallDismissed.value && !isSettings.value && !globalVars.disablePWAInstall);
 
 function handleKeydown(event) {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'b') {
@@ -146,18 +138,6 @@ function stopResize() {
 
 function setSeenUpdate() {
   mutations.setSeenUpdate(globalVars.updateAvailable);
-}
-
-async function installPwa() {
-  const accepted = await promptInstall();
-  if (accepted) {
-    dismissPwaInstall();
-  }
-}
-
-function dismissPwaInstall() {
-  pwaInstallDismissed.value = true;
-  localStorage.setItem("pwaInstallDismissed", "true");
 }
 
 watch(isMobile, (newIsMobile, oldIsMobile) => {

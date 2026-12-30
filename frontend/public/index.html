@@ -64,11 +64,9 @@
   <!-- Injected variables come from backend server (JSON block is not subject to script-src CSP) -->
   <script id="app-config" type="application/json">{{ .globalVars }}</script>
   <script nonce="{{ .cspNonce }}">
-    window.__pwaDeferredPrompt = null;
+    // Browsers show no banner of their own; the app can still be installed from their menu
     window.addEventListener("beforeinstallprompt", function (event) {
       event.preventDefault();
-      window.__pwaDeferredPrompt = event;
-      window.dispatchEvent(new Event("pwa-install-available"));
     });
   </script>
 

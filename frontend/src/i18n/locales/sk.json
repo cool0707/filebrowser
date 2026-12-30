@@ -1279,9 +1279,6 @@
     "editorSuccess": "Inicializácia editora - úspech! Všetky kroky boli dokončené.",
     "setupError": "Chyba nastavenia"
   },
-  "pwa": {
-    "install": "Nainštalovať aplikáciu"
-  },
   "slideshow": {
     "title": "Možnosti prezentácie",
     "start": "Spustiť prezentáciu",

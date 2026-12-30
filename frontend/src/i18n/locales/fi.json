@@ -1279,9 +1279,6 @@
     "editorSuccess": "Muokkaimen alustus onnistui. Kaikki vaiheet suoritettu.",
     "setupError": "Käyttöönoton virhe"
   },
-  "pwa": {
-    "install": "Asenna sovellus"
-  },
   "slideshow": {
     "title": "Diaesityksen asetukset",
     "start": "Käynnistä diaesitys",

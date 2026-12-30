@@ -30,42 +30,33 @@
       @action="openSearch"
     />
     <div class="header-end">
+      <!-- Folders have it in the shelf, above the list -->
+      <ViewSwitch v-if="isAdvancedSearchRoute && !disableNavButtons" />
       <Action
-        v-if="showHeaderSwitchView && !disableNavButtons"
-        class="menu-button button"
-        :icon="viewIcon"
-        :label="viewModeActionLabel"
-        @action="switchView"
-        :disabled="viewModeChangeLocked"
+        v-else-if="showOverflowButton"
+        class="overflow-menu-button button"
+        :icon="iconName"
+        :disabled="noItems || isSidebarFloating"
+        @click="toggleOverflow"
       />
-      <template v-else>
-        <Action
-          class="overflow-menu-button button"
-          :icon="iconName"
-          :disabled="noItems || isSidebarFloating"
-          @click="toggleOverflow"
-        />
-      </template>
       <UserMenu />
     </div>
   </header>
 </template>
 
 <script setup vapor>
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import { useI18n } from "@/i18n/index.ts";
 import { router } from "@/router/index.ts";
 import { getters, state, mutations } from "@/store/index.ts";
 import Action from "@/components/Action.vue";
 import FolderTitle from "@/components/files/FolderTitle.vue";
+import ViewSwitch from "@/components/files/ViewSwitch.vue";
 import UserMenu from "@/components/UserMenu.vue";
-import { globalVars } from "@/utils/constants.ts";
 import { archiveUpQuery } from "@/utils/archiveTree.ts";
 import { url } from "@/utils/index.ts";
 
 const { t } = useI18n();
-
-const viewModes = ref(["list", "normal", "icons"]);
 
 const getTopTitle = computed(() => {
   if (getters.isSettings()) {
@@ -84,32 +75,18 @@ const getTopTitle = computed(() => {
   return state.req.name;
 });
 
-const disableNavButtons = computed(() => {
-  const isShare = getters.isShare();
-  const regularDisabled = globalVars.disableNavButtons && isListingView.value;
-  const shareDisabled = isShare && state.shareInfo?.hideNavButtons && getters.currentView() === "listingView";
-  const uploadShare = isShare && state.shareInfo?.shareType === "upload"
-  return regularDisabled || shareDisabled || uploadShare;
-});
+const disableNavButtons = computed(() => getters.navButtonsHidden());
 
 const isOnlyOffice = computed(() => ["onlyOfficeEditor", "wopiEditor"].includes(getters.currentView()));
 const isListingView = computed(() => getters.isFolderView());
 const isAdvancedSearchRoute = computed(() => (state.route?.path || "") === "/tools/advancedSearch");
-const showHeaderSwitchView = computed(() => isListingView.value || isAdvancedSearchRoute.value);
+
+// While a folder loads the view is not known yet, the button would only flash up
+const showOverflowButton = computed(() => disableNavButtons.value || !(isListingView.value || getters.currentView() === "loading"));
 
 const iconName = computed(() => getters.currentPromptName() === "OverflowMenu"
   ? "keyboard_arrow_up"
   : "more_vert");
-
-const viewIcon = computed(() => {
-  const icons = {
-    list: "view_list",
-    compact: "view_list",
-    normal: "view_module",
-    gallery: "grid_view",
-  };
-  return icons[getters.viewMode()] || "grid_view";
-});
 
 const isSidebarFloating = computed(() => getters.isSidebarVisible() && !getters.isStickySidebar());
 const noItems = computed(() => !state.contextMenuHasItems && !getters.isPreviewView());
@@ -122,14 +99,6 @@ const besideSidebar = computed(() => getters.isSidebarVisible() && getters.isSti
 const isSearchActive = computed(() => state.isSearchActive);
 const overlayShown = computed(() => state.isSearchActive || getters.currentPromptName() !== "");
 const selectionMode = computed(() => getters.isSelectionMode());
-const viewModeChangeLocked = computed(() => getters.viewModeChangeLocked());
-
-const viewModeActionLabel = computed(() => {
-  if (viewModeChangeLocked.value) {
-    return t("profileSettings.enforcedByAdmin");
-  }
-  return t("buttons.switchView");
-});
 
 const isDisabledMultiAction = computed(() => {
   const regularDisabled = getters.isStickySidebar() && getters.multibuttonState() === "menu";
@@ -155,43 +124,6 @@ function toggleOverflow() {
   } else {
     mutations.showPrompt({ name: "OverflowMenu" });
   }
-}
-
-/** Match StatusBar.adjustViewMode: list vs compact, icons vs gallery from gallery size. */
-function resolveViewModeForFamily(baseMode) {
-  const size = state.user?.gallerySize ?? 5;
-  if (baseMode === "list") {
-    return size <= 3 ? "compact" : "list";
-  }
-  if (baseMode === "icons") {
-    return size <= 4 ? "icons" : "gallery";
-  }
-  return baseMode;
-}
-
-/** Map concrete viewMode to one of the three switch-view families (list|compact → list, etc.). */
-function viewModeCycleIndex(mode) {
-  if (mode === "list" || mode === "compact") {
-    return 0;
-  }
-  if (mode === "normal") {
-    return 1;
-  }
-  if (mode === "gallery" || mode === "icons") {
-    return 2;
-  }
-  return 1;
-}
-
-function switchView() {
-  mutations.closeHovers();
-  const current = getters.viewMode();
-  const cycleIndex = viewModeCycleIndex(current);
-  const nextIndex = (cycleIndex + 1) % viewModes.value.length;
-  const baseMode = viewModes.value.at(nextIndex);
-  const newViewMode = resolveViewModeForFamily(baseMode);
-  mutations.updateDisplayPreferences({ viewMode: newViewMode });
-  void mutations.updateCurrentUser({ viewMode: newViewMode });
 }
 
 function multiAction() {
@@ -298,7 +230,6 @@ header {
 }
 
 :deep(.action.nav-toggle-button .line),
-:deep(.action.menu-button),
 :deep(.action.search-button),
 :deep(.action.overflow-menu-button) {
   stroke: var(--textPrimary);
@@ -331,8 +262,8 @@ header {
 .search-bar-container.beside-sidebar {
   position: absolute;
   left: var(--sidebar-width);
-  /* the buttons at the end */
-  right: 7rem;
+  /* the button at the end */
+  right: 4rem;
 }
 
 .search-bar-container.search-open {

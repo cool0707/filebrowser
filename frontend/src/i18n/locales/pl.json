@@ -1279,9 +1279,6 @@
     "editorSuccess": "Inicjalizacja edytora - sukces! Wszystkie kroki zostały wykonane.",
     "setupError": "Błąd konfiguracji"
   },
-  "pwa": {
-    "install": "Zainstaluj aplikację"
-  },
   "slideshow": {
     "title": "Opcje pokazu slajdów",
     "start": "Rozpocznij pokaz slajdów",

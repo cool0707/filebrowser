@@ -127,7 +127,6 @@
   "frontend.loginIcon": ["ログイン画面のアイコンのパス"],
   "frontend.loginButtonText": ["ログインボタンの文字"],
   "frontend.oidcLoginButtonText": ["OIDCのログインボタンの文字"],
-  "frontend.disablePWAInstall": ["アプリのインストールボタンを表示しない"],
   "integrations": ["連携"],
   "integrations.office": ["Officeエディター"],
   "integrations.office.url": ["エディターのURL", "ユーザーのブラウザーから開けるアドレスです。"],

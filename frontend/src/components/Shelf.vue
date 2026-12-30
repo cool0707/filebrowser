@@ -6,9 +6,15 @@
       :class="{ 'add-padding': addPadding }"
       :style="moveWithSidebar"
     >
-      <Breadcrumbs v-if="showBreadcrumbs" />
+      <div v-if="showBreadcrumbs" class="shelf-row">
+        <Breadcrumbs />
+        <ViewSwitch v-if="showViewSwitch" />
+      </div>
       <RecentBar v-if="isRecent" />
-      <SortBar v-if="showListingHeader && isMobile && !isRecent" :hasDuration="hasDuration" />
+      <div v-if="showListingHeader && isMobile && !isRecent" class="shelf-row">
+        <SortBar :hasDuration="hasDuration" />
+        <ViewSwitch v-if="showViewSwitch" />
+      </div>
       <ListingHeader v-else-if="showListingHeader && !isMobile" :hasDuration="hasDuration" />
       <DuplicateFinderActions
         v-if="showDuplicateFinderActions"
@@ -28,6 +34,7 @@ import Breadcrumbs from "@/components/files/Breadcrumbs.vue";
 import RecentBar from "@/components/files/RecentBar.vue";
 import ListingHeader from "@/components/files/ListingHeader.vue";
 import SortBar from "@/components/files/SortBar.vue";
+import ViewSwitch from "@/components/files/ViewSwitch.vue";
 import DuplicateFinderActions from "@/components/tools/DuplicateFinderActions.vue";
 import { getters, state } from "@/store/index.ts";
 import { eventBus } from "@/store/eventBus.ts";
@@ -45,6 +52,7 @@ let scrollFrame: number | null = null;
 const addPadding = computed(() => getters.isStickySidebar() || getters.isShare());
 const isRecent = computed(() => getters.isRecent());
 const isMobile = computed(() => getters.isMobile());
+const showViewSwitch = computed(() => !getters.navButtonsHidden());
 const showBreadcrumbs = computed(() => getters.showBreadCrumbs());
 const showListingHeader = computed(() => {
   if ((state.route.path || "") === "/tools/advancedSearch") return false;
@@ -165,6 +173,17 @@ onBeforeUnmount(() => {
   height: auto;
   min-height: 0;
   pointer-events: auto;
+}
+
+.shelf-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.shelf-row > :first-child {
+  min-width: 0;
 }
 
 .shelf-slide-enter-active,

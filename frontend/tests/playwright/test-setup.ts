@@ -502,7 +502,7 @@ function listingItemsLocator(page: Page): Locator {
 }
 
 /**
- * View modes resolved from gallery size (see Default.vue resolveViewModeForFamily).
+ * View modes resolved from gallery size (see ViewSwitch.vue).
  * Screenshot basenames use gallery/list; size ≤4 uses icons, size ≤3 uses compact.
  */
 export const listingViewModeClassAliases: Partial<
@@ -554,28 +554,31 @@ export async function waitForListing3dThumbnails(
   }
 }
 
-/** Click Switch view until `.listing-items` has the target view mode class. */
-export async function ensureListingViewMode(
-  page: Page,
-  mode: ListingViewModeClass,
-  options?: { maxClicks?: number },
-): Promise<void> {
-  const maxClicks = options?.maxClicks ?? 6;
-  const switchView = page.locator('button[aria-label="Switch view"]');
+const viewButtons: Record<ListingViewModeClass, string> = {
+  list: "List View",
+  compact: "List View",
+  normal: "Normal View",
+  gallery: "Gallery View",
+  icons: "Gallery View",
+};
+
+/** Pick the view above the listing: phones have one button that goes through the views. */
+export async function ensureListingViewMode(page: Page, mode: ListingViewModeClass): Promise<void> {
   const listing = listingItemsLocator(page);
   await listing.waitFor({ state: "visible" });
+  const switchView = page.locator('button[aria-label="Switch view"]');
+  const viewButton = page.getByRole("button", { name: viewButtons[mode], exact: true });
+  await switchView.or(viewButton).waitFor({ state: "visible" });
 
-  for (let i = 0; i <= maxClicks; i++) {
-    const classAttr = await listing.getAttribute("class");
-    if (listingMatchesViewMode(classAttr, mode)) {
-      await expectListingViewMode(page, mode);
-      return;
+  if (await viewButton.isVisible()) {
+    await viewButton.click();
+  } else {
+    for (let i = 0; i < 2; i++) {
+      const classAttr = await listing.getAttribute("class");
+      if (listingMatchesViewMode(classAttr, mode)) break;
+      await switchView.click();
+      await expect(listing).not.toHaveAttribute("class", classAttr ?? "");
     }
-    if (i === maxClicks) {
-      break;
-    }
-    await switchView.click();
-    await expect(listing).not.toHaveAttribute("class", classAttr ?? "");
   }
 
   await expectListingViewMode(page, mode);

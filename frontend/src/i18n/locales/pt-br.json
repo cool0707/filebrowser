@@ -1279,9 +1279,6 @@
     "editorSuccess": "Inicialização do editor - Sucesso! Todas as etapas foram concluídas.",
     "setupError": "Erro de configuração"
   },
-  "pwa": {
-    "install": "Instalar o aplicativo"
-  },
   "slideshow": {
     "title": "Opções da apresentação de slides",
     "start": "Iniciar apresentação de slides",

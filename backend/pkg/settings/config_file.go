@@ -67,7 +67,6 @@ var liveConfigPaths = []string{
 	"auth.methods.password.enforcedOtp",
 	"http.disableRateLimit",
 	"frontend.disableNavButtons",
-	"frontend.disablePWAInstall",
 	"frontend.styling.disableEventThemes",
 }
 
@@ -78,6 +77,7 @@ var hiddenConfigPaths = []string{
 	"server.sources.config.defaultPermissions",
 	"server.indexSqlConfig.fts5",
 	"frontend.disableUsedPercentage",
+	"frontend.disablePWAInstall",
 }
 
 const (
