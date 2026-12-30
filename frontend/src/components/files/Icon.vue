@@ -1,6 +1,6 @@
 <template>
   <!-- Unified preview container for all types -->
-  <span v-if="hasPreviewImage || (shouldUse3DPreview && !threeJsError) || shouldUseTextPreview" ref="tileEl" class="image-preview has-preview" @mouseenter="handleMouseEnter" @mouseleave="handleMouseLeave">
+  <span v-if="hasPreviewImage || (shouldUse3DPreview && !threeJsError) || shouldUseTextPreview" ref="tileEl" class="image-preview has-preview" @pointerenter="handlePointerEnter" @pointerleave="handlePointerLeave">
     <!-- Overlay icons (folder/animation) positioned top-left -->
     <i v-if="hasPreviewImage && hasMotion && isFile" class="material-symbols-outlined overlay-icon">animation</i>
     <i v-else-if="hasPreviewImage && !isFile" class="material-symbols-outlined overlay-icon">folder</i>
@@ -27,7 +27,7 @@
       @load-error="handleTextPreviewError" />
   </span>
   <!-- Regular material icon (no preview) -->
-  <span v-else ref="tileEl" class="image-preview" @mouseenter="hasTextPreview && handleMouseEnter()" @mouseleave="hasTextPreview && handleMouseLeave()">
+  <span v-else ref="tileEl" class="image-preview" @pointerenter="hasTextPreview && handlePointerEnter($event)" @pointerleave="hasTextPreview && handlePointerLeave()">
     <i :class="[classes, { active: active, clickable: clickable }]"> {{ materialSymbol }} </i>
     <i v-if="isShared" class="material-symbols overlay-icon overlay-icon--shared">group</i>
     <!-- Text file with a popup preview, but the tile is too small to render it inline -->
@@ -411,7 +411,11 @@ function loadImage(url: string): void {
     });
 }
 
-function handleMouseEnter(): void {
+function handlePointerEnter(event: PointerEvent): void {
+  // A tap also "enters" the icon, but touch has no hover: the popup would show up at random
+  if (event.pointerType === "touch") {
+    return;
+  }
   if (!getters.previewPerms().popup || !props.path || !canViewSource.value) {
     return;
   }
@@ -512,7 +516,7 @@ function showPopupPreview(): void {
   updateThumbnail();
 }
 
-function handleMouseLeave(): void {
+function handlePointerLeave(): void {
   clearPopupHoverTimeout();
   cancelPreloadRequests();
   mutations.setPreviewSource("");
@@ -619,13 +623,16 @@ onBeforeUnmount(() => {
   pointer-events: none;
 }
 
-/* In rows the badge would cover most of the small icon */
+/* Only shown while hovering the item with a mouse: touch screens have no hover popup.
+   In rows the badge would cover most of the small icon, so it is never shown there. */
 .image-preview .overlay-icon--preview-hint {
   display: none;
 }
 
-.listing-items:is(.normal, .icons) .overlay-icon--preview-hint {
-  display: block;
+@media (hover: hover) and (pointer: fine) {
+  .listing-items:is(.normal, .icons) .listing-item:hover .overlay-icon--preview-hint {
+    display: block;
+  }
 }
 
 .overlay-icon--preview-hint-shared {

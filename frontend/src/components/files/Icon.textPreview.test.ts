@@ -124,7 +124,7 @@ describe("Icon text preview width gate", () => {
     const { el, app } = mountIcon();
     await nextTick();
 
-    el.querySelector(".image-preview")?.dispatchEvent(new MouseEvent("mouseenter"));
+    el.querySelector(".image-preview")?.dispatchEvent(new PointerEvent("pointerenter", { pointerType: "mouse" }));
     vi.advanceTimersByTime(300);
 
     expect(setPopupPreview).toHaveBeenCalledTimes(1);
@@ -133,6 +133,19 @@ describe("Icon text preview width gate", () => {
       path: "/notes.md",
       textUrl: "/api/resources/preview/text?path=%2Fnotes.md",
     });
+    vi.useRealTimers();
+    app.unmount();
+  });
+
+  it("does not open the popup preview on touch", async () => {
+    vi.useFakeTimers();
+    const { el, app } = mountIcon();
+    await nextTick();
+
+    el.querySelector(".image-preview")?.dispatchEvent(new PointerEvent("pointerenter", { pointerType: "touch" }));
+    vi.advanceTimersByTime(300);
+
+    expect(setPopupPreview).not.toHaveBeenCalled();
     vi.useRealTimers();
     app.unmount();
   });
