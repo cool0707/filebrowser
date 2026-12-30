@@ -581,7 +581,8 @@ definitions:
         description: disable the nav buttons in the sidebar
         type: boolean
       disablePWAInstall:
-        description: 'no effect: the PWA install button is gone, kept so that existing config files still load'
+        description: 'no effect: the PWA install button is gone, kept so that existing
+          config files still load'
         type: boolean
       disableUsedPercentage:
         description: disable used percentage for the sources in the sidebar
