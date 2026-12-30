@@ -60,7 +60,7 @@
         <button type="button" class="button button--outline" data-action="load-other" @click="loadOther">{{ t("memo.loadOther") }}</button>
       </div>
 
-      <template v-if="editing">
+      <template v-if="markdown">
         <textarea
           ref="input"
           v-model="text"
@@ -78,8 +78,23 @@
           <img v-for="name in usedImages" :key="name" :src="imageUrl(name)" alt="" @click="onImageClick(name)" />
         </div>
       </template>
-      <!-- biome-ignore lint/nursery/noVueVHtml: renderMemo sanitizes -->
-      <div v-else class="memo-content" :class="{ editable: canEdit }" @click="onContentClick" v-html="html"></div>
+      <MemoRichText
+        v-else
+        ref="richText"
+        :text="text"
+        :editable="canEdit"
+        :image-url="imageUrl"
+        :placeholder="t('memo.placeholder')"
+        :label="t('memo.title')"
+        :max-length="MAX_TEXT_LENGTH"
+        @edited="setText"
+        @image="onImageClick"
+        @pasted="onPaste"
+        @editing="writing = $event"
+        @save="saver?.flush()"
+        @dragover.prevent
+        @drop="onDrop"
+      />
     </template>
 
     <MemoImageViewer
@@ -105,6 +120,7 @@ import { resourcesApi } from "@/api/index.js";
 import { getMemo, memoImageUrl, saveMemo } from "@/api/memo.ts";
 import ImageMenu, { type ImageMenuItem } from "@/components/files/ImageMenu.vue";
 import MemoImageViewer from "@/components/files/MemoImageViewer.vue";
+import MemoRichText, { type MemoRichTextApi } from "@/components/files/MemoRichText.vue";
 import StatusMessage from "@/components/StatusMessage.vue";
 import { useImageMenuTrigger } from "@/composables/useImageMenuTrigger.ts";
 import { useI18n } from "@/i18n/index.ts";
@@ -123,7 +139,6 @@ import {
   type Memo,
 } from "@/utils/memo.ts";
 import { prepareMemoImage } from "@/utils/memoImage.ts";
-import { renderMemo } from "@/utils/memoRender.ts";
 import { createMemoSaver, type MemoSaveStatus } from "@/utils/memoSaver.ts";
 import { getParentDir, joinPath, removeTrailingSlash } from "@/utils/url.js";
 
@@ -151,7 +166,10 @@ const hidden = ref(false);
 const color = ref("");
 const revision = ref("");
 const status = ref<MemoSaveStatus>("saved");
-const editing = ref(false);
+/** Shows the source instead of the formatted text */
+const markdown = ref(false);
+/** A part of the formatted text is being edited */
+const writing = ref(false);
 const colorsOpen = ref(false);
 /** Images added while this is open: shown from memory, by name */
 const addedImages = shallowReactive(new Map<string, string>());
@@ -161,6 +179,7 @@ const imageNames = ref<string[]>([]);
 const openImage = ref("");
 const imageMenu = ref<{ name: string; x: number; y: number } | null>(null);
 
+const richText = useTemplateRef<MemoRichTextApi>("richText");
 const input = useTemplateRef<HTMLTextAreaElement>("input");
 const fileInput = useTemplateRef<HTMLInputElement>("fileInput");
 const cameraInput = useTemplateRef<HTMLInputElement>("cameraInput");
@@ -171,7 +190,6 @@ let leaving = false;
 let unmounted = false;
 
 const tint = computed(() => memoColorValue(color.value));
-const html = computed(() => renderMemo(text.value, imageUrl));
 const usedImages = computed(() => imageNames.value.filter((name) => usesMemoImage(text.value, name)));
 const viewerImages = computed(() =>
   usedImages.value
@@ -196,9 +214,15 @@ const statusText = computed(() => ({
 })[status.value]);
 
 const tools = computed(() => [
-  editing.value
+  markdown.value || writing.value
     ? { id: "preview", icon: "check", label: t("general.preview", { suffix: "" }), run: stopEditing }
-    : { id: "edit", icon: "edit", label: t("general.edit", { suffix: "" }), run: startEditing },
+    : { id: "edit", icon: "edit", label: t("general.edit", { suffix: "" }), run: () => richText.value?.editEnd() },
+  {
+    id: "markdown",
+    icon: markdown.value ? "article" : "code",
+    label: markdown.value ? t("memo.showRichText") : t("memo.showMarkdown"),
+    run: toggleMarkdown,
+  },
   { id: "image", icon: "image", label: t("memo.addImage"), run: () => fileInput.value?.click() },
   ...(getters.isMobile()
     ? [{ id: "camera", icon: "photo_camera", label: t("general.camera", { suffix: "" }), run: () => cameraInput.value?.click() }]
@@ -246,7 +270,7 @@ async function open() {
       },
     });
     loaded.value = true;
-    if (canEdit && memo.text === "") startEditing();
+    if (canEdit && memo.text === "") void nextTick().then(() => richText.value?.editEnd());
   } catch (failure) {
     error.value = failure instanceof Error ? failure.message : String(failure);
   }
@@ -267,18 +291,19 @@ function toggleHidden() {
   changed();
 }
 
-function startEditing() {
-  editing.value = true;
-  void nextTick().then(() => {
-    const el = input.value;
-    if (!el) return;
-    el.focus();
-    el.setSelectionRange(el.value.length, el.value.length);
-  });
+function setText(value: string) {
+  text.value = value;
+  changed();
+}
+
+function toggleMarkdown() {
+  richText.value?.finish();
+  markdown.value = !markdown.value;
 }
 
 function stopEditing() {
-  editing.value = false;
+  richText.value?.finish();
+  markdown.value = false;
   void saver?.flush();
 }
 
@@ -336,25 +361,8 @@ function deleteImage(name: string) {
     const position = images.findIndex((image) => image.name === name);
     openImage.value = (images[position + 1] ?? images[position - 1])?.name ?? "";
   }
-  text.value = removeMemoImage(text.value, name);
-  changed();
-}
-
-function onContentClick(event: MouseEvent) {
-  if (imageMenu.value) return;
-  const link = (event.target as Element).closest("a");
-  if (link) {
-    event.preventDefault();
-    if (["http:", "https:", "mailto:", "tel:"].includes(link.protocol)) window.open(link.href, "_blank", "noopener,noreferrer");
-    return;
-  }
-  const name = imageNameOf(event.target as Element);
-  if (name) {
-    openImage.value = name;
-    return;
-  }
-  // Selecting text to copy it is no wish to edit
-  if (canEdit && window.getSelection()?.isCollapsed !== false) startEditing();
+  richText.value?.finish();
+  setText(removeMemoImage(text.value, name));
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -379,10 +387,6 @@ function insertText(value: string) {
 }
 
 async function addImages(files: File[]) {
-  if (!editing.value) {
-    startEditing();
-    await nextTick();
-  }
   for (const file of files) {
     try {
       const image = await prepareMemoImage(file);
@@ -392,6 +396,10 @@ async function addImages(files: File[]) {
       addedImages.set(name, URL.createObjectURL(image));
       imageNames.value = [...imageNames.value, name];
       saver?.addImage(name, image);
+      if (!markdown.value) {
+        await richText.value?.insertImage(name);
+        continue;
+      }
       const before = input.value?.value.slice(0, input.value.selectionStart) ?? "";
       // With an empty line before it, as it would otherwise belong to a list above it
       const gap = before.trim() === "" || before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n";
@@ -435,7 +443,9 @@ function keepMine() {
 
 function loadOther() {
   const memo = saver?.takeTheirs();
-  if (memo) show(memo);
+  if (!memo) return;
+  richText.value?.finish();
+  show(memo);
 }
 
 /** Names a new memo after its first line, or deletes it when nothing was written. */
@@ -594,8 +604,7 @@ onBeforeUnmount(() => {
   margin: var(--space-3) var(--space-4) 0;
 }
 
-.memo-input,
-.memo-content {
+.memo-input {
   flex: 1;
   box-sizing: border-box;
   width: 100%;
@@ -607,78 +616,11 @@ onBeforeUnmount(() => {
   color: var(--textPrimary);
   font-size: var(--text-base);
   line-height: 1.6;
-}
-
-.memo-input {
   border: none;
   outline: none;
   background: transparent;
   font-family: inherit;
   resize: none;
-}
-
-.memo-content {
-  overflow-wrap: anywhere;
-}
-
-.memo-content.editable {
-  cursor: text;
-}
-
-.memo-content :deep(img) {
-  max-width: 100%;
-  height: auto;
-  border-radius: var(--radius-md);
-  cursor: zoom-in;
-  -webkit-touch-callout: none;
-}
-
-.memo-content :deep(:first-child) {
-  margin-top: 0;
-}
-
-.memo-content :deep(:is(h1, h2, h3, h4)) {
-  margin: var(--space-4) 0 var(--space-2);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
-}
-
-.memo-content :deep(h1) {
-  font-size: var(--text-2xl);
-}
-
-.memo-content :deep(h2) {
-  font-size: var(--text-xl);
-}
-
-.memo-content :deep(:is(p, ul, ol, blockquote, pre, table)) {
-  margin: 0 0 var(--space-3);
-}
-
-.memo-content :deep(:is(ul, ol)) {
-  padding-left: var(--space-6);
-}
-
-.memo-content :deep(a) {
-  color: var(--primaryText);
-}
-
-.memo-content :deep(blockquote) {
-  padding-left: var(--space-3);
-  border-left: 3px solid var(--divider);
-  color: var(--textSecondary);
-}
-
-.memo-content :deep(pre) {
-  padding: var(--space-3);
-  overflow-x: auto;
-  border-radius: var(--radius-md);
-  background: var(--surfaceSecondary);
-}
-
-.memo-content :deep(:is(th, td)) {
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--divider);
 }
 
 .memo-images {

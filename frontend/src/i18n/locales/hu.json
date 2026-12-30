@@ -1323,6 +1323,8 @@
     "imageFailed": "A képet nem sikerült hozzáadni",
     "color": "Szín",
     "hideText": "Szöveg elrejtése a fájllistákban",
-    "deleteImage": "Törli ezt a képet a jegyzetből?"
+    "deleteImage": "Törli ezt a képet a jegyzetből?",
+    "showMarkdown": "Markdown megjelenítése",
+    "showRichText": "Formázott szöveg megjelenítése"
   }
 }

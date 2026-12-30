@@ -1323,6 +1323,8 @@
     "imageFailed": "Obrázek se nepodařilo přidat",
     "color": "Barva",
     "hideText": "Skrýt text v seznamech souborů",
-    "deleteImage": "Smazat tento obrázek z poznámky?"
+    "deleteImage": "Smazat tento obrázek z poznámky?",
+    "showMarkdown": "Zobrazit Markdown",
+    "showRichText": "Zobrazit formátovaný text"
   }
 }

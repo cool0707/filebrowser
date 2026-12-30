@@ -1323,6 +1323,8 @@
     "imageFailed": "無法新增圖片",
     "color": "顏色",
     "hideText": "在檔案清單中隱藏內文",
-    "deleteImage": "要從備忘錄中刪除此圖片嗎？"
+    "deleteImage": "要從備忘錄中刪除此圖片嗎？",
+    "showMarkdown": "顯示 Markdown",
+    "showRichText": "顯示格式化文字"
   }
 }

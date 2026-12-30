@@ -1323,6 +1323,8 @@
     "imageFailed": "Bilden kunde inte läggas till",
     "color": "Färg",
     "hideText": "Dölj text i fillistor",
-    "deleteImage": "Ta bort den här bilden från anteckningen?"
+    "deleteImage": "Ta bort den här bilden från anteckningen?",
+    "showMarkdown": "Visa Markdown",
+    "showRichText": "Visa formaterad text"
   }
 }

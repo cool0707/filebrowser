@@ -1323,6 +1323,8 @@
     "imageFailed": "Imaginea nu a putut fi adăugată",
     "color": "Culoare",
     "hideText": "Ascunde textul în listele de fișiere",
-    "deleteImage": "Ștergeți această imagine din notă?"
+    "deleteImage": "Ștergeți această imagine din notă?",
+    "showMarkdown": "Afișează Markdown",
+    "showRichText": "Afișează textul formatat"
   }
 }
