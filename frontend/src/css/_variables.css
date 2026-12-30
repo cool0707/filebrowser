@@ -116,7 +116,7 @@
 
 @media (width <= 768px) {
   :root {
-    --frame-margin: 0px;
+    --frame-margin: var(--space-2);
     --status-bar-height: 3em;
   }
 }
