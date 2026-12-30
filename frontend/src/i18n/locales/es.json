@@ -1325,6 +1325,7 @@
     "hideText": "Ocultar el texto en las listas de archivos",
     "deleteImage": "¿Eliminar esta imagen de la nota?",
     "showMarkdown": "Mostrar Markdown",
-    "showRichText": "Mostrar texto con formato"
+    "showRichText": "Mostrar texto con formato",
+    "pasteHelp": "El navegador no permitió leer el portapapeles directamente. Pega el contenido en el cuadro de abajo para añadirlo a la nota."
   }
 }

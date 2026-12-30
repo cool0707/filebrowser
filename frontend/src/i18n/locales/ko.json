@@ -1325,6 +1325,7 @@
     "hideText": "파일 목록에서 본문 숨기기",
     "deleteImage": "이 이미지를 메모에서 삭제할까요?",
     "showMarkdown": "Markdown 보기",
-    "showRichText": "서식 있는 텍스트 보기"
+    "showRichText": "서식 있는 텍스트 보기",
+    "pasteHelp": "브라우저가 클립보드를 직접 읽는 것을 허용하지 않았습니다. 아래 상자에 붙여넣으면 메모에 추가됩니다."
   }
 }

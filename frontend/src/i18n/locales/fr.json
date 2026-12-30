@@ -1325,6 +1325,7 @@
     "hideText": "Masquer le texte dans les listes de fichiers",
     "deleteImage": "Supprimer cette image de la note ?",
     "showMarkdown": "Afficher le Markdown",
-    "showRichText": "Afficher le texte mis en forme"
+    "showRichText": "Afficher le texte mis en forme",
+    "pasteHelp": "Le navigateur n'a pas autorisé la lecture directe du presse-papiers. Collez le contenu ci-dessous pour l'ajouter au mémo."
   }
 }

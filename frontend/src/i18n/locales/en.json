@@ -1325,6 +1325,7 @@
     "hideText": "Hide text in file lists",
     "deleteImage": "Delete this image from the memo?",
     "showMarkdown": "Show Markdown",
-    "showRichText": "Show formatted text"
+    "showRichText": "Show formatted text",
+    "pasteHelp": "The browser did not allow reading the clipboard directly. Paste into the box below to add it to the memo."
   }
 }

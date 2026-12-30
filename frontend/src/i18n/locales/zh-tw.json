@@ -1325,6 +1325,7 @@
     "hideText": "在檔案清單中隱藏內文",
     "deleteImage": "要從備忘錄中刪除此圖片嗎？",
     "showMarkdown": "顯示 Markdown",
-    "showRichText": "顯示格式化文字"
+    "showRichText": "顯示格式化文字",
+    "pasteHelp": "瀏覽器不允許直接讀取剪貼簿。請貼到下方的方塊中，以加入備忘錄。"
   }
 }

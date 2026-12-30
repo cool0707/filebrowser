@@ -1325,6 +1325,7 @@
     "hideText": "Nascondi il testo negli elenchi di file",
     "deleteImage": "Eliminare questa immagine dalla nota?",
     "showMarkdown": "Mostra Markdown",
-    "showRichText": "Mostra testo formattato"
+    "showRichText": "Mostra testo formattato",
+    "pasteHelp": "Il browser non ha consentito di leggere direttamente gli appunti. Incolla nel riquadro qui sotto per aggiungere il contenuto alla nota."
   }
 }

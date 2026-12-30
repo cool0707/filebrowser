@@ -1325,6 +1325,7 @@
     "hideText": "在文件列表中隐藏正文",
     "deleteImage": "要从备忘录中删除此图片吗？",
     "showMarkdown": "显示 Markdown",
-    "showRichText": "显示富文本"
+    "showRichText": "显示富文本",
+    "pasteHelp": "浏览器不允许直接读取剪贴板。请粘贴到下面的框中，以添加到备忘录。"
   }
 }

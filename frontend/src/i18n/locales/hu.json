@@ -1325,6 +1325,7 @@
     "hideText": "Szöveg elrejtése a fájllistákban",
     "deleteImage": "Törli ezt a képet a jegyzetből?",
     "showMarkdown": "Markdown megjelenítése",
-    "showRichText": "Formázott szöveg megjelenítése"
+    "showRichText": "Formázott szöveg megjelenítése",
+    "pasteHelp": "A böngésző nem engedte a vágólap közvetlen olvasását. Illeszd be a tartalmat az alábbi mezőbe, hogy a jegyzethez add."
   }
 }

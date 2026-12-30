@@ -1325,6 +1325,7 @@
     "hideText": "Ukryj tekst na listach plików",
     "deleteImage": "Usunąć ten obraz z notatki?",
     "showMarkdown": "Pokaż Markdown",
-    "showRichText": "Pokaż sformatowany tekst"
+    "showRichText": "Pokaż sformatowany tekst",
+    "pasteHelp": "Przeglądarka nie pozwoliła na bezpośredni odczyt schowka. Wklej zawartość w polu poniżej, aby dodać ją do notatki."
   }
 }

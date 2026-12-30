@@ -1325,6 +1325,7 @@
     "hideText": "Ezkutatu testua fitxategi-zerrendetan",
     "deleteImage": "Irudi hau oharretik ezabatu?",
     "showMarkdown": "Erakutsi Markdown",
-    "showRichText": "Erakutsi formatudun testua"
+    "showRichText": "Erakutsi formatudun testua",
+    "pasteHelp": "Nabigatzaileak ez du arbela zuzenean irakurtzen utzi. Itsatsi edukia beheko koadroan oharrari gehitzeko."
   }
 }
