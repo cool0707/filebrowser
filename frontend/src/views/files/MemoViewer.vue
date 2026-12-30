@@ -2,7 +2,7 @@
   <div
     class="memo-view"
     :class="{ tinted: !!tint }"
-    :style="tint ? { '--memo-color': tint } : undefined"
+    :style="viewStyle"
     @contextmenu="menuTrigger.onContextMenu"
     @touchstart.passive="menuTrigger.onTouchStart"
     @touchmove.passive="menuTrigger.onTouchMove"
@@ -123,6 +123,7 @@ import MemoImageViewer from "@/components/files/MemoImageViewer.vue";
 import MemoRichText, { type MemoRichTextApi } from "@/components/files/MemoRichText.vue";
 import StatusMessage from "@/components/StatusMessage.vue";
 import { useImageMenuTrigger } from "@/composables/useImageMenuTrigger.ts";
+import { useKeyboardSpace } from "@/composables/useKeyboardSpace.ts";
 import { useI18n } from "@/i18n/index.ts";
 import { notify } from "@/notify/index.ts";
 import { router } from "@/router/index.ts";
@@ -192,6 +193,12 @@ let leaving = false;
 let unmounted = false;
 
 const tint = computed(() => memoColorValue(color.value));
+const keyboard = useKeyboardSpace();
+const viewStyle = computed(() => ({
+  "--memo-color": tint.value ?? undefined,
+  top: keyboard.moved ? `${keyboard.moved}px` : undefined,
+  paddingBottom: keyboard.covered ? `${keyboard.covered}px` : undefined,
+}));
 const usedImages = computed(() => imageNames.value.filter((name) => usesMemoImage(text.value, name)));
 const viewerImages = computed(() =>
   usedImages.value
@@ -540,6 +547,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .memo-view {
+  position: relative;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -623,6 +631,7 @@ onBeforeUnmount(() => {
   margin: 0 auto;
   padding: var(--space-4);
   overflow: auto;
+  overscroll-behavior: contain;
   color: var(--textPrimary);
   font-size: var(--text-base);
   line-height: 1.6;

@@ -1,7 +1,7 @@
 <template>
   <div class="memo-content" :class="{ editable }" @click="onClick">
     <template v-for="block in blocks" :key="block.key">
-      <img v-if="block.image !== null" class="memo-picture" :src="imageUrl(block.image)" alt="" @click.stop="emit('image', block.image)" />
+      <img v-if="block.image !== null" class="memo-picture" :src="imageUrl(block.image)" alt="" @load="onImageLoad(block.image)" @click.stop="emit('image', block.image)" />
       <textarea
         v-else-if="block.active"
         :ref="setInput"
@@ -75,6 +75,8 @@ const active = ref<{ before: string; after: string; start: number } | null>(null
 let input: HTMLTextAreaElement | null = null;
 /** Where the cursor was last, for an image that is added later */
 let lastPosition: number | null = null;
+/** An image that was just added. It pushes the cursor down when it appears. */
+let addedImage = "";
 let blurTimer: ReturnType<typeof setTimeout> | undefined;
 
 function setInput(el: unknown) {
@@ -215,6 +217,12 @@ function blockImages(): string[] {
   });
 }
 
+function onImageLoad(name: string) {
+  if (name !== addedImage) return;
+  addedImage = "";
+  if (input && document.activeElement === input) input.scrollIntoView({ block: "nearest" });
+}
+
 /** Adds an image where the cursor is or was. Goes on after it when a text was being edited. */
 async function insertImage(name: string) {
   const el = input;
@@ -223,6 +231,7 @@ async function insertImage(name: string) {
   const { text, end } = insertMemoImage(props.text, position, name);
   emit("edited", text);
   lastPosition = end;
+  addedImage = name;
   if (now) await edit(text, splitMemo(text).findIndex((block) => block.end === end && block.image === name) + 1, 0);
 }
 
@@ -260,6 +269,7 @@ onBeforeUnmount(() => clearTimeout(blurTimer));
   margin: 0 auto;
   padding: var(--space-4);
   overflow: auto;
+  overscroll-behavior: contain;
   color: var(--textPrimary);
   font-size: var(--text-base);
   line-height: 1.6;
