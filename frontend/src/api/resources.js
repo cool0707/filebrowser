@@ -1350,7 +1350,7 @@ function getSharePasswordFromStorage(hash) {
   return localStorage.getItem(`sharepass:${hash}`) || "";
 }
 
-function sharePublicAuthHeaders(hash) {
+export function sharePublicAuthHeaders(hash) {
   const password = getSharePasswordFromStorage(hash);
   if (!password) {
     return {};

@@ -1309,5 +1309,20 @@
     "enlargeToFillDescription": "På: små bilder förstoras så att de fyller skärmen, vilket kan ge ett oskarpt intryck. Av: bilderna visas aldrig större än sin faktiska storlek.",
     "includeVideos": "Ta med videoklipp",
     "includeVideosDescription": "Visa videofiler i bildspelet tillsammans med bilder. Videorna spelas upp utan ljud."
+  },
+  "memo": {
+    "title": "Anteckning",
+    "new": "Ny anteckning",
+    "placeholder": "Skriv en anteckning…",
+    "saving": "Sparar…",
+    "notSaved": "Inte sparad",
+    "conflict": "Anteckningen har under tiden ändrats någon annanstans.",
+    "keepMine": "Behåll min",
+    "loadOther": "Läs in den andra versionen",
+    "addImage": "Lägg till bild",
+    "imageFailed": "Bilden kunde inte läggas till",
+    "color": "Färg",
+    "hideText": "Dölj text i fillistor",
+    "deleteImage": "Ta bort den här bilden från anteckningen?"
   }
 }

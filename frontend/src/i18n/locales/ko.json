@@ -1309,5 +1309,20 @@
     "enlargeToFillDescription": "켜면 작은 이미지가 화면을 채우도록 확대하므로 흐릿하게 보일 수 있습니다. 끄면 실제 크기보다 확대하지 않습니다.",
     "includeVideos": "동영상 포함",
     "includeVideosDescription": "이미지와 동영상을 함께 표시합니다. 동영상은 음소거 상태로 재생합니다."
+  },
+  "memo": {
+    "title": "메모",
+    "new": "새 메모",
+    "placeholder": "메모를 입력하세요…",
+    "saving": "저장 중…",
+    "notSaved": "저장되지 않음",
+    "conflict": "그동안 다른 곳에서 이 메모가 변경되었습니다.",
+    "keepMine": "내 내용 유지",
+    "loadOther": "다른 버전 불러오기",
+    "addImage": "이미지 추가",
+    "imageFailed": "이미지를 추가할 수 없습니다",
+    "color": "색상",
+    "hideText": "파일 목록에서 본문 숨기기",
+    "deleteImage": "이 이미지를 메모에서 삭제할까요?"
   }
 }

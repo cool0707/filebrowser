@@ -1309,5 +1309,20 @@
     "enlargeToFillDescription": "Activado: las imágenes pequeñas se amplían para ocupar toda la pantalla, lo que puede hacer que se vean borrosas. Desactivado: las imágenes nunca se muestran más grandes que su tamaño real.",
     "includeVideos": "Incluir vídeos",
     "includeVideosDescription": "Muestra los archivos de vídeo en la presentación junto con las imágenes. Los vídeos se reproducen sin sonido."
+  },
+  "memo": {
+    "title": "Nota",
+    "new": "Nueva nota",
+    "placeholder": "Escribe una nota…",
+    "saving": "Guardando…",
+    "notSaved": "Sin guardar",
+    "conflict": "Esta nota se modificó en otro lugar mientras tanto.",
+    "keepMine": "Conservar la mía",
+    "loadOther": "Cargar la otra versión",
+    "addImage": "Añadir imagen",
+    "imageFailed": "No se pudo añadir la imagen",
+    "color": "Color",
+    "hideText": "Ocultar el texto en las listas de archivos",
+    "deleteImage": "¿Eliminar esta imagen de la nota?"
   }
 }

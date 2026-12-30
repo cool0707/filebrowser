@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/gtsteffaniak/filebrowser/backend/internal/adapters/fs/files"
+	"github.com/gtsteffaniak/filebrowser/backend/internal/memo"
 	"github.com/gtsteffaniak/filebrowser/backend/internal/preview"
 	"github.com/gtsteffaniak/filebrowser/backend/internal/utils"
 	"github.com/gtsteffaniak/filebrowser/backend/pkg/indexing/iteminfo"
@@ -100,10 +101,12 @@ func serveTextPreview(w http.ResponseWriter, r *http.Request, info *iteminfo.Ext
 	if info.Type == "directory" {
 		return http.StatusUnsupportedMediaType, fmt.Errorf("directories have no text preview")
 	}
-	if !iteminfo.IsTextPreviewable(info.Type) {
+	kind := iteminfo.TextPreviewRenderKind(info.Name)
+	if info.Type == memo.MimeType {
+		kind = preview.KindMemo
+	} else if !iteminfo.IsTextPreviewable(info.Type) {
 		return http.StatusUnsupportedMediaType, fmt.Errorf("unsupported file type for text preview")
 	}
-	kind := iteminfo.TextPreviewRenderKind(info.Name)
 	// Bound concurrent reads and RTF conversions with the preview service's shared
 	// image-processor semaphore, so a listing of many text files cannot open an
 	// unbounded number of file handles at once.

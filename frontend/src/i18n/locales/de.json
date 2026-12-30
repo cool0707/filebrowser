@@ -1309,5 +1309,20 @@
     "enlargeToFillDescription": "Ein: Kleine Bilder werden vergrößert, um den Bildschirm auszufüllen, was zu einem unscharfen Erscheinungsbild führen kann. Aus: Bilder werden niemals größer als ihre tatsächliche Größe angezeigt.",
     "includeVideos": "Videos einbinden",
     "includeVideosDescription": "Videodateien werden in der Diashow zusammen mit Bildern angezeigt. Die Videos werden ohne Ton abgespielt."
+  },
+  "memo": {
+    "title": "Notiz",
+    "new": "Neue Notiz",
+    "placeholder": "Notiz schreiben…",
+    "saving": "Wird gespeichert…",
+    "notSaved": "Nicht gespeichert",
+    "conflict": "Diese Notiz wurde inzwischen an anderer Stelle geändert.",
+    "keepMine": "Meine behalten",
+    "loadOther": "Andere Version laden",
+    "addImage": "Bild hinzufügen",
+    "imageFailed": "Das Bild konnte nicht hinzugefügt werden",
+    "color": "Farbe",
+    "hideText": "Text in Dateilisten ausblenden",
+    "deleteImage": "Dieses Bild aus der Notiz löschen?"
   }
 }

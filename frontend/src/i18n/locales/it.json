@@ -1309,5 +1309,20 @@
     "enlargeToFillDescription": "Attivo: le immagini di piccole dimensioni vengono ingrandite per riempire lo schermo, il che può conferire loro un aspetto sfocato. Disattivo: le immagini non vengono mai visualizzate più grandi delle loro dimensioni effettive.",
     "includeVideos": "Includi video",
     "includeVideosDescription": "Mostra i file video nella presentazione insieme alle immagini. I video vengono riprodotti senza audio."
+  },
+  "memo": {
+    "title": "Nota",
+    "new": "Nuova nota",
+    "placeholder": "Scrivi una nota…",
+    "saving": "Salvataggio…",
+    "notSaved": "Non salvata",
+    "conflict": "Nel frattempo questa nota è stata modificata altrove.",
+    "keepMine": "Mantieni la mia",
+    "loadOther": "Carica l'altra versione",
+    "addImage": "Aggiungi immagine",
+    "imageFailed": "Impossibile aggiungere l'immagine",
+    "color": "Colore",
+    "hideText": "Nascondi il testo negli elenchi di file",
+    "deleteImage": "Eliminare questa immagine dalla nota?"
   }
 }

@@ -1309,5 +1309,20 @@
     "enlargeToFillDescription": "Zapnuté: malé obrázky sa zväčšia tak, aby vyplnili obrazovku, čo môže pôsobiť rozmazane. Vypnuté: obrázky sa nikdy nezobrazujú väčšie, ako je ich skutočná veľkosť.",
     "includeVideos": "Vložiť videá",
     "includeVideosDescription": "Zobrazovať video súbory v prezentácii spolu s obrázkami. Videá sa prehrávajú bez zvuku."
+  },
+  "memo": {
+    "title": "Poznámka",
+    "new": "Nová poznámka",
+    "placeholder": "Napíšte poznámku…",
+    "saving": "Ukladá sa…",
+    "notSaved": "Neuložené",
+    "conflict": "Táto poznámka bola medzitým zmenená inde.",
+    "keepMine": "Ponechať moju",
+    "loadOther": "Načítať druhú verziu",
+    "addImage": "Pridať obrázok",
+    "imageFailed": "Obrázok sa nepodarilo pridať",
+    "color": "Farba",
+    "hideText": "Skryť text v zoznamoch súborov",
+    "deleteImage": "Odstrániť tento obrázok z poznámky?"
   }
 }

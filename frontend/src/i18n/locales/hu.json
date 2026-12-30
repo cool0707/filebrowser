@@ -1309,5 +1309,20 @@
     "enlargeToFillDescription": "Be: a kis képek felbővülnek, hogy kitöltsék a képernyőt, ami kissé elmosódottnak tűnhet. Ki: a képek soha nem jelennek meg a tényleges méretüknél nagyobbak.",
     "includeVideos": "Videók beillesztése",
     "includeVideosDescription": "A videofájlokat a képekkel együtt jelenítse meg a diavetítésben. A videók hang nélkül játszódnak le."
+  },
+  "memo": {
+    "title": "Jegyzet",
+    "new": "Új jegyzet",
+    "placeholder": "Írjon jegyzetet…",
+    "saving": "Mentés…",
+    "notSaved": "Nincs mentve",
+    "conflict": "Ezt a jegyzetet időközben máshol módosították.",
+    "keepMine": "Saját megtartása",
+    "loadOther": "Másik változat betöltése",
+    "addImage": "Kép hozzáadása",
+    "imageFailed": "A képet nem sikerült hozzáadni",
+    "color": "Szín",
+    "hideText": "Szöveg elrejtése a fájllistákban",
+    "deleteImage": "Törli ezt a képet a jegyzetből?"
   }
 }

@@ -1309,5 +1309,20 @@
     "enlargeToFillDescription": "Ativado: as imagens pequenas são ampliadas para preencher o ecrã, o que pode fazer com que pareçam pouco nítidas. Desativado: as imagens nunca são apresentadas com um tamanho superior ao seu tamanho real.",
     "includeVideos": "Incluir vídeos",
     "includeVideosDescription": "Mostrar ficheiros de vídeo na apresentação de slides juntamente com as imagens. Os vídeos são reproduzidos sem som."
+  },
+  "memo": {
+    "title": "Nota",
+    "new": "Nova nota",
+    "placeholder": "Escreva uma nota…",
+    "saving": "A guardar…",
+    "notSaved": "Não guardada",
+    "conflict": "Entretanto, esta nota foi alterada noutro local.",
+    "keepMine": "Manter a minha",
+    "loadOther": "Carregar a outra versão",
+    "addImage": "Adicionar imagem",
+    "imageFailed": "Não foi possível adicionar a imagem",
+    "color": "Cor",
+    "hideText": "Ocultar o texto nas listas de ficheiros",
+    "deleteImage": "Eliminar esta imagem da nota?"
   }
 }

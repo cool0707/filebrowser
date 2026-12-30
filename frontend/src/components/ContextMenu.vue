@@ -130,6 +130,7 @@ import { isRichTextPreviewMimeType, getTypeInfoFromExt } from "@/utils/mimetype.
 import { isMediaRequest } from "@/utils/mediaFile.js";
 import { actionIconClass } from "@/components/Action.vue";
 import SelectionBar, { type MenuAction } from "@/components/files/SelectionBar.vue";
+import { createMemoIn } from "@/utils/createMemo.ts";
 import { popEnter, popLeave } from "@/utils/transitions.ts";
 
 type MenuItem = FileListItem & { isDir?: boolean; from?: string; url?: string };
@@ -613,6 +614,12 @@ function createEmptyFile() {
   mutations.showPrompt({ name: "newFile", props: { base: templateBase() } });
 }
 
+function newMemo() {
+  mutations.closeHovers();
+  const base = templateBase();
+  return createMemoIn(base?.path ?? state.req.path ?? "/", base?.source ?? state.req.source);
+}
+
 function showUploadPrompt() {
   mutations.closeHovers();
   const item = firstSelected.value;
@@ -796,6 +803,7 @@ const mainActions = computed<MenuAction[]>(() => {
   addAction(list, showCreateFileActions.value, "new-file", "note_add", t("files.newFile"), () => {
     showNewFileTemplate.value = true;
   });
+  addAction(list, showCreateFileActions.value, "new-memo", "sticky_note_2", t("memo.new"), newMemo);
   addAction(list, showCreateFileActions.value, "upload", "file_upload", t("general.upload"), showUploadPrompt);
   addAction(list, showQuotaAction.value, "quota", "storage", t("quotas.title"), showQuotaPrompt);
   addAction(list, showAccess.value, "access", "lock", t("access.rules"), showAccessPrompt);

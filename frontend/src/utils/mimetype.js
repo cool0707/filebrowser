@@ -53,6 +53,13 @@ export function isHtmlMimeType(mimeType) {
 // Icon.vue uses only mimetype (with getTypeInfo)
 const TYPE_TABLE = [
   {
+    mimeTypes: ["application/x-textpack"],
+    extensions: [".textpack"],
+    classes: "yellow-icons material-symbols-outlined",
+    materialSymbol: "sticky_note_2",
+    simpleType: "memo",
+  },
+  {
     mimeTypes: ["directory", "application/vnd.google-apps.folder"],
     classes: "primary-icons material-symbols-outlined",
     materialSymbol: "folder",

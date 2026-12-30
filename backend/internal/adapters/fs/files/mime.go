@@ -472,6 +472,7 @@ var types = map[string]string{
 	".tex":       "application/x-tex",
 	".texi":      "application/x-texinfo",
 	".texinfo":   "application/x-texinfo",
+	".textpack":  "application/x-textpack",
 	".text":      ContentTextHeaderValue,
 	".tgz":       "application/gnutar",
 	".tif":       "image/tiff",

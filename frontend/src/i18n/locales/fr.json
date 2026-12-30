@@ -1309,5 +1309,20 @@
     "enlargeToFillDescription": "Activé : les petites images sont agrandies pour remplir l'écran, ce qui peut donner un rendu flou. Désactivé : les images ne s'affichent jamais plus grandes que leur taille réelle.",
     "includeVideos": "Ajouter des vidéos",
     "includeVideosDescription": "Afficher les fichiers vidéo dans le diaporama en même temps que les images. Les vidéos sont lues sans son."
+  },
+  "memo": {
+    "title": "Note",
+    "new": "Nouvelle note",
+    "placeholder": "Écrire une note…",
+    "saving": "Enregistrement…",
+    "notSaved": "Non enregistré",
+    "conflict": "Cette note a été modifiée ailleurs entre-temps.",
+    "keepMine": "Garder la mienne",
+    "loadOther": "Charger l'autre version",
+    "addImage": "Ajouter une image",
+    "imageFailed": "L'image n'a pas pu être ajoutée",
+    "color": "Couleur",
+    "hideText": "Masquer le texte dans les listes de fichiers",
+    "deleteImage": "Supprimer cette image de la note ?"
   }
 }

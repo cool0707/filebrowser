@@ -1309,5 +1309,20 @@
     "enlargeToFillDescription": "Ean: irudi txikiak pantaila betetzeko handitzen dira, eta horrek lausotuta ager daitezke.   Itzalita: irudiak ez dira inoiz beren benetako tamainatik handiago agertzen.",
     "includeVideos": "Bideoak sartu",
     "includeVideosDescription": "Irudiak eta bideo-fitxategiak diapositiba-aurkezpenean erakutsi. Bideoak isilik erreproduzitzen dira."
+  },
+  "memo": {
+    "title": "Oharra",
+    "new": "Ohar berria",
+    "placeholder": "Idatzi ohar bat…",
+    "saving": "Gordetzen…",
+    "notSaved": "Gorde gabe",
+    "conflict": "Bitartean, ohar hau beste nonbait aldatu da.",
+    "keepMine": "Mantendu nirea",
+    "loadOther": "Kargatu beste bertsioa",
+    "addImage": "Gehitu irudia",
+    "imageFailed": "Ezin izan da irudia gehitu",
+    "color": "Kolorea",
+    "hideText": "Ezkutatu testua fitxategi-zerrendetan",
+    "deleteImage": "Irudi hau oharretik ezabatu?"
   }
 }

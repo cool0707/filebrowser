@@ -1208,6 +1208,19 @@ export interface MessageParams {
   "slideshow.enlargeToFillDescription": never;
   "slideshow.includeVideos": never;
   "slideshow.includeVideosDescription": never;
+  "memo.title": never;
+  "memo.new": never;
+  "memo.placeholder": never;
+  "memo.saving": never;
+  "memo.notSaved": never;
+  "memo.conflict": never;
+  "memo.keepMine": never;
+  "memo.loadOther": never;
+  "memo.addImage": never;
+  "memo.imageFailed": never;
+  "memo.color": never;
+  "memo.hideText": never;
+  "memo.deleteImage": never;
 }
 
 /** Placeholders that callers may omit */

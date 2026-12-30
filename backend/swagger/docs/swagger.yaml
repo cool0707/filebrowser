@@ -312,6 +312,46 @@ definitions:
         description: release year
         type: integer
     type: object
+  memo.Asset:
+    properties:
+      name:
+        description: Name is the path below assets/.
+        type: string
+      size:
+        type: integer
+    type: object
+  memo.Memo:
+    properties:
+      assets:
+        items:
+          $ref: '#/definitions/memo.Asset'
+        type: array
+      color:
+        description: Color is the name of the background color, "" for none.
+        type: string
+      hidden:
+        description: Hidden keeps the text out of file listings. It does not encrypt
+          anything.
+        type: boolean
+      revision:
+        description: Revision changes with every change of the content.
+        type: string
+      text:
+        type: string
+    type: object
+  preview.MemoPreview:
+    properties:
+      color:
+        description: Color is the name of the background color, "" for none.
+        type: string
+      hidden:
+        description: Hidden keeps the text out of file listings. It does not encrypt
+          anything.
+        type: boolean
+      image:
+        description: Image is the name of the first image, "" when there is none.
+        type: string
+    type: object
   preview.TextPreviewResult:
     properties:
       content:
@@ -323,8 +363,12 @@ definitions:
         type: string
       kind:
         description: 'Kind is the renderer the frontend should use: plain, csv, markdown,
-          html, css, code, or rtf.'
+          html, css, code, rtf, or memo.'
         type: string
+      memo:
+        allOf:
+        - $ref: '#/definitions/preview.MemoPreview'
+        description: Memo is set for memos, whose kind is KindMemo.
       size:
         description: Size is the full size of the file in bytes.
         type: integer
@@ -2657,6 +2701,11 @@ definitions:
         - $ref: '#/definitions/settings.FullAdminTranscode'
         description: HLS transcoding for media playback
     type: object
+  web.memoSaveResponse:
+    properties:
+      revision:
+        type: string
+    type: object
   web.pinnedItemPatchRequest:
     properties:
       name:
@@ -4680,6 +4729,248 @@ paths:
       summary: Get directory items
       tags:
       - Resources
+  /api/resources/memo:
+    get:
+      description: 'Returns the text, settings and list of images of a memo (.textpack).
+        The text is NOT sanitized: clients must sanitize what they render from it.'
+      parameters:
+      - description: Source name (or hash for a share)
+        in: query
+        name: source
+        required: true
+        type: string
+      - description: Path of the memo
+        in: query
+        name: path
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: The memo
+          schema:
+            $ref: '#/definitions/memo.Memo'
+        "403":
+          description: Access denied
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Memo not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "413":
+          description: The text is too long to open
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "415":
+          description: Not a memo
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "422":
+          description: The file is damaged
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get a memo
+      tags:
+      - Resources
+    post:
+      consumes:
+      - multipart/form-data
+      description: Creates a memo (.textpack). The form has a "memo" field with JSON
+        (text, hidden, color) and any number of images as "asset" files named img-YYYYMMDD-xxxxxxxx
+        with the extension png, jpg, gif or webp.
+      parameters:
+      - description: Source name (or hash for a share)
+        in: query
+        name: source
+        required: true
+        type: string
+      - description: Path of the new memo
+        in: query
+        name: path
+        required: true
+        type: string
+      - description: Text and settings as JSON
+        in: formData
+        name: memo
+        required: true
+        type: string
+      - description: Images
+        in: formData
+        name: asset
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Revision of the new memo
+          schema:
+            $ref: '#/definitions/web.memoSaveResponse'
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Access denied
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: A file with this name exists
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "413":
+          description: Too large
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "507":
+          description: Quota exceeded
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create a memo
+      tags:
+      - Resources
+    put:
+      consumes:
+      - multipart/form-data
+      description: Replaces the text and settings of a memo and adds images. Images
+        it already has are kept and not sent again. The file is replaced as a whole,
+        so an interrupted save leaves the old one. The form is that of creating a
+        memo, with "revision" and "remove" in the JSON.
+      parameters:
+      - description: Source name (or hash for a share)
+        in: query
+        name: source
+        required: true
+        type: string
+      - description: Path of the memo
+        in: query
+        name: path
+        required: true
+        type: string
+      - description: Text, settings and revision as JSON
+        in: formData
+        name: memo
+        required: true
+        type: string
+      - description: New images
+        in: formData
+        name: asset
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: New revision
+          schema:
+            $ref: '#/definitions/web.memoSaveResponse'
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Access denied
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Memo not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: The memo was changed since the given revision
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "413":
+          description: Too large
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "507":
+          description: Quota exceeded
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save a memo
+      tags:
+      - Resources
+  /api/resources/memo/asset:
+    get:
+      description: Returns one image from inside a memo. Only png, jpg, gif, webp
+        and avif are served.
+      parameters:
+      - description: Source name (or hash for a share)
+        in: query
+        name: source
+        required: true
+        type: string
+      - description: Path of the memo
+        in: query
+        name: path
+        required: true
+        type: string
+      - description: Name of the image, from the memo
+        in: query
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/octet-stream
+      responses:
+        "200":
+          description: The image
+          schema:
+            type: file
+        "403":
+          description: Access denied
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Memo or image not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "415":
+          description: Not a memo, or not an image that can be shown
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get an image of a memo
+      tags:
+      - Resources
   /api/resources/pause:
     post:
       consumes:
@@ -6612,6 +6903,248 @@ paths:
               type: string
             type: object
       summary: Get directory items (public share)
+      tags:
+      - Resources
+  /public/api/resources/memo:
+    get:
+      description: 'Returns the text, settings and list of images of a memo (.textpack).
+        The text is NOT sanitized: clients must sanitize what they render from it.'
+      parameters:
+      - description: Source name (or hash for a share)
+        in: query
+        name: source
+        required: true
+        type: string
+      - description: Path of the memo
+        in: query
+        name: path
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: The memo
+          schema:
+            $ref: '#/definitions/memo.Memo'
+        "403":
+          description: Access denied
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Memo not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "413":
+          description: The text is too long to open
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "415":
+          description: Not a memo
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "422":
+          description: The file is damaged
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get a memo
+      tags:
+      - Resources
+    post:
+      consumes:
+      - multipart/form-data
+      description: Creates a memo (.textpack). The form has a "memo" field with JSON
+        (text, hidden, color) and any number of images as "asset" files named img-YYYYMMDD-xxxxxxxx
+        with the extension png, jpg, gif or webp.
+      parameters:
+      - description: Source name (or hash for a share)
+        in: query
+        name: source
+        required: true
+        type: string
+      - description: Path of the new memo
+        in: query
+        name: path
+        required: true
+        type: string
+      - description: Text and settings as JSON
+        in: formData
+        name: memo
+        required: true
+        type: string
+      - description: Images
+        in: formData
+        name: asset
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Revision of the new memo
+          schema:
+            $ref: '#/definitions/web.memoSaveResponse'
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Access denied
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: A file with this name exists
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "413":
+          description: Too large
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "507":
+          description: Quota exceeded
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create a memo
+      tags:
+      - Resources
+    put:
+      consumes:
+      - multipart/form-data
+      description: Replaces the text and settings of a memo and adds images. Images
+        it already has are kept and not sent again. The file is replaced as a whole,
+        so an interrupted save leaves the old one. The form is that of creating a
+        memo, with "revision" and "remove" in the JSON.
+      parameters:
+      - description: Source name (or hash for a share)
+        in: query
+        name: source
+        required: true
+        type: string
+      - description: Path of the memo
+        in: query
+        name: path
+        required: true
+        type: string
+      - description: Text, settings and revision as JSON
+        in: formData
+        name: memo
+        required: true
+        type: string
+      - description: New images
+        in: formData
+        name: asset
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: New revision
+          schema:
+            $ref: '#/definitions/web.memoSaveResponse'
+        "400":
+          description: Invalid request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Access denied
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Memo not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: The memo was changed since the given revision
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "413":
+          description: Too large
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "507":
+          description: Quota exceeded
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Save a memo
+      tags:
+      - Resources
+  /public/api/resources/memo/asset:
+    get:
+      description: Returns one image from inside a memo. Only png, jpg, gif, webp
+        and avif are served.
+      parameters:
+      - description: Source name (or hash for a share)
+        in: query
+        name: source
+        required: true
+        type: string
+      - description: Path of the memo
+        in: query
+        name: path
+        required: true
+        type: string
+      - description: Name of the image, from the memo
+        in: query
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/octet-stream
+      responses:
+        "200":
+          description: The image
+          schema:
+            type: file
+        "403":
+          description: Access denied
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Memo or image not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "415":
+          description: Not a memo, or not an image that can be shown
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get an image of a memo
       tags:
       - Resources
   /public/api/resources/pause:

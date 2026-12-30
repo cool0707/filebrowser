@@ -1309,5 +1309,20 @@
     "enlargeToFillDescription": "Aan: kleine afbeeldingen worden vergroot tot ze het scherm vullen, waardoor ze er soms wat wazig kunnen uitzien. Uit: afbeeldingen worden nooit groter weergegeven dan hun werkelijke grootte.",
     "includeVideos": "Video's toevoegen",
     "includeVideosDescription": "Toon videobestanden in de diavoorstelling samen met afbeeldingen. Video’s worden zonder geluid afgespeeld."
+  },
+  "memo": {
+    "title": "Notitie",
+    "new": "Nieuwe notitie",
+    "placeholder": "Schrijf een notitie…",
+    "saving": "Opslaan…",
+    "notSaved": "Niet opgeslagen",
+    "conflict": "Deze notitie is intussen ergens anders gewijzigd.",
+    "keepMine": "Mijn versie behouden",
+    "loadOther": "Andere versie laden",
+    "addImage": "Afbeelding toevoegen",
+    "imageFailed": "De afbeelding kon niet worden toegevoegd",
+    "color": "Kleur",
+    "hideText": "Tekst verbergen in bestandslijsten",
+    "deleteImage": "Deze afbeelding uit de notitie verwijderen?"
   }
 }

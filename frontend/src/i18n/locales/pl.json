@@ -1309,5 +1309,20 @@
     "enlargeToFillDescription": "Włączone: małe obrazy są powiększane tak, aby wypełniły ekran, co może powodować ich rozmycie. Wyłączone: obrazy nigdy nie są wyświetlane w rozmiarze większym niż ich rzeczywisty rozmiar.",
     "includeVideos": "Dodaj filmy",
     "includeVideosDescription": "Wyświetlaj pliki wideo w pokazie slajdów razem ze zdjęciami. Filmy są odtwarzane bez dźwięku."
+  },
+  "memo": {
+    "title": "Notatka",
+    "new": "Nowa notatka",
+    "placeholder": "Napisz notatkę…",
+    "saving": "Zapisywanie…",
+    "notSaved": "Nie zapisano",
+    "conflict": "Ta notatka została w międzyczasie zmieniona w innym miejscu.",
+    "keepMine": "Zachowaj moją",
+    "loadOther": "Wczytaj drugą wersję",
+    "addImage": "Dodaj obraz",
+    "imageFailed": "Nie udało się dodać obrazu",
+    "color": "Kolor",
+    "hideText": "Ukryj tekst na listach plików",
+    "deleteImage": "Usunąć ten obraz z notatki?"
   }
 }
