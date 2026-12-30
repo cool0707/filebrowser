@@ -289,6 +289,7 @@ html.halloween-theme .framed::before {
 
 @media (width <= 768px) {
   .framed > #main {
+    bottom: 0;
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   }
 }
