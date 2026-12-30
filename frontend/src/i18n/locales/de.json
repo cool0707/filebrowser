@@ -665,6 +665,8 @@
     "configFromFile": "In {file} festgelegt",
     "configSecretSet": "Bereits gesetzt",
     "configOnePerLine": "Ein Eintrag pro Zeile",
+    "guestMode": "Gastmodus",
+    "guestModeDescription": "Jeder kann die Dateien ohne Anmeldung als gemeinsamer Gastbenutzer öffnen. Der Gast steht in der Liste unten, wo du seine Quellen und Berechtigungen ändern kannst. Änderungen gelten sofort.",
     "enterPassword": "Passwort eingeben",
     "enterPasswordAgain": "Geben Sie das Passwort erneut ein",
     "passwordRequirementsMatch": "Die Passwörter stimmen überein",

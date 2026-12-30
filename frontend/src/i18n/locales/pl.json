@@ -665,6 +665,8 @@
     "configFromFile": "Ustawione w {file}",
     "configSecretSet": "Już ustawione",
     "configOnePerLine": "Jeden w wierszu",
+    "guestMode": "Tryb gościa",
+    "guestModeDescription": "Każdy może otwierać pliki bez logowania jako wspólny użytkownik gość. Gość znajduje się na liście poniżej, gdzie można zmienić jego źródła i uprawnienia. Zmiany działają od razu.",
     "enterPassword": "Wprowadź hasło",
     "enterPasswordAgain": "Wprowadź hasło ponownie",
     "passwordRequirementsMatch": "Hasła są zgodne",

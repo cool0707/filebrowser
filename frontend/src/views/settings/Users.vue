@@ -13,6 +13,7 @@
 
   <div class="card-content full has-fab-bottom-right">
     <div v-if="isAdmin" class="settings-items user-defaults-entry">
+      <GuestModeSwitch v-if="!globalVars.noAuth" class="item" @changed="reloadUsers" />
       <ActivityViewerButton class="item" :href="activityViewerHref" />
     </div>
     <SettingsTable
@@ -55,9 +56,11 @@ import { usersApi } from "@/api/index.js";
 import Errors from "@/views/Errors.vue";
 import SettingsTable from "@/components/settings/Table.vue";
 import ActivityViewerButton from "@/components/settings/ActivityViewerButton.vue";
+import GuestModeSwitch from "@/components/settings/GuestModeSwitch.vue";
 import FloatingActionButton from "@/components/settings/FloatingActionButton.vue";
 import { activityViewerPresets } from "@/utils/activityViewerLink.js";
 import { eventBus } from "@/store/eventBus.ts";
+import { globalVars } from "@/utils/constants.ts";
 
 const { t } = useI18n();
 

@@ -138,3 +138,32 @@ test("settings of the guest do not carry over to the user", async ({ page }) => 
   await page.goto("/settings#profile-listingOptions");
   await expect(singleClick.locator("input")).not.toBeChecked();
 });
+
+test("admins switch guest mode on the user page without a restart", async ({ page, browser, baseURL }) => {
+  const visitor = await browser.newContext({ baseURL });
+  try {
+    await loginFromFolder(page);
+    await page.goto("/settings#users-main");
+    const guestMode = page.locator(".item", { hasText: "Guest mode" });
+    await expect(guestMode.locator("input")).toBeChecked();
+
+    await guestMode.locator("label.switch").click();
+    await expect(guestMode.locator("input")).toBeEnabled();
+    await expect(guestMode.locator("input")).not.toBeChecked();
+    const visitorPage = await visitor.newPage();
+    await visitorPage.goto("/");
+    await expect(visitorPage).toHaveURL(/\/login/);
+
+    await guestMode.locator("label.switch").click();
+    await expect(guestMode.locator("input")).toBeEnabled();
+    await expect(guestMode.locator("input")).toBeChecked();
+    await visitorPage.goto("/");
+    await expectGuest(visitorPage);
+  } finally {
+    await visitor.close();
+    // The other tests need guest mode
+    await page.request.patch("/api/settings/config-file", {
+      data: { auth: { methods: { guest: { enabled: true } } } },
+    });
+  }
+});

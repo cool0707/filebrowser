@@ -665,6 +665,8 @@
     "configFromFile": "Задано в {file}",
     "configSecretSet": "Уже задано",
     "configOnePerLine": "По одному в строке",
+    "guestMode": "Гостевой режим",
+    "guestModeDescription": "Любой может открывать файлы без входа, как общий гостевой пользователь. Гость есть в списке ниже, где можно изменить его источники и права. Изменения применяются сразу.",
     "enterPassword": "Введите пароль",
     "enterPasswordAgain": "Введите пароль еще раз",
     "passwordRequirementsMatch": "Пароли совпадают",

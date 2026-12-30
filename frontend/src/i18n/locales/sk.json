@@ -665,6 +665,8 @@
     "configFromFile": "Nastavené v {file}",
     "configSecretSet": "Už nastavené",
     "configOnePerLine": "Jedna položka na riadok",
+    "guestMode": "Režim hosťa",
+    "guestModeDescription": "Ktokoľvek môže otvárať súbory bez prihlásenia ako zdieľaný používateľ hosť. Hosť je v zozname nižšie, kde môžete zmeniť jeho zdroje a oprávnenia. Zmeny platia okamžite.",
     "enterPassword": "Zadajte heslo",
     "enterPasswordAgain": "Znovu zadajte heslo",
     "passwordRequirementsMatch": "Heslá sa zhodujú",

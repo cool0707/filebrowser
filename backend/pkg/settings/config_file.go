@@ -65,6 +65,7 @@ var liveConfigPaths = []string{
 	"auth.methods.password.minLength",
 	"auth.methods.password.signup",
 	"auth.methods.password.enforcedOtp",
+	"auth.methods.guest.enabled",
 	"http.disableRateLimit",
 	"frontend.disableNavButtons",
 	"frontend.styling.disableEventThemes",
@@ -689,6 +690,9 @@ func applyLiveConfig(values map[string]any) {
 	}
 	if Config.Server.MinSearchLength == 0 {
 		Config.Server.MinSearchLength = defaultMinSearchLength
+	}
+	if Config.Auth.Methods.NoAuth {
+		Config.Auth.Methods.GuestAuth.Enabled = false // as in setupAuth
 	}
 }
 

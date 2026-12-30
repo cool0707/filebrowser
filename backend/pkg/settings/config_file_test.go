@@ -231,3 +231,26 @@ func TestChangeConfigFile_keepsTextBlocks(t *testing.T) {
 		t.Errorf("got:\n%s", got)
 	}
 }
+
+func TestChangeConfigFile_guestMode(t *testing.T) {
+	_, descriptions := setupConfigFile(t, map[string]string{"config.yaml": testConfig})
+	patch := func(enabled bool) map[string]any {
+		return map[string]any{"auth": map[string]any{"methods": map[string]any{"guest": map[string]any{"enabled": enabled}}}}
+	}
+	for _, enabled := range []bool{true, false} {
+		if err := ChangeConfigFile(descriptions, patch(enabled), accept); err != nil {
+			t.Fatal(err)
+		}
+		file, err := ReadConfigFile(descriptions)
+		if err != nil || file.RestartRequired || Config.Auth.Methods.GuestAuth.Enabled != enabled {
+			t.Fatalf("%v: %+v, %v", enabled, file, err)
+		}
+	}
+	Config.Auth.Methods.NoAuth = true
+	if err := ChangeConfigFile(descriptions, patch(true), accept); err != nil {
+		t.Fatal(err)
+	}
+	if Config.Auth.Methods.GuestAuth.Enabled {
+		t.Error("guest mode is on without authentication")
+	}
+}

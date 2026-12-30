@@ -665,6 +665,8 @@
     "configFromFile": "Ingesteld in {file}",
     "configSecretSet": "Al ingesteld",
     "configOnePerLine": "Eén per regel",
+    "guestMode": "Gastmodus",
+    "guestModeDescription": "Iedereen kan de bestanden zonder in te loggen openen als gedeelde gastgebruiker. De gast staat in de lijst hieronder, waar je de bronnen en rechten kunt wijzigen. Wijzigingen gelden direct.",
     "enterPassword": "Wachtwoord invoeren",
     "enterPasswordAgain": "Voer het wachtwoord opnieuw in",
     "passwordRequirementsMatch": "Wachtwoorden komen overeen",

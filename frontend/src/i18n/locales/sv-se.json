@@ -665,6 +665,8 @@
     "configFromFile": "Anges i {file}",
     "configSecretSet": "Redan angivet",
     "configOnePerLine": "En per rad",
+    "guestMode": "Gästläge",
+    "guestModeDescription": "Vem som helst kan öppna filerna utan att logga in, som en delad gästanvändare. Gästen finns i listan nedan, där du kan ändra dess källor och behörigheter. Ändringar gäller direkt.",
     "enterPassword": "Ange lösenord",
     "enterPasswordAgain": "Ange lösenordet igen",
     "passwordRequirementsMatch": "Lösenorden stämmer överens",

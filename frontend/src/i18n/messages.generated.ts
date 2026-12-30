@@ -638,6 +638,8 @@ export interface MessageParams {
   "settings.configFromFile": "file";
   "settings.configSecretSet": never;
   "settings.configOnePerLine": never;
+  "settings.guestMode": never;
+  "settings.guestModeDescription": never;
   "settings.enterPassword": never;
   "settings.enterPasswordAgain": never;
   "settings.passwordRequirementsMatch": never;
