@@ -33,7 +33,7 @@ func guestSessionUser() (*users.User, error) {
 	existing, err := state.GetUserByUsername(username)
 	if err == nil {
 		if !existing.IsGuest() {
-			return nil, fmt.Errorf("guest mode: user %q already exists with the login method %q, set another auth.methods.guest.username", username, existing.LoginMethod)
+			return nil, guestNameTakenError(&existing)
 		}
 		return &existing, nil
 	}
@@ -72,7 +72,25 @@ func guestSessionUser() (*users.User, error) {
 	return &created, nil
 }
 
-// initGuestUser creates the guest at startup, so admins can set it up before the first visit.
+func guestNameTakenError(account *users.User) error {
+	return fmt.Errorf("guest mode: user %q already exists with the login method %q, set another auth.methods.guest.username", account.Username, account.LoginMethod)
+}
+
+// checkGuestPatch refuses to turn guest mode on while another account has the name of the guest.
+func checkGuestPatch(patch map[string]any) error {
+	auth, _ := patch["auth"].(map[string]any)
+	methods, _ := auth["methods"].(map[string]any)
+	guest, _ := methods["guest"].(map[string]any)
+	if _, renamed := guest["username"]; renamed || guest["enabled"] != true {
+		return nil
+	}
+	if existing, err := state.GetUserByUsername(settings.GuestUsername()); err == nil && !existing.IsGuest() {
+		return guestNameTakenError(&existing)
+	}
+	return nil
+}
+
+// initGuestUser creates the guest when guest mode starts, so admins can set it up before the first visit.
 func initGuestUser() {
 	if !settings.Config.Auth.Methods.GuestAuth.Enabled {
 		return

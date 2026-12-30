@@ -665,6 +665,8 @@
     "configFromFile": "{file} で設定されています",
     "configSecretSet": "設定済み",
     "configOnePerLine": "1行に1つ",
+    "guestMode": "ゲストモード",
+    "guestModeDescription": "誰でもログインなしで、共有のゲストとしてファイルを開けるようになります。見せる場所や権限は、下の一覧のゲストを編集して変えられます。変更はすぐに反映されます。",
     "enterPassword": "パスワードを入力",
     "enterPasswordAgain": "パスワードを再入力",
     "passwordRequirementsMatch": "パスワードが一致しています",

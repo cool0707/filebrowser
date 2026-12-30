@@ -665,6 +665,8 @@
     "configFromFile": "Itt van beállítva: {file}",
     "configSecretSet": "Már be van állítva",
     "configOnePerLine": "Soronként egy",
+    "guestMode": "Vendég mód",
+    "guestModeDescription": "Bárki megnyithatja a fájlokat bejelentkezés nélkül, közös vendég felhasználóként. A vendég az alábbi listában van, ahol módosíthatja a forrásait és jogosultságait. A módosítások azonnal érvénybe lépnek.",
     "enterPassword": "Jelszó megadása",
     "enterPasswordAgain": "Adja meg újra a jelszót",
     "passwordRequirementsMatch": "A jelszavak egyeznek",

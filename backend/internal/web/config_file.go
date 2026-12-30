@@ -87,6 +87,9 @@ func settingsConfigFilePatchHandler(w http.ResponseWriter, r *http.Request, d *C
 	if len(patch) == 0 {
 		return http.StatusBadRequest, errors.New("no settings to change")
 	}
+	if err = checkGuestPatch(patch); err != nil {
+		return http.StatusBadRequest, err
+	}
 	descriptions, err := readEmbeddedConfigYaml()
 	if err != nil {
 		return http.StatusInternalServerError, err
@@ -95,6 +98,7 @@ func settingsConfigFilePatchHandler(w http.ResponseWriter, r *http.Request, d *C
 		return http.StatusBadRequest, err
 	}
 	logger.Infof("config file changed by %s", d.User.Username)
+	initGuestUser() // guest mode may be on now
 	return renderConfigFile(w, r)
 }
 

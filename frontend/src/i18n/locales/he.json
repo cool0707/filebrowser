@@ -665,6 +665,8 @@
     "configFromFile": "מוגדר בקובץ {file}",
     "configSecretSet": "כבר מוגדר",
     "configOnePerLine": "אחד בכל שורה",
+    "guestMode": "מצב אורח",
+    "guestModeDescription": "כל אחד יכול לפתוח את הקבצים ללא התחברות, כמשתמש אורח משותף. האורח מופיע ברשימה למטה, שבה אפשר לשנות את המקורות וההרשאות שלו. השינויים חלים מיד.",
     "enterPassword": "הזן סיסמה",
     "enterPasswordAgain": "הזן את הסיסמה שוב",
     "passwordRequirementsMatch": "הסיסמאות תואמות",

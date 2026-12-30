@@ -665,6 +665,8 @@
     "configFromFile": "Impostato in {file}",
     "configSecretSet": "Già impostato",
     "configOnePerLine": "Uno per riga",
+    "guestMode": "Modalità ospite",
+    "guestModeDescription": "Chiunque può aprire i file senza accedere, come utente ospite condiviso. L'ospite è nell'elenco qui sotto, dove puoi modificarne le sorgenti e i permessi. Le modifiche si applicano subito.",
     "enterPassword": "Inserisci password",
     "enterPasswordAgain": "Inserisci di nuovo la password",
     "passwordRequirementsMatch": "Le password corrispondono",

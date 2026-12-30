@@ -665,6 +665,8 @@
     "configFromFile": "Set in {file}",
     "configSecretSet": "Already set",
     "configOnePerLine": "One per line",
+    "guestMode": "Guest mode",
+    "guestModeDescription": "Anyone can open the files without logging in, as a shared guest user. The guest is in the list below, where you can change its sources and permissions. Changes apply immediately.",
     "enterPassword": "Enter password",
     "enterPasswordAgain": "Enter the password again",
     "passwordRequirementsMatch": "Passwords match",

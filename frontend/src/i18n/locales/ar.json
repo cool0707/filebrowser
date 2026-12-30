@@ -665,6 +665,8 @@
     "configFromFile": "محدد في {file}",
     "configSecretSet": "تم تعيينه",
     "configOnePerLine": "واحد في كل سطر",
+    "guestMode": "وضع الضيف",
+    "guestModeDescription": "يمكن لأي شخص فتح الملفات دون تسجيل الدخول كمستخدم ضيف مشترك. يظهر الضيف في القائمة أدناه، حيث يمكنك تغيير مصادره وأذوناته. تسري التغييرات فورًا.",
     "enterPassword": "أدخل كلمة المرور",
     "enterPasswordAgain": "أدخل كلمة المرور مرة أخرى",
     "passwordRequirementsMatch": "الكلمات المرور متطابقة",

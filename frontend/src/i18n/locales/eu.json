@@ -665,6 +665,8 @@
     "configFromFile": "{file} fitxategian ezarrita",
     "configSecretSet": "Ezarrita dago",
     "configOnePerLine": "Bat lerroko",
+    "guestMode": "Gonbidatu modua",
+    "guestModeDescription": "Edonork ireki ditzake fitxategiak saioa hasi gabe, gonbidatu erabiltzaile partekatu gisa. Gonbidatua beheko zerrendan dago, eta han alda ditzakezu haren iturburuak eta baimenak. Aldaketak berehala aplikatzen dira.",
     "enterPassword": "Idatzi pasahitza",
     "enterPasswordAgain": "Idatzi pasahitza berriro",
     "passwordRequirementsMatch": "Pasahitzak bat datoz",

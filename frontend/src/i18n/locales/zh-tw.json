@@ -665,6 +665,8 @@
     "configFromFile": "在 {file} 中設定",
     "configSecretSet": "已設定",
     "configOnePerLine": "每行一個",
+    "guestMode": "訪客模式",
+    "guestModeDescription": "任何人無需登入即可作為共用的訪客使用者開啟檔案。訪客位於下方清單中，可在那裡變更其來源和權限。變更立即生效。",
     "enterPassword": "輸入密碼",
     "enterPasswordAgain": "再次輸入密碼",
     "passwordRequirementsMatch": "密碼相符",

@@ -665,6 +665,8 @@
     "configFromFile": "Setat în {file}",
     "configSecretSet": "Deja setat",
     "configOnePerLine": "Câte unul pe linie",
+    "guestMode": "Mod oaspete",
+    "guestModeDescription": "Oricine poate deschide fișierele fără autentificare, ca utilizator oaspete comun. Oaspetele este în lista de mai jos, unde îi puteți schimba sursele și permisiunile. Modificările se aplică imediat.",
     "enterPassword": "Introduceți parola",
     "enterPasswordAgain": "Introduceți din nou parola",
     "passwordRequirementsMatch": "Parolele se potrivesc",

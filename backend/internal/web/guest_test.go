@@ -173,3 +173,31 @@ func TestGuestIsAnonymousOnShares(t *testing.T) {
 		t.Errorf("outside of shares: got user %q", got)
 	}
 }
+
+func TestCheckGuestPatch(t *testing.T) {
+	setupGuestMode(t)
+	patch := func(guest map[string]any) map[string]any {
+		return map[string]any{"auth": map[string]any{"methods": map[string]any{"guest": guest}}}
+	}
+	enable := patch(map[string]any{"enabled": true})
+	if err := checkGuestPatch(enable); err != nil {
+		t.Errorf("free name: %v", err)
+	}
+	account := &users.User{FrontendUser: users.FrontendUser{Username: "guest", LoginMethod: users.LoginMethodPassword}}
+	if err := state.CreateUser(account, "password"); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkGuestPatch(enable); err == nil {
+		t.Error("the name of another account was accepted")
+	}
+	for _, other := range []map[string]any{
+		{},
+		{"auth": nil},
+		patch(map[string]any{"enabled": false}),
+		patch(map[string]any{"enabled": true, "username": "visitor"}),
+	} {
+		if err := checkGuestPatch(other); err != nil {
+			t.Errorf("%v: %v", other, err)
+		}
+	}
+}

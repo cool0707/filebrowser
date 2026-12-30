@@ -665,6 +665,8 @@
     "configFromFile": "{file} içinde ayarlandı",
     "configSecretSet": "Zaten ayarlı",
     "configOnePerLine": "Her satıra bir tane",
+    "guestMode": "Misafir modu",
+    "guestModeDescription": "Herkes oturum açmadan, ortak bir misafir kullanıcı olarak dosyaları açabilir. Misafir aşağıdaki listededir; kaynaklarını ve izinlerini orada değiştirebilirsiniz. Değişiklikler hemen uygulanır.",
     "enterPassword": "Şifre girin",
     "enterPasswordAgain": "Şifreyi tekrar girin",
     "passwordRequirementsMatch": "Şifreler eşleşiyor",

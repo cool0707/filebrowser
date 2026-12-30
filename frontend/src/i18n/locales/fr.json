@@ -665,6 +665,8 @@
     "configFromFile": "Défini dans {file}",
     "configSecretSet": "Déjà défini",
     "configOnePerLine": "Un par ligne",
+    "guestMode": "Mode invité",
+    "guestModeDescription": "Tout le monde peut ouvrir les fichiers sans se connecter, en tant qu'utilisateur invité partagé. L'invité figure dans la liste ci-dessous, où vous pouvez modifier ses sources et ses autorisations. Les modifications s'appliquent immédiatement.",
     "enterPassword": "Saisir le mot de passe",
     "enterPasswordAgain": "Saisir à nouveau le mot de passe",
     "passwordRequirementsMatch": "Les mots de passe correspondent",

@@ -665,6 +665,8 @@
     "configFromFile": "Asetettu tiedostossa {file}",
     "configSecretSet": "Jo asetettu",
     "configOnePerLine": "Yksi riviä kohden",
+    "guestMode": "Vierastila",
+    "guestModeDescription": "Kuka tahansa voi avata tiedostot kirjautumatta yhteisenä vieraskäyttäjänä. Vieras on alla olevassa luettelossa, jossa voit muuttaa sen lähteitä ja oikeuksia. Muutokset tulevat voimaan heti.",
     "enterPassword": "Kirjoita salasana",
     "enterPasswordAgain": "Kirjoita salasana uudelleen",
     "passwordRequirementsMatch": "Salasanat täsmäävät.",
