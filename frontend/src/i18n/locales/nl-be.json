@@ -1279,9 +1279,6 @@
     "editorSuccess": "Initialisatie Editor - Succes! Alle stappen voltooid.",
     "setupError": "Setup-fout"
   },
-  "pwa": {
-    "install": "App installeren"
-  },
   "slideshow": {
     "title": "Opties voor de diavoorstelling",
     "start": "Diavoorstelling starten",

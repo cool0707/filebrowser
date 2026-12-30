@@ -1279,9 +1279,6 @@
     "editorSuccess": "Redigeraren är klar. Alla steg har slutförts.",
     "setupError": "Inställningsfel"
   },
-  "pwa": {
-    "install": "Installera appen"
-  },
   "slideshow": {
     "title": "Alternativ för bildspel",
     "start": "Starta bildspelet",

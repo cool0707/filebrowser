@@ -1279,9 +1279,6 @@
     "editorSuccess": "編輯器初始化 - 成功！所有步驟完成。",
     "setupError": "設定錯誤"
   },
-  "pwa": {
-    "install": "安裝應用程式"
-  },
   "slideshow": {
     "title": "幻燈片播放選項",
     "start": "開始幻燈片播放",

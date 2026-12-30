@@ -1279,9 +1279,6 @@
     "editorSuccess": "Editorearen hasieratzea - Ondo! Urrats guztiak osatu dira.",
     "setupError": "Konfigurazio-akatsa"
   },
-  "pwa": {
-    "install": "Instalatu aplikazioa"
-  },
   "slideshow": {
     "title": "Diapositiba-aurkezpenaren aukerak",
     "start": "Eman irudi-aurkezpena hasier",

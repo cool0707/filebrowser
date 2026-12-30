@@ -1181,7 +1181,6 @@ export interface MessageParams {
   "onlyoffice.documentDownload": never;
   "onlyoffice.editorSuccess": never;
   "onlyoffice.setupError": never;
-  "pwa.install": never;
   "slideshow.title": never;
   "slideshow.start": never;
   "slideshow.duration": never;

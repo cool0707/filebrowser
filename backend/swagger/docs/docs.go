@@ -7725,7 +7725,7 @@ const docTemplate = `{
                     "type": "boolean"
                 },
                 "disablePWAInstall": {
-                    "description": "disable the PWA install button in the sidebar",
+                    "description": "no effect: the PWA install button is gone, kept so that existing config files still load",
                     "type": "boolean"
                 },
                 "disableUsedPercentage": {

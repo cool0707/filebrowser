@@ -266,6 +266,8 @@ hover. Movement is for things that come and go, such as the sidebar and dialogs.
 - **List header**: `ListingHeader`, `--text-sm` with a line below. The sorted column has its
   arrow on a round `--selectedBackground`, up for ascending.
 - **Breadcrumbs**: `--text-2xl`, the open folder in `--textPrimary` with an arrow for its menu.
+- **View switch**: `ViewSwitch`, at the end of the row above a list. Joined outline buttons, the
+  current one on `--selectedBackground` with a check. Phones have one button without a border.
 - **Search**: opens on top of the search bar, as a full page on phones. Outlined menus
   (`PickMenu`) narrow the search, on `--selectedBackground` once they do. Every condition is
   in the search options, also those without a menu; a dot on their button tells when one is set.

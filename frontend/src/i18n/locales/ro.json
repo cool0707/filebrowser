@@ -1279,9 +1279,6 @@
     "editorSuccess": "Inițializarea editorului - Succes! Toate etapele au fost finalizate.",
     "setupError": "Eroare de configurare"
   },
-  "pwa": {
-    "install": "Instalează aplicația"
-  },
   "slideshow": {
     "title": "Opțiuni pentru prezentarea de diapozitive",
     "start": "Pornește prezentarea",

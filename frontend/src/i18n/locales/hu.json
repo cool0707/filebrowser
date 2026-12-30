@@ -1279,9 +1279,6 @@
     "editorSuccess": "Szerkesztő inicializálása - Sikeres! Minden lépés befejeződött.",
     "setupError": "Beállítási hiba"
   },
-  "pwa": {
-    "install": "Alkalmazás telepítése"
-  },
   "slideshow": {
     "title": "Diavetítés beállításai",
     "start": "Diavetítés indítása",

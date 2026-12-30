@@ -135,6 +135,12 @@ export const getters = {
 
     return getters.displayPreferenceFor(source, path);
   },
+  /** The config or the share hides the buttons of a file list */
+  navButtonsHidden: () => {
+    if (getters.isShare() && state.shareInfo?.shareType === "upload") return true;
+    if (!getters.isFolderView()) return false;
+    return globalVars.disableNavButtons || Boolean(getters.isShare() && state.shareInfo?.hideNavButtons && getters.currentView() === "listingView");
+  },
   viewModeChangeLocked: () => {
     if (getters.isAdmin()) {
       return false;

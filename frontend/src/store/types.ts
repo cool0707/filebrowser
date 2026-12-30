@@ -139,6 +139,7 @@ export interface ShareInfoObject {
   passwordValid: boolean;
   enforceDarkLightMode: string;
   disableSidebar: boolean;
+  hideNavButtons?: boolean;
   isValid: boolean;
   shareType: string;
   hasPassword?: boolean;

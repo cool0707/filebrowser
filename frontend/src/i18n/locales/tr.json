@@ -1279,9 +1279,6 @@
     "editorSuccess": "Düzenleyici Başlatma - Başarılı! Tüm adımlar tamamlandı.",
     "setupError": "Kurulum Hatası"
   },
-  "pwa": {
-    "install": "Uygulamayı yükle"
-  },
   "slideshow": {
     "title": "Slayt gösterisi seçenekleri",
     "start": "Slayt gösterisini başlat",

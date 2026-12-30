@@ -11,6 +11,7 @@
       :is-set="current !== ''"
       @pick="pick"
     />
+    <ViewSwitch v-if="showViewSwitch" class="recent-view" />
   </div>
 </template>
 
@@ -18,6 +19,7 @@
 import { computed } from "vue";
 import { useRouter } from "vue-router";
 import SortBar from "@/components/files/SortBar.vue";
+import ViewSwitch from "@/components/files/ViewSwitch.vue";
 import PickChip from "@/components/PickChip.vue";
 import type { PickItem } from "@/components/PickMenu.vue";
 import { useI18n } from "@/i18n/index.ts";
@@ -29,6 +31,7 @@ const { t } = useI18n();
 const router = useRouter();
 
 const isMobile = computed(() => getters.isMobile());
+const showViewSwitch = computed(() => !getters.navButtonsHidden());
 const sources = computed(() => Object.keys(state.sources.info ?? {}));
 const current = computed(() => getters.recentSource());
 const groups = computed<PickItem[][]>(() => [
@@ -60,9 +63,13 @@ function pick(source: string) {
   white-space: nowrap;
 }
 
+.recent-view {
+  margin-left: auto;
+}
+
 /* As high as the sort bar of a folder */
 .recent-bar:has(.sort-bar) {
-  justify-content: space-between;
+  gap: var(--space-2);
   height: 2.75em;
 }
 </style>
