@@ -1322,6 +1322,7 @@
     "addImage": "Bild hinzufügen",
     "imageFailed": "Das Bild konnte nicht hinzugefügt werden",
     "color": "Farbe",
-    "hideText": "Text in Dateilisten ausblenden"
+    "hideText": "Text in Dateilisten ausblenden",
+    "deleteImage": "Dieses Bild aus der Notiz löschen?"
   }
 }

@@ -1322,6 +1322,7 @@
     "addImage": "Adaugă imagine",
     "imageFailed": "Imaginea nu a putut fi adăugată",
     "color": "Culoare",
-    "hideText": "Ascunde textul în listele de fișiere"
+    "hideText": "Ascunde textul în listele de fișiere",
+    "deleteImage": "Ștergeți această imagine din notă?"
   }
 }

@@ -1322,6 +1322,7 @@
     "addImage": "Přidat obrázek",
     "imageFailed": "Obrázek se nepodařilo přidat",
     "color": "Barva",
-    "hideText": "Skrýt text v seznamech souborů"
+    "hideText": "Skrýt text v seznamech souborů",
+    "deleteImage": "Smazat tento obrázek z poznámky?"
   }
 }

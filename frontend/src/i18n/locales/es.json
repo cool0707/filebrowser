@@ -1322,6 +1322,7 @@
     "addImage": "Añadir imagen",
     "imageFailed": "No se pudo añadir la imagen",
     "color": "Color",
-    "hideText": "Ocultar el texto en las listas de archivos"
+    "hideText": "Ocultar el texto en las listas de archivos",
+    "deleteImage": "¿Eliminar esta imagen de la nota?"
   }
 }

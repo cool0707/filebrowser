@@ -1,5 +1,14 @@
 <template>
-  <div class="memo-view" :class="{ tinted: !!tint }" :style="tint ? { '--memo-color': tint } : undefined">
+  <div
+    class="memo-view"
+    :class="{ tinted: !!tint }"
+    :style="tint ? { '--memo-color': tint } : undefined"
+    @contextmenu="menuTrigger.onContextMenu"
+    @touchstart.passive="menuTrigger.onTouchStart"
+    @touchmove.passive="menuTrigger.onTouchMove"
+    @touchend="menuTrigger.cancel"
+    @touchcancel="menuTrigger.cancel"
+  >
     <div v-if="error" class="memo-error">
       <i class="material-symbols">feedback</i>
       <p>{{ error }}</p>
@@ -66,12 +75,23 @@
           @drop="onDrop"
         ></textarea>
         <div v-if="usedImages.length > 0" class="memo-images">
-          <img v-for="name in usedImages" :key="name" :src="imageUrl(name)" alt="" />
+          <img v-for="name in usedImages" :key="name" :src="imageUrl(name)" alt="" @click="onImageClick(name)" />
         </div>
       </template>
       <!-- biome-ignore lint/nursery/noVueVHtml: renderMemo sanitizes -->
       <div v-else class="memo-content" :class="{ editable: canEdit }" @click="onContentClick" v-html="html"></div>
     </template>
+
+    <MemoImageViewer
+      v-if="openImage"
+      :images="viewerImages"
+      :name="openImage"
+      :covered="!!imageMenu"
+      @close="openImage = ''"
+      @show="openImage = $event"
+      @menu="imageMenu = $event"
+    />
+    <ImageMenu v-if="imageMenu" :items="imageMenuItems" :x="imageMenu.x" :y="imageMenu.y" @close="imageMenu = null" />
 
     <input ref="fileInput" type="file" accept="image/*" multiple hidden @change="onPicked" />
     <input ref="cameraInput" type="file" accept="image/*" capture="environment" hidden @change="onPicked" />
@@ -83,16 +103,21 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowReactive, u
 import type { RouteLocationNormalized } from "vue-router";
 import { resourcesApi } from "@/api/index.js";
 import { getMemo, memoImageUrl, saveMemo } from "@/api/memo.ts";
+import ImageMenu, { type ImageMenuItem } from "@/components/files/ImageMenu.vue";
+import MemoImageViewer from "@/components/files/MemoImageViewer.vue";
 import StatusMessage from "@/components/StatusMessage.vue";
+import { useImageMenuTrigger } from "@/composables/useImageMenuTrigger.ts";
 import { useI18n } from "@/i18n/index.ts";
 import { notify } from "@/notify/index.ts";
 import { router } from "@/router/index.ts";
 import { getters, mutations, state } from "@/store/index.ts";
+import { copyImage } from "@/utils/copyImage.ts";
 import {
   MEMO_COLORS,
   memoColorValue,
   memoImageName,
   memoNameFromText,
+  removeMemoImage,
   takeFreshMemo,
   usesMemoImage,
   type Memo,
@@ -132,6 +157,10 @@ const colorsOpen = ref(false);
 const addedImages = shallowReactive(new Map<string, string>());
 const imageNames = ref<string[]>([]);
 
+/** Name of the image that is shown alone */
+const openImage = ref("");
+const imageMenu = ref<{ name: string; x: number; y: number } | null>(null);
+
 const input = useTemplateRef<HTMLTextAreaElement>("input");
 const fileInput = useTemplateRef<HTMLInputElement>("fileInput");
 const cameraInput = useTemplateRef<HTMLInputElement>("cameraInput");
@@ -144,6 +173,20 @@ let unmounted = false;
 const tint = computed(() => memoColorValue(color.value));
 const html = computed(() => renderMemo(text.value, imageUrl));
 const usedImages = computed(() => imageNames.value.filter((name) => usesMemoImage(text.value, name)));
+const viewerImages = computed(() =>
+  usedImages.value
+    .map((name) => ({ name, src: imageUrl(name) }))
+    .sort((a, b) => text.value.indexOf(a.name) - text.value.indexOf(b.name)));
+const imageMenuItems = computed<ImageMenuItem[]>(() => {
+  const name = imageMenu.value?.name;
+  if (!name) return [];
+  return [
+    { id: "copy-image", icon: "content_copy", label: t("general.copy", { suffix: "" }), run: () => copy(name) },
+    ...(canEdit
+      ? [{ id: "delete-image", icon: "delete", label: t("general.delete", { suffix: "" }), run: () => askToDeleteImage(name) }]
+      : []),
+  ];
+});
 const statusText = computed(() => ({
   saved: t("general.saved", { suffix: "" }),
   dirty: "",
@@ -239,11 +282,75 @@ function stopEditing() {
   void saver?.flush();
 }
 
+/** Name of the memo's image an element shows, "" for anything else */
+function imageNameOf(target: Element): string {
+  if (!(target instanceof HTMLImageElement)) return "";
+  return viewerImages.value.find((image) => new URL(image.src, window.location.href).href === target.src)?.name ?? "";
+}
+
+const menuTrigger = useImageMenuTrigger((target, x, y) => {
+  const name = imageNameOf(target);
+  if (name) imageMenu.value = { name, x, y };
+  return name !== "";
+});
+
+function onImageClick(name: string) {
+  // Lifting the finger after a long press is no tap
+  if (!imageMenu.value) openImage.value = name;
+}
+
+async function copy(name: string) {
+  try {
+    await copyImage(imageUrl(name));
+    notify.showSuccessToast(t("buttons.copySuccess"));
+  } catch (failure) {
+    console.error("Could not copy image:", failure);
+    notify.showErrorToast(t("buttons.copyFailed"));
+  }
+}
+
+function askToDeleteImage(name: string) {
+  mutations.showPrompt({
+    name: "generic",
+    props: {
+      title: t("general.delete", { suffix: "" }),
+      body: t("memo.deleteImage"),
+      buttons: [
+        { label: t("general.cancel", { suffix: "" }), action: () => mutations.closeTopPrompt() },
+        {
+          label: t("general.delete", { suffix: "" }),
+          className: "button--red",
+          action: () => {
+            mutations.closeTopPrompt();
+            deleteImage(name);
+          },
+        },
+      ],
+    },
+  });
+}
+
+function deleteImage(name: string) {
+  if (openImage.value === name) {
+    const images = viewerImages.value;
+    const position = images.findIndex((image) => image.name === name);
+    openImage.value = (images[position + 1] ?? images[position - 1])?.name ?? "";
+  }
+  text.value = removeMemoImage(text.value, name);
+  changed();
+}
+
 function onContentClick(event: MouseEvent) {
+  if (imageMenu.value) return;
   const link = (event.target as Element).closest("a");
   if (link) {
     event.preventDefault();
     if (["http:", "https:", "mailto:", "tel:"].includes(link.protocol)) window.open(link.href, "_blank", "noopener,noreferrer");
+    return;
+  }
+  const name = imageNameOf(event.target as Element);
+  if (name) {
+    openImage.value = name;
     return;
   }
   // Selecting text to copy it is no wish to edit
@@ -351,6 +458,12 @@ async function finishFreshMemo() {
 }
 
 async function canLeave(to: RouteLocationNormalized): Promise<boolean> {
+  if (openImage.value || imageMenu.value) {
+    // The back button of a phone closes what is on top
+    if (imageMenu.value) imageMenu.value = null;
+    else openImage.value = "";
+    return false;
+  }
   if (leaving || !saver || !canEdit) return true;
   if (getters.currentPromptName() === "SaveBeforeExit") return false;
   if (!(await saver.flush())) {
@@ -396,6 +509,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   unmounted = true;
+  menuTrigger.cancel();
   removeGuard?.();
   document.removeEventListener("visibilitychange", onVisibilityChange);
   window.removeEventListener("beforeunload", onBeforeUnload);
@@ -515,6 +629,8 @@ onBeforeUnmount(() => {
   max-width: 100%;
   height: auto;
   border-radius: var(--radius-md);
+  cursor: zoom-in;
+  -webkit-touch-callout: none;
 }
 
 .memo-content :deep(:first-child) {
@@ -577,6 +693,8 @@ onBeforeUnmount(() => {
 .memo-images img {
   width: 5rem;
   height: 5rem;
+  cursor: zoom-in;
+  -webkit-touch-callout: none;
   border-radius: var(--radius-md);
   object-fit: cover;
 }

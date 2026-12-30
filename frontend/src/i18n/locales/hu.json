@@ -1322,6 +1322,7 @@
     "addImage": "Kép hozzáadása",
     "imageFailed": "A képet nem sikerült hozzáadni",
     "color": "Szín",
-    "hideText": "Szöveg elrejtése a fájllistákban"
+    "hideText": "Szöveg elrejtése a fájllistákban",
+    "deleteImage": "Törli ezt a képet a jegyzetből?"
   }
 }

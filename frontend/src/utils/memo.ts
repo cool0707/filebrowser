@@ -104,6 +104,21 @@ export function usesMemoImage(text: string, name: string): boolean {
   return text.includes(`assets/${name}`) || text.includes(`assets/${encodeURI(name)}`);
 }
 
+/** The text without an image of the memo. A line that held nothing else goes as well. */
+export function removeMemoImage(text: string, name: string): string {
+  const shows = (part: string) => {
+    const address = /\]\(\s*(?:<([^>]*)>|(\S+?))(?:\s[^)]*)?\)$/.exec(part);
+    return memoAssetName(address?.[1] ?? address?.[2] ?? "") === name;
+  };
+  return text
+    .split("\n")
+    .flatMap((line) => {
+      const rest = line.replace(IMAGE, (part) => (shows(part) ? "" : part));
+      return rest !== line && rest.trim() === "" ? [] : [rest];
+    })
+    .join("\n");
+}
+
 /**
  * The memo that was just created here. Its editor names it after the first line on leaving, or
  * deletes it when nothing was written.

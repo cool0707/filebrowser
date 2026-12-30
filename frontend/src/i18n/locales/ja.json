@@ -1322,6 +1322,7 @@
     "addImage": "画像を追加",
     "imageFailed": "画像を追加できませんでした",
     "color": "色",
-    "hideText": "一覧で本文を隠す"
+    "hideText": "一覧で本文を隠す",
+    "deleteImage": "この画像をメモから削除しますか？"
   }
 }

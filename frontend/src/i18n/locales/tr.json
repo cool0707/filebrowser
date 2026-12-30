@@ -1322,6 +1322,7 @@
     "addImage": "Resim ekle",
     "imageFailed": "Resim eklenemedi",
     "color": "Renk",
-    "hideText": "Dosya listelerinde metni gizle"
+    "hideText": "Dosya listelerinde metni gizle",
+    "deleteImage": "Bu resim nottan silinsin mi?"
   }
 }

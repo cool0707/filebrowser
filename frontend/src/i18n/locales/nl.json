@@ -1322,6 +1322,7 @@
     "addImage": "Afbeelding toevoegen",
     "imageFailed": "De afbeelding kon niet worden toegevoegd",
     "color": "Kleur",
-    "hideText": "Tekst verbergen in bestandslijsten"
+    "hideText": "Tekst verbergen in bestandslijsten",
+    "deleteImage": "Deze afbeelding uit de notitie verwijderen?"
   }
 }

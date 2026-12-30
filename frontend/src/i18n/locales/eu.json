@@ -1322,6 +1322,7 @@
     "addImage": "Gehitu irudia",
     "imageFailed": "Ezin izan da irudia gehitu",
     "color": "Kolorea",
-    "hideText": "Ezkutatu testua fitxategi-zerrendetan"
+    "hideText": "Ezkutatu testua fitxategi-zerrendetan",
+    "deleteImage": "Irudi hau oharretik ezabatu?"
   }
 }

@@ -1220,6 +1220,7 @@ export interface MessageParams {
   "memo.imageFailed": never;
   "memo.color": never;
   "memo.hideText": never;
+  "memo.deleteImage": never;
 }
 
 /** Placeholders that callers may omit */

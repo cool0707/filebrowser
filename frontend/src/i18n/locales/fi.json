@@ -1322,6 +1322,7 @@
     "addImage": "Lisää kuva",
     "imageFailed": "Kuvaa ei voitu lisätä",
     "color": "Väri",
-    "hideText": "Piilota teksti tiedostoluetteloissa"
+    "hideText": "Piilota teksti tiedostoluetteloissa",
+    "deleteImage": "Poistetaanko tämä kuva muistiosta?"
   }
 }

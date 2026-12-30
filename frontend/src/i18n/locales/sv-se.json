@@ -1322,6 +1322,7 @@
     "addImage": "Lägg till bild",
     "imageFailed": "Bilden kunde inte läggas till",
     "color": "Färg",
-    "hideText": "Dölj text i fillistor"
+    "hideText": "Dölj text i fillistor",
+    "deleteImage": "Ta bort den här bilden från anteckningen?"
   }
 }

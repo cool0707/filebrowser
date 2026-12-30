@@ -6,6 +6,7 @@ import {
   memoPlainText,
   newMemoName,
   numberedMemoName,
+  removeMemoImage,
   setFreshMemo,
   takeFreshMemo,
 } from "@/utils/memo.ts";
@@ -69,5 +70,17 @@ describe("renderMemo", () => {
   it("removes scripts", () => {
     const html = render('<img src=x onerror="alert(1)"><script>alert(1)</script>[a](javascript:alert(1))<iframe src="/"></iframe>');
     expect(html).not.toMatch(/onerror|<script|javascript:|<iframe/);
+  });
+});
+
+describe("removeMemoImage", () => {
+  it("removes only that image, and its line when it was alone", () => {
+    const text = "a\n![](assets/one.png)\nb ![x](assets/one.png) c ![](assets/two.png)\n\nassets/one.png";
+    expect(removeMemoImage(text, "one.png")).toBe("a\nb  c ![](assets/two.png)\n\nassets/one.png");
+  });
+
+  it("finds names with spaces, and does not take a longer name for it", () => {
+    expect(removeMemoImage("![](assets/a%20b.png)", "a b.png")).toBe("");
+    expect(removeMemoImage("![](assets/a.png.jpg)", "a.png")).toBe("![](assets/a.png.jpg)");
   });
 });

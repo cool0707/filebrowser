@@ -1322,6 +1322,7 @@
     "addImage": "Add image",
     "imageFailed": "The image could not be added",
     "color": "Color",
-    "hideText": "Hide text in file lists"
+    "hideText": "Hide text in file lists",
+    "deleteImage": "Delete this image from the memo?"
   }
 }

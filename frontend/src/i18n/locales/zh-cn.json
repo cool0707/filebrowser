@@ -1322,6 +1322,7 @@
     "addImage": "添加图片",
     "imageFailed": "无法添加图片",
     "color": "颜色",
-    "hideText": "在文件列表中隐藏正文"
+    "hideText": "在文件列表中隐藏正文",
+    "deleteImage": "要从备忘录中删除此图片吗？"
   }
 }

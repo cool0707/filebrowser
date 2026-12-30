@@ -1322,6 +1322,7 @@
     "addImage": "이미지 추가",
     "imageFailed": "이미지를 추가할 수 없습니다",
     "color": "색상",
-    "hideText": "파일 목록에서 본문 숨기기"
+    "hideText": "파일 목록에서 본문 숨기기",
+    "deleteImage": "이 이미지를 메모에서 삭제할까요?"
   }
 }
