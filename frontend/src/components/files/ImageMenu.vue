@@ -1,6 +1,6 @@
 <template>
   <Teleport to="body">
-    <div class="image-menu-backdrop" @pointerdown="pressed = true" @click="onClick" @contextmenu.prevent>
+    <div class="image-menu-backdrop" @pointerdown="onPress" @click="onClick" @contextmenu.prevent>
       <ul ref="menu" class="image-menu floating-window border-radius no-select" role="menu" :style="style">
         <li v-for="(item, index) in items" :key="item.id" role="none">
           <button type="button" class="action image-menu-item" role="menuitem" :data-action="item.id" :data-index="index">
@@ -40,6 +40,10 @@ const style = ref({ left: `${props.x}px`, top: `${props.y}px` });
 
 /** One place for all clicks, as the finger that opened the menu causes one when it is lifted */
 let pressed = false;
+
+function onPress() {
+  pressed = true;
+}
 
 function onClick(event: MouseEvent) {
   const target = event.target as Element;
