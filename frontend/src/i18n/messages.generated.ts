@@ -1221,6 +1221,8 @@ export interface MessageParams {
   "memo.color": never;
   "memo.hideText": never;
   "memo.deleteImage": never;
+  "memo.showMarkdown": never;
+  "memo.showRichText": never;
 }
 
 /** Placeholders that callers may omit */

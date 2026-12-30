@@ -1323,6 +1323,8 @@
     "imageFailed": "De afbeelding kon niet worden toegevoegd",
     "color": "Kleur",
     "hideText": "Tekst verbergen in bestandslijsten",
-    "deleteImage": "Deze afbeelding uit de notitie verwijderen?"
+    "deleteImage": "Deze afbeelding uit de notitie verwijderen?",
+    "showMarkdown": "Markdown tonen",
+    "showRichText": "Opgemaakte tekst tonen"
   }
 }

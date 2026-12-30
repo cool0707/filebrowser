@@ -1323,6 +1323,8 @@
     "imageFailed": "Kuvaa ei voitu lisätä",
     "color": "Väri",
     "hideText": "Piilota teksti tiedostoluetteloissa",
-    "deleteImage": "Poistetaanko tämä kuva muistiosta?"
+    "deleteImage": "Poistetaanko tämä kuva muistiosta?",
+    "showMarkdown": "Näytä Markdown",
+    "showRichText": "Näytä muotoiltu teksti"
   }
 }

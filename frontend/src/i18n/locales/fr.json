@@ -1323,6 +1323,8 @@
     "imageFailed": "L'image n'a pas pu être ajoutée",
     "color": "Couleur",
     "hideText": "Masquer le texte dans les listes de fichiers",
-    "deleteImage": "Supprimer cette image de la note ?"
+    "deleteImage": "Supprimer cette image de la note ?",
+    "showMarkdown": "Afficher le Markdown",
+    "showRichText": "Afficher le texte mis en forme"
   }
 }

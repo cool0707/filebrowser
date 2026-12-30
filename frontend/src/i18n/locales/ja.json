@@ -1323,6 +1323,8 @@
     "imageFailed": "画像を追加できませんでした",
     "color": "色",
     "hideText": "一覧で本文を隠す",
-    "deleteImage": "この画像をメモから削除しますか？"
+    "deleteImage": "この画像をメモから削除しますか？",
+    "showMarkdown": "Markdown で表示",
+    "showRichText": "リッチテキストで表示"
   }
 }

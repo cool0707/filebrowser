@@ -1323,6 +1323,8 @@
     "imageFailed": "Resim eklenemedi",
     "color": "Renk",
     "hideText": "Dosya listelerinde metni gizle",
-    "deleteImage": "Bu resim nottan silinsin mi?"
+    "deleteImage": "Bu resim nottan silinsin mi?",
+    "showMarkdown": "Markdown göster",
+    "showRichText": "Biçimlendirilmiş metni göster"
   }
 }

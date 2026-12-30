@@ -1323,6 +1323,8 @@
     "imageFailed": "The image could not be added",
     "color": "Color",
     "hideText": "Hide text in file lists",
-    "deleteImage": "Delete this image from the memo?"
+    "deleteImage": "Delete this image from the memo?",
+    "showMarkdown": "Show Markdown",
+    "showRichText": "Show formatted text"
   }
 }
