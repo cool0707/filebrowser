@@ -1325,6 +1325,7 @@
     "hideText": "一覧で本文を隠す",
     "deleteImage": "この画像をメモから削除しますか？",
     "showMarkdown": "Markdown で表示",
-    "showRichText": "リッチテキストで表示"
+    "showRichText": "リッチテキストで表示",
+    "pasteHelp": "ブラウザの制限により、クリップボードを直接読み取れませんでした。下の欄に貼り付けると、メモに追加できます。"
   }
 }

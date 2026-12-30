@@ -1325,6 +1325,7 @@
     "hideText": "Skrýt text v seznamech souborů",
     "deleteImage": "Smazat tento obrázek z poznámky?",
     "showMarkdown": "Zobrazit Markdown",
-    "showRichText": "Zobrazit formátovaný text"
+    "showRichText": "Zobrazit formátovaný text",
+    "pasteHelp": "Prohlížeč nepovolil přímé čtení schránky. Vložte obsah do pole níže a přidá se do poznámky."
   }
 }

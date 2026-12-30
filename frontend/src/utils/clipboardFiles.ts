@@ -70,13 +70,15 @@ export async function readClipboardFiles(): Promise<File[] | null> {
 /**
  * Files to save from the clipboard. Asks the user to paste by hand when the browser does not
  * allow reading it; resolves to an empty list when there is nothing to save.
+ * `help` replaces the text of that prompt.
  */
-export async function getClipboardFiles(): Promise<File[]> {
+export async function getClipboardFiles(help?: string): Promise<File[]> {
   const files = await readClipboardFiles();
   if (files === null) {
     return new Promise((resolve) => {
       mutations.showPrompt({
         name: "ClipboardPaste",
+        props: help ? { help } : {},
         confirm: (pasted: File[]) => resolve(pasted),
         cancel: () => resolve([]),
       });

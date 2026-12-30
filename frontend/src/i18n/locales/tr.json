@@ -1325,6 +1325,7 @@
     "hideText": "Dosya listelerinde metni gizle",
     "deleteImage": "Bu resim nottan silinsin mi?",
     "showMarkdown": "Markdown göster",
-    "showRichText": "Biçimlendirilmiş metni göster"
+    "showRichText": "Biçimlendirilmiş metni göster",
+    "pasteHelp": "Tarayıcı panonun doğrudan okunmasına izin vermedi. Nota eklemek için içeriği aşağıdaki kutuya yapıştırın."
   }
 }

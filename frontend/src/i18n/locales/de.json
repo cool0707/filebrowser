@@ -1325,6 +1325,7 @@
     "hideText": "Text in Dateilisten ausblenden",
     "deleteImage": "Dieses Bild aus der Notiz löschen?",
     "showMarkdown": "Markdown anzeigen",
-    "showRichText": "Formatierten Text anzeigen"
+    "showRichText": "Formatierten Text anzeigen",
+    "pasteHelp": "Der Browser hat das direkte Lesen der Zwischenablage nicht erlaubt. Füge den Inhalt unten ein, um ihn zur Notiz hinzuzufügen."
   }
 }

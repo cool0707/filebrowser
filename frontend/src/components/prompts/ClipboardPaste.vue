@@ -1,6 +1,6 @@
 <template>
   <div class="card-content">
-    <p>{{ t("prompts.clipboardPasteHelp") }}</p>
+    <p>{{ help || t("prompts.clipboardPasteHelp") }}</p>
     <textarea
       v-model="text"
       ref="textbox"
@@ -21,7 +21,7 @@ import { getters, mutations } from "@/store/index.ts";
 import { clipboardBlobsToFiles } from "@/utils/clipboardFiles.ts";
 import DialogActions from "@/components/DialogActions.vue";
 
-defineProps<{ promptId?: string | number | null }>();
+defineProps<{ promptId?: string | number | null; help?: string }>();
 
 defineOptions({ name: "ClipboardPaste" });
 

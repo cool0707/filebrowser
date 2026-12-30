@@ -1325,6 +1325,7 @@
     "hideText": "Tekst verbergen in bestandslijsten",
     "deleteImage": "Deze afbeelding uit de notitie verwijderen?",
     "showMarkdown": "Markdown tonen",
-    "showRichText": "Opgemaakte tekst tonen"
+    "showRichText": "Opgemaakte tekst tonen",
+    "pasteHelp": "De browser stond het rechtstreeks lezen van het klembord niet toe. Plak hieronder om de inhoud aan de notitie toe te voegen."
   }
 }

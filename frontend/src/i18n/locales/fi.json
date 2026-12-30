@@ -1325,6 +1325,7 @@
     "hideText": "Piilota teksti tiedostoluetteloissa",
     "deleteImage": "Poistetaanko tämä kuva muistiosta?",
     "showMarkdown": "Näytä Markdown",
-    "showRichText": "Näytä muotoiltu teksti"
+    "showRichText": "Näytä muotoiltu teksti",
+    "pasteHelp": "Selain ei sallinut leikepöydän lukemista suoraan. Liitä sisältö alla olevaan kenttään, niin se lisätään muistiinpanoon."
   }
 }

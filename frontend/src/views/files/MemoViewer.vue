@@ -127,7 +127,9 @@ import { useI18n } from "@/i18n/index.ts";
 import { notify } from "@/notify/index.ts";
 import { router } from "@/router/index.ts";
 import { getters, mutations, state } from "@/store/index.ts";
+import { getClipboardFiles } from "@/utils/clipboardFiles.ts";
 import { copyImage } from "@/utils/copyImage.ts";
+import { insertAtCursor } from "@/utils/insertAtCursor.ts";
 import {
   MEMO_COLORS,
   memoColorValue,
@@ -227,6 +229,7 @@ const tools = computed(() => [
   ...(getters.isMobile()
     ? [{ id: "camera", icon: "photo_camera", label: t("general.camera", { suffix: "" }), run: () => cameraInput.value?.click() }]
     : []),
+  { id: "paste", icon: "content_paste", label: t("general.paste"), run: () => void pasteClipboard() },
   { id: "color", icon: "palette", label: t("memo.color"), pressed: colorsOpen.value, run: () => { colorsOpen.value = !colorsOpen.value; } },
   { id: "hide", icon: hidden.value ? "visibility_off" : "visibility", label: t("memo.hideText"), pressed: hidden.value, run: toggleHidden },
 ] as { id: string; icon: string; label: string; pressed?: boolean; run: () => void }[]);
@@ -374,15 +377,22 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
-/** Puts text at the cursor in a way the undo of the browser knows about */
 function insertText(value: string) {
   const el = input.value;
-  if (!el) return;
-  el.focus();
-  if (!document.execCommand("insertText", false, value)) {
-    el.setRangeText(value, el.selectionStart, el.selectionEnd, "end");
-    text.value = el.value;
-    changed();
+  if (el && !insertAtCursor(el, value)) setText(el.value);
+}
+
+/** Keyboards of phones cannot hand over an image themselves, so there is a button for it */
+async function pasteClipboard() {
+  for (const file of await getClipboardFiles(t("memo.pasteHelp"))) {
+    if (unmounted) return;
+    if (file.type.startsWith("image/")) {
+      await addImages([file]);
+    } else if (file.type === "text/plain") {
+      const value = (await file.text()).replace(/\r\n?/g, "\n");
+      if (markdown.value) insertText(value);
+      else await richText.value?.insertText(value);
+    }
   }
 }
 
@@ -416,7 +426,7 @@ const imagesOf = (list: FileList | null | undefined) =>
 
 function onPaste(event: ClipboardEvent) {
   // Office apps offer a picture of the copied text as well
-  if (event.clipboardData?.types.includes("text/plain")) return;
+  if (event.clipboardData?.getData("text/plain").trim()) return;
   const files = imagesOf(event.clipboardData?.files);
   if (files.length === 0) return;
   event.preventDefault();

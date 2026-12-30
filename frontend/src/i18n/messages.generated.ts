@@ -1223,6 +1223,7 @@ export interface MessageParams {
   "memo.deleteImage": never;
   "memo.showMarkdown": never;
   "memo.showRichText": never;
+  "memo.pasteHelp": never;
 }
 
 /** Placeholders that callers may omit */

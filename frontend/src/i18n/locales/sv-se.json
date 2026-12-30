@@ -1325,6 +1325,7 @@
     "hideText": "Dölj text i fillistor",
     "deleteImage": "Ta bort den här bilden från anteckningen?",
     "showMarkdown": "Visa Markdown",
-    "showRichText": "Visa formaterad text"
+    "showRichText": "Visa formaterad text",
+    "pasteHelp": "Webbläsaren tillät inte direkt läsning av urklipp. Klistra in i rutan nedan för att lägga till innehållet i anteckningen."
   }
 }

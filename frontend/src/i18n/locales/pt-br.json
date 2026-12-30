@@ -1325,6 +1325,7 @@
     "hideText": "Ocultar o texto nas listas de arquivos",
     "deleteImage": "Excluir esta imagem da nota?",
     "showMarkdown": "Mostrar Markdown",
-    "showRichText": "Mostrar texto formatado"
+    "showRichText": "Mostrar texto formatado",
+    "pasteHelp": "O navegador não permitiu ler a área de transferência diretamente. Cole na caixa abaixo para adicionar à nota."
   }
 }

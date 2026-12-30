@@ -1325,6 +1325,7 @@
     "hideText": "Ascunde textul în listele de fișiere",
     "deleteImage": "Ștergeți această imagine din notă?",
     "showMarkdown": "Afișează Markdown",
-    "showRichText": "Afișează textul formatat"
+    "showRichText": "Afișează textul formatat",
+    "pasteHelp": "Browserul nu a permis citirea directă a clipboardului. Lipește conținutul în caseta de mai jos pentru a-l adăuga la notă."
   }
 }

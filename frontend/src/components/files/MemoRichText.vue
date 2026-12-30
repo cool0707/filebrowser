@@ -24,12 +24,14 @@
 
 <script setup vapor lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref } from "vue";
+import { insertAtCursor } from "@/utils/insertAtCursor.ts";
 import { insertMemoImage, joinMemo, type MemoBlock, splitMemo } from "@/utils/memoBlocks.ts";
 import { renderMemo } from "@/utils/memoRender.ts";
 
 /** What the page around it can call */
 export interface MemoRichTextApi {
   insertImage: (name: string) => Promise<void>;
+  insertText: (value: string) => Promise<void>;
   finish: () => void;
   /** Edits the last text */
   editEnd: () => Promise<void>;
@@ -224,8 +226,23 @@ async function insertImage(name: string) {
   if (now) await edit(text, splitMemo(text).findIndex((block) => block.end === end && block.image === name) + 1, 0);
 }
 
+/** Adds text where the cursor is or was, and goes on editing there */
+async function insertText(value: string) {
+  if (!active.value) {
+    const position = lastPosition ?? props.text.length;
+    const parts = splitMemo(props.text);
+    const index = parts.findIndex((block) => block.image === null && position <= block.end);
+    const block = parts[index];
+    await (block ? edit(props.text, index, Math.max(0, position - block.start)) : edit(props.text, parts.length - 1));
+  }
+  if (!input) return;
+  if (insertAtCursor(input, value)) return;
+  onInput();
+}
+
 defineExpose<MemoRichTextApi>({
   insertImage,
+  insertText,
   finish,
   editEnd: () => edit(props.text, splitMemo(props.text).length - 1),
 });
